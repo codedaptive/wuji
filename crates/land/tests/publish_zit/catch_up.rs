@@ -4,7 +4,7 @@ use git_memory::GitMemory;
 use land::publish_with_push_judged_recorded;
 use oplog_memory::LogMemory;
 use system_memory::Memory;
-use wuji_api::{FileSystem, GitObjects, GitRefs, GitRemote, GitRepo};
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRemote, GitRepo};
 use wuji_types::{CheckedPublish, EvidenceRule, LandRefs, PublishAnswer, PublishJudged, PublishOutcome, PushLease, PushRef, RefUpdate};
 
 fn publish_judges_and_catches_up_remote(count: usize, remote_kind: &str) {
@@ -25,9 +25,10 @@ fn publish_judges_and_catches_up_remote(count: usize, remote_kind: &str) {
         if let Some(commit) = &remote {
             git.push_labelled("origin", &[PushRef { refname: "refs/heads/main".into(), new: Some(commit.clone()), lease: PushLease::Absent }], None, true).unwrap();
         }
-        let updates = [("refs/heads/main", &expected), ("refs/heads/integration", &new), ("refs/wuji/squash/land", &new)]
+        let updates = [("refs/heads/main", &expected), ("refs/heads/integration", &new), ("refs/wuji/squash/land", &new), ("refs/heads/wuji-top", &base)]
             .map(|(name, oid)| RefUpdate { refname: name.into(), new: oid.clone(), old: None });
         git.update_refs(&updates).unwrap();
+        git.put_on_branch(std::path::Path::new("/repo"), "refs/heads/wuji-top", None).unwrap();
         let path = git.common_dir().unwrap().join("wuji/landing.json");
         let state = format!("{{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"{new}\",\"origin_at_start\":\"{expected}\",\"integration\":\"{new}\"}}\n");
         fs.write_whole(&path, state.as_bytes()).unwrap();

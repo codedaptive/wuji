@@ -3,12 +3,17 @@ use git_memory::GitMemory;
 use land::{publish_with_push_judged_recorded, record_evidence};
 use oplog_memory::LogMemory;
 use system_memory::Memory;
-use wuji_api::{FileSystem, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
+use std::path::Path;
+use std::sync::Arc;
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
 use wuji_types::{CheckedPublish, EvidenceRule, HotfixRefusal, LandRefs, LockError, LockName, LockRecord, Op, OplogError, PublishAnswer, PublishError, PublishJudged, PublishOutcome, PublishRecordedError, PushLease, PushRef, RecordEvidenceAnswer, RefMove, RefUpdate};
 
 fn publish_to_guarded_origin_obeys_its_rule_and_lock(case: &str) {
-        let git = GitMemory::new("/repo");
-        let origin = GitMemory::new("/origin");
+        let files = Arc::new(Memory::new());
+        files.create_dir_all(Path::new("/repo")).unwrap();
+        files.create_dir_all(Path::new("/origin")).unwrap();
+        let git = if case == "checked-out" { GitMemory::new("/repo").with_files(files.clone()) } else { GitMemory::new("/repo") };
+        let origin = if case == "checked-out" { GitMemory::new("/origin").with_files(files) } else { GitMemory::new("/origin") };
         git.add_remote("origin", &origin);
         let log = LogMemory::new(&git);
         let origin_log = LogMemory::new(&origin);
@@ -20,13 +25,17 @@ fn publish_to_guarded_origin_obeys_its_rule_and_lock(case: &str) {
         let updates = [("refs/heads/main", &base), ("refs/heads/integration", &new), ("refs/wuji/squash/land", &new)]
             .map(|(name, oid)| RefUpdate { refname: name.into(), new: oid.clone(), old: None });
         git.update_refs(&updates).unwrap();
+        git.update_refs(&[RefUpdate { refname: "refs/heads/wuji-top".into(), old: None, new: base.clone() }]).unwrap();
+        git.put_on_branch(Path::new("/repo"), "refs/heads/wuji-top", None).unwrap();
+        origin.update_refs(&[RefUpdate { refname: "refs/heads/wuji-top".into(), old: None, new: base.clone() }]).unwrap();
+        origin.put_on_branch(Path::new("/origin"), "refs/heads/wuji-top", None).unwrap();
         let path = git.common_dir().unwrap().join("wuji/landing.json");
         let state = format!("{{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"{new}\",\"origin_at_start\":\"{base}\",\"integration\":\"{new}\"}}\n");
         fs.write_whole(&path, state.as_bytes()).unwrap();
         let common = origin.common_dir().unwrap();
         let config = if case == "missing-rule" { "{}" } else { r#"{"evidence":{"land":[],"publish":["publish-proof"]}}"# };
         fs.write_whole(&common.join("wuji/config.json"), config.as_bytes()).unwrap();
-        if case == "published" {
+        if case == "published" || case == "checked-out" {
             assert!(matches!(record_evidence(&git, &log, "publish-proof", &new, "zit@host", "", None).unwrap(), RecordEvidenceAnswer::Recorded { .. }));
         }
         if case == "held-repeat" {
@@ -37,8 +46,19 @@ fn publish_to_guarded_origin_obeys_its_rule_and_lock(case: &str) {
         if case.starts_with("held") { origin_log.hold_lock(&LockName::Land, holder.clone()); }
         let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
         let rule = EvidenceRule { land: vec![], publish: vec![] };
+        let checkout = Path::new("/origin/linked");
+        if case == "checked-out" {
+            origin.worktree_add(checkout, &base, None).unwrap();
+            origin.put_on_branch(checkout, "refs/heads/main", None).unwrap();
+        }
+        let before = log.read_op_log().unwrap().records;
         let answer = publish_with_push_judged_recorded(&git, &log, Some((&origin, &origin_log)), &fs, &refs, "zit@host", true, false, Some(&rule));
-        if case.starts_with("held") {
+        if case == "checked-out" {
+            assert!(matches!(answer, Err(PublishRecordedError::Publish(PublishError::CheckedOut { branch, paths })) if branch == "main" && paths == vec![checkout.to_path_buf()]));
+            assert_eq!(log.read_op_log().unwrap().records, before);
+            assert!(origin_log.read_op_log().unwrap().records.is_empty());
+            assert!(origin.list_refs("refs/wuji/incoming/").unwrap().is_empty());
+        } else if case.starts_with("held") {
             assert!(matches!(answer, Err(PublishRecordedError::Publish(PublishError::Oplog(OplogError::Lock(LockError::Held { holder: found, .. })))) if found == holder));
             if case == "held" {
                 let records = log.read_op_log().unwrap().records;
@@ -75,6 +95,7 @@ macro_rules! cases {
     )+};
 }
 cases!(
+    checked_out_guarded_publish: "checked-out",
     guarded_publish: "published",
     guarded_missing_proof: "missing-proof",
     guarded_missing_rule: "missing-rule",
