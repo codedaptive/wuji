@@ -1,12 +1,12 @@
 // codechi:test zut
 use super::cut_partner_side_tests::set_ref;
 use super::replay_commit_tests::commit;
-use crate::{join_on_base_with_origin_settling, Partner, RequestBase};
+use wuji_types::{Partner, RequestBase, GitError, JoinRunError, Receipts};
+use crate::join_on_base_with_origin_settling;
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;
 use std::path::Path;
 use system_memory::Memory;
-use wuji_types::{GitError, JoinRunError, Receipts};
 
 #[test]
 fn join_on_base_errors() {

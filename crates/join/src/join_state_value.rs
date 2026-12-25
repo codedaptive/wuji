@@ -4,7 +4,7 @@
 
 use crate::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
-use crate::join_state_name::JOIN_STATE;
+use wuji_types::JOIN_STATE;
 use std::path::PathBuf;
 
 /// Answers JOIN_STATE and the text of `state` as encode_join_state writes it, with rebased_to and folder_tree set to

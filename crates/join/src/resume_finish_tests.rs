@@ -4,13 +4,13 @@ use super::replay_commit_tests::{commit, tree};
 use crate::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
 use crate::resume_finish::resume_finish;
-use crate::{make_partner_merge_settling, JoinAnswer, Partner, PartnerMerge, RequestBase, ResolvedBase};
+use wuji_types::{JoinAnswer, Partner, PartnerMerge, RequestBase, ResolvedBase, JoinRunError, Oid, Receipts};
+use crate::make_partner_merge_settling;
 use git_memory::GitMemory;
 use std::io::{Error, ErrorKind};
 use std::path::Path;
 use system_memory::{Memory, Method};
 use wuji_api::{FileSystem, GitRefs};
-use wuji_types::{JoinRunError, Oid, Receipts};
 
 const REQUEST_REF: &str = "refs/heads/request/r1";
 const STATE_PATH: &str = "/repo/.git/wuji-join.json";

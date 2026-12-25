@@ -16,11 +16,13 @@ use support::*;
 use author_name::AUTHOR_NAME;
 use author_email::AUTHOR_EMAIL;
 use author_date::AUTHOR_DATE;
-use join::{BaseJoinAnswer, JoinAnswer, LeftPartner, PartnerMerge, RecordedBase, RequestBase, ResolvedBase};
+use wuji_types::{
+    BaseJoinAnswer, JoinAnswer, LeftPartner, PartnerMerge, OpBase, RequestBase, ResolvedBase, OpPhase, Receipts,
+    RefMove,
+};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitHistory, GitObjects, GitRefs, LogOps};
-use wuji_types::{OpPhase, Receipts, RefMove};
 
 #[test]
 fn partner_merge_is_deterministic_and_omits_ancestors() {
@@ -176,7 +178,7 @@ fn unchanged_base_resolve_conflicting_on_the_rebuilt_merge_leaves_the_partners()
         base: RequestBase { base: zone.clone(), partners: vec![] },
         left_partners: vec![LeftPartner { zone: "p1".into(), files: vec![PathBuf::from("partner")] }],
     }));
-    assert_eq!(join::recorded_base(&done(&log, "join-rebase")), RecordedBase::Recorded {
+    assert_eq!(wuji_types::recorded_base(&done(&log, "join-rebase")), OpBase::Recorded {
         before: base, after: RequestBase { base: zone, partners: vec![] },
     });
 }

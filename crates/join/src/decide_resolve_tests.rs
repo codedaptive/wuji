@@ -11,7 +11,7 @@ const STATE_TREE: &str = "2222222222222222222222222222222222222222";
 const CALLER_TREE: &str = "3333333333333333333333333333333333333333";
 const REBASED: &str = "4444444444444444444444444444444444444444";
 const ELSEWHERE: &str = "5555555555555555555555555555555555555555";
-const FOLDER_TREE: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const SAVED_TREE: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
@@ -163,7 +163,7 @@ fn rebased_to_with_the_ref_elsewhere_is_stale() {
 
 #[test]
 fn finish_carries_the_states_saved_folder_tree() {
-    let saved = JoinState { folder_tree: Some(oid(FOLDER_TREE)), ..state(true, Some(REBASED)) };
+    let saved = JoinState { folder_tree: Some(oid(SAVED_TREE)), ..state(true, Some(REBASED)) };
     let step = decide_resolve(Some(&saved), Some(&oid(REBASED)), never, &oid(CALLER_TREE));
     assert_eq!(
         step,
@@ -177,7 +177,7 @@ fn finish_carries_the_states_saved_folder_tree() {
 
 #[test]
 fn rebase_carries_the_states_saved_folder_tree() {
-    let saved = JoinState { folder_tree: Some(oid(FOLDER_TREE)), ..state(true, Some(REBASED)) };
+    let saved = JoinState { folder_tree: Some(oid(SAVED_TREE)), ..state(true, Some(REBASED)) };
     let step = decide_resolve(Some(&saved), Some(&oid(REQUEST_TIP)), never, &oid(CALLER_TREE));
     assert_eq!(
         step,

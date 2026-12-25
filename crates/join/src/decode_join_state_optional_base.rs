@@ -5,7 +5,7 @@ use crate::decode_join_state_array::decode_join_state_array;
 use crate::decode_join_state_id::decode_join_state_id;
 use crate::decode_join_state_key::decode_join_state_key;
 use crate::decode_join_state_partner::decode_join_state_partner;
-use crate::request_base::RequestBase;
+use wuji_types::RequestBase;
 
 /// `,"<base key>":"<hex>","<partners key>":[...]` when the base key comes next; else None, `at` unmoved.
 pub(crate) fn decode_join_state_optional_base(

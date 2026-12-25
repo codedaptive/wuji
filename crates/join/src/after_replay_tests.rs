@@ -3,10 +3,8 @@
 use crate::after_replay::after_replay;
 use crate::after_replay_step::AfterReplayStep;
 use crate::join_state::JoinState;
-use crate::partner::Partner;
-use crate::request_base::RequestBase;
+use wuji_types::{Partner, RequestBase, Oid, ReplayResult};
 use std::path::PathBuf;
-use wuji_types::{Oid, ReplayResult};
 
 const REQUEST_REF: &str = "refs/heads/request/r1";
 const REQUEST_TIP: &str = "2222222222222222222222222222222222222222";

@@ -1,9 +1,7 @@
 // codechi:test rit
 
 use crate::encode_request_base::encode_request_base;
-use crate::partner::Partner;
-use crate::request_base::RequestBase;
-use wuji_types::Oid;
+use wuji_types::{Partner, RequestBase, Oid};
 
 const ONE: &str = "1111111111111111111111111111111111111111";
 const TWO: &str = "2222222222222222222222222222222222222222";

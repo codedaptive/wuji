@@ -1,13 +1,12 @@
 // codechi:test zit
 use super::support::*;
-use join::{BaseJoinAnswer, JoinAnswer, RecordedBase, RequestBase, ResolvedBase};
+use wuji_types::{BaseJoinAnswer, JoinAnswer, OpBase, RequestBase, ResolvedBase, Oid};
 use oplog_memory::LogMemory;
 use wuji_api::GitRefs;
-use wuji_types::Oid;
 
 fn check_recorded(f: &Fixture, log: &Log<'_>, kind: &str, before: RequestBase, after: RequestBase) {
     let op = done(log, kind);
-    assert_eq!(join::recorded_base(&op), RecordedBase::Recorded { before, after });
+    assert_eq!(wuji_types::recorded_base(&op), OpBase::Recorded { before, after });
     assert!(!op.record.moves.is_empty());
     for movement in &op.record.moves {
         assert_eq!(f.git.read_ref(&movement.refname).unwrap(), Some(movement.new.clone()));
@@ -96,5 +95,5 @@ fn plain_join_without_known_base_is_not_recorded() {
     let (f, _, _) = plain_scenario(false);
     let log = LogMemory::new(&f.git);
     assert!(matches!(f.join_plain(&log), JoinAnswer::Rebased { .. }));
-    assert_eq!(join::recorded_base(&done(&log, "join-rebase")), RecordedBase::NotRecorded);
+    assert_eq!(wuji_types::recorded_base(&done(&log, "join-rebase")), OpBase::NotRecorded);
 }

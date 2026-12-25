@@ -13,8 +13,7 @@ use crate::resume_finish::resume_finish;
 use crate::resume_rebase::resume_rebase;
 use crate::save_join_state::save_join_state;
 use crate::write_conflicted_files::write_conflicted_files;
-use crate::{JoinAnswer, ResolvedBase};
-use wuji_types::{JoinRunError, Oid, Receipts, Settled};
+use wuji_types::{JoinAnswer, ResolvedBase, JoinRunError, Oid, Receipts, Settled};
 use std::path::Path;
 
 pub fn resolve_on_base_settling<

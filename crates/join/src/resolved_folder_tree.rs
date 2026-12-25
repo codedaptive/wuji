@@ -1,7 +1,6 @@
 use wuji_api::GitObjects;
 use crate::join_state::JoinState;
-use crate::tree_refusal::tree_refusal;
-use wuji_types::{JoinRunError, Oid};
+use wuji_types::{tree_refusal, JoinRunError, Oid};
 
 pub(crate) fn resolved_folder_tree<G: ?Sized + GitObjects>(
     git: &G,

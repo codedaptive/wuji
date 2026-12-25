@@ -1,5 +1,4 @@
-use crate::partner::Partner;
-use wuji_types::Oid;
+use wuji_types::{Partner, Oid};
 
 /// The zone ref's tip, whether the request tip is already in the zone, the request's recorded base, that base's
 /// parents, the record's partners in its order, and the partners read now (each named partner's side, those the

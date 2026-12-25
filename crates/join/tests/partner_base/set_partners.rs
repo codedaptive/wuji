@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::support::*;
-use join::{AsZone, BaseJoinAnswer, JoinAnswer, LeftPartner, Partner, PartnerName, RequestBase, ResolvedBase};
+use wuji_types::{AsZone, BaseJoinAnswer, JoinAnswer, LeftPartner, Partner, PartnerName, RequestBase, ResolvedBase};
 use oplog_memory::LogMemory;
 use std::path::PathBuf;
 use wuji_api::{GitObjects, GitRefs};

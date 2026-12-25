@@ -1,8 +1,7 @@
 use wuji_api::{FileSystem, GitRepo};
 use crate::join_state::JoinState;
 use crate::save_join_state::save_join_state;
-use crate::JoinAnswer;
-use wuji_types::JoinRunError;
+use wuji_types::{JoinAnswer, JoinRunError};
 use std::path::Path;
 
 pub(crate) fn pause<G: ?Sized + GitRepo>(

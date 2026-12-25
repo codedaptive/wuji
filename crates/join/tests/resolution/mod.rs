@@ -1,8 +1,8 @@
 use super::{author, join_refs, no_receipts, Fixture, REQUEST_REF, ZONE_REF};
-use join::{resolve_on_base_settling, JoinAnswer};
+use wuji_types::{JoinAnswer, MergeTreeOutcome, OpPhase, OpRecord, Oid, RefMove, JoinError, JoinRunError};
+use join::resolve_on_base_settling;
 use std::path::PathBuf;
 use wuji_api::{GitHistory, GitObjects};
-use wuji_types::{MergeTreeOutcome, OpPhase, OpRecord, Oid, RefMove, JoinError, JoinRunError};
 
 mod remembered;
 mod put_back;

@@ -1,9 +1,9 @@
 // codechi:test zut
 use super::cut_partner_side_tests::set_ref;
 use super::replay_commit_tests::commit;
-use crate::{partner_side, Joining, PartnerName};
+use wuji_types::{Joining, PartnerName, GitError, JoinRunError};
+use crate::partner_side;
 use git_memory::GitMemory;
-use wuji_types::{GitError, JoinRunError};
 
 #[test]
 fn partner_side_names_a_missing_zone() {

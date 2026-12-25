@@ -2,10 +2,9 @@
 
 use crate::join_state::JoinState;
 use crate::resolve_partner_merge::resolve_partner_merge;
-use crate::{Partner, RequestBase, ResolvedBase};
+use wuji_types::{Partner, RequestBase, ResolvedBase, Oid, Receipts, Settled};
 use git_memory::GitMemory;
 use system_memory::Memory;
-use wuji_types::{Oid, Receipts, Settled};
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

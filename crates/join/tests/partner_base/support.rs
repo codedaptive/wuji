@@ -1,13 +1,13 @@
 use crate::commit_tree::committer;
 use git_memory::GitMemory;
-use join::{
-    BaseJoinAnswer, BaseJoinWith, JoinAnswer, Partner, PartnerMerge, PartnerName, ReleaseAnswer, RequestBase, ResolvedBase,
+use wuji_types::{
+    BaseJoinAnswer, BaseJoinWith, JoinAnswer, Partner, PartnerMerge, PartnerName, ReleaseAnswer, RequestBase,
+    ResolvedBase, OpPhase, Oid, RefUpdate, UpdateRefsOutcome, ValuedRecord, Receipts,
 };
 use oplog_memory::LogMemory;
 use std::{path::Path, sync::Arc};
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs, GitRepo, LogOps};
-use wuji_types::{OpPhase, Oid, RefUpdate, UpdateRefsOutcome, ValuedRecord, Receipts};
 
 pub const ZONE: &str = "zit-zone";
 pub const ZONE_REF: &str = "refs/heads/zone/zit-zone";
@@ -92,7 +92,7 @@ impl Fixture {
 
     pub fn release(&self, log: &Log<'_>, base: &RequestBase) -> ReleaseAnswer {
         join::release_partners_settling(
-            &self.git, log, &*self.files, ZONE, REAL_REQUEST_REF, base, ACTOR, &Receipts(&|_: &Path| false),
+            &self.git, log, &*self.files, REAL_REQUEST_REF, base, ACTOR, &Receipts(&|_: &Path| false),
         )
         .unwrap()
         .answer

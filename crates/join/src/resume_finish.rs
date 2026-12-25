@@ -3,8 +3,7 @@ use crate::join_state::JoinState;
 use crate::remove_join_state::remove_join_state;
 use crate::resolve_partner_merge::resolve_partner_merge;
 use crate::state_base_after::state_base_after;
-use crate::{JoinAnswer, ResolvedBase};
-use wuji_types::{JoinRunError, Oid, Receipts, Settled};
+use wuji_types::{JoinAnswer, ResolvedBase, JoinRunError, Oid, Receipts, Settled};
 use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]

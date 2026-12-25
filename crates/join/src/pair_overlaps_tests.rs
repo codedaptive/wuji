@@ -2,7 +2,7 @@
 //! pair_overlaps: each pairing rule, as data with no git.
 
 use crate::pair_overlaps::pair_overlaps;
-use crate::OverlapPair;
+use wuji_types::OverlapPair;
 use std::path::PathBuf;
 
 fn req(name: &str, paths: &[&str]) -> (String, Vec<PathBuf>) {

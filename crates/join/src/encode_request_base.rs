@@ -2,7 +2,7 @@
 //! encode_request_base_tests covers a base with no partners, one with two (a zone name escaped) and one with a request
 //! partner beside a zone partner; decode_request_base_tests reads this encoder's output back.
 
-use crate::request_base::RequestBase;
+use wuji_types::RequestBase;
 use crate::write_partners::write_partners;
 
 /// Exactly `{"base":"<hex>","partners":[{"zone":<string>,"tip":"<hex>"},...]}` with no whitespace, the partners in

@@ -1,10 +1,9 @@
 // codechi:test zit
 use super::support::*;
-use join::{RecordedBase, ReleaseAnswer, RequestBase};
+use wuji_types::{OpBase, ReleaseAnswer, RequestBase, OpPhase, RefMove};
 use oplog_memory::LogMemory;
 use std::path::PathBuf;
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{OpPhase, RefMove};
 
 #[derive(Clone, Copy)]
 enum ReleaseCase { Own, Empty, Conflict, NoPartners }
@@ -65,7 +64,7 @@ fn release_case(case: ReleaseCase) {
             assert_eq!(done.len(), 1);
             assert_eq!(done[0].record.kind, "join-rebase");
             assert_eq!(done[0].record.moves, vec![RefMove { refname: REAL_REQUEST_REF.into(), old: Some(from), new: to }]);
-            assert_eq!(join::recorded_base(done[0]), RecordedBase::Recorded { before: base, after });
+            assert_eq!(wuji_types::recorded_base(done[0]), OpBase::Recorded { before: base, after });
         }
     }
 }

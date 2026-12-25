@@ -2,8 +2,7 @@ use wuji_api::LogOps;
 use crate::base_values::base_values;
 use crate::op_applied::op_applied;
 use crate::zone_request_op::zone_request_op;
-use crate::{BaseJoinAnswer, RequestBase};
-use wuji_types::{JoinRunError, Oid, ProtectedRef};
+use wuji_types::{BaseJoinAnswer, RequestBase, JoinRunError, Oid, ProtectedRef};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn zone_joined<L: ?Sized + LogOps>(

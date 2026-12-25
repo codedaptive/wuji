@@ -1,10 +1,8 @@
 // codechi:test rit
 
 use crate::join_state::JoinState;
-use crate::partner::Partner;
-use crate::request_base::RequestBase;
+use wuji_types::{Partner, RequestBase, Oid};
 use crate::state_base_after::state_base_after;
-use wuji_types::Oid;
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

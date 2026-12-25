@@ -7,8 +7,7 @@ use crate::pause::pause;
 use crate::rebased::rebased;
 use crate::record_first_partners::record_first_partners;
 use crate::replayed_step::replayed_step;
-use crate::{BaseJoinAnswer, PartnerMerge, RequestBase};
-use wuji_types::{JoinRunError, Oid, Receipts, Settled};
+use wuji_types::{BaseJoinAnswer, PartnerMerge, RequestBase, JoinRunError, Oid, Receipts, Settled};
 use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]

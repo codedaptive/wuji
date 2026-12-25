@@ -1,5 +1,9 @@
 use std::path::PathBuf;
-use wuji_types::{GitError, JoinError, JoinRunError, MappedReplay, MarkedFile, MergeTreeOutcome, Oid, Settled};
+use wuji_types::{
+    AbsorbAnswer, BaseJoinWith, GitError, JoinAnswer, JoinError, JoinRunError, MappedReplay, MarkedFile,
+    MergeTreeOutcome, Oid, OverlapPair, PartnerMerge, PartnerSide, PausedJoin, ReleaseAnswer, ResolutionsPutBack,
+    ResolvedBase, RestoredJoin, Settled,
+};
 
 #[derive(Debug)]
 pub enum JoinMemoryAnswer {
@@ -11,4 +15,17 @@ pub enum JoinMemoryAnswer {
     SettleReceipts(Result<Settled<MergeTreeOutcome>, JoinError>),
     ReadMarkedFiles(Result<Vec<MarkedFile>, JoinRunError>),
     WriteConflictedFiles(Result<(Vec<PathBuf>, Vec<PathBuf>, Vec<PathBuf>), JoinRunError>),
+    Absorb(Result<AbsorbAnswer, JoinRunError>),
+    CheckRestoreJoinState(Result<(), JoinRunError>),
+    JoinOnBaseWithOrigin(Result<Settled<BaseJoinWith>, JoinRunError>),
+    MakePartnerMerge(Result<Settled<PartnerMerge>, JoinError>),
+    Overlap(Result<Vec<OverlapPair>, JoinError>),
+    OverlapFor(Result<Vec<OverlapPair>, JoinError>),
+    CutPartnerSide(Result<Option<PartnerSide>, JoinRunError>),
+    PartnerSide(Result<PartnerSide, JoinRunError>),
+    PausedJoin(Result<Option<PausedJoin>, JoinRunError>),
+    PutBackResolutions(Result<ResolutionsPutBack, JoinRunError>),
+    ReleasePartners(Result<Settled<ReleaseAnswer>, JoinRunError>),
+    ResolveOnBase(Result<Settled<(JoinAnswer, Option<ResolvedBase>)>, JoinRunError>),
+    RestoreJoinState(Result<RestoredJoin, JoinRunError>),
 }

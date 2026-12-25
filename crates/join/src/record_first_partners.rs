@@ -1,4 +1,4 @@
-use crate::partner::Partner;
+use wuji_types::Partner;
 
 pub(crate) fn record_first_partners(recorded: &[Partner], current: &[Partner]) -> Vec<Partner> {
     let mut unused: Vec<&Partner> = current.iter().collect();
