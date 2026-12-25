@@ -1669,3 +1669,27 @@
 ## RENAME_REFS_REASON
 
 - Is the sentence naming the old and new prefixes — src/op/rename/rename_refs_reason_tests.rs::rename_refs_reason_names_both_moves
+
+## LockStaleness
+
+- Is Stale or Held, compared by value — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+
+## decide_lock_staleness
+
+- A holder on another host is Held whatever the pid state — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- A holder whose host differs only by a `.local` suffix or a trailing dot is on this host — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- Dead is Stale — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- Zombie is Stale — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- Alive with a start different from the holder's is Stale — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- Alive with the holder's start is Held — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- Alive when the holder has no start is Held — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- Alive with no start is Held — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+
+## local_host_name
+
+- A name with no dot is returned as is — src/local_host_name_tests.rs::local_host_name
+- A `.local` suffix is removed, in any case — src/local_host_name_tests.rs::local_host_name
+- A trailing dot is removed before the suffix — src/local_host_name_tests.rs::local_host_name
+- A name with an empty first label is returned as is — src/local_host_name_tests.rs::local_host_name
+- Only a single label before `.local` is stripped (a.b.local stays) — src/local_host_name_tests.rs::local_host_name
+- Another suffix is kept — src/local_host_name_tests.rs::local_host_name
