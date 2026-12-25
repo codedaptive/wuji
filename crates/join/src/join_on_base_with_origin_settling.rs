@@ -4,6 +4,7 @@ use crate::base_join_decision::BaseJoinDecision;
 use crate::base_join_read::BaseJoinRead;
 use crate::decide_base_join::decide_base_join;
 use crate::join_recording::join_recording;
+use crate::nothing_of_its_own::nothing_of_its_own;
 use crate::pause::pause;
 use crate::read_sides::read_sides;
 use crate::remerged::remerged;
@@ -60,7 +61,9 @@ pub fn join_on_base_with_origin_settling<G: ?Sized + GitRepo + GitRefs + GitObje
         return Ok(Settled { answer, settled: Vec::new() });
     }
     if base.partners.is_empty() && current.is_empty() {
-        let joined = join_recording(git, log, fs, folder, zone, request_ref, actor, Some(base), origin_tip, receipts)?;
+        let joined = join_recording(
+            git, log, fs, folder, &zone_ref, request_ref, actor, Some(&base.base), Some(base), origin_tip, receipts,
+        )?;
         let answer = BaseJoinWith { answer: BaseJoinAnswer::Plain(joined.answer), as_zone };
         return Ok(Settled { answer, settled: joined.settled });
     }
@@ -91,10 +94,4 @@ pub fn join_on_base_with_origin_settling<G: ?Sized + GitRepo + GitRefs + GitObje
         }
     };
     Ok(Settled { answer: BaseJoinWith { answer, as_zone }, settled })
-}
-
-fn nothing_of_its_own<G: ?Sized + GitObjects + GitHistory>(git: &G, base: &Oid, tip: &Oid) -> Result<bool, JoinRunError> {
-    let tip_tree = git.commit_info(tip).map_err(JoinRunError::Git)?.tree;
-    let base_tree = git.commit_info(base).map_err(JoinRunError::Git)?.tree;
-    Ok(tip_tree == base_tree && !git.rev_list(base, tip).map_err(JoinRunError::Git)?.is_empty())
 }
