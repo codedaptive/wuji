@@ -2,6 +2,8 @@ mod add_merge_pairs;
 mod add_union_table;
 mod config;
 mod config_error;
+mod config_join_wait;
+mod config_merge_rules;
 mod config_path;
 mod decode_config;
 mod decode_evidence;

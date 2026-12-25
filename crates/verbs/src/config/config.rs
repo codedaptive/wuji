@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use wuji_types::{EvidenceRule, HotfixRule, MergeRules, JOIN_WAIT_DEFAULT};
+use wuji_types::{EvidenceRule, HotfixRule, MergeRules};
 
 use super::{FormatterConfig, ZoneConfig};
 
@@ -22,18 +22,4 @@ pub struct Config {
     pub moot: Option<bool>,
     pub join_wait_seconds: Option<u64>,
     pub merge: MergeRules,
-}
-
-impl Config {
-    pub fn join_wait(&self) -> std::time::Duration {
-        self.join_wait_seconds.map(std::time::Duration::from_secs).unwrap_or(JOIN_WAIT_DEFAULT)
-    }
-
-    pub fn merge_rules(&self) -> MergeRules {
-        let mut rules = self.merge.clone();
-        super::with_receipts(self, |receipts| {
-            rules.union_tables.retain(|path, _| !(receipts.0)(std::path::Path::new(path)));
-        });
-        rules
-    }
 }
