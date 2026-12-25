@@ -1,0 +1,38 @@
+use crate::{squash_part_refs_joined, HookedCommitSquashError, SquashPartError};
+use std::fmt;
+
+impl fmt::Display for SquashPartError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            SquashPartError::Squash(HookedCommitSquashError::Squash(e)) => write!(f, "{e}"),
+            SquashPartError::Squash(HookedCommitSquashError::Refused(refusal)) => write!(
+                f,
+                "the {} hook refused the squash commit (exit {}), so nothing was moved; next: fix what the hook \
+                 reports, then squash again: {}",
+                refusal.hook, refusal.code, refusal.output
+            ),
+            SquashPartError::Squash(HookedCommitSquashError::Unreadable { part, message }) => write!(
+                f,
+                "the message the commit hooks left does not read back as this squash ({part}), so nothing was \
+                 moved; next: make the commit-msg hook keep the Wuji trailers and request lines, then squash \
+                 again: {message}"
+            ),
+            SquashPartError::State(e) => write!(f, "squash part: {e}"),
+            SquashPartError::Join(e) => write!(f, "squash part replay: {e}"),
+            SquashPartError::OpFailed(record) => write!(
+                f,
+                "op {} (key {}) failed: {} was not at the commit read, so nothing was moved; run again to read them \
+                 afresh",
+                record.op_id,
+                record.key,
+                squash_part_refs_joined(record, " or ")
+            ),
+            SquashPartError::OpRepeated(record) => write!(
+                f,
+                "op key {} is already done in the op log, so this attempt moved neither {}; run again",
+                record.key,
+                squash_part_refs_joined(record, " nor ")
+            ),
+        }
+    }
+}

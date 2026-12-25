@@ -1,0 +1,47 @@
+use std::path::PathBuf;
+
+use crate::ConfigScope;
+
+use super::HooksPathError;
+
+#[test]
+fn refusal_texts() {
+    let rows = [
+        (
+            HooksPathError::Relative { value: PathBuf::from(".husky") },
+            "core.hooksPath is \".husky\", not an absolute path: git resolves a relative hooks path in each folder, so \
+             one install cannot guard them all",
+        ),
+        (
+            HooksPathError::Relative { value: PathBuf::from("") },
+            "core.hooksPath is \"\", not an absolute path: git resolves a relative hooks path in each folder, so one \
+             install cannot guard them all",
+        ),
+        (
+            HooksPathError::Shared {
+                value: PathBuf::from("/srv/hooks"),
+                scope: ConfigScope::Global,
+                origin: PathBuf::from("/home/u/.gitconfig"),
+                folder: PathBuf::from("/srv/hooks"),
+            },
+            "core.hooksPath is \"/srv/hooks\", set in the global git config (/home/u/.gitconfig): every repository \
+             that uses that config shares the hooks folder /srv/hooks",
+        ),
+        (
+            HooksPathError::Shared {
+                value: PathBuf::from("~/hooks"),
+                scope: ConfigScope::System,
+                origin: PathBuf::from("/etc/gitconfig"),
+                folder: PathBuf::from("/home/u/hooks"),
+            },
+            "core.hooksPath is \"~/hooks\", set in the system git config (/etc/gitconfig): every repository that \
+             uses that config shares the hooks folder /home/u/hooks",
+        ),
+    ];
+    let wrong: Vec<String> = rows
+        .iter()
+        .filter(|(err, expected)| err.to_string() != *expected)
+        .map(|(err, expected)| format!("{err:?}:\n  expected {expected}\n  got      {err}"))
+        .collect();
+    assert!(wrong.is_empty(), "rows answered wrong:\n{}", wrong.join("\n"));
+}

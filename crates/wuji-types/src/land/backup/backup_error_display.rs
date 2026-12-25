@@ -1,0 +1,55 @@
+use crate::BackupError;
+use std::fmt;
+use crate::PushRefusal;
+
+impl fmt::Display for BackupError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            BackupError::Host(e) => write!(f, "backup host name: {e}; nothing was pushed or restored"),
+            BackupError::BadHost(host) => write!(
+                f,
+                "host name {host:?} is empty or holds '/', so it cannot name a backup namespace; nothing was \
+                 pushed or restored"
+            ),
+            BackupError::Git(e) => write!(f, "backup git: {e}"),
+            BackupError::Refused { refname, refusal } => write!(
+                f,
+                "the remote refused to move backup ref {refname}: {}; it was not moved, other backup refs in the \
+                 same push may have been; run backup again to compare afresh",
+                refusal_why(refusal)
+            ),
+            BackupError::Oplog(e) => write!(f, "backup op log: {e}"),
+            BackupError::OpFailed(record) => write!(
+                f,
+                "op {} (key {}) failed: a local ref was not at its expected value, so nothing was restored; run \
+                 restore again to read the refs afresh",
+                record.op_id, record.key
+            ),
+            BackupError::OpRepeated(record) if record.kind == "land-backup" => write!(
+                f,
+                "op key {} is already done in the op log, so this backup pushed nothing; run backup again",
+                record.key
+            ),
+            BackupError::OpRepeated(record) => write!(
+                f,
+                "op key {} is already done in the op log, so this restore moved nothing; run restore again",
+                record.key
+            ),
+            BackupError::IntentOpen(record) => write!(
+                f,
+                "op {} (key {}) already has an open backup intent in the op log, so nothing was pushed; run backup \
+                 again, which settles it from the remote first",
+                record.op_id, record.key
+            ),
+        }
+    }
+}
+
+fn refusal_why(refusal: &PushRefusal) -> String {
+    match refusal {
+        PushRefusal::StaleLease => "it moved on the remote since it was read (stale lease)".to_string(),
+        PushRefusal::NonFastForward => "the move is not a fast-forward".to_string(),
+        PushRefusal::Hook => "a hook on the remote declined it".to_string(),
+        PushRefusal::Other(summary) => format!("git said {summary}"),
+    }
+}

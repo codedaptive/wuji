@@ -848,3 +848,747 @@
 
 - Give the open intents whose remote mark is none, with their values, in log order — src/op/open_unremoted_intents_tests.rs::open_unremoted_intents_leave_out_remote_marks
 - Empty log gives none — src/op/open_unremoted_intents_tests.rs::open_unremoted_intents_leave_out_remote_marks
+
+## recorded_base
+
+- Read both bases on a completed rebase — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["join-rebase, done"]
+- Read both bases on a combined move — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["join-zone-request, done"]
+- Read bases even on rebase intent — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["join-rebase, intent"]
+- Read bases even on a failed combined move — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["join-zone-request, failed"]
+- Find bases after the resolve values — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["a resolve's final op, the bases after folder_tree and join_state"]
+- Take the first occurrence of each key — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["the first of repeated values taken"]
+- Return NotRecorded without values — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["no values"]
+- Return NotRecorded for a resolve with no bases — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["an older resolve op with only folder_tree and join_state"]
+- Return NotRecorded without base_after — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["only base_before"]
+- Return NotRecorded without base_before — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["only base_after"]
+- Ignore other operation kinds even with both values — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["another kind carrying both"]
+- Prefix an unreadable prior base reason with base_before — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["a garbled base_before"]
+- Prefix an unreadable new base reason with base_after — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["a garbled base_after"]
+- Accept a plain base — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["no partners"]
+- Preserve partner order and decode escaped names — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["two partners in order, a zone name escaped"]
+- Read a request between zone and tip — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a request partner between zone and tip"]
+- Reject empty text — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["empty text"]
+- Reject truncated JSON — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["cut short"]
+- Reject invalid JSON with its byte offset — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["not JSON"]
+- Reject a top-level array — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["an array"]
+- Reject missing partners — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["partners missing"]
+- Reject a missing base — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["base missing"]
+- Reject extra members — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["an extra member"]
+- Reject partners before base — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["members reordered"]
+- Reject an invalid base ID — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a bad base id"]
+- Reject a numeric base — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a base that is a number"]
+- Reject non-array partners — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["partners not an array"]
+- Reject a missing partner tip — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a partner missing its tip"]
+- Reject reordered fields in the second partner — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a second partner reordered"]
+- Reject an invalid partner tip — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a bad partner tip"]
+- Reject a non-string zone — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a zone that is not a string"]
+- Reject a request after the tip — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a request after the tip"]
+- Reject a non-string request — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a request that is not a string"]
+- Round-trip a partnerless base — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(TWO), partners: vec![] }]
+- Round-trip a long base ID — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(LONG), partners: vec![partner("join", ONE)] }]
+- Round-trip control bytes and Unicode in names — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(ONE), partners: vec![partner("a\nb\u{1}\"", TWO), partner("ünï", LONG)] }]
+- Round-trip empty and repeated zone names — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(THREE), partners: vec![partner("", ONE), partner("x", ONE), partner("x", TWO)] }]
+- Round-trip an escaped request beside a zone partner — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(ONE), partners: vec![request_partner("a", "r\"\n", TWO), partner("a", THREE)] }]
+- Round-trip empty and Unicode requests — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else
+- Report base_before first when both values are unreadable — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["both bases garbled"]
+
+## tree_refusal
+
+- Name the folder in the source tree — src/join/tree_refusal_tests.rs::a_folder_refusal_is_conflicted_path_is_folder_naming_its_path[TreeWithPathsRefusal::FolderInFrom { path: p("src/a.rs") }]
+- Name the folder in the base tree — src/join/tree_refusal_tests.rs::a_folder_refusal_is_conflicted_path_is_folder_naming_its_path[TreeWithPathsRefusal::FolderInBase { path: p("lib") }]
+- Preserve spaces and quotes in the folder path — src/join/tree_refusal_tests.rs::a_folder_refusal_is_conflicted_path_is_folder_naming_its_path[TreeWithPathsRefusal::FolderInFrom { path: p("my \"odd\" file.txt") }]
+- Report the first overlap path in input order with the refusal reason — src/join/tree_refusal_tests.rs::a_path_refusal_or_unreadable_answer_is_conflicted_path_refused[TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::Overlap { folder: p("lib"), inner: p("lib/x") })]
+- Name no path when neither overlap path is present — src/join/tree_refusal_tests.rs::a_path_refusal_or_unreadable_answer_is_conflicted_path_refused[TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::Overlap { folder: p("doc"), inner: p("doc/y") })]
+- Keep the original path and reason for a non-stored spelling — src/join/tree_refusal_tests.rs::a_path_refusal_or_unreadable_answer_is_conflicted_path_refused[TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::NotAsStored { path: p("/abs") })]
+- Name even an empty unusable path — src/join/tree_refusal_tests.rs::a_path_refusal_or_unreadable_answer_is_conflicted_path_refused[TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::Unusable { path: p("") })]
+- Keep an unreadable answer’s message without naming a path — src/join/tree_refusal_tests.rs::a_path_refusal_or_unreadable_answer_is_conflicted_path_refused[TreeWithPathsAnswerError::Unreadable { message: "write-tree answered no tree id".to_string() }]
+- Preserve Git arguments, status and stderr — src/join/tree_refusal_tests.rs::every_git_failure_passes_through_equal_even_with_no_code_and_no_args
+- Keep a missing exit code unchanged — src/join/tree_refusal_tests.rs::every_git_failure_passes_through_equal_even_with_no_code_and_no_args
+- Keep a failure with neither arguments nor status — src/join/tree_refusal_tests.rs::every_git_failure_passes_through_equal_even_with_no_code_and_no_args
+
+## JoinAnswer::fmt
+
+- Name the joined request tip and zone and say nothing moved — src/join/join_answer_display_tests.rs::joined_names_the_tip_and_zone_and_says_nothing_moved
+- Show the fast-forwarded zone ref and both tips — src/join/join_answer_display_tests.rs::fast_forwarded_names_the_zone_ref_and_both_ids
+- Show the rebased request ref and tips and require tests before joining again — src/join/join_answer_display_tests.rs::rebased_names_the_request_ref_ids_tests_and_next_join
+- Do not imply the zone moved on rebase — src/join/join_answer_display_tests.rs::rebased_says_nothing_about_the_zone_moving
+- Omit the folder tree on a plain rebase — src/join/join_answer_display_tests.rs::rebased_from_a_plain_join_is_the_whole_text_with_no_folder_tree
+- Show the tree to move from after resolve — src/join/join_answer_display_tests.rs::rebased_from_a_resolve_names_the_folder_tree_to_move_from
+- Show the conflicted commit, state path, each file on its own line and the resolve command — src/join/join_answer_display_tests.rs::conflicted_names_commit_state_each_file_on_its_own_line_and_resolve
+- Show the source commit, written files and next edit and resolve step — src/join/join_answer_display_tests.rs::files_written_names_the_commit_each_file_and_the_next_step
+- List skipped paths separately — src/join/join_answer_display_tests.rs::files_written_lists_the_skipped_paths_under_their_own_line
+- List submodules with checkout instructions — src/join/join_answer_display_tests.rs::files_written_lists_the_submodules_with_their_step
+- List skipped paths before submodules — src/join/join_answer_display_tests.rs::files_written_lists_the_skipped_paths_then_the_submodules
+
+## snapshot_ref_name
+
+- Without an attempt use refs/wuji/snap/<zone>/<request> — src/snapshot/snapshot_ref_name_tests.rs::names_the_zone_and_request_ref
+- Use refs/wuji/trysnap/<zone>/<request>/<attempt> for a positive attempt — src/snapshot/snapshot_ref_name_tests.rs::names_the_attempt_trysnap_ref
+- Write u32::MAX as 4294967295 — src/snapshot/snapshot_ref_name_tests.rs::names_the_largest_attempt_in_decimal
+- Return BadTarget naming an empty zone — src/snapshot/snapshot_ref_name_tests.rs::refuses_an_empty_zone_naming_it
+- Name the zone and its slash-containing value — src/snapshot/snapshot_ref_name_tests.rs::refuses_a_zone_with_a_slash_naming_it_and_its_text
+- Return BadTarget naming an empty request — src/snapshot/snapshot_ref_name_tests.rs::refuses_an_empty_request_naming_it
+- Name the request and its slash-containing value — src/snapshot/snapshot_ref_name_tests.rs::refuses_a_request_with_a_slash_naming_it_and_its_text
+- Reject an empty attempt zone — src/snapshot/snapshot_ref_name_tests.rs::refuses_an_empty_zone_with_an_attempt_naming_it
+- Reject a slash in an attempt zone and include its value — src/snapshot/snapshot_ref_name_tests.rs::refuses_a_zone_with_a_slash_with_an_attempt_naming_it_and_its_text
+- Reject an empty attempt request — src/snapshot/snapshot_ref_name_tests.rs::refuses_an_empty_request_with_an_attempt_naming_it
+- Reject a slash in an attempt request and include its value — src/snapshot/snapshot_ref_name_tests.rs::refuses_a_request_with_a_slash_with_an_attempt_naming_it_and_its_text
+- Reject attempt zero by name and value — src/snapshot/snapshot_ref_name_tests.rs::refuses_attempt_zero_naming_it_and_its_value
+
+## left_out_by_folder
+
+- Keep a top-level file out of the result — src/snapshot/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[a top-level file is not left out]
+- List paths below target, node_modules and .build at any depth — src/snapshot/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[nested under each built-in name]
+- Do not count the final file name as a folder — src/snapshot/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[a file named target is not under a folder]
+- Match a caller-supplied folder — src/snapshot/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[an extra folder]
+- Do not assume an extra name when none was supplied — src/snapshot/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[without the extra folder]
+- Match a nested run of multiple components — src/snapshot/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[a multi-part extra folder]
+- Reject a run interrupted by another component — src/snapshot/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[a multi-part name's parts must be contiguous]
+- Ignore empty names — src/snapshot/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[an empty name matches nothing]
+- Return a repeated path once — src/snapshot/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[each path once]
+- Preserve input order across built-in and extra matches — src/snapshot/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[order kept]
+- Ignore empty components within slash-separated extra names — src/snapshot/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[empty parts inside a name are dropped]
+- Do not match a mere prefix of a folder component — src/snapshot/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[a name is not a prefix of a part]
+- Return an empty list for empty input — src/snapshot/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[no paths]
+
+## sentence_refusal
+
+- Reject empty text as empty — src/snapshot/sentence_refusal_tests.rs::empty_sentence_is_refused_as_empty
+- Reject whitespace alone as empty — src/snapshot/sentence_refusal_tests.rs::whitespace_only_sentence_is_refused_as_empty
+- Reject embedded LF as a line break — src/snapshot/sentence_refusal_tests.rs::newline_inside_is_refused_as_line_break
+- Reject embedded CR as a line break — src/snapshot/sentence_refusal_tests.rs::carriage_return_inside_is_refused_as_line_break
+- Reject embedded CRLF as a line break — src/snapshot/sentence_refusal_tests.rs::crlf_inside_is_refused_as_line_break
+- Treat a lone newline as empty before checking line breaks — src/snapshot/sentence_refusal_tests.rs::lone_newline_is_refused_as_empty_because_empty_is_checked_first
+- Accept a nonblank single line — src/snapshot/sentence_refusal_tests.rs::plain_sentence_is_accepted
+- Allow surrounding spaces — src/snapshot/sentence_refusal_tests.rs::surrounding_spaces_are_accepted
+- Allow internal tabs — src/snapshot/sentence_refusal_tests.rs::tab_inside_is_accepted
+
+## refused_paths
+
+- Allow an addition below an allowed root — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &[], &[]), "src/a", SavedChange::Added, None)]
+- Refuse an addition outside all allowed roots — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &[], &[]), "root-new", SavedChange::Added, Some(OUTSIDE))]
+- Match components rather than text prefixes on modifications — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &[], &[]), "srcx/f", SavedChange::Modified, Some(OUTSIDE))]
+- Apply the outside check even to deletions — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &[], &[]), "old", SavedChange::Deleted, Some(OUTSIDE))]
+- Skip the outside check with no allowed roots — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &[], &[]), "new-root", SavedChange::Added, None)]
+- Name the matching pattern for a root addition — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &[], &env), ".env", SavedChange::Added, Some("matches **/.env"))]
+- Name the matching pattern for a nested modification — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &[], &env), "src/.env.local", SavedChange::Modified, Some("matches **/.env.*"))]
+- Honor a later pattern exception — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &[], &env), "src/.env.example", SavedChange::Added, None)]
+- Skip the pattern check for deletions — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &[], &["**/*.pem"]), "src/k.pem", SavedChange::Deleted, None)]
+- Give the outside reason before a pattern reason — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &[], &env), "x/.env", SavedChange::Added, Some(OUTSIDE))]
+- Naming another file does not exempt descendants of a named folder — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &["srcx", ".env"], &env), "srcx/.env.local", SavedChange::Added, Some("matches **/.env.*"))]
+- Naming dot bypasses the outside check — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &["."], &[]), "root-new", SavedChange::Added, None)]
+- Naming dot does not bypass patterns — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &["."], &env), ".env", SavedChange::Added, Some("matches **/.env"))]
+- Normalize a leading dot before checking descendants — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &["./src"], &env), "src/.env", SavedChange::Added, Some("matches **/.env"))]
+- An exact root file name overrides a refusal pattern — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &[".env"], &env), ".env", SavedChange::Added, None)]
+- An exact nested file name overrides a refusal pattern — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &["src/k.pem"], &["**/*.pem"]), "src/k.pem", SavedChange::Added, None)]
+- Accept clean descendants of dot — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &["."], &env), "src/a", SavedChange::Added, None)]
+- Allow descendants of a named folder outside allowed roots — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &["srcx"], &[]), "srcx/f", SavedChange::Added, None)]
+- Allow a matching deletion under a named outside folder — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &["srcx"], &env), "srcx/.env", SavedChange::Deleted, None)]
+- Ignore a matching path outside the named selection — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &["srcx"], &env), "x/.env", SavedChange::Added, None)]
+- Check modified descendants at any depth against patterns — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &["srcx"], &env), "srcx/a/.env", SavedChange::Modified, Some("matches **/.env"))]
+- Return only failing paths with reasons in saved order — src/snapshot/refused_paths_tests.rs::refused_paths_keeps_the_saved_order
+- Match an allowed path exactly — src/snapshot/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("src", &["src"], true)]
+- Match nested components — src/snapshot/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("src/a/b", &["src"], true)]
+- Reject a shared string prefix — src/snapshot/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("srcx/f", &["src"], false)]
+- Reject an unrelated file — src/snapshot/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("root-file", &["src"], false)]
+- Match any allowed root — src/snapshot/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("docs/x", &["src", "docs"], true)]
+- Do not match an ancestor of an allowed root — src/snapshot/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("src", &["src/a"], false)]
+- The component check finds no match in an empty root list — src/snapshot/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("src/f", &[], false)]
+- Return no refusals for an empty change list — src/snapshot/refused_paths_tests.rs::refused_paths_gives_nothing_for_no_changes
+- Normalize dot components before granting an exact file exemption — src/snapshot/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &["./src/k.pem"], &["**/*.pem"]), "src/k.pem", SavedChange::Added, None)]
+
+## refusing_pattern
+
+- Match a root dotfile — src/snapshot/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&DEFAULT_HEAD, ".env", Some("**/.env"))]
+- Match nested dotfile suffixes — src/snapshot/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&DEFAULT_HEAD, "src/.env.local", Some("**/.env.*"))]
+- Unrefuse a nested exception — src/snapshot/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&DEFAULT_HEAD, "src/.env.example", None)]
+- Unrefuse a root exception — src/snapshot/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&DEFAULT_HEAD, ".env.sample", None)]
+- Match a root extension pattern — src/snapshot/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&DEFAULT_HEAD, "k.pem", Some("**/*.pem"))]
+- Return None when nothing matches — src/snapshot/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&DEFAULT_HEAD, "README.md", None)]
+- A later positive match overrides an exception — src/snapshot/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&["**/.env.*", "!**/.env.example", "a/**"], "a/.env.example", Some("a/**"))]
+- A final negative match cancels a positive match — src/snapshot/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&["a/**", "!**/.env.example"], "a/.env.example", None)]
+- Return an escaped leading exclamation as written — src/snapshot/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&["\\!x"], "!x", Some("\\!x"))]
+- Require the literal exclamation when escaped — src/snapshot/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&["\\!x"], "x", None)]
+- Return None for an empty pattern list — src/snapshot/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&[], "a/.env", None)]
+
+## SaveError::from
+
+- Wrap a SnapshotError in Snapshot without losing its payload — src/snapshot/save_error_from_tests.rs::a_snapshot_error_becomes_snapshot_with_the_same_error
+
+## SaveError::fmt
+
+- Include hook and code but not output and report no save or branch move — src/snapshot/save_error_display_tests.rs::save_error_shows_one_sentence_per_variant[ SaveError::HookRefused(HookedCommitRefusal { hook: "pre-commit", code: 1, output: "lint: out\nlint: err\n".into(), })]
+- List refused paths with reasons in order and report no commit or move — src/snapshot/save_error_display_tests.rs::save_error_shows_one_sentence_per_variant[SaveError::PathsRefused { paths: vec![ RefusedPath { path: PathBuf::from("root-new"), why: "outside the request's paths".into() }, RefusedPath { path: PathBuf::from("src/.env.local"), why: "matches **/.env.*".into() }, ], }]
+- Display the snapshot error unchanged — src/snapshot/save_error_display_tests.rs::save_error_shows_one_sentence_per_variant[SaveError::Snapshot(SnapshotError::BadSentence { reason: "it is blank".into() })]
+
+## SnapshotError::fmt
+
+- Keep Git command, status and trimmed stderr — src/snapshot/snapshot_error_display_inner_tests.rs::git_variant_preserves_gitios_command_exit_and_trimmed_stderr_after_snapshot_prefix
+- Include the full oplog diagnostic — src/snapshot/snapshot_error_display_inner_tests.rs::oplog_variant_keeps_oplogs_complete_malformed_diagnostic_after_snapshot_prefix
+- Identify HEAD missing its ID and state no commit or move — src/snapshot/snapshot_error_display_inner_tests.rs::change_id_missing_formats_the_real_gitio_head_oid_and_exact_no_write_no_move_account
+- Preserve nested trailer and Git diagnostics — src/snapshot/snapshot_error_display_inner_tests.rs::trailers_variant_keeps_both_oplog_and_gitio_error_layers_after_snapshot_prefix
+- Include invalid ID text and reason — src/snapshot/snapshot_error_display_inner_tests.rs::change_id_variant_keeps_oplogs_quoted_bad_text_and_reason_after_snapshot_prefix
+- Name the stale snapshot ref and actual object and report no move — src/snapshot/snapshot_error_display_inner_tests.rs::ref_moved_formats_oplogs_stale_ref_and_actual_gitio_oid_without_losing_the_no_move_account
+- Name the stale branch and actual object and report no branch move — src/snapshot/snapshot_error_display_inner_tests.rs::branch_moved_formats_oplogs_stale_ref_and_actual_gitio_oid_with_the_branch_specific_account
+- Name the commit, index error and possible index states with files untouched — src/snapshot/snapshot_error_display_inner_tests.rs::index_not_set_formats_commit_oid_and_gitio_error_with_the_exact_preservation_account
+- Identify the folder with no HEAD commit — src/snapshot/snapshot_error_display_tests.rs::unborn_head_names_the_folder
+- Identify the folder without a branch — src/snapshot/snapshot_error_display_tests.rs::detached_head_names_the_folder
+- Give the bad target reason — src/snapshot/snapshot_error_display_tests.rs::bad_target_gives_the_reason
+- Give the refused sentence reason — src/snapshot/snapshot_error_display_tests.rs::bad_sentence_gives_the_reason
+- Report a stale missing snapshot ref as absent — src/snapshot/snapshot_error_display_tests.rs::ref_moved_with_stale_absent_ref_says_absent
+- Name the op when the stale snapshot result is unavailable — src/snapshot/snapshot_error_display_tests.rs::ref_moved_without_a_stale_result_names_the_op
+- Report a stale missing branch as absent — src/snapshot/snapshot_error_display_tests.rs::branch_moved_with_stale_absent_ref_says_absent
+- Name the op for a non-stale branch result — src/snapshot/snapshot_error_display_tests.rs::branch_moved_with_a_moved_result_names_the_op
+- Name the repeated key and op — src/snapshot/snapshot_error_display_tests.rs::op_repeated_names_the_key_and_the_op
+- Name the size path and I/O cause — src/snapshot/snapshot_error_display_tests.rs::file_size_names_the_path_and_shows_the_io_error
+- Quote the unrepresentable path — src/snapshot/snapshot_error_display_tests.rs::path_not_utf8_quotes_the_path
+- Escape invalid path bytes or code units — src/snapshot/snapshot_error_display_tests.rs::path_not_utf8_shows_a_non_utf8_byte_escaped
+- List cap mismatches comma-separated — src/snapshot/snapshot_error_display_tests.rs::cap_mismatch_lists_the_paths_comma_separated
+- Preserve the step refusal reason for a snapshot ref — src/snapshot/snapshot_error_display_tests.rs::step_refused_gives_the_steps_words[RefMoved]
+- Preserve the step refusal reason for a branch — src/snapshot/snapshot_error_display_tests.rs::step_refused_gives_the_steps_words[BranchMoved]
+
+## named_roots
+
+- Remove current-directory parts and keep input order — src/snapshot/named_roots_tests.rs::named_roots_removes_curdir_parts_in_input_order
+
+## MergeRules::diagnostics
+
+- Keep returning the lines after the lock is poisoned — src/merge/merge_rules_diagnostics_tests.rs::diagnostics_preserves_lines_after_poisoning
+
+## MergeRules::note
+
+- Append to the shared diagnostics after the lock is poisoned — src/merge/merge_rules_note_tests.rs::note_appends_to_shared_diagnostics_after_poisoning
+
+## attempts_of
+
+- Return attempts in numeric order with full branch names and tips — src/folders/attempts_of_tests.rs::reads_attempts_sorted_by_k_with_their_folders
+- Attach the matching worktree path or None for a folderless branch — src/folders/attempts_of_tests.rs::reads_attempts_sorted_by_k_with_their_folders
+- Accept attempt number 4294967295 — src/folders/attempts_of_tests.rs::reads_the_largest_attempt_number
+- Ignore zero and numbers above 4294967295 — src/folders/attempts_of_tests.rs::ignores_odd_attempt_numbers
+- Ignore empty, signed, zero-padded, nonnumeric or nested number tails — src/folders/attempts_of_tests.rs::ignores_odd_attempt_numbers
+- Ignore other zones, other requests, shared prefixes and non-try refs — src/folders/attempts_of_tests.rs::ignores_other_requests_zones_and_shared_prefixes
+- Read canonical decimal attempt numbers from 1 through 4294967295 — src/folders/attempt_number_tests.rs::canonical_decimals_are_read
+- Ignore an empty attempt number — src/folders/attempt_number_tests.rs::every_other_spelling_is_none[""]
+- Ignore attempt zero — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["0"]
+- Ignore numbers with leading zeros — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["01"]
+- Ignore signed numbers — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["+1"]
+- Ignore numbers padded with whitespace — src/folders/attempt_number_tests.rs::every_other_spelling_is_none[" 1"]
+- Ignore numbers above u32::MAX — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["4294967296"]
+- Ignore nonnumeric suffixes — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["x"]
+
+## Display for FolderError
+
+- Display Plan as the underlying plan refusal — src/folders/folder_error_display_tests.rs::plan_reads_as_the_plan_refusal
+- Prefix a record decoding error with the record file path — src/folders/folder_error_display_tests.rs::record_names_the_file_and_the_reason
+- Show the Git command, exit code and diagnostic — src/folders/folder_error_display_tests.rs::git_reads_as_the_git_error
+- Display Oplog as the underlying log error — src/folders/folder_error_display_tests.rs::oplog_reads_as_the_oplog_error
+- Identify the folders lock with the lock error — src/folders/folder_error_display_tests.rs::lock_names_the_folders_lock
+- Say the folder was not made before the free-space refusal — src/folders/folder_error_display_tests.rs::below_floor_says_the_folder_was_not_made
+- Name the disk probe path and failure reason — src/folders/folder_error_display_tests.rs::disk_probe_names_the_path_and_reason
+- Describe a zone record by its zone — src/folders/folder_text_tests.rs::zone_record_reads_as_the_zone_folder
+- Describe a request record by zone and request — src/folders/folder_text_tests.rs::request_record_with_a_request_names_it
+- Describe a nameless request as a request folder for its zone — src/folders/folder_text_tests.rs::request_record_with_no_request_reads_as_a_request_folder
+- Describe a named attempt by number, zone and request — src/folders/folder_text_tests.rs::attempt_record_with_a_request_names_attempt_and_request
+- Describe an attempt without a request by number and zone — src/folders/folder_text_tests.rs::attempt_record_with_no_request_names_the_attempt
+- For an occupied zone path identify the zone and suggest removal or another path — src/folders/folder_error_display_tests.rs::different_folder_names_a_zone_folder
+- For an occupied request path identify the request and suggest removal or another path — src/folders/folder_error_display_tests.rs::different_folder_names_a_request_folder
+- For an occupied attempt path name its number and request and offer another path — src/folders/folder_error_display_tests.rs::different_folder_names_an_attempt_folder_and_its_request
+- For an occupied attempt path without a request give the number and zone and offer another path — src/folders/folder_error_display_tests.rs::different_folder_names_an_attempt_folder_with_no_request
+- Name the non-Wuji path and the reason — src/folders/folder_error_display_tests.rs::not_a_folder_names_the_path_and_reason
+- Name the folder removed before checkout and say nothing changed — src/folders/folder_error_display_tests.rs::removed_meanwhile_names_the_removed_folder
+- Name the checked-out branch and holding worktree — src/folders/folder_error_display_tests.rs::branch_checked_out_names_branch_and_holder
+- Name the existing branch and explain why the folder was not made — src/folders/folder_error_display_tests.rs::branch_exists_names_the_branch
+- Name the missing zone branch — src/folders/folder_error_display_tests.rs::zone_branch_missing_names_the_branch
+- Name the missing request branch and advise making its folder first — src/folders/folder_error_display_tests.rs::request_branch_missing_names_the_branch_and_the_next_step
+- Name the missing attempt branch and explain what a prior keep leaves — src/folders/folder_error_display_tests.rs::attempt_missing_names_the_branch_and_what_keep_leaves
+- List every unsaved attempt and say nothing changed — src/folders/folder_error_display_tests.rs::attempts_unsaved_names_every_folder_and_nothing_changed
+- Name the blocked request and remaining attempts and explain keep, drop and orphan recovery — src/folders/folder_error_display_tests.rs::attempts_remain_names_the_folder_every_attempt_and_the_next_step
+- Name a single orphan without extra separators — src/folders/orphan_error_text_tests.rs::one_folder_is_named_alone
+- List orphan attempts and advise repeating keep or drop to restore snapshots — src/folders/folder_error_display_tests.rs::orphan_attempt_names_every_folder_and_the_repeat_by_the_harness
+- List orphans without snapshots and advise copying work out before manual removal — src/folders/folder_error_display_tests.rs::orphan_without_snapshot_names_every_folder_and_removal_by_hand
+- Name both branches and explain how to avoid losing newer request commits — src/folders/folder_error_display_tests.rs::request_moved_on_names_both_branches_and_the_next_step
+- Name the attempt folder and number and direct removal to keep — src/folders/folder_error_display_tests.rs::attempt_folder_names_the_folder_and_its_number
+- Name the unsaved folder and direct the caller to save before moving — src/folders/folder_error_display_tests.rs::not_saved_names_the_folder_and_the_next_step
+- List the unmoved folder and every obstructing path — src/folders/folder_error_display_tests.rs::move_refused_names_the_folder_and_every_path_in_the_way
+- Name the branch, actual commit and both expected move tips — src/folders/folder_error_display_tests.rs::branch_elsewhere_names_where_the_branch_is_and_both_tips
+- Show no commit for an absent branch alongside both move tips — src/folders/folder_error_display_tests.rs::branch_elsewhere_with_no_commit_says_so
+- With no refused files advise saving before repeating removal — src/folders/not_removed_unsaved_text_tests.rs::not_removed_unsaved_with_no_refused_file_says_save
+- List files refused by the snapshot cap and its byte limit — src/folders/not_removed_unsaved_text_tests.rs::not_removed_unsaved_names_the_refused_files_and_the_cap
+- Omit an unknown byte limit while naming refused files — src/folders/not_removed_unsaved_text_tests.rs::not_removed_unsaved_with_no_cap_leaves_the_cap_out
+- Name both unjoined branches and advise joining before removal — src/folders/folder_error_display_tests.rs::not_joined_names_both_branches_and_the_next_step
+- Identify the zone and explain that removal takes requests only — src/folders/folder_error_display_tests.rs::zone_folder_names_the_zone
+- Name a moved ref and its commit and advise retrying deletion — src/folders/folder_error_display_tests.rs::ref_moved_names_the_ref_and_where_it_is
+- Show no commit for a moved ref now absent — src/folders/folder_error_display_tests.rs::ref_moved_with_no_commit_says_so
+- Name the moved ref, tip and removed attempts and advise retrying with the same saved attempts — src/folders/folder_error_display_tests.rs::attempt_refs_left_names_the_ref_where_it_is_and_the_removed_folders
+- List all already removed folders in order while keeping every attempt branch — src/folders/attempt_refs_left_text_tests.rs::names_the_ref_where_it_is_and_every_removed_folder
+- Say when no attempt folder was removed — src/folders/attempt_refs_left_text_tests.rs::with_no_folder_removed_says_so
+- Show no commit for an absent ref after attempt removal — src/folders/attempt_refs_left_text_tests.rs::an_absent_ref_reads_no_commit
+- Name the removed folder, moved ref and tip and explain that the branch and snapshot await sweeping — src/folders/folder_error_display_tests.rs::removed_refs_left_names_the_folder_both_refs_and_where_the_moved_one_is
+- Show no commit for an absent ref after request removal — src/folders/folder_error_display_tests.rs::removed_refs_left_with_no_commit_says_so
+- Name a forbidden extra ref and its reason and say nothing was swept — src/folders/folder_error_display_tests.rs::extra_ref_refused_names_the_ref_and_its_reason
+- Identify a protected extra ref and explain the sweep exclusions — src/folders/folder_error_display_tests.rs::extra_ref_refused_for_a_protected_ref
+- Name the unreachable folder and reason and advise reconnecting its volume before retrying — src/folders/folder_error_display_tests.rs::folder_unreachable_names_the_folder_why_and_the_next_step
+- Prefix the refusing step's reason with refused by its step — src/folders/folder_error_display_tests.rs::step_refused_names_the_step_s_why
+- Prefix an I/O failure with its path — src/folders/folder_error_display_tests.rs::io_names_the_path_and_the_error
+
+## Error::source for FolderError
+
+- Expose the inner plan refusal — src/folders/folder_error_source_tests.rs::plan_source_is_the_plan_error
+- Expose the record error with its reason — src/folders/folder_error_source_tests.rs::record_source_is_the_record_error
+- Expose the Git error with its exit code — src/folders/folder_error_source_tests.rs::git_source_is_the_git_error
+- Expose the operation log error — src/folders/folder_error_source_tests.rs::oplog_source_is_the_oplog_error
+- Expose the lock error — src/folders/folder_error_source_tests.rs::lock_source_is_the_lock_error
+- Expose the below-floor refusal with its free byte count — src/folders/folder_error_source_tests.rs::below_floor_source_is_the_below_floor_refusal
+- Expose the inner I/O error with its kind — src/folders/folder_error_source_tests.rs::io_source_is_the_inner_io_error
+- Return no source for folder refusals that wrap no error — src/folders/folder_error_source_tests.rs::variants_wrapping_nothing_have_no_source[FolderError::DiskProbe { .. }]
+- Return no source for attempt refusals that wrap no error — src/folders/folder_error_source_tests.rs::attempt_variants_have_no_source[FolderError::RequestBranchMissing { .. }]
+
+## HeldFolder::reason
+
+- Return SnapshotHoldsWork for the exact snapshot difference message — src/folders/held_folder_reason_tests.rs::reason_reads_the_kind_from_why["its last snapshot holds work its branch lacks"]
+- Return Unreadable carrying the original git error text — src/folders/held_folder_reason_tests.rs::reason_reads_the_kind_from_why["git read-tree abc: fatal: failed to unpack tree object abc"]
+- An empty reason yields Unreadable with empty text — src/folders/held_folder_reason_tests.rs::reason_reads_the_kind_from_why[""]
+
+## attempt_branch
+
+- Name attempts from 1 as try/<zone>/<request>/<k> in decimal — src/folders/attempt_branch_tests.rs::names_try_zone_request_k
+- Accept attempt 4294967295 — src/folders/attempt_branch_tests.rs::names_the_largest_attempt_number
+- Refuse zero explaining that numbering starts at 1 — src/folders/attempt_branch_tests.rs::refuses_attempt_zero
+- Refuse an invalid zone naming it — src/folders/attempt_branch_tests.rs::refuses_a_bad_zone
+- Refuse a double dot in the request naming it — src/folders/attempt_branch_tests.rs::refuses_a_bad_request
+- Refuse a slash in the request naming the allowed characters — src/folders/attempt_branch_tests.rs::refuses_a_bad_request
+
+## attempt_path
+
+- Place try-<k> inside the supplied directory — src/folders/attempt_path_tests.rs::puts_attempt_k_at_try_k
+- Keep a relative directory relative — src/folders/attempt_path_tests.rs::keeps_a_relative_directory_relative
+
+## request_branch
+
+- Return the short branch name req/<zone>/<request> — src/folders/request_branch_tests.rs::names_req_zone_request
+- Refuse an invalid zone naming it — src/folders/request_branch_tests.rs::refuses_a_bad_zone
+- Refuse a request containing a double dot naming it — src/folders/request_branch_tests.rs::refuses_a_bad_request
+- Refuse an empty request with the request name error — src/folders/request_branch_tests.rs::refuses_a_bad_request
+- Distinguish a request name error from a zone name error — src/folders/check_name_tests.rs::refusal_names_what_was_checked
+
+## snap_ref
+
+- Return refs/wuji/snap/<zone>/<request> — src/folders/snap_ref_tests.rs::names_refs_wuji_snap_zone_request
+- Refuse an invalid zone naming it — src/folders/snap_ref_tests.rs::refuses_a_bad_zone
+- Refuse an invalid request naming it — src/folders/snap_ref_tests.rs::refuses_a_bad_request
+
+## sparse_paths
+
+- Return the sorted unique union of work-order and needed paths — src/folders/sparse_paths_tests.rs::unions_sorts_and_dedupes
+- Accept either list alone — src/folders/sparse_paths_tests.rs::either_list_alone_is_enough
+- Strip every trailing slash — src/folders/sparse_paths_tests.rs::removes_every_trailing_slash
+- Collapse equivalent spellings repeated within and across lists — src/folders/sparse_paths_tests.rs::same_path_in_both_lists_appears_once
+- Keep dots inside filenames and directory names — src/folders/sparse_paths_tests.rs::dots_inside_a_name_are_kept
+- Keep a carriage return inside a path — src/folders/sparse_paths_tests.rs::keeps_a_carriage_return
+- Accept a lone dot for the whole tree — src/folders/sparse_paths_tests.rs::takes_a_lone_dot_as_the_whole_tree[(&["."], &["."])]
+- Normalize a dot with trailing slashes to a lone dot — src/folders/sparse_paths_tests.rs::takes_a_lone_dot_as_the_whole_tree[(&["./"], &["."])]
+- Keep the whole-tree entry alongside other paths — src/folders/sparse_paths_tests.rs::takes_a_lone_dot_as_the_whole_tree[(&[".", "src"], &[".", "src"])]
+- Refuse two empty lists for a request — src/folders/sparse_paths_tests.rs::refuses_an_empty_union
+- Refuse an empty path even beside a valid path — src/folders/sparse_paths_tests.rs::refuses_an_empty_path
+- Refuse absolute paths including the root slash — src/folders/sparse_paths_tests.rs::refuses_an_absolute_path
+- Refuse NUL naming its path — src/folders/sparse_paths_tests.rs::refuses_nul
+- Refuse a newline in either list naming the path — src/folders/sparse_paths_tests.rs::refuses_a_line_break_in_either_list
+- Refuse a trailing newline in a nested component — src/folders/sparse_paths_tests.rs::refuses_a_line_break_in_a_later_component
+- Refuse a parent component — src/folders/sparse_paths_tests.rs::refuses_dot_dotdot_and_empty_components[".."]
+- Refuse a dot component inside a longer path — src/folders/sparse_paths_tests.rs::refuses_dot_dotdot_and_empty_components["a/./b"]
+- Refuse an empty interior component — src/folders/sparse_paths_tests.rs::refuses_dot_dotdot_and_empty_components["a//b"]
+- Name an invalid needed path even when the work-order paths are valid — src/folders/sparse_paths_tests.rs::a_refusal_in_the_needed_list_names_its_path
+
+## zone_branch
+
+- Return zone/<zone> keeping the supplied spelling — src/folders/zone_branch_tests.rs::names_zone_slash_zone
+- Accept ASCII letters, digits, internal hyphens, underscores and dots — src/folders/check_name_tests.rs::accepts_letters_digits_and_marks["a.b-c_d9"]
+- Accept a one-letter zone — src/folders/check_name_tests.rs::accepts_letters_digits_and_marks["x"]
+- Accept exactly 100 bytes — src/folders/check_name_tests.rs::accepts_exactly_100_bytes
+- Allow lock alone and .lock inside a name rather than at the end — src/folders/check_name_tests.rs::accepts_lock_not_at_end
+- Return the name checker's reason for an empty zone or a trailing dot — src/folders/zone_branch_tests.rs::refuses_a_bad_zone
+- Refuse an empty zone naming it — src/folders/check_name_tests.rs::refuses_empty
+- Refuse a zone over 100 bytes naming it — src/folders/check_name_tests.rs::refuses_101_bytes
+- Refuse characters outside the allowed ASCII set — src/folders/check_name_tests.rs::refuses_other_characters["a/b"]
+- Refuse a leading dot or dash — src/folders/check_name_tests.rs::refuses_leading_dot_or_dash
+- Refuse a double dot — src/folders/check_name_tests.rs::refuses_double_dot
+- Refuse a final .lock or dot — src/folders/check_name_tests.rs::refuses_lock_or_dot_ending
+
+## Display for PlanError
+
+- Prefix the reason with folder plan: and a space — src/folders/plan_error_display_tests.rs::display_prefixes_the_reason
+- Keep the formatted reason through a standard error with no source — src/folders/plan_error_display_tests.rs::is_a_std_error_with_no_source
+
+## Display for BelowFloor
+
+- Show free, floor and estimated sweep bytes in decimal without a suffix when no reason is given — src/folders/below_floor_display_tests.rs::names_free_floor_and_sweep_bytes
+- Append a supplied sweep reason in parentheses even for zero estimated bytes — src/folders/below_floor_display_tests.rs::adds_the_sweep_reason_when_given
+
+## check_need_paths
+
+- Keep clean relative paths unchanged — src/folders/need_path_tests.rs::a_clean_path_comes_back_as_is
+- Preserve a leading dot in a component name — src/folders/need_path_tests.rs::a_dot_name_is_kept
+- Strip a trailing slash — src/folders/need_path_tests.rs::a_trailing_slash_is_removed
+- Keep cleaned paths in input order — src/folders/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["a", "b/c", "d/"]]
+- Deduplicate after cleaning at the first occurrence — src/folders/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["b", "a/", "a"]]
+- Return valid paths alongside all refusals in their respective input orders — src/folders/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["../x", "a", ".", "b", "a/"]]
+- An empty input gives two empty lists — src/folders/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&[]]
+- Report the same refused spelling only once — src/folders/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["../x", "../x"]]
+- Give a whole-tree reason for dot — src/folders/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["."]]
+- Name the original slash-terminated spelling on refusal — src/folders/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["./"]]
+- Return a refused parent path as given — src/folders/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["../x"]]
+- Pair the original line-breaking path with its reason — src/folders/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["a\nb"]]
+- Identify the escaped line break in the path error — src/folders/need_path_tests.rs::a_line_break_is_refused
+- Pass through the sparse path component refusal — src/folders/need_path_tests.rs::a_sparse_paths_refusal_passes_through
+- Refuse the whole tree even after trimming trailing slashes — src/folders/need_path_tests.rs::the_whole_tree_is_refused["."]
+
+## gaps
+
+- Return only needed paths not named in the work order — src/folders/gaps_tests.rs::only_the_needed_paths_outside_the_work_order_are_gaps
+- Keep the order of the needed list — src/folders/gaps_tests.rs::gaps_keep_needed_paths_order
+- Return no gaps when nothing is needed — src/folders/gaps_tests.rs::nothing_needed_has_no_gaps
+- Return no gaps when all needed paths are listed — src/folders/gaps_tests.rs::needed_paths_the_work_order_covers_are_no_gaps
+
+## requests_made
+
+- Count a completed folder-branch creation under the zone's request prefix — src/folders/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["one request made"]
+- Count each distinct request branch — src/folders/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["two requests"]
+- Count a recreated branch only once — src/folders/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["same request made twice"]
+- Return zero for an empty log — src/folders/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["no ops"]
+- Do not count an uncompleted intent — src/folders/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["intent only"]
+- Ignore other operation kinds — src/folders/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["another kind"]
+- Do not count an update to an existing ref — src/folders/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["ref already there"]
+- Ignore requests in another zone — src/folders/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["another zone"]
+- Require the slash after the full zone name — src/folders/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["zone a, ref under req/ab/"]
+
+## Display for RecordError
+
+- Prefix the reason with folder record and a colon and space — src/folders/record_error_display_tests.rs::text_is_folder_record_and_the_reason
+- Keep the prefix and trailing space for an empty reason — src/folders/record_error_display_tests.rs::empty_reason_keeps_the_prefix
+
+## Error::source for BelowFloor
+
+- Return no source — src/folders/below_floor_display_tests.rs::is_a_std_error_with_no_source
+
+## Error::source for RecordError
+
+- Return no source — src/folders/record_error_display_tests.rs::has_no_source
+
+## AfterPublishError
+
+- Name the zone when its squash is missing and say it was not moved — src/land/after_publish/after_publish_error_display_tests.rs::no_squash_of_names_the_zone_and_says_it_was_not_moved
+- Preserve the Git diagnostic — src/land/after_publish/after_publish_error_display_tests.rs::after_publish_git_error_keeps_the_git_diagnostic
+- Render a squash error through its nested Git formatter — src/land/after_publish/after_publish_error_display_tests.rs::after_publish_squash_error_runs_the_nested_git_formatter
+- Render a join error through its own formatter — src/land/after_publish/after_publish_error_display_tests.rs::after_publish_join_error_runs_the_join_formatter
+- Render a land error through its nested oplog formatter — src/land/after_publish/after_publish_error_display_tests.rs::after_publish_land_error_runs_the_nested_oplog_formatter
+- Name the zone, tip and origin for unrelated history — src/land/after_publish/after_publish_error_display_tests.rs::after_publish_unrelated_names_zone_tip_then_origin
+- Name the original squash-of commit when it is not in the zone — src/land/after_publish/after_publish_error_display_tests.rs::after_publish_missing_source_names_the_original_oid
+- Expose the inner Git error as the source — src/land/after_publish/after_publish_error_source_tests.rs::git_source_is_the_inner_git_error
+- Expose the inner squash error as the source — src/land/after_publish/after_publish_error_source_tests.rs::squash_source_is_the_inner_squash_error
+- Expose the inner join error as the source — src/land/after_publish/after_publish_error_source_tests.rs::join_source_is_the_inner_join_error
+- Expose the inner land error as the source — src/land/after_publish/after_publish_error_source_tests.rs::land_source_is_the_inner_land_error
+- Report no source for refusals made by after-publish itself — src/land/after_publish/after_publish_error_source_tests.rs::refusals_after_publish_makes_itself_have_no_source
+
+## ZonePauseError
+
+- Say why each pause write failed and that the pause was not written — src/land/after_publish/zone_pause_error_display_tests.rs::each_variant_says_why_and_that_the_pause_was_not_written
+- Expose the inner Git error as the source — src/land/after_publish/zone_pause_error_source_tests.rs::git_source_is_the_inner_git_error
+- Expose the inner guard error as the source of a write failure — src/land/after_publish/zone_pause_error_source_tests.rs::write_source_is_the_inner_guard_error
+- Report no source for an unencodable path — src/land/after_publish/zone_pause_error_source_tests.rs::unencodable_has_no_source
+
+## ZoneResolveError
+
+- Describe each refusal and name the context it carries — src/land/after_publish/zone_resolve_error_display_tests.rs::each_variant_says_why_and_names_what_it_carries
+- Expose the inner Git error as the source — src/land/after_publish/zone_resolve_error_source_tests.rs::git_source_is_the_inner_git_error
+- Expose the inner join error as the source — src/land/after_publish/zone_resolve_error_source_tests.rs::join_source_is_the_inner_join_error
+- Expose the inner oplog error as the source — src/land/after_publish/zone_resolve_error_source_tests.rs::oplog_source_is_the_inner_oplog_error
+- Expose the inner guard error as the source of a write failure — src/land/after_publish/zone_resolve_error_source_tests.rs::write_source_is_the_inner_guard_error
+- Expose the inner tree error as the source — src/land/after_publish/zone_resolve_error_source_tests.rs::tree_source_is_the_inner_tree_error
+- Report no source for zone-resolve refusals and Files errors — src/land/after_publish/zone_resolve_error_source_tests.rs::refusals_the_zone_resolve_makes_itself_and_files_have_no_source
+
+## decode_zone_replay_state
+
+- Read pause fields, paths, commit mappings and ref moves, with or without a final newline — src/land/after_publish/decode_zone_replay_state_tests.rs::decode_zone_replay_state_reads_saved_fields
+- Read files_written in each state and both tip fields for a clean run — src/land/after_publish/decode_zone_replay_state_tests.rs::decode_zone_replay_state_reads_saved_fields
+- Reject missing, additional or reordered keys, malformed values, unpaired tip fields, unexpected whitespace and trailing text — src/land/after_publish/decode_zone_replay_state_tests.rs::decode_zone_replay_state_refuses_text_out_of_the_layout
+
+## BackupError
+
+- Name an invalid host and say no namespace was formed and nothing was moved — src/land/backup/backup_error_display_tests.rs::bad_host_text_is_the_host_why_no_backup_namespace_then_nothing_pushed_and_nothing_restored
+- Name the refused ref, the specific refusal and the next step — src/land/backup/backup_error_display_tests.rs::refused_text_is_the_remote_refused_the_ref_each_refusals_why_what_moved_then_what_to_do
+- Name the failed operation and its key and say nothing was restored — src/land/backup/backup_error_display_tests.rs::op_failed_text_is_the_op_its_key_failed_why_nothing_restored_then_what_to_do
+- Name the repeated operation's key and say nothing moved — src/land/backup/backup_error_display_tests.rs::op_repeated_text_is_the_key_already_done_in_the_op_log_nothing_moved_then_what_to_do
+- Name the open intent's operation and key and say nothing was pushed — src/land/backup/backup_error_display_tests.rs::intent_open_text_is_the_op_its_key_already_open_nothing_pushed_then_what_to_do
+- Preserve the host lock diagnostic and say nothing was pushed or restored — src/land/backup/backup_error_display_tests.rs::host_text_is_the_backup_prefix_then_oplogs_own_text_then_nothing_pushed_or_restored
+- Preserve the Git command, exit code and stderr in the backup diagnostic — src/land/backup/backup_error_display_tests.rs::git_text_is_the_backup_prefix_then_gitios_command_exit_code_and_stderr
+- Preserve the oplog diagnostic in the backup diagnostic — src/land/backup/backup_error_display_tests.rs::oplog_text_is_the_backup_prefix_then_oplogs_own_text
+- Expose the host lock error as the source — src/land/backup/backup_error_error_tests.rs::host_source_is_the_inner_lock_error
+- Expose the inner Git error as the source — src/land/backup/backup_error_error_tests.rs::git_source_is_the_inner_git_error
+- Expose the inner oplog error as the source — src/land/backup/backup_error_error_tests.rs::oplog_source_is_the_inner_oplog_error
+- Report no source for refusals made by backup itself — src/land/backup/backup_error_error_tests.rs::refusals_backup_makes_itself_have_no_source
+
+## BisectError
+
+- Name the missing origin ref and request a local branch — src/land/bisect/bisect_error_display_tests.rs::origin_missing_names_the_ref_and_says_to_name_a_local_branch
+- Name the failed commit and the origin branch when the commit is not on origin — src/land/bisect/bisect_error_display_tests.rs::not_on_origin_names_the_commit_and_the_branch
+- Name both commits when the last pass is off the first-parent line — src/land/bisect/bisect_error_display_tests.rs::off_the_line_names_both_commits
+- Name the probe commit and command error when the probe cannot run — src/land/bisect/bisect_error_display_tests.rs::probe_could_not_run_names_the_commit_and_the_error
+- Preserve the Git command, exit code and stderr without a prefix — src/land/bisect/bisect_error_display_tests.rs::git_text_is_gitios_command_exit_code_and_stderr_with_no_prefix
+- Expose the inner Git error as the source — src/land/bisect/bisect_error_source_tests.rs::git_source_is_the_inner_git_error
+- Expose the inner culprit error as the source — src/land/bisect/bisect_error_source_tests.rs::culprit_source_is_the_inner_culprit_error
+- Report no source for refusals made by bisect itself — src/land/bisect/bisect_error_source_tests.rs::the_refusals_have_no_source
+
+## BisectReport
+
+- Explain no culprit when the failed commit passes — src/land/bisect/bisect_report_display_tests.rs::failed_passes_says_the_failed_commit_passes
+- Explain no culprit when the last passing commit fails — src/land/bisect/bisect_report_display_tests.rs::last_pass_fails_says_the_last_passing_commit_fails
+- Name the culprit commit, change and zone when both trailers are present — src/land/bisect/bisect_report_display_tests.rs::a_culprit_with_trailers_names_its_commit_change_and_zone
+- Say when the culprit carries neither squash trailer — src/land/bisect/bisect_report_display_tests.rs::a_culprit_without_trailers_says_it_carries_none
+- Name the missing zone trailer when only the change ID is present — src/land/bisect/bisect_report_display_tests.rs::a_culprit_without_a_zone_names_the_missing_zone_trailer
+- Name the missing change ID trailer when only the zone is present — src/land/bisect/bisect_report_display_tests.rs::a_culprit_without_a_change_id_names_the_missing_change_id_trailer
+- Indent probe results after the answer in run order — src/land/bisect/bisect_report_display_tests.rs::probes_follow_the_answer_indented_in_the_order_run
+
+## CulpritError
+
+- Name the commit, actual parent count and allowable parent counts for a landing — src/land/bisect/culprit_error_display_tests.rs::not_a_landing_names_the_commit_its_parents_and_what_a_landing_has
+- Render a trailer error without a land prefix — src/land/bisect/culprit_error_display_tests.rs::culprit_trailers_display_is_the_inner_oplog_change_id_text_without_a_land_prefix
+- Report no source when the commit is not a landing — src/land/bisect/culprit_error_source_tests.rs::not_a_landing_has_no_source
+- Expose the inner trailer error as the source — src/land/bisect/culprit_error_source_tests.rs::trailers_source_is_the_inner_trailer_error
+
+## Probe
+
+- Report a passing commit as passed — src/land/bisect/probe_display_tests.rs::a_pass_reads_passed
+- Name a failed command's exit code — src/land/bisect/probe_display_tests.rs::a_fail_names_its_exit_code
+- Report when the failed command was killed by a signal — src/land/bisect/probe_display_tests.rs::a_signal_kill_says_so
+- Report an integral timeout in whole seconds — src/land/bisect/probe_display_tests.rs::a_timeout_says_timed_out_with_whole_seconds
+- Report a fractional-second timeout in milliseconds — src/land/bisect/probe_display_tests.rs::a_timeout_of_part_seconds_reads_in_milliseconds
+
+## EvidenceError
+
+- Name the evidence name or detail refused — src/land/evidence/evidence_error_display_tests.rs::evidence_error_names_what_was_refused
+- Expose the inner Git error as the source — src/land/evidence/evidence_error_source_tests.rs::git_source_is_the_inner_git_error
+- Expose the inner oplog error as the source — src/land/evidence/evidence_error_source_tests.rs::oplog_source_is_the_inner_oplog_error
+- Report no source for refusals made by record-evidence itself — src/land/evidence/evidence_error_source_tests.rs::refusals_record_evidence_makes_itself_have_no_source
+
+## evidence_items_text
+
+- Render alternative names as one of a comma-separated list, and use semicolons between items when any item has alternatives — src/land/evidence/evidence_items_text_tests.rs::evidence_items_text_reads_each_list
+
+## is_evidence_name
+
+- Accept exactly 1 to 40 lowercase ASCII letters, digits or dashes — src/land/evidence/is_evidence_name_tests.rs::is_evidence_name_takes_lowercase_letters_digits_and_dashes_from_1_to_40_characters
+
+## item_alternatives
+
+- Split a bar-separated item into its nonempty names in their original order — src/land/evidence/item_alternatives_tests.rs::item_alternatives_splits_each_item
+
+## missing_items
+
+- Return items in order when no nonempty alternative is a readable name — src/land/evidence/missing_items_tests.rs::missing_items_lists_each_item_no_readable_name_holds
+
+## ChainError
+
+- Name a Git failure or both paths when the chain resolves to the hooks directory — src/land/guard/chain_error_display_tests.rs::each_variant_reads_as_the_contract_says
+- Expose the inner Git error as the source and no source for a hooks-directory refusal — src/land/guard/chain_error_source_tests.rs::source_is_the_inner_git_error_or_none
+
+## GuardError
+
+- Preserve the Git command, exit code and stderr in the guard diagnostic — src/land/guard/guard_error_display_tests.rs::git_text_is_git_failed_then_gitios_command_exit_code_and_stderr
+- Name the path and I/O error — src/land/guard/guard_error_display_tests.rs::io_text_is_the_path_then_the_io_error_text
+- Name a foreign hook file and the next step without overwriting it — src/land/guard/guard_error_display_tests.rs::foreign_hook_text_is_the_file_why_never_overwritten_then_what_to_do
+- Name a malformed guard config file and its error — src/land/guard/guard_error_display_tests.rs::bad_config_text_is_the_file_not_a_guard_config_then_why
+- Expose the inner Git error as the source — src/land/guard/guard_error_source_tests.rs::git_source_is_the_inner_git_error
+- Expose the inner I/O error as the source — src/land/guard/guard_error_source_tests.rs::io_source_is_the_inner_io_error
+- Report no source for a foreign hook refusal — src/land/guard/guard_error_source_tests.rs::foreign_hook_has_no_source
+- Report no source for a malformed guard config — src/land/guard/guard_error_source_tests.rs::bad_config_has_no_source
+
+## HooksPathError
+
+- Describe a relative or shared hooks path and its configuration next step — src/land/guard/hooks_path_error_display_tests.rs::refusal_texts
+- Expose the inner Git error as the source — src/land/guard/hooks_path_error_source_tests.rs::git_source_is_the_inner_git_error
+- Report no source for relative or shared hooks path refusals — src/land/guard/hooks_path_error_source_tests.rs::refusals_have_no_source
+
+## decide_chained_hook
+
+- Select only a runnable file named for a Git hook in the resolved chain, with no selection for a refusal or absent chain — src/land/guard/decide_chained_hook_tests.rs::picks_the_chain_file_only_when_allowed_named_and_runnable
+
+## guard_decide
+
+- Guard prepared transactions and pre-push input for the guarded remote; refuse unreadable input and require exact intended moves for guarded refs unless the transaction is a no-op — src/land/guard/guard_decide_tests.rs::guard_decide_cases
+- Apply the intended-move check and pack exceptions to protected branches and name promote as the next step for a refusal — src/land/guard/guard_decide_tests.rs::guard_decide_protected_branch
+
+## guard_decide_with_evidence
+
+- Keep a basic guard refusal, allow only intended evidence creation, and check the matching origin move's publish evidence unless the move is backward — src/land/guard/guard_decide_with_evidence_tests.rs::guard_decide_with_evidence_cases
+- Do not require publish evidence for a forward move of a protected branch other than origin — src/land/guard/guard_decide_with_evidence_tests.rs::protected_forward_needs_no_publish_evidence
+
+## guard_decide_with_hotfix
+
+- Accept all hotfix items in place of missing publish items only when there is an evidence rule — src/land/guard/guard_decide_with_hotfix_tests.rs::guard_decide_with_hotfix_cases
+
+## guard_decide_with_packs
+
+- Allow transaction pack creates matching the resolved value and pack deletes matching the packed value without intent or publish evidence, but not pre-push moves — src/land/guard/guard_decide_with_packs_tests.rs::guard_decide_with_packs_cases
+
+## resolve_chain
+
+- Keep absolute paths and resolve relative paths under the provided top — src/land/guard/resolve_chain_tests.rs::resolves_absolute_as_is_and_relative_under_top
+
+## CommitFilesError
+
+- Say why each refusal wrote nothing, naming the commits, and show a paths or land error's own text unchanged — src/landing/commit_files_error_display_tests.rs::commit_files_error_display_says_why_or_passes_the_inner_text_through
+- Expose the inner commit-paths error as the source — src/landing/commit_files_error_source_tests.rs::paths_source_is_the_inner_commit_paths_error
+- Expose the inner land error as the source — src/landing/commit_files_error_source_tests.rs::land_source_is_the_inner_land_error
+- Report no source for refusals made by commit-files itself — src/landing/commit_files_error_source_tests.rs::refusals_commit_files_makes_itself_have_no_source
+
+## HookedCommitFilesCommitError
+
+- Carry a commit-files error unchanged as CommitFiles — src/landing/hooked_commit_files_commit_error_from_tests.rs::a_commit_files_error_becomes_commit_files_with_the_same_refusal
+- Map a commit-paths failure to CommitFiles(Paths) or Refused, keeping the path or the hook, code and output — src/landing/hooked_commit_files_commit_error_from_failure_tests.rs::a_commit_paths_failure_becomes_commit_files_paths_or_refused
+
+## LandError
+
+- Name the failed op and its key and say nothing was moved — src/landing/land_error_display_tests.rs::op_failed_names_the_op_and_its_key_and_says_nothing_moved
+- Name the repeated op's key and say nothing was moved — src/landing/land_error_display_tests.rs::op_repeated_names_the_key_and_says_nothing_moved
+- Name the squash commit without a zone and say nothing was moved — src/landing/land_error_display_tests.rs::no_zone_names_the_commit_and_says_nothing_moved
+- Name both tips when no landing state exists and say nothing was moved — src/landing/land_error_display_tests.rs::no_landing_state_names_both_tips_and_says_nothing_moved
+- Name both commits when integration is elsewhere and say nothing was moved — src/landing/land_error_display_tests.rs::integration_elsewhere_names_both_commits_and_says_nothing_moved
+- Prefix a landing state error with landing — src/landing/land_error_display_tests.rs::state_is_prefixed_with_landing
+- Expose the inner squash error as the source — src/landing/land_error_source_tests.rs::squash_source_is_the_inner_squash_error
+- Expose the inner Git error as the source — src/landing/land_error_source_tests.rs::git_source_is_the_inner_git_error
+- Expose the inner oplog error as the source — src/landing/land_error_source_tests.rs::oplog_source_is_the_inner_oplog_error
+- Expose the inner trailer error as the source — src/landing/land_error_source_tests.rs::trailers_source_is_the_inner_trailer_error
+- Expose the inner landing state error as the source — src/landing/land_error_source_tests.rs::state_source_is_the_inner_landing_state_error
+- Report no source for refusals made by land itself — src/landing/land_error_source_tests.rs::refusals_land_makes_itself_have_no_source
+
+## LandingStateError
+
+- Name the repository and show the Git error — src/landing/landing_state_error_display_tests.rs::git_names_the_repository_and_the_git_error
+- Name the corrupt state's path and the reason — src/landing/landing_state_error_display_tests.rs::corrupt_names_the_path_and_the_reason
+- Name the path that could not be read — src/landing/landing_state_error_display_tests.rs::read_names_the_path_and_says_it_could_not_be_read
+- Name the path that could not be written — src/landing/landing_state_error_display_tests.rs::write_names_the_path_and_says_it_could_not_be_written
+- Name the path that could not be removed — src/landing/landing_state_error_display_tests.rs::remove_names_the_path_and_says_it_could_not_be_removed
+- Expose the inner Git error as the source — src/landing/landing_state_error_source_tests.rs::git_source_is_the_git_error
+- Expose the io error as the source of a read failure — src/landing/landing_state_error_source_tests.rs::read_source_is_the_io_error
+- Expose the io error as the source of a write failure — src/landing/landing_state_error_source_tests.rs::write_source_is_the_io_error
+- Expose the io error as the source of a remove failure — src/landing/landing_state_error_source_tests.rs::remove_source_is_the_io_error
+- Report no source for a corrupt state — src/landing/landing_state_error_source_tests.rs::corrupt_has_no_source
+
+## PublishError
+
+- Name the refused ref and each push or guard reason, and say nothing was published — src/landing/publish_error_display_tests.rs::push_refused_names_the_ref_and_each_reason
+- Name the remote and the ref it lacks — src/landing/publish_error_display_tests.rs::remote_missing_names_the_remote_and_the_ref
+- Name the push intent and say what to do next, whether it is open or done — src/landing/publish_error_display_tests.rs::push_intent_names_the_record_and_says_what_to_do_whether_open_or_done
+- Prefix a land error with publish — src/landing/publish_error_display_tests.rs::land_is_prefixed_with_publish
+- Prefix a landing state error with publish — src/landing/publish_error_display_tests.rs::state_is_prefixed_with_publish
+- Expose the inner squash error as the source — src/landing/publish_error_source_tests.rs::squash_source_is_the_inner_squash_error
+- Expose the inner land error as the source — src/landing/publish_error_source_tests.rs::land_source_is_the_inner_land_error
+- Expose the inner Git error as the source — src/landing/publish_error_source_tests.rs::git_source_is_the_inner_git_error
+- Expose the inner oplog error as the source — src/landing/publish_error_source_tests.rs::oplog_source_is_the_inner_oplog_error
+- Expose the inner landing state error as the source — src/landing/publish_error_source_tests.rs::state_source_is_the_inner_landing_state_error
+- Report no source for refusals made by publish itself — src/landing/publish_error_source_tests.rs::refusals_publish_makes_itself_have_no_source
+
+## PublishRecordedError
+
+- Show a publish error's own text, and for an unrecorded push say pushed or refused and name the open intent — src/landing/publish_recorded_error_display_tests.rs::each_answer_reads_as_the_spec_says
+- Expose the inner publish error as the source — src/landing/publish_recorded_error_source_tests.rs::publish_source_is_the_inner_publish_error
+- Report no source for an unrecorded push — src/landing/publish_recorded_error_source_tests.rs::push_not_recorded_has_no_source
+
+## HookedCommitSquashError
+
+- Carry a squash error unchanged as Squash — src/landing/squash/hooked_commit_squash_error_from_tests.rs::a_squash_error_becomes_squash_with_the_same_refusal
+
+## SquashError
+
+- Name the missing ref and say no commit was written and no ref was moved — src/landing/squash/squash_error_display_tests.rs::ref_missing_text_is_the_ref_does_not_exist_then_no_commit_written_and_no_ref_moved
+- Name the failed op and its key, say nothing was moved and what to do — src/landing/squash/squash_error_display_tests.rs::op_failed_text_is_the_op_its_key_failed_why_nothing_moved_then_what_to_do
+- Name the repeated op's key, say nothing was moved and what to do — src/landing/squash/squash_error_display_tests.rs::op_repeated_text_is_the_key_already_done_in_the_op_log_nothing_moved_then_what_to_do
+- Name the missing attribute source commit and say no commit was written and no ref was moved — src/landing/squash/squash_error_display_tests.rs::attr_source_missing_text_is_the_commit_does_not_exist_merge_cannot_read_attributes_then_no_commit_written_and_no_ref_moved
+- Name the zone tip and origin that share no history and say nothing was squashed — src/landing/squash/squash_error_display_tests.rs::unrelated_text_is_the_zone_tip_shares_no_history_with_origin_then_nothing_squashed_and_no_ref_moved
+- Show the Git error with no prefix — src/landing/squash/squash_error_display_tests.rs::git_text_is_gits_command_exit_code_and_stderr_with_no_prefix
+- Prefix an oplog error with squash op log — src/landing/squash/squash_error_display_tests.rs::op_log_text_is_the_squash_prefix_then_op_logs_own_text
+- Prefix a trailer error with squash trailers — src/landing/squash/squash_error_display_tests.rs::trailers_text_is_the_squash_prefix_git_trailers_failed_then_gits_command_exit_code_and_stderr
+- Prefix a change ID error with squash change ID — src/landing/squash/squash_error_display_tests.rs::change_id_text_is_the_squash_prefix_not_a_change_id_the_text_then_the_reason
+- Name the commit and its missing trailer and say what to do — src/landing/squash/squash_error_display_tests.rs::trailer_missing_text_names_the_commit_and_the_trailer_then_what_to_do
+- Name the commit, the malformed trailer and its quoted value and say what to do — src/landing/squash/squash_error_display_tests.rs::trailer_malformed_text_names_the_commit_the_trailer_and_its_quoted_value_then_what_to_do
+- Name the commit and the request lines expected and say what to do — src/landing/squash/squash_error_display_tests.rs::requests_malformed_text_names_the_commit_and_the_request_lines_expected_then_what_to_do
+- Expose the inner Git error as the source — src/landing/squash/squash_error_error_tests.rs::git_source_is_the_inner_git_error
+- Expose the inner oplog error as the source — src/landing/squash/squash_error_error_tests.rs::oplog_source_is_the_inner_oplog_error
+- Expose the inner trailer error as the source — src/landing/squash/squash_error_error_tests.rs::trailers_source_is_the_inner_trailer_error
+- Expose the inner change ID error as the source — src/landing/squash/squash_error_error_tests.rs::change_id_source_is_the_inner_change_id_error
+- Report no source for refusals made by squash and read-squash themselves — src/landing/squash/squash_error_error_tests.rs::refusals_squash_and_read_squash_make_themselves_have_no_source
+
+## SquashPartError
+
+- Name both refs in the op refusals and say nothing was moved, show a squash error's own text, and name the unreadable part — src/landing/squash_part/squash_part_error_display_tests.rs::op_refusals_name_both_refs_and_say_nothing_moved
+- Expose a wrapped join or squash error as the source and report none for a hook refusal — src/landing/squash_part/squash_part_error_source_tests.rs::a_wrapped_error_is_the_source_and_a_refusal_has_none
+
+## squash_part_refs_joined
+
+- Join the first two refnames with the joiner, leaving out later ones, and answer one or none alone — src/landing/squash_part/squash_part_refs_joined_tests.rs::joins_the_first_two_refnames
+
+## SquashRequestError
+
+- Name the moved ref in the op refusals, show a squash error's own text, and name the unreadable part — src/landing/request_squash/squash_request_error_display_tests.rs::squash_request_error_texts
+- Map a hooked squash's OpRepeated and OpFailed to its own and wrap every other refusal as Squash — src/landing/request_squash/squash_request_error_from_hooked_tests.rs::squash_request_error_from_hooked
+- Expose a wrapped join or squash error as the source and report none for a hook refusal — src/landing/request_squash/squash_request_error_source_tests.rs::squash_request_error_source
+
+## PromoteError
+
+- Name the branch, commits, ref, refusal or op at issue in each refusal — src/landing/promote/promote_error_display_tests.rs::refusals_name_the_values_at_issue
+- Expose a wrapped Git or oplog error as the source and report none for a refusal — src/landing/promote/promote_error_source_tests.rs::only_wrapped_errors_have_sources
+
+## RereviewError
+
+- Name both commits and their change IDs when they are not the same change — src/landing/rereview/rereview_error_display_tests.rs::not_same_change_names_both_commits_and_ids
+- Show none for a reviewed commit without a change ID — src/landing/rereview/rereview_error_display_tests.rs::not_same_change_without_reviewed_id_prints_none
+- Name the commit that has no parent — src/landing/rereview/rereview_error_display_tests.rs::no_parent_names_the_commit
+- Prefix a Git error with git failed — src/landing/rereview/rereview_error_display_tests.rs::rereview_git_display_adds_its_prefix_to_the_real_git_error_text
+- Show a trailer error's own text with no prefix — src/landing/rereview/rereview_error_display_tests.rs::rereview_trailers_display_is_the_real_nested_op_log_git_text_without_a_land_prefix
+- Expose the inner Git error as the source — src/landing/rereview/rereview_error_source_tests.rs::git_source_is_the_inner_git_error
+- Expose the inner trailer error as the source — src/landing/rereview/rereview_error_source_tests.rs::trailers_source_is_the_inner_trailer_error
+- Report no source when the commits are not the same change — src/landing/rereview/rereview_error_source_tests.rs::not_same_change_has_no_source
+- Report no source when a commit has no parent — src/landing/rereview/rereview_error_source_tests.rs::no_parent_has_no_source
+
+## WithdrawError
+
+- Name the commit or op in each refusal and say nothing was moved — src/landing/withdraw/withdraw_error_display_tests.rs::each_refusal_names_the_commit_or_op_and_says_nothing_moved
+- Expose a wrapped Git error as the source and report none for a refusal — src/landing/withdraw/withdraw_error_source_tests.rs::a_wrapped_error_is_the_source_and_a_refusal_has_none
+
+## history_matches
+
+- Match any exact moved ref, not prefixes or missing moves — src/op/history_matches_tests.rs::ref_matches_the_second_of_two_moves[Ref("refs/heads/landing".into())]
+- Match exact case-sensitive keys — src/op/history_matches_tests.rs::ref_matches_the_second_of_two_moves[Key("LAND:A".into())]
+- Match exact actors — src/op/history_matches_tests.rs::ref_matches_the_second_of_two_moves[Actor("agent-a".into())]
+
+## encode_marked_record
+
+- Encode a single line preserving an unmarked intent — src/op/record_format/encode_marked_record_tests.rs::encoded_records_read_back[(push(OpPhase::Intent, None), Vec::new(), None)]
+- Encode a single line preserving a refusal with an escaped newline — src/op/record_format/encode_marked_record_tests.rs::encoded_records_read_back[push(OpPhase::Failed, Some(OpResult::StepRefused { why: "a\nb".into() }))]
+- Encode a single line preserving a stale result with no actual value — src/op/record_format/encode_marked_record_tests.rs::encoded_records_read_back[push(OpPhase::Failed, Some(OpResult::Stale { refname: "refs/x".into(), actual: None }))]
+- Encode a single line preserving an intent with a remote — src/op/record_format/encode_marked_record_tests.rs::encoded_records_read_back[(push(OpPhase::Intent, None), Vec::new(), Some("origin"))]
+- Encode a single line preserving a move and its folder tree value — src/op/record_format/encode_marked_record_tests.rs::encoded_records_read_back[moved.clone()]
+- Encode a single line preserving a move, escaped values and remote text — src/op/record_format/encode_marked_record_tests.rs::encoded_records_read_back[moved]
+- Encode a single line preserving a NotMoved result, duplicate pairs and an empty remote — src/op/record_format/encode_marked_record_tests.rs::encoded_records_read_back[push(OpPhase::Failed, Some(OpResult::NotMoved { refs: Vec::new() }))]
+- Omit absent remote and empty values — src/op/record_format/encode_marked_record_tests.rs::a_mark_goes_after_the_values
+- Place a supplied remote last — src/op/record_format/encode_marked_record_tests.rs::a_mark_goes_after_the_values
+
+## recovery_close_valued
+
+- Done keeps ordered values and stamps the closing time and Moved — src/op/recovery_close_valued_tests.rs::done_closes_as_done_moved_keeping_the_values_in_order
+- Failed keeps ordered values and records actual refs as NotMoved — src/op/recovery_close_valued_tests.rs::failed_closes_as_failed_not_moved_keeping_the_values_in_order
+- Mixed refuses with the id, key and actual refs — src/op/recovery_close_valued_tests.rs::mixed_is_the_mixed_refusal_naming_op_key_and_refs
+
+## find_undo_target
+
+- Select the last done op matching any whole name, including an undo — src/op/undo/find_undo_target_tests.rs::picks_the_last_of_several[scope(&["refs/a", "refs/b"])]
+- Ignore intent and failed records — src/op/undo/find_undo_target_tests.rs::picks_the_last_of_several[scope(&["refs/a"])]
+- No match or empty scope gives none — src/op/undo/find_undo_target_tests.rs::picks_the_last_of_several[scope(&["refs/ab"])]
+
+## plan_restore
+
+- Use the last done value through the closing record — src/op/undo/plan_restore_tests.rs::restores_to_what_the_ops_closing_record_left[("pivot", vec![now(MAIN, Some(C)), now(MAIN, Some(A))], vec![mv(MAIN, Some(C), B)])]
+- Without an earlier move use the first later done move's old value — src/op/undo/plan_restore_tests.rs::restores_to_what_the_ops_closing_record_left[("pivot", vec![now(OTHER, Some(B))], vec![mv(OTHER, Some(B), ZERO)])]
+- Plan creates and deletions, omitting duplicates and unchanged values — src/op/undo/plan_restore_tests.rs::restores_to_what_the_ops_closing_record_left["failed"]
+- Refuse an unknown id even without refs — src/op/undo/plan_restore_tests.rs::unknown_op_even_with_nothing_current
+- Name a ref with no known value — src/op/undo/plan_restore_tests.rs::value_unknown_for_one_ref

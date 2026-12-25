@@ -1,0 +1,23 @@
+use std::fmt;
+use std::time::Duration;
+
+use super::{Probe, ProbeOutcome};
+
+impl fmt::Display for Probe {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let commit = &self.commit;
+        match &self.outcome {
+            ProbeOutcome::Passed => write!(f, "{commit}: passed"),
+            ProbeOutcome::Failed { code: Some(code) } => write!(f, "{commit}: failed with exit code {code}"),
+            ProbeOutcome::Failed { code: None } => write!(f, "{commit}: failed, killed by a signal"),
+            ProbeOutcome::TimedOut { limit } => write!(f, "{commit}: failed, timed out after {}", limit_text(limit)),
+        }
+    }
+}
+
+fn limit_text(limit: &Duration) -> String {
+    match limit.subsec_nanos() {
+        0 => format!("{}s", limit.as_secs()),
+        _ => format!("{}ms", limit.as_millis()),
+    }
+}
