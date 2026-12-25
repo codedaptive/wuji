@@ -117,6 +117,27 @@ pushed}` ("A push not recorded" below). Push on or off (below); a None rule is N
 - The answer says whether it pushed (cli JSON `pushed`): true only when this publish's push intent closed Done,
   false otherwise, on either verb.
 
+## An attached checkout of a branch that moves (ADR 0157)
+Wuji moves a branch with `git update-ref` under an op, which skips git's own guard for a checked-out branch. A
+worktree that has the branch checked out would keep its index and files where they were, so its status would show
+the move undone as staged changes, and a commit there would revert it. Wuji refuses such a move; it never moves
+that checkout's files.
+- **The check.** `attached_checkouts(git, branch) -> Result<Vec<PathBuf>, GitError>`: the paths of the
+  worktree_list entries (SPEC-gitio) whose `branch` is `refs/heads/<branch>`, in the list's order, leaving out the
+  bare entry and a prunable one (its folder gone). A detached worktree is not attached. A worktree_list failure is
+  the verb's Git error: nothing moved.
+- **Publish, both forms.** Every run, a repeat included, makes the check for the origin branch after the evidence
+  check and before its first write (step 1's intent, or with push off step 2). Any path: `CheckedOut {branch,
+  paths}`, a PublishError beside PushRefused. Nothing is pushed, no intent is opened, nothing moves, and the
+  landing stays in flight. A publish that answers NothingToPublish moves nothing and makes no check.
+- **Into a guarded origin on this machine** (step 1 above), the origin's branch moves in the origin's own
+  repository, so publish also makes the check there, on the origin's worktree list, under the origin's `land` and
+  before the incoming push. Its refusal is the same `CheckedOut`, its paths in the origin's repository.
+- **What stays.** The integration folder follows the integration branch, and a zone folder its zone branch
+  (SPEC-cli 06); those moves are unchanged and never refused here. The check covers only the branches this
+  section and 11 and 14 name.
+- A checkout attached after the check and before the move is not seen. The check runs again at the next run.
+
 ## Tests
 ZUT: the step decision from (remote value, local value, state).
 ZIT: a batch of two publishes with one push and deletes both squash refs; a member's ref moved by a re-squash
@@ -131,3 +152,8 @@ member squash's records there by `evidence-fetched` ops and leaving no `refs/wuj
 name of the origin's rule is PushRefused naming `refs/heads/<origin_branch>` and the items, nothing pushed and nothing
 written in either repository; the origin's branch moved by someone else is judged as a refused lease; a kill after
 the incoming push, then a repeat, publishes once; an origin without the guard is pushed as before.
+Attached checkouts (ADR 0157), ZIT (land): a linked worktree attached to the origin branch makes publish, publish
+with push off, publish-hotfix and a moving promote of a protected branch so attached answer CheckedOut naming its
+path, with nothing pushed or moved; the same worktree detached lets each go through; the integration folder still
+follows integration. Through the binary, as above: a worktree of the guarded origin attached to its branch is
+CheckedOut with that path, and nothing is written in either repository.
