@@ -74,6 +74,10 @@ mod worktree_fill_writes_the_whole_tree;
 pub use worktree_fill_writes_the_whole_tree::worktree_fill_writes_the_whole_tree;
 mod worktree_list_marks_a_gone_folder_prunable;
 pub use worktree_list_marks_a_gone_folder_prunable::worktree_list_marks_a_gone_folder_prunable;
+#[cfg(unix)]
+mod worktree_list_judges_prunable_through_links;
+#[cfg(unix)]
+pub use worktree_list_judges_prunable_through_links::worktree_list_judges_prunable_through_links;
 mod worktree_remove_of_a_gone_folder_drops_its_entry;
 pub use worktree_remove_of_a_gone_folder_drops_its_entry::worktree_remove_of_a_gone_folder_drops_its_entry;
 mod git_dir_of_a_linked_worktree_is_its_admin_dir;

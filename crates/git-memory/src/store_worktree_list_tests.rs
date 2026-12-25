@@ -30,7 +30,9 @@ fn worktree_list() {
     assert_eq!(git.worktree_list().unwrap(), expected);
     files.remove_tree(&top.join("nested")).unwrap();
     files.write_whole(&top.join("nested"), b"x").unwrap();
-    assert_eq!(git.worktree_list().unwrap(), expected, "a folder the file system cannot answer for is not prunable");
+    let mut gone = expected;
+    gone[2].prunable = true;
+    assert_eq!(git.worktree_list().unwrap(), gone, "a folder the file system answers an error for is prunable");
 }
 
 #[test]
