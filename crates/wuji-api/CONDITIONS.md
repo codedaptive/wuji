@@ -817,6 +817,58 @@
 
 - No case: the stand-in answers it only from what the test set (SPEC-api, join_ops); join — src/write_conflicted_files_tests.rs::blob_write_failure_is_a_git_error
 
+## JoinOps::absorb
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/absorbing/absorb_tests.rs::absorb_propagates_selection_and_planning_git_failures
+
+## JoinOps::check_restore_join_state
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/check_restore_join_state_tests.rs::missing_git_directory_is_a_git_error
+
+## JoinOps::join_on_base_with_origin
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/join_on_base_with_origin_settling_tests.rs::nothing_to_join_rows
+
+## JoinOps::make_partner_merge
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/make_partner_merge_settling_tests.rs::make_partner_merge_cases
+
+## JoinOps::overlap
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/pair_overlaps_tests.rs::no_requests_give_no_pairs
+
+## JoinOps::overlap_for
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/overlap_for_tests.rs::failed_lookup_for_an_unselected_request_is_reported
+
+## JoinOps::cut_partner_side
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/cut_partner_side_tests.rs::cut_partner_side_answers_none_for_invalid_and_unknown_pins
+
+## JoinOps::partner_side
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/partner_side_tests.rs::partner_side_names_a_missing_zone
+
+## JoinOps::paused_join
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — tests/paused_join.rs::no_state_file_answers_none
+
+## JoinOps::put_back_resolutions
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/put_back_resolutions_tests.rs::put_back_errors_and_concurrent_disappearance
+
+## JoinOps::release_partners
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/release_partners_settling_tests.rs::release_partners_errors
+
+## JoinOps::resolve_on_base
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/resolve_on_base_settling_tests.rs::resolve_reports_ref_read_and_post_move_cleanup_failures
+
+## JoinOps::restore_join_state
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/restore_join_state_tests.rs::restore_refuses_lookup_read_corrupt_and_write_failures
+
 ## SnapshotOwner::snapshot
 
 - Give one SnapshotOps bound to a fresh repository — wuji-api contract::snapshot_ops (every case)
