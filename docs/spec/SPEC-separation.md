@@ -10,6 +10,15 @@ callers that run on it today: Dan, Dan 2.x and codeteam's `codeteam-land`. It ch
 contract it names (SPEC-checkouts, C1; SPEC-land 06, C2; SPEC-land 08 and SPEC-checkouts "Publishing a branch",
 C3; the C4 and C5 contracts to come) carries its own spec text.
 
+## Who owns what (creator #26645)
+- **Wuji owns version control:** checkouts, ancestry, saves, conflicts, joins into the immediate parent,
+  publication of a branch, the guard's VCS protections, the op log and undo.
+- **Dan owns workflow policy and its execution:** zones as levels, work orders, queues, landing, batches, review,
+  evidence and when to advance. Every replacement below that is "the caller's" is Dan's.
+- **Ccwkolib** (on minillm) owns work-order state: work orders, their relationships and their verified outcomes. It
+  owns no Git types and no sparse checkouts. The Wuji code behind the rows below is reference material for that
+  state, to copy from where it helps. It is not a transfer of those verbs' behaviour.
+
 ## Three events, kept apart
 1. **Standalone delivery.** The checkout model (SPEC-checkouts), the guard's VCS protections (SPEC-land 06, ADR
    0160), remote publication of a branch (C3) and the commands, help and docs for them (C4) are specified and built,
@@ -59,7 +68,7 @@ own workflow is the caller's to build, with git or its own tools.
 | publish, publish-hotfix, promote | publication without batches or evidence is C3's | `ccwuji push <branch>`: a leased, fast-forward-only push read back (ADR 0162) |
 | evidence add and list, the evidence rule (config `evidence`, `hotfix`), `refs/wuji/evidence/` written by Wuji, `refs/wuji/fetched/`, `refs/wuji/incoming/` | evidence is external policy (ADR 0160) | the caller's records |
 | bisect | judging a landing by a command's result is test work, Jin's | the caller's |
-| add-release, releases | release lines from a policy file are policy | the caller's (held for Bob: see ADR 0161) |
+| add-release, releases | undecided: release lines from a policy file may be policy | none yet: they stay in Wuji until Bob rules (ADR 0161) |
 | config keys `zones` and `integration` | levels and landing are workflow | none; `remote` stays for publication |
 
 ## Data at removal
