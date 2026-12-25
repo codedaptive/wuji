@@ -5,10 +5,28 @@ use crate::FOLDERS_WAIT;
 use folders::move_folder_with_receipts;
 use wuji_types::FolderError;
 use std::path::{Path, PathBuf};
-use wuji_api::{FileSystem, GitRefs};
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs};
 
 const RECEIPT: &str = "kit/zone/receipts/result.json";
 const ORDINARY: &str = "kit/zone/ordinary.txt";
+
+#[test]
+fn a_matched_receipt_tracked_at_old_and_absent_from_the_index_and_new_is_deleted() {
+    let m = MoveFixture::new();
+    let (dropped, added) = (Path::new("kit/zone/conflict"), Path::new("kit/zone/new"));
+    let empty = m.f.git.tree_of_files(&[]).unwrap();
+    let without_dropped = m.f.git.tree_with_paths_answered(&m.f.head, &empty, &[dropped.into()]).unwrap();
+    m.f.git.set_index(&m.folder, &without_dropped).unwrap();
+    write(&m.f, &m.folder, "kit/zone/conflict", b"rewritten receipt\n");
+    write(&m.f, &m.folder, "kit/zone/new", b"untracked receipt\n");
+    let start = m.log().len();
+    move_folder_with_receipts(
+        m.f.git, folder_log!(m.f), &m.folder, &m.f.head, &m.new, true, ACTOR, None,
+        &|path: &Path| path == dropped || path == added, FOLDERS_WAIT,
+    ).unwrap();
+    m.assert_moved();
+    assert_move_op(&m.log()[start..], &m.f.head, &m.new);
+}
 
 #[test]
 fn move_folder_with_receipts_handles_untracked_paths_in_the_way() {

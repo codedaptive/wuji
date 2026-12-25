@@ -1,10 +1,79 @@
 // codechi:test zit
-use super::move_support::{assert_move_op, assert_step_refused, MoveFixture, ACTOR, BRANCH};
-use crate::support::{set_ref, write};
+use super::move_support::{assert_move_op, assert_step_refused, caller_move, MoveFixture, ACTOR, BRANCH};
+use crate::support::{commit_paths, folder_log, set_ref, write};
+use crate::NO_WAIT;
+use folders::move_folder_with_receipts;
 use folders::record::record_path;
-use wuji_types::{FolderError, FolderMoveOutcome, HeldLockError, Op, OpPhase, OpResult, RefMove};
+use wuji_types::{
+    FolderError, FolderMoveOutcome, GitError, HeldLockError, LockName, LockRecord, Op, OpPhase, OpResult, RefMove,
+};
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs};
+
+#[test]
+fn branch_already_at_new_moves_its_files_while_the_oplog_is_held() {
+    let m = MoveFixture::new();
+    set_ref(m.f.git, BRANCH, Some(&m.f.head), &m.new);
+    let log = m.log();
+    m.f.log.hold_lock(&LockName::Oplog, LockRecord {
+        start: None, pid: 42, host: "other-host".into(), key: "other-op".into(), since: 100,
+    });
+    move_folder_with_receipts(
+        m.f.git, folder_log!(m.f), &m.folder, &m.f.head, &m.new, true, ACTOR, None, &|_| false, NO_WAIT,
+    ).unwrap();
+    m.assert_moved();
+    assert_eq!(m.log(), log);
+}
+
+#[test]
+fn a_branch_put_back_at_old_moves_again_under_a_new_operation() {
+    let m = MoveFixture::new();
+    m.move_saved(true).unwrap();
+    let first = m.log();
+    set_ref(m.f.git, BRANCH, Some(&m.new), &m.f.head);
+    let back = m.f.git.folder_move_with_receipts(&m.folder, &m.new, &m.f.head, &|_| false).unwrap();
+    assert_eq!(back, FolderMoveOutcome::Moved);
+    m.move_saved(true).unwrap();
+    m.assert_moved();
+    let added = m.log()[first.len()..].to_vec();
+    assert_eq!(added.iter().map(|r| r.phase).collect::<Vec<_>>(), [OpPhase::Intent, OpPhase::Done]);
+    assert_ne!(added[1].op_id, first.last().unwrap().op_id);
+}
+
+#[test]
+fn a_branch_moved_during_the_files_move_is_refused_naming_where_it_now_is() {
+    let m = MoveFixture::new();
+    let other = commit_paths(m.f.git, &m.f.head, &[("kit/zone/other", Some(b"other\n"))], "someone else's commit");
+    m.f.git.move_ref_before("folder_move_with_receipts", 0, BRANCH, Some(other.clone()));
+    match m.move_saved(true) {
+        Err(HeldLockError::Work(FolderError::BranchElsewhere { branch, at, old, new })) => {
+            assert_eq!(branch, BRANCH);
+            assert_eq!(at, Some(other.clone()));
+            assert_eq!((old, new), (m.f.head.clone(), m.new.clone()));
+        }
+        result => panic!("expected BranchElsewhere: {result:?}"),
+    }
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(other));
+}
+
+#[test]
+fn a_git_failure_in_the_move_is_returned_as_git_with_nothing_moved() {
+    for method in ["head", "folder_move_with_receipts", "set_index"] {
+        let m = MoveFixture::new();
+        write(&m.f, &m.folder, "kit/zone/file", b"in the way of the plain move\n");
+        let tree = m.f.git.tree_of(&m.f.head).unwrap();
+        let before = m.observe();
+        let failure = GitError::refusal(vec![], format!("{method} failed"));
+        m.f.git.fail_once(method, failure.clone());
+        match caller_move(&m.f, &m.folder, &m.f.head, &m.new, true, Some(&tree)) {
+            Err(HeldLockError::Work(FolderError::Git(error))) => assert_eq!(error, failure),
+            result => panic!("{method}: expected Git: {result:?}"),
+        }
+        let mut after = m.observe();
+        after.log = before.log.clone();
+        assert_eq!(after, before, "{method}");
+    }
+}
 
 fn stage(m: &MoveFixture, path: &str, bytes: &[u8]) {
     let git = m.f.git;
