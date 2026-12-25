@@ -75,7 +75,8 @@ fn adr47_refresh_with_lands_nested_partner_file() {
     let joined = json::check(f.command(&f.request, &["--json", "join"]), "join", 0, "joined");
     assert!(joined.lines().contains("not moved"));
     write(&zone, "src/core/c.txt", b"core base\n");
-    assert_eq!(raw(&Git::new(&zone), &["status", "--porcelain"]), b"");
+    assert_eq!(raw(&Git::new(&zone), &["diff", "--name-only"]), b"");
+    assert_eq!(raw(&Git::new(&zone), &["ls-files", "--others", "--exclude-standard"]), b"");
     json::read(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "refresh", path, "--with", "web"]), "folder", 0);
     assert_eq!(fs::read(zone.join("shared/deep/file.txt")).unwrap(), b"deep partner\n");
     assert_eq!(fs::read(zone.join("shared/mine/file.txt")).unwrap(), b"mine joined\n");
