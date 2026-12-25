@@ -3,9 +3,11 @@ use std::path::{Path, PathBuf};
 
 use super::standalone_path::standalone_path;
 
+type Row = (&'static str, &'static [(&'static str, &'static str)], &'static [&'static str]);
+
 #[test]
 fn a_folder_holding_one_of_the_four_tools_is_dropped() {
-    let rows: [(&str, &[(&str, &str)], &[&str]); 6] = [
+    let rows: [Row; 6] = [
         ("only git", &[("/z", "git"), ("/m", "git")], &["/z", "/m", "/a"]),
         ("dan", &[("/m", "dan")], &["/z", "/a"]),
         ("ccting", &[("/z", "ccting")], &["/m", "/a"]),
