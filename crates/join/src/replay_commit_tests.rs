@@ -113,11 +113,30 @@ fn root_commit_is_refused_before_any_merge() {
 }
 
 #[test]
+fn bridge_merge_keeps_ancestry_and_metadata_without_merging_or_settling() {
+    let git = GitMemory::new("repo");
+    let first = commit(&git, &[], "first", &[]);
+    let partner = commit(&git, &[], "partner", &[]);
+    let running = commit(&git, &[&first], "running", &[("x", "keep")]);
+    let ana = author("1700000000 +0530");
+    let source = git.commit_tree(&tree(&git, &[]), &[first.clone(), partner.clone()], MESSAGE, Some(&ana), None).unwrap();
+    git.fail_once("merge_tree", GitError::refusal(vec![], "unexpected merge"));
+    let result = replay_commit(&git, &first, &running, &source, Remembering::Off, &Receipts(&|_| true)).unwrap();
+    assert!(result.settled.is_empty());
+    let Step::Clean(id) = result.answer else { panic!() };
+    assert_eq!(git.commit_info(&id).unwrap(), CommitInfo {
+        tree: tree(&git, &[("x", "keep")]), parents: vec![running, partner], author: ana, message: MESSAGE.into(),
+    });
+}
+
+#[test]
 fn merge_commit_is_refused_before_any_merge() {
     let git = GitMemory::new("repo");
     let onto = commit(&git, &[], "onto", &[]);
     let other = commit(&git, &[], "other", &[]);
-    let merge = commit(&git, &[&onto, &other], "merge", &[]);
+    let merge = commit(&git, &[&onto, &other], "merge", &[("x", "changed")]);
+    git.fail_once("commit_tree", GitError::refusal(vec![], "unexpected write"));
+    git.fail_once("merge_tree", GitError::refusal(vec![], "unexpected merge"));
     assert_eq!(step(&git, &onto, &onto, &merge), Err(JoinError::MergeCommit(merge)));
 }
 

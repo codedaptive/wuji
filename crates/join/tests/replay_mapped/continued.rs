@@ -105,6 +105,38 @@ clean_row!(drops_emptied_resolution_before_continuing, true, false);
 clean_row!(empty_remaining_keeps_resolution, false, true);
 clean_row!(empty_remaining_drops_emptied_resolution, true, true);
 
+#[test]
+fn continues_across_bridge_after_resolution() {
+    let f = Fixture::new();
+    let partner = f.commit(&[("a", b"base\n")], &[], "partner\n", &person("Partner"));
+    let base = f.commit(&[("a", b"base\n")], &[&partner], "base\n", &person("Base"));
+    let first = f.commit(&[("a", b"topic\n")], &[&base], "first\n", &person("First"));
+    let bridge = f.commit(&[("a", b"topic\n")], &[&first, &partner], "bridge\n", &person("Bridge"));
+    let onto = f.commit(&[("a", b"onto\n"), ("z", b"keep\n")], &[&base], "onto\n", &person("Onto"));
+    f.anchor(&onto, &bridge);
+    let paused = mapped(&f, &base, &onto).unwrap();
+    assert!(paused.mapped.is_empty());
+    let ReplayResult::Conflicted { commit, replayed_tip, remaining, files, .. } = paused.result else { panic!("replay should conflict") };
+    assert_eq!(commit, first);
+    assert_eq!(replayed_tip, onto);
+    assert_eq!(remaining, vec![bridge.clone()]);
+    assert_eq!(files, vec![PathBuf::from("a")]);
+    let resolved = f.commit(&[("a", b"resolved\n"), ("z", b"keep\n")], &[&onto], "first\n", &person("First"));
+    let continued = replay_mapped_continued_settling(&f.git, &onto, &commit, &resolved, &replayed_tip, &remaining, &Receipts(&|_: &Path| false)).unwrap();
+    assert!(continued.settled.is_empty());
+    assert_eq!(continued.answer.mapped.len(), 2);
+    assert_eq!(continued.answer.mapped[0], entry(&first, &resolved));
+    let remade = &continued.answer.mapped[1].replayed;
+    assert_eq!(continued.answer.mapped[1], entry(&bridge, remade));
+    assert_ne!(*remade, bridge);
+    let info = f.git.commit_info(remade).unwrap();
+    assert_eq!(info.parents, vec![resolved, partner]);
+    assert_eq!(info.tree, f.tree(&[("a", b"resolved\n"), ("z", b"keep\n")]));
+    assert_eq!(info.message, "bridge\n");
+    assert_eq!(info.author, person("Bridge"));
+    assert_eq!(continued.answer.result, ReplayResult::Clean(remade.clone()));
+}
+
 fn conflict_case(remember: bool, settle: bool) {
     let c = Case::new(true);
     let (resolved, replayed_tip, remaining) = c.pause(false);

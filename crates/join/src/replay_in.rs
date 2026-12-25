@@ -1,5 +1,6 @@
 use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory};
 use crate::count_empty::count_empty;
+use crate::range_has_merge::range_has_merge;
 use crate::read_git_replay::read_git_replay;
 use crate::remembering::Remembering;
 use crate::replay_fallback::replay_fallback;
@@ -15,7 +16,7 @@ pub(crate) fn replay_in<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>
 ) -> Result<Settled<ReplayResult>, JoinError> {
     onto_found(git.rev_parse(onto.as_str())?, onto)?;
     let tip_oid = tip_found(git.read_ref(tip)?, tip)?;
-    if git.replay_available()? {
+    if !range_has_merge(git, base, &tip_oid)? && git.replay_available()? {
         if let Some(new) = read_git_replay(GitHistory::replay(git, onto, onto, base, tip)?, tip)? {
             if count_empty(git, onto, &new)? <= count_empty(git, base, &tip_oid)? {
                 return Ok(Settled { answer: ReplayResult::Clean(new), settled: Vec::new() });
