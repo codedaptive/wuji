@@ -1,5 +1,5 @@
 // codechi:test rit
-use std::{collections::BTreeMap, fs};
+use std::{collections::BTreeMap, fs, path::PathBuf};
 use crate::{json, support::{fixture_partners::Partners, raw, write_fixture_config, Config, ZoneConfig}};
 use gitio::Git;
 use wuji_api::{GitFolder, GitObjects, GitRepo};
@@ -69,6 +69,9 @@ fn adr47_refresh_with_lands_nested_partner_file() {
     json::check(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "zone", "core", path]), "folder", 0, "made");
     json::read(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "refresh", path, "--with", "web"]), "folder", 0);
     assert_eq!(fs::read(zone.join("shared/deep/file.txt")).unwrap(), b"deep partner\n");
+    let cone = f.git.sparse_list(&zone).unwrap();
+    assert!(cone.contains(&PathBuf::from("shared/deep")));
+    assert!(!cone.contains(&PathBuf::from("shared/deep/file.txt")));
 }
 
 #[test]
