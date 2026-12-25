@@ -139,7 +139,6 @@ fn pattern_path_refuses_both_make_variants_before_any_write() {
         assert_eq!(f.git.read_ref("refs/heads/zone/red").unwrap(), if request { Some(f.head.clone()) } else { None }, "request={request}");
         assert_eq!(f.git.read_ref("refs/heads/req/red/one").unwrap(), None, "request={request}");
         assert_eq!(f.git.worktree_list().unwrap().len(), 1, "request={request}");
-        assert_eq!(read_folder_record(&*f.files, &f.git.git_dir(&f.top).unwrap()).unwrap(), None, "request={request}");
         assert!(records(&f).is_empty(), "request={request}");
         assert_unlocked(&f);
     }

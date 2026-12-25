@@ -11,6 +11,7 @@ mod entry;
 mod executable;
 mod fail_entry_at;
 mod fail_once;
+mod fail_once_after;
 mod free_bytes;
 mod impl_file_system;
 mod impl_runner;
@@ -92,6 +93,8 @@ mod create_dir_all_tests;
 mod entry_tests;
 #[cfg(test)]
 mod fail_entry_at_tests;
+#[cfg(test)]
+mod fail_once_after_tests;
 #[cfg(test)]
 mod fail_once_tests;
 #[cfg(test)]

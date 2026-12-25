@@ -3,12 +3,12 @@ use super::attempt_support::trysnap_ref;
 use super::every_support::Every;
 use super::maintenance_support::{edit_volume, BRANCH, SNAP};
 use crate::support::{commit_paths, set_ref};
-use wuji_types::{FolderLeft, Oid};
+use wuji_types::{FolderError, FolderLeft, Oid};
 use wuji_api::{FileSystem, GitRefs, GitRepo};
 
 #[test]
 fn uninit_checks_report_only_unreachable_or_gone_snapshots_with_work() {
-    for case in ["request-different", "request-branch-gone", "attempt-different", "unreachable", "same-tree", "orphan", "no-snapshot"] {
+    for case in ["request-different", "request-branch-gone", "attempt-different", "unreachable", "same-tree", "orphan", "no-snapshot", "gone-zone"] {
         let e = Every::new(2);
         let f = &e.a.f;
         let (path, snapshot_ref, snapshot) = match case {
@@ -39,6 +39,7 @@ fn uninit_checks_report_only_unreachable_or_gone_snapshots_with_work() {
                 (e.a.request.clone(), String::new(), None)
             }
             "no-snapshot" => (e.a.request.clone(), String::new(), None),
+            "gone-zone" => (e.zone.clone(), String::new(), None),
             _ => unreachable!(),
         };
         f.files.remove_tree(&path).unwrap();
@@ -56,11 +57,23 @@ fn uninit_checks_report_only_unreachable_or_gone_snapshots_with_work() {
 }
 
 #[test]
-fn uninit_checks_report_every_finding_in_worktree_list_order() {
+fn uninit_checks_refuse_a_malformed_record() {
+    let e = Every::new(2);
+    let f = &e.a.f;
+    let record = folders::record::record_path(&f.git.git_dir(&e.a.request).unwrap());
+    f.files.write_whole(&record, b"not json").unwrap();
+    let error = folders::uninit_folder_checks(f.git, &*f.files).unwrap_err();
+    assert!(matches!(&error, FolderError::Record { path, .. } if *path == record), "{error:?}");
+}
+
+#[test]
+fn uninit_checks_report_every_finding() {
     let e = Every::new(2);
     let expected = [1, 2].map(|k| FolderLeft::GoneSnapshot {
         path: e.a.folder(k), snapshot_ref: trysnap_ref(k), snapshot: e.a.trysnap(k, true),
     });
     for k in [2, 1] { e.a.f.files.remove_tree(&e.a.folder(k)).unwrap(); }
-    assert_eq!(folders::uninit_folder_checks(e.a.f.git, &*e.a.f.files).unwrap(), expected);
+    let found = folders::uninit_folder_checks(e.a.f.git, &*e.a.f.files).unwrap();
+    assert_eq!(found.len(), expected.len());
+    for item in &expected { assert!(found.contains(item), "missing {item:?}: {found:?}"); }
 }

@@ -11,7 +11,7 @@ pub(crate) struct State {
     pub answers: BTreeMap<PathBuf, Answer>,
     pub calls: Vec<RunCall>,
     pub unbounded_calls: Vec<crate::UnboundedCall>,
-    pub failures: BTreeMap<Method, io::Error>,
+    pub failures: BTreeMap<Method, (usize, io::Error)>,
     pub entry_failures: BTreeMap<PathBuf, ErrorKind>,
     pub vanish: BTreeSet<PathBuf>,
     pub vanish_before_read: BTreeMap<PathBuf, usize>,

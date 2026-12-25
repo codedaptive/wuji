@@ -70,6 +70,16 @@ fn a_git_failure_in_the_move_is_returned_as_git_with_nothing_moved() {
             result => panic!("{method}: expected Git: {result:?}"),
         }
         let mut after = m.observe();
+        if method == "head" {
+            assert_eq!(after.log, before.log, "{method}");
+        } else {
+            let added = &after.log[before.log.len()..];
+            assert_eq!(added.len(), 2, "{method}");
+            assert_eq!(added[0].phase, OpPhase::Intent, "{method}");
+            assert_eq!(added[1].phase, OpPhase::Failed, "{method}");
+            assert!(matches!(added[1].result, Some(OpResult::StepRefused { .. })), "{method}");
+            assert_eq!(added[0].op_id, added[1].op_id, "{method}");
+        }
         after.log = before.log.clone();
         assert_eq!(after, before, "{method}");
     }

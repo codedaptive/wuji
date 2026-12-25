@@ -82,6 +82,18 @@ fn set_zone_paths_replaces_the_paths_clears_needed_sets_the_cone_and_a_repeat_ch
     }
 }
 
+#[test]
+fn set_zone_paths_status_failure_returns_git_without_changing_the_record() {
+    let (f, path) = zone_folder(&["kit/zone"]);
+    let record = record_path(&f.git.git_dir(&path).unwrap());
+    let before = f.files.read(&record).unwrap().unwrap();
+    let refusal = GitError::refusal(vec![], "status failed");
+    f.git.fail_once("status_paths", refusal.clone());
+    let result = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &paths(&["kit/dependency"]), None, FOLDERS_WAIT);
+    assert!(matches!(result, Err(FolderError::Git(error)) if error == refusal));
+    assert_eq!(f.files.read(&record).unwrap().unwrap(), before);
+}
+
 fn assert_folder(f: &Fixture, path: &Path, row: &Row) {
     assert_eq!(cone(f, path), row.cone, "{}", row.case);
     for (file, content) in row.present {

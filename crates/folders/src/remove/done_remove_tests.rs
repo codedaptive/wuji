@@ -6,7 +6,7 @@ use wuji_api::{LogOps, PidProbe};
 use wuji_types::{
     ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, IntentClose, LockError, LockName,
     LockRecord, MarkedLog, MarkedRecord, Oid, Op, OpCaller, OpLog, OpPhase, OpRecord,
-    OplogError, ProtectedRef, RefMove, RemoteIntentOutcome, RenameError, ValuedLog,
+    OplogError, ProtectedRef, RecoverStopped, RefMove, RemoteIntentOutcome, RenameError, ValuedLog,
     ValuedOutcome, ValuedRecord,
 };
 
@@ -23,7 +23,7 @@ impl LogOps for MarkedLogOnly {
     fn apply_protected_with_values(&self, _: &Op, _: &[ProtectedRef], _: &[(String, String)]) -> Result<ValuedOutcome, OplogError> { unimplemented!() }
     fn apply_protected_with_step<S>(&self, _: &Op, _: &[ProtectedRef], _: &[(String, String)], _: S) -> Result<ValuedOutcome, OplogError>
     where S: FnOnce() -> Result<(), OplogError> { unimplemented!() }
-    fn recover(&self) -> Result<Vec<OpRecord>, OplogError> { unimplemented!() }
+    fn recover(&self) -> Result<Vec<OpRecord>, RecoverStopped> { unimplemented!() }
     fn with_lock_waiting<T, E, W>(&self, _: &LockName, _: &str, _: Duration, _: W) -> Result<T, HeldLockError<E>>
     where W: FnOnce() -> Result<T, E> { unimplemented!() }
     fn with_lock_notifying<T, E, N, W>(&self, _: &LockName, _: &str, _: Duration, _: N, _: W) -> Result<T, HeldLockError<E>>

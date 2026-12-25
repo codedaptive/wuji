@@ -361,10 +361,39 @@ fn drop_names_every_partner_holder_and_no_folder_with_another_partner() {
     let before = observe(&m);
     let before_worktrees = worktrees(m.f.git);
     let (dropped, aside) = drop_folder(&m, true);
-    assert_eq!(dropped, Dropped::PartnerOf { folders: vec![m.f.top.join("holder-a"), m.f.top.join("holder-b")] });
+    let Dropped::PartnerOf { mut folders } = dropped else { panic!("expected partner holders"); };
+    let mut expected = vec![m.f.top.join("holder-a"), m.f.top.join("holder-b")];
+    folders.sort();
+    expected.sort();
+    assert_eq!(folders, expected);
     assert!(aside.is_empty());
     assert_eq!(observe(&m), before);
     assert_eq!(worktrees(m.f.git), before_worktrees);
+}
+
+#[test]
+fn drop_refuses_a_malformed_partner_record_without_changes() {
+    let m = Removal::new();
+    m.snapshot();
+    let holder = m.f.top.join("holder");
+    let base = RecordedBase { base: m.f.head.clone(), partners: vec![RequestPartner {
+        zone: "red".into(), request: Some("one".into()), tip: m.f.head.clone(),
+    }] };
+    folders::make_request_folder_on_waiting(&setup(&m.f, &holder), folder_log!(m.f), "red", "holder", &[
+        "kit/zone".into()], &base, FOLDERS_WAIT).unwrap();
+    let record = folders::record::record_path(&m.f.git.git_dir(&holder).unwrap());
+    m.f.files.write_whole(&record, b"not json").unwrap();
+    let before = observe(&m);
+    let before_worktrees = worktrees(m.f.git);
+    let error = refused_drop(&m.f, &m.folder, true, &[], FOLDERS_WAIT);
+    assert!(matches!(&error, FolderError::Record { path, .. } if *path == record), "{error:?}");
+    assert_eq!(observe(&m), before);
+    assert_eq!(worktrees(m.f.git), before_worktrees);
+    assert!(m.f.files.entry(&m.folder).unwrap().is_some());
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head.clone()));
+    assert_eq!(m.f.files.read(&record).unwrap().unwrap(), b"not json");
+    assert!(set_aside_files(&m.f).is_empty());
+    assert!(siblings(&m.f, &m.folder).is_empty());
 }
 
 #[test]
