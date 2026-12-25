@@ -28,6 +28,4 @@ pub use trailers::write_wuji_trailers;
 pub use protect::{
     apply_protected_in, apply_protected_with_step_in, apply_protected_with_values_in,
 };
-pub use undo::{
-    restore_in, undo_in, OpCaller,
-};
+pub use undo::{restore_in, undo_in};
