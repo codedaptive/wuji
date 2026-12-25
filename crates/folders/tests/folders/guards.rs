@@ -43,6 +43,41 @@ fn caller_floor_above_free_disk_refuses_before_branch_or_worktree_creation() {
 }
 
 #[test]
+fn make_refuses_a_plain_worktree_or_failed_space_probe_before_creating_a_branch() {
+    for request in [false, true] {
+        for plain in [false, true] {
+            let f = Fixture::new();
+            if request { set_ref(f.git, "refs/heads/zone/red", None, &f.head); }
+            let path = f.top.join("missing/folder");
+            if plain {
+                f.git.worktree_add(&path, &f.head, None).unwrap();
+            } else {
+                f.files.fail_once(system_memory::Method::FreeBytes, std::io::Error::other("probe unavailable"));
+            }
+            let before = refs(f.git);
+            let worktrees = f.git.worktree_list().unwrap();
+            let s = setup(&f, &path);
+            let result = if request {
+                make_request_folder_waiting(&s, folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT)
+            } else {
+                make_zone_folder_waiting(&s, folder_log!(f), "red", &["kit/zone".into()], Some(&f.head), FOLDERS_WAIT)
+            };
+            match (plain, result) {
+                (true, Err(FolderError::NotAFolder { path: actual, .. })) => assert_eq!(actual, path),
+                (false, Err(FolderError::DiskProbe { path: probe, reason })) => {
+                    assert_eq!(probe, f.top);
+                    assert_eq!(reason, "probe unavailable");
+                }
+                (_, other) => panic!("request={request} plain={plain}: {other:?}"),
+            }
+            assert_eq!(refs(f.git), before);
+            assert_eq!(f.git.worktree_list().unwrap(), worktrees);
+            assert!(records(&f).is_empty());
+        }
+    }
+}
+
+#[test]
 fn live_folders_holder_refuses_both_makes_without_touching_holder_or_creating_anything() {
     let f = Fixture::new();
     set_ref(f.git, "refs/heads/zone/red", None, &f.head);

@@ -94,6 +94,46 @@ fn make_request_folder_on_cases() {
 }
 
 #[test]
+fn explicit_base_without_partners_sets_the_cut_and_refuses_a_different_folder() {
+    let f = Fixture::new();
+    let (mut base, other) = merges(&f);
+    base.partners.clear();
+    let path = f.top.join("request");
+    let s = setup(&f, &path);
+    let make = |request: &str, cone: &str, wanted: &RecordedBase| {
+        make_request_folder_on_waiting(&s, folder_log!(f), "z", request, &[cone.into()], wanted, FOLDERS_WAIT)
+    };
+    assert_ne!(base.base, f.head);
+    let record = expected(base.base.clone());
+    assert_eq!(make("r", "kit/zone", &base).unwrap(), record);
+    assert_eq!(f.git.read_ref("refs/heads/req/z/r").unwrap(), Some(base.base.clone()));
+    assert_eq!(f.git.head(&path).unwrap().1, Some(base.base.clone()));
+    let dir = f.git.git_dir(&path).unwrap();
+    assert_eq!(read_recorded_base(&*f.files, &dir).unwrap(), Some(base));
+    for (request, cone) in [("different", "kit/zone"), ("r", "other")] {
+        let result = make(request, cone, &other);
+        assert!(matches!(&result, Err(FolderError::DifferentFolder { path: at, existing })
+            if at == &path && existing == &record), "{request} {cone}: {result:?}");
+    }
+}
+
+#[test]
+fn malformed_partner_refuses_a_plain_repeat() {
+    let f = Fixture::new();
+    set_ref(f.git, "refs/heads/zone/z", None, &f.head);
+    let path = f.top.join("request");
+    let s = setup(&f, &path);
+    let base = RecordedBase { base: f.head.clone(), partners: vec![] };
+    let make = || make_request_folder_on_waiting(&s, folder_log!(f), "z", "r", &["kit/zone".into()], &base, FOLDERS_WAIT);
+    make().unwrap();
+    let file = record_path(&f.git.git_dir(&path).unwrap());
+    let malformed = format!(r#"{{"kind":"request","zone":"z","request":"r","base":"{}","work_order_paths":["kit/zone"],"needed_paths":[],"parent":"zone/z","partners":["p:nope"]}}"#, f.head);
+    f.files.write_whole(&file, malformed.as_bytes()).unwrap();
+    assert!(matches!(make(), Err(FolderError::Record { path, .. }) if path == file));
+    assert_eq!(f.files.read(&file).unwrap().unwrap(), malformed.as_bytes());
+}
+
+#[test]
 fn request_partner_is_recorded_and_distinguishes_repeats() {
     let f = Fixture::new();
     let (mut base, _) = merges(&f);
