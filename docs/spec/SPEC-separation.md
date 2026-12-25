@@ -67,6 +67,7 @@ own workflow is the caller's to build, with git or its own tools.
 | integration as a branch Wuji names; squash, withdraw, would-merge, rereview, land (with `--resolution`), commit-files, back-out; the landing state; `refs/wuji/squash/`, `refs/wuji/request-squash/` | landing, batches and review are workflow | the caller's flow; a checkout whose parent is the caller's integration branch joins it |
 | publish, publish-hotfix, promote | publication without batches or evidence is C3's | `ccwuji push <branch>`: a leased, fast-forward-only push read back (ADR 0162) |
 | evidence add and list, the evidence rule (config `evidence`, `hotfix`), `refs/wuji/evidence/` written by Wuji, `refs/wuji/fetched/`, `refs/wuji/incoming/` | evidence is external policy (ADR 0160) | the caller's records |
+| the kept work of a given-up folder: `folder drop`, `folder remove --drop` and `--force` of a request or zone folder, and `folder restart`, each writing `refs/wuji/dropped/<zone>/<request>/<op id>/` or `refs/wuji/dropped/zone/<zone>/<op id>/` (SPEC-cli 05, ADR 0071) | the key is a zone and a request, and giving up a request is workflow | the caller keeps a given-up folder's tips itself, at its own folder-remove time, under a ref namespace of its own outside `refs/wuji/`, which `uninit` deletes whole (SPEC-cli 09). Refs already written stay readable (below) |
 | bisect | judging a landing by a command's result is test work, Jin's | the caller's |
 | add-release, releases | undecided: release lines from a policy file may be policy | none yet: they stay in Wuji until Bob rules (ADR 0161) |
 | config keys `zones` and `integration` | levels and landing are workflow | none; `remote` stays for publication |
@@ -75,7 +76,9 @@ own workflow is the caller's to build, with git or its own tools.
 Removal deletes and rewrites nothing an earlier Wuji wrote (ADR 0141: no data deletion is authorized):
 - `zone/*` and `req/*` branches, and the refs under `refs/wuji/` that the removed verbs wrote, stay as plain git refs.
   No verb reads or moves them. The guard still refuses any move of a ref under `refs/wuji/evidence/`, so a record
-  stands as written. `uninit` still clears what Wuji made, as SPEC-cli 09 says.
+  stands as written. A ref under `refs/wuji/dropped/` stays where it is, readable with git (`git for-each-ref
+  refs/wuji/dropped/`), and goes only when asked by name with `ccwuji sweep --ref`, as today (ADR 0071), or with
+  `uninit`, after uninit's warning names it (SPEC-cli 09). `uninit` still clears what Wuji made, as SPEC-cli 09 says.
 - A folder whose record is of a removed kind (zone, request, attempt) keeps its files, its branch and its commits.
   C5 says how the verbs answer it, adding no reader of the old kinds beyond that answer (ADR 0141).
 

@@ -31,8 +31,9 @@ replace them.
 - A parent branch gone when a checkout verb needs it is `FolderError::ParentMissing`, naming the parent: exit 3,
   `<parent> does not exist`, nothing changed.
 - A folders function that acts only on a zone, request or attempt folder, given a checkout, is refused by its kind
-  as data: `FolderError::CheckoutFolder { path }` (ADR 0167), before anything changes. cli's folder_kind_refusal
-  reads it: exit 3, naming the kind. widen_waiting, narrow_waiting, the removal functions and need_checkout_waiting
+  as data: `FolderError::CheckoutFolder { path }` (ADR 0167), before anything changes. Its text is `<path> is a
+  Wuji checkout, which has no zone, request or attempt` (ADR 0168). cli's folder_kind_refusal reads it: exit 3,
+  naming the kind. widen_waiting, narrow_waiting, the removal functions and need_checkout_waiting
   take a checkout and never answer it.
 
 ## ccwuji folder new
