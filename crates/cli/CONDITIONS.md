@@ -87,6 +87,7 @@
 - Replace the fallback fresh-replay next and field with the full one read from the pause — src/resolve/with_fresh_replay_tests.rs::with_fresh_replay_gives_one_full_field_and_the_new_next
 - Put the not_replayed lines before a refused report's lines and add the field, leaving the report unchanged for an empty list — src/resolve/with_not_replayed_tests.rs::with_not_replayed_lists_the_commits_before_a_refused_moves_lines
 - List the not_replayed commits first, with the field, when a Rebased resolve's folder move is refused — tests/resolve_runs/resolve_bridge_continue_tests.rs::resolve_bridge_continue_move_refusal_lists_not_replayed_first
+- Say a resolve that left its partners stands on the zone tip without them, with no line about tests — src/resolve/left_set_report_tests.rs::left_set_report_cases
 
 ## folder request --with <zone>@<pin>
 
@@ -109,6 +110,7 @@
 - Status skips a listed worktree gone by the time it is read, recorded or not, and still answers for the live peer's overlap — tests/status_need_runs/status_vanished_listed_tests.rs::status_skips_a_listed_folder_gone_at_its_read
 - Status answers for the live peer's overlap when another listed peer folder is gone — tests/status_need_runs/status_gone_listed_tests.rs::status_reports_live_overlap_when_another_peer_folder_is_gone
 - A present peer folder whose record cannot be read refuses status with exit 5 — tests/status_need_runs/status.rs::status_corrupt_peer_record_fails_instead_of_claiming_no_overlap
+- Give a joined request's status next `nothing to do: the request is on the zone` — src/status/status_next_tests.rs::one_state_per_phase_gives_that_phases_answer
 
 ## after-publish
 
@@ -122,6 +124,9 @@
 - Promote answers CheckedOut with the same exit, outcome, lines, owner and next, and JSON branch and checked_out without pushed — src/promote/promote_error_report_tests.rs::promote_error_report_cases
 - Publish-hotfix keeps the CheckedOut report, its next unchanged, under its own verb — src/publish_hotfix/as_publish_hotfix_tests.rs::as_publish_hotfix_cases
 - A CheckedOut report of two or more paths joins the owner's paths with ' and ' and gives next one switch per path after 'in each checkout named: ', and a path that needs quoting is a fill-in word in next alone — src/landing/checked_out_report_tests.rs::checked_out_report_cases
+- Give a landed squash next `ccwuji publish --actor <name>, or ccwuji back-out --actor <name>` — src/land/land_report_tests.rs::landed_in_a_batch_of_one_keeps_todays_lines_and_names_itself_as_the_batch
+- Give an evidence refusal's next as the record step and the same verb, with no proof condition — src/landing/evidence_refusal_report_tests.rs::each_refusal_is_reported_for_its_verb
+- Give evidence list's next `record each missing name: ccwuji evidence add <name> <commit> --actor <name>` — src/evidence/evidence_list_report_tests.rs::evidence_list_report_lists_records_then_the_gaps_by_stage
 
 ## overlap
 
@@ -204,3 +209,11 @@
 ## folder keep
 
 - An orphan attempt folder that cannot be reached is answered as folder remove answers one: exit 3, refused, the folder named as one that cannot be reached, nothing changed, remove's next — tests/folder_runs/run_folder_keep_tests.rs::run_folder_keep_answers_an_unreachable_orphan_attempt_folder
+
+## install
+
+- Write the skill text as SPEC-cli 07 gives it, its join row and Joined and Rebased lines with no test advice — src/install/skill_text_tests.rs::skill_matches_specification
+
+## help
+
+- Print the operator flow's seven steps as SPEC-cli 08 gives them, publishing on recorded evidence — src/help/operator_help_lines_tests.rs::the_seven_steps_in_order
