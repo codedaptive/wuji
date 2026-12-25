@@ -1,14 +1,14 @@
 // codechi:test zit
 use crate::fixture::*;
 use git_memory::GitMemory;
-use join_memory::{JoinMemory, JoinMemoryAnswer};
+use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{after_hotfix_settling, after_publish_settling, land_batch_checked_settling, publish_with_push_judged_recorded, squash_with_commit_hooks_settling,
     BatchLandAnswer, CheckedPublish, EvidenceChecked, EvidenceRule, PublishAnswer, PublishJudged, PublishOutcome,
     SquashAnswer, SquashRequestAnswer, ZoneMove, ZoneRequests};
 use oplog_memory::LogMemory;
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{MappedCommit, MappedReplay, Receipts, ReplayResult, Settled};
+use wuji_types::{MappedCommit, MappedReplay, MergeTreeOutcome, Receipts, ReplayResult, Settled};
 
 const NOT_GUARDED: Option<(&'static GitMemory, &'static LogMemory<'static, GitMemory>)> = None;
 
@@ -64,6 +64,13 @@ fn request_landing_blocks_resquash_and_zone_batch_then_publish_cleans_only_reque
         answer: PublishAnswer::Published { origin: integration.clone() }, pushed: false,
     })));
     let moved = after_publish_settling(&fx.git, &log, &join, &refs(), &zone, &[], ACTOR, &receipts).unwrap();
+    assert_eq!(join.calls(), vec![
+        JoinCall::SettleReceipts { onto: fx.base.clone(), outcome: MergeTreeOutcome::Clean(fx.git.commit_info(&request).unwrap().tree) },
+        JoinCall::ReplayRangeStartWithOrigin { zone_tip: request.clone(), origin_tip: Some(fx.base.clone()), request_tip: request.clone(), base: Some(fx.base.clone()) },
+        JoinCall::ReplayMappedById { base: fx.base.clone(), tip: request.clone(), onto: fx.base.clone() },
+        JoinCall::ReplayMapped { base: fx.base.clone(), tip: ZONE_REF.into(), onto: request_squash.commit.clone() },
+        JoinCall::SettleReceipts { onto: request_squash.commit.clone(), outcome: MergeTreeOutcome::Clean(fx.git.commit_info(&request).unwrap().tree) },
+    ]);
     assert_eq!(moved[0].answer, ZoneMove::Moved { zone: ZONE.into(), old: request_squash.commit.clone(), new: integration.clone(), rebase: vec![] });
     assert_eq!(fx.git.read_ref("refs/heads/main").unwrap(), Some(integration.clone()));
     assert_eq!(fx.git.read_ref("refs/heads/integration").unwrap(), Some(integration.clone()));

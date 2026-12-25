@@ -28,3 +28,188 @@
 - A pre-push refusal returns LocalHookRefused with only the hook output and closes the intent Failed without refs — src/backup/error_checkpoint_tests.rs::follows_the_git_error_readings for the answer; the close Failed without refs is owed by the program's end-to-end (a real pre-push hook)
 - Unreachable preserves git’s stderr and unclassified git errors return Failed with the error text — src/backup/error_checkpoint_tests.rs::follows_the_git_error_readings
 - After an Unreachable result, retrying against the repaired remote pushes the same commit — tests/push_checkpoint_zit/checkpoint_cases.rs::unreachable_remote_can_be_retried_with_the_same_commit
+
+## add_release
+
+- Answer RemoteUnreachable for an unreachable line read or scratch fetch before writes, give the plan and the pinned next from the --from ids, record refused, and preserve other git errors — tests/release_zit/unreachable.rs::add_release_remote_unreachable_rows
+- Answer RemoteUnreachable for an unreachable line read with no --from, giving the plan and the pinned next from the unfinished plan's ids — tests/release_zit/unreachable.rs::unfinished_plan_is_pinned_when_line_read_is_unreachable
+- Answer RemoteUnreachable for an unreachable read-back after a failed push, keep earlier writes, mark the push failed and later store not reached, record stopped, and preserve other git errors — tests/release_zit/unreachable.rs::add_release_remote_unreachable_rows
+- Open a remote-marked intent with the run's id and the sent guards and creates for each push, then close it Done — tests/release_zit/intents.rs::add_release_remote_intent_rows
+- Close a push's intent Failed with each sent ref at the run's newest read of that remote (the read-back, else the line read), and with no refs when the read-back failed — tests/release_zit/intents.rs::add_release_remote_intent_rows
+- Open no remote intent for a dry run, a policy refusal or the local write — tests/release_zit/intents.rs::add_release_remote_intent_rows
+
+- Without a policy pin, refuse a missing origin branch as RefMissing with its full ref name, no plan or next, no base or remote reads and no ref writes, recording the refusal — tests/release_zit/policy.rs::missing_origin_refuses_before_base_or_remote_reads
+- Refuse NoPolicy naming the origin branch and the policy commit when the policy commit holds no policy file, before any branch is read — tests/release_zit/policy.rs::missing_policy_refuses_before_branch_reads
+- Refuse a policy whose version is not 1 with BadPolicy on version, before any branch is read — tests/release_zit/policy.rs::version_two
+- Refuse a version written as a string with BadPolicy on version — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Refuse an unknown top-level key with BadPolicy naming the key, before any branch is read — tests/release_zit/policy.rs::unknown_key
+- Refuse an unknown key inside version_source, line, line.branch or publish with BadPolicy naming its full key — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Refuse a key of the other version source kind (path under tags, tag under file) — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Refuse text that is not TOML with BadPolicy — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Refuse a missing version, version_source.kind, version_source.tag, version_source.key, line.base, line.branch, branch role or publish.remotes as required — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Refuse a version_source.kind other than tags or file — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Refuse a tag, base or role that is not a string — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Refuse publish.remotes that is not a list of strings, or is empty — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Accept a file version source with path and key — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Accept a name template that only begins with main — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Refuse a name template without {major} and {minor}, before any branch is read — tests/release_zit/policy.rs::missing_minor
+- Refuse a repeated role, before any branch is read — tests/release_zit/policy.rs::repeated_role
+- Refuse a name template that does not give a valid ref name, before any branch is read — tests/release_zit/policy.rs::invalid_branch_ref
+- Refuse a template that gives the same name as an earlier one, written alike or rendered alike — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Refuse a template that can give the base branch — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Refuse a template that can give the integration branch — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Refuse a template that can give the origin branch — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+- Refuse a publish remote this clone does not have, before any branch is read — tests/release_zit/policy.rs::missing_remote
+- Take the policy at the origin branch's tip when no policy commit is given — tests/release_zit/open.rs::new_line_is_opened_then_already_open_without_ref_writes
+- Name the next line 3.3 for Feature and 4.0 for Major on 3.2.4 — src/release/policy/next_line_version_tests.rs::next_line_version_rows
+- Name X.Y for Version(X.Y) with or without a current version — src/release/policy/next_line_version_tests.rs::next_line_version_rows
+- Give no next line for Feature or Major without a current version, or when the next number overflows — src/release/policy/next_line_version_tests.rs::next_line_version_rows
+- Answer NoVersion for Feature or Major naming what was looked for, the base and its id, when base has no matching tag, no version file, no version key or a version not {major}.{minor}.{patch}, before any line branch or remote is read and writing no ref or label — tests/release_zit/policy.rs::no_version_refuses_before_line_reads_and_writes
+- Refuse Feature with a missing base branch as RefMissing with its full ref name, no plan or next, no line branch or remote reads and no ref writes, recording the refusal — tests/release_zit/policy.rs::feature_with_no_base_branch_refuses_before_line_reads
+- Refuse Major with a missing base branch the same way — tests/release_zit/policy.rs::major_with_no_base_branch_refuses_before_line_reads
+- Never read base for Version(X.Y): with a missing base branch and no tag for X.Y, answer NoTagForVersion — tests/release_zit/policy.rs::version_never_reads_a_missing_base_branch
+- Open 3.3 for Feature from tag v3.2.4 with every role starting at base's id — tests/release_zit/open.rs::new_line_is_opened_then_already_open_without_ref_writes
+- Number the next line from the newest matching tag base reaches, leaving out a newer tag it does not reach, with every role starting at base's id — tests/release_zit/open.rs::numbering_skips_newer_unreachable_tags
+- Start every role for Version(X.Y) at the newest tag matching X.Y, even one base does not reach, leaving out a tag of another line — tests/release_zit/open.rs::explicit_version_defaults_each_role_to_newest_matching_tag
+- Start every role at the from revision and a role named in from_roles at its own, answering UnknownRole for a role the policy lacks and UnknownRevision for a revision that does not resolve — tests/release_zit/open.rs::from_revisions_set_roles_and_refuse_unknown_inputs
+- Sort the tags matching the template newest version first, leaving out other names and refs outside refs/tags/ — src/release/policy/tags_newest_first_tests.rs::tags_newest_first_rows
+- Read a tag's version only when it matches the template exactly, with no leading zeros and all three numbers — src/release/policy/parse_tag_version_tests.rs::parse_tag_version_rows
+- Read a file version only from a {major}.{minor}.{patch} string at the key — src/release/policy/version_in_toml_tests.rs::version_in_toml_rows
+- Read a full version only as three decimal numbers with no leading zeros and nothing around them — src/release/policy/parse_full_version_tests.rs::parse_full_version_rows
+- Render a branch name by filling every {major} and {minor} and keeping other text as written — src/release/policy/render_line_name_tests.rs::render_line_name_rows
+- With an unfinished plan and the record holding every branch at its ids, answer AlreadyOpen finishing the plan — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan: the record holding every branch at the plan's ids is AlreadyOpen, finishing it"]
+- With an unfinished plan, keep its ids even when the record holds every branch, and answer LinePartlyOpen for an absent copy — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan: kept even when the record holds every branch; an absent copy is LinePartlyOpen"]
+- With an unfinished plan, answer PinConflict for a record branch that does not contain the plan's id — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan rule 1: a record branch that does not contain the plan's id is PinConflict"]
+- With an unfinished plan and no record branch, answer CopyConflict for a diverged copy — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan rule 2: with no record branch, a diverged copy is CopyConflict"]
+- With an unfinished plan, judge a copy behind the plan's id stale, never CopyConflict — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan rule 2: a copy behind the plan's id is stale, never CopyConflict"]
+- With an unfinished plan, judge a copy ahead present and answer AlreadyOpen when nothing is absent — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan rule 3: a copy ahead is present; nothing absent is AlreadyOpen"]
+- Give a role the plan lacks the default start, new in this run — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan: a role the plan lacks takes the default, new in this run"]
+- Answer NoTagForVersion for a role the plan lacks with no default — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan: a role the plan lacks with no default is NoTag"]
+- With no plan and the record holding every branch, make the absent copies at the record's ids — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan: the record holds every branch; absent copies are made at its ids"]
+- With no plan, the record holding every branch and nothing absent, answer AlreadyOpen finishing nothing — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan: the record holds every branch and nothing is absent: AlreadyOpen"]
+- With no plan, judge a copy diverged from the record divergent and one behind it stale, and go on — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan: against the record, a diverged copy is divergent and one behind is stale; the line goes on"]
+- With no plan and the record not whole, answer LinePartlyOpen pinning the record's id, else a new id, never a backup copy's — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan, record not whole: the record's id, else new in this run (a backup copy is not adopted)"]
+- With no plan and the record not whole, adopt the local copy where the record lacks the branch — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan, record not whole: the local copy is adopted where the record lacks the branch"]
+- With no plan and the record not whole, answer NoTagForVersion for a role with no id anywhere and no default — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan, record not whole: a role with no id anywhere and no default is NoTag"]
+- Make the first-ever line at the start ids — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan, no store holds any: the first-ever line is made at the start ids"]
+- Answer NoTagForVersion for the first-ever line with no default — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan, no store holds any, no default: NoTag"]
+- Accept a record id descending from the pin and judge and make copies at the record's id — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["pin: a record id descending from P holds the pin; copies are judged and made at R"]
+- Answer PinConflict for a record id behind the pin — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["pin: a record id behind P is PinConflict"]
+- Answer PinConflict on the first role in policy order for a rewritten record, whole or not — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["pin: a rewritten record is PinConflict on the first role in policy order, record whole or not"]
+- Let unknown ancestry pass the pin and judge a copy of unknown ancestry unknown — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["pin: unknown ancestry passes the pin; a copy of unknown ancestry is unknown"]
+- Judge a copy behind the pin stale and make the record at the pin — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["copy against P: one behind is stale and the record is made at P"]
+- Answer CopyConflict for a copy diverged from the pin — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["copy against P: one diverged is CopyConflict"]
+- With pins and nothing absent, answer AlreadyOpen finishing the logged plan — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["pinned, nothing absent, a plan logged: AlreadyOpen finishing it"]
+- With pins, nothing absent and no plan, answer AlreadyOpen finishing nothing — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["pinned, nothing absent, no plan: AlreadyOpen finishing nothing"]
+- Check every role's pin before any copy — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["order: every role's pin is checked before any copy"]
+- Check copies store by store, then role by role — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["order: copies store by store, then role by role"]
+- Make an absent copy, whether or not the record holds the branch — src/release/plan/judge_copy_tests.rs::judge_copy_names_each_copy_state["absent is made"]
+- Judge a copy at or ahead of the reference present — src/release/plan/judge_copy_tests.rs::judge_copy_names_each_copy_state["ahead of the reference is present"]
+- Judge a copy behind the reference stale — src/release/plan/judge_copy_tests.rs::judge_copy_names_each_copy_state["behind the reference is stale"]
+- Judge a diverged copy divergent when the record holds the branch, and a conflict when it does not — src/release/plan/judge_copy_tests.rs::judge_copy_names_each_copy_state["diverged with no record holding is a conflict"]
+- Judge a copy of unknown ancestry unknown — src/release/plan/judge_copy_tests.rs::judge_copy_names_each_copy_state["unknown ancestry is unknown"]
+- Open a new line on the local store and both remotes at the start ids, recording a write step and the ending opened — tests/release_zit/open.rs::new_line_is_opened_then_already_open_without_ref_writes
+- Answer the plan's version, policy commit, remote order and each role's branch and start id — tests/release_zit/open.rs::new_line_is_opened_then_already_open_without_ref_writes
+- Answer AlreadyOpen for Feature asked again, writing no ref or label and answering line_whole_at_read true — tests/release_zit/open.rs::new_line_is_opened_then_already_open_without_ref_writes
+- Answer line_whole_at_read false when a push guarded a remote branch read present — tests/release_zit/open.rs::push_guarding_a_present_remote_branch_is_not_whole_at_read
+- Fill absent copies without moving a present copy ahead, then answer AlreadyOpen on a rerun — tests/release_zit/open.rs::copies_fill_without_moving_present_ahead_branch
+- Answer a dry run DryRun with no ref, label or object written, a remote-only commit Unknown, and the ending dry-run with no write step — tests/release_zit/discovery.rs::dry_run_records_one_end_and_reports_remote_only_commit_unknown
+- For a refusal, a dry run or AlreadyOpen, write no ref and log one intent and one done record under one key with no moves, the done record holding step end and its ending — tests/release_zit/open.rs::no_ref_write_has_one_end_record_with_no_moves
+- Fetch remote-only commits before making copies at them — tests/release_zit/scratch.rs::own_fetch_is_removed_and_other_runs_keep_scratch_with_or_without_an_intent
+- Delete only this run's scratch refs at their fetched ids, leaving other runs' refs at the same ids with or without open intents — tests/release_zit/scratch.rs::own_fetch_is_removed_and_other_runs_keep_scratch_with_or_without_an_intent
+- Name scratch refs refs/wuji/release-scratch/<op id>/<remote>/<branch> — src/release/steps/scratch_ref_tests.rs::scratch_ref_names_the_run_the_remote_and_the_branch
+- Write locally a create for each absent branch and a guard at the read id for every present copy — src/release/steps/local_moves_tests.rs::local_moves_create_the_absent_and_guard_each_present_copy_at_its_id
+- Push each absent branch leased absent and each present copy at its id leased at it — src/release/steps/push_refs_tests.rs::push_refs_create_the_absent_leased_absent_and_send_each_present_copy_leased_at_its_id
+- Key each push's remote intent add-release/<op id>/<sequence>/push/<remote>, naming each sent ref from its lease to its sent id — src/release/steps/push_intent_op_tests.rs::push_intent_op_names_the_run_the_write_the_remote_and_each_sent_ref
+- Close a push's intent Done when it landed, else Failed naming each sent ref as last read, and no ref when the read-back failed — src/release/steps/push_close_tests.rs::push_close_is_done_when_landed_else_failed_naming_each_sent_ref_as_last_read
+- Read a remote's failure as unreachable only by GitError::is_unreachable, keeping any other error — src/release/steps/remote_failure_from_read_tests.rs::remote_failure_from_read_names_an_unreachable_remote_and_keeps_any_other_error
+- Answer an unreachable remote RemoteUnreachable and return any other git error as it is — src/release/steps/remote_failure_outcome_tests.rs::remote_failure_outcome_answers_unreachable_and_returns_a_git_error_as_it_is
+- When a remote read fails, end refused before any write and stopped after one, keeping this run's writes — src/release/steps/unread_end_tests.rs::unread_end_is_refused_before_a_write_and_keeps_this_runs_writes_after_one
+- Settle only the copies a push had to make, each in the state its ref is given — src/release/steps/settle_store_tests.rs::settle_store_adds_each_absent_copy_in_the_state_its_ref_is_given
+- Count a create pushed as created and one already at its id as not created — src/release/steps/read_push_tests.rs::read_push_reads_the_remotes_answer_per_ref["a create pushed beside its guard is created"]
+- Read a push answer short of the refs sent as a mismatch — src/release/steps/read_push_tests.rs::read_push_reads_the_remotes_answer_per_ref["an answer short of the refs sent is a mismatch"]
+- Name a stale lease over an atomic sibling as the next round's cause — src/release/steps/read_push_tests.rs::read_push_reads_the_remotes_answer_per_ref["a stale lease is named over an atomic sibling"]
+- Name a ref refused by a hook, non-fast-forward or another reason with git's words, over an atomic sibling — src/release/steps/read_push_tests.rs::read_push_reads_the_remotes_answer_per_ref["another refusal keeps git's words"]
+- Never name the atomic collateral refusal over another refusal's own words — src/release/steps/read_push_tests.rs::read_push_reads_the_remotes_answer_per_ref["git's words are named over an atomic sibling"]
+- With only atomic collateral refusals and none stale, name no ref and no cause: read the push as a failed push carrying the words atomic push failed — src/release/steps/read_push_tests.rs::read_push_reads_the_remotes_answer_per_ref["only atomic refusals are read as a failed push with the atomic words"]
+- Give a failed push's line as git's first stderr line with words, else the git error's text, never empty — src/release/steps/push_failure_line_tests.rs::push_failure_line_is_the_first_stderr_line_with_words_else_the_errors_text
+- Answer PushFailed with the git error's text when the failed push wrote no stderr — tests/release_zit/retry.rs::failed_push_with_no_stderr_gives_the_git_errors_text
+- Answer each store's result, local first then remotes in policy order: written, failed with git's line, not reached when an earlier store's failure stopped the run before writing to it — tests/release_zit/retry.rs::failed_push_keeps_the_first_stderr_line
+- Answer each store written and name the branches a write sent as same-id guards on that store — tests/release_zit/open.rs::push_guarding_a_present_remote_branch_is_not_whole_at_read
+- Answer every store nothing to write on AlreadyOpen — tests/release_zit/open.rs::new_line_is_opened_then_already_open_without_ref_writes
+- When the run stops before the line is read, report every store NotReached, none written — src/release/steps/untouched_stores_tests.rs::untouched_stores_distinguish_complete_stores_from_stores_left_to_write["stopped before the line read"]
+- After the line is read, report a store this run wrote nothing to as NothingToWrite when the last read shows every branch there, whatever the outcome, and as NotReached when it has a branch left to write that the run stopped before writing — src/release/steps/untouched_stores_tests.rs::untouched_stores_distinguish_complete_stores_from_stores_left_to_write["absent, partial, complete"], tests/release_zit/retry.rs::partly_open_reports_complete_stores_after_read
+- On a pinned dry run report NothingToWrite for complete local and record stores and NotReached for a later remote with a missing branch left to write — tests/release_zit/discovery.rs::pinned_dry_run_distinguishes_complete_stores_from_a_missing_copy
+- Keep a store's write and its guards for the rest of the run, replaced only by that store's own later write, refused or failed result, never by nothing to write, not reached or stale — src/release/steps/merge_store_write_tests.rs::merge_store_write_keeps_an_earlier_write_unless_the_store_writes_again
+- After a failed push, read the remote as before when the line's branches are as read — src/release/steps/after_failed_push_tests.rs::after_failed_push_reads_the_remote_against_the_read_and_the_push["as read, other refs aside"]
+- After a failed push, read every sent ref at its sent id as all sent — src/release/steps/after_failed_push_tests.rs::after_failed_push_reads_the_remote_against_the_read_and_the_push["each sent ref at the id sent"]
+- After a failed push, name the first branch in any other state as changed — src/release/steps/after_failed_push_tests.rs::after_failed_push_reads_the_remote_against_the_read_and_the_push["the guarded sibling deleted"]
+- Answer PushFailed with the remote and git's first stderr line when the remote is as read, writing nothing to later remotes — tests/release_zit/retry.rs::failed_push_keeps_the_first_stderr_line
+- Open the line in the next round after a branch appears between the read and the write — tests/release_zit/races.rs::branch_appears_between_read_and_write
+- Open the line in the next round, keeping the moved branch, after a branch moves between the read and the write — tests/release_zit/races.rs::branch_moves_between_read_and_write
+- Make the branch again in the next round after it is deleted between the read and the write — tests/release_zit/races.rs::branch_is_deleted_between_read_and_write
+- Answer KeptChanging naming the branch after three stale rounds, publishing nothing — tests/release_zit/races.rs::three_stale_rounds_name_the_changing_branch
+- Keep the unfinished plan's ids after base moves; a pinned rerun opens the line at them — tests/release_zit/retry.rs::unfinished_plan_stays_pinned_after_base_moves
+- Answer a bare Version or Feature after a failed push LinePartlyOpen naming the plan's ids and policy commit, listing a copy behind the plan's id stale — tests/release_zit/retry.rs::unfinished_plan_stays_pinned_after_base_moves
+- Answer PolicyChanged on every bare rerun under a changed policy, naming the first plan — tests/release_zit/retry.rs::changed_policy_requires_consent_and_preserves_first_plan
+- Open the line under the pinned policy when the policy has since changed, adding a note naming both commits — tests/release_zit/retry.rs::changed_policy_requires_consent_and_preserves_first_plan
+- Go on under the new policy when it is given as the policy commit — tests/release_zit/retry.rs::changed_policy_requires_consent_and_preserves_first_plan
+- Answer PolicyChanged only for a plan under another policy commit or remote order with no policy commit given — src/release/plan/policy_changed_tests.rs::policy_changed_refuses_a_plan_under_another_policy
+- Make the remote at the plan's id and leave a local copy moved ahead after a failed push — tests/release_zit/retry.rs::moved_local_copy_stays_ahead_when_pinned_retry_publishes
+- With no plan, answer LinePartlyOpen naming the adopted local id and new in this run for a role with none, publishing nothing — tests/release_zit/retry.rs::adoption_without_a_plan_names_the_local_and_new_ids
+- Open a pinned line over a local copy behind the pin, reporting it stale and leaving it — tests/release_zit/retry.rs::behind_copy_is_stale
+- Answer CopyConflict for a local copy diverged from the pin, listing it divergent and publishing nothing — tests/release_zit/retry.rs::diverged_copy_conflicts
+- Answer PinConflict for an unrelated rewrite of the record, writing nothing to the next remote — tests/release_zit/retry.rs::rewritten_incomplete_record_stops_before_backup
+- Answer PinConflict for an unrelated rewrite of a whole record, writing nothing to the next remote — tests/release_zit/retry.rs::rewritten_whole_record_stops_before_backup
+- Make copies at a record descendant after a partial publication, leaving the local copy at the pin — tests/release_zit/retry.rs::descendant_record_is_copied_after_partial_publication
+- Record AlreadyOpen as finishing the unfinished plan, so a later policy change is not refused — tests/release_zit/retry.rs::already_open_finishes_plan_before_policy_changes
+- Answer LinePartlyOpen pinned at the plan's policy commit, or at this run's with no plan — src/release/steps/line_end_tests.rs::line_end_answers_each_decision_that_ends_the_run["partly open pins the plan's commit"]
+- Answer NoTagForVersion with no next — src/release/steps/line_end_tests.rs::line_end_answers_each_decision_that_ends_the_run["no tag has no next"]
+- Refuse a first-read PinConflict with its starts as the next — src/release/steps/line_end_tests.rs::line_end_answers_each_decision_that_ends_the_run["a first-read pin conflict pins its starts"]
+- Stop a later CopyConflict keeping the first round's starts — src/release/steps/line_end_tests.rs::line_end_answers_each_decision_that_ends_the_run["a later copy conflict keeps the first round's starts"]
+- Answer AlreadyOpen on the first read finishing the plan — src/release/steps/line_end_tests.rs::line_end_answers_each_decision_that_ends_the_run["already open on the first read finishes the plan"]
+- Answer a dry run's write DryRun — src/release/steps/line_end_tests.rs::line_end_answers_each_decision_that_ends_the_run["a dry run's write is a dry run"]
+- On LinePartlyOpen, PinConflict and CopyConflict, list each branch per store in its judged state, with this run's writes — src/release/steps/line_end_tests.rs::line_end_lists_the_judged_copies_with_this_runs_writes
+- Answer Opened when a branch was made and AlreadyOpen finishing the plan when none was — src/release/steps/open_end_tests.rs::open_end_is_opened_when_a_branch_was_made_and_already_open_otherwise
+- End refused before any write, stopped after one, with the pinned next when starts were settled — src/release/steps/stopped_end_tests.rs::stopped_end_is_refused_before_a_write_stopped_after_one_and_names_the_pinned_next
+- State each branch per store as created, present, stale, divergent, unknown or absent — src/release/steps/store_branches_tests.rs::store_branches_states_each_copy_after_the_run
+- State each read branch present or absent, and created where this run made it — src/release/steps/read_branches_tests.rs::read_branches_states_each_read_copy_after_the_run
+- Record version, policy commit, remote order, each role's start, step, ending and the plan it finishes — src/release/plan/plan_record_values_tests.rs::plan_record_values_writes_the_record_form
+- Key each record add-release/<op id>/<sequence> with reason add-release <version> <step> — src/release/plan/release_op_tests.rs::release_op_keys_each_record_of_the_run
+- Find the newest unfinished plan for the version; a refusal or dry run is never a plan, and an opened, already-open or finishing record finishes one — src/release/plan/last_unfinished_plan_tests.rs::last_unfinished_plan_finds_the_newest_plan_still_open
+- A pin conflict found in a later round stops the writes still to come, and the writes already made stand — tests/release_zit/remote_races.rs::late_pin_conflict_keeps_local_writes_and_stops
+- A guarded remote sibling deleted after the push's advertisement is made again by the next run — tests/release_zit/remote_races.rs::guarded_sibling_deleted_after_advertisement_is_recreated_next_run
+- A failed push whose read shows every sent branch at the sent id lists them present, never created, and goes on to the next remote — tests/release_zit/remote_races.rs::failed_push_at_every_sent_id_is_present_and_continues
+- A failed push whose read shows another state starts the next round, which makes the copy at the line record's descendant — tests/release_zit/remote_races.rs::failed_push_with_changed_read_retries_at_record_descendant
+- A push answered with only atomic collateral refusals is read back, and an unchanged remote is PushFailed with the words atomic push failed — tests/release_zit/remote_races.rs::atomic_collateral_without_stale_reads_before_reporting_failure
+- A push answered with only atomic collateral refusals after the record moves to a pin descendant starts the next round and makes the missing candidate at its pin — tests/release_zit/remote_races.rs::atomic_collateral_with_changed_read_retries_at_record_descendant
+
+## releases
+
+- Return RefMissing naming the full origin ref when the origin branch is absent — tests/release_zit/discovery.rs::discovery_names_the_missing_origin_ref
+- Answer the policy commit at the origin branch's tip — tests/release_zit/discovery.rs::discovery_orders_versions_and_marks_only_the_record_whole
+- List the lines found newest version first, whole only when the record holds every role's branch — tests/release_zit/discovery.rs::discovery_orders_versions_and_marks_only_the_record_whole
+- Give no id for a branch the store lacks — tests/release_zit/discovery.rs::discovery_orders_versions_and_marks_only_the_record_whole
+- Say whether a copy holds the record's id only when both commits are here, else none, fetching nothing and writing no ref — tests/release_zit/discovery.rs::discovery_reports_holds_record_only_when_objects_are_here_without_fetching
+- List each version a branch name gives once, by number, newest first, and none for other names — src/release/steps/line_versions_tests.rs::line_versions_lists_each_version_a_name_gives_newest_first
+- Match a name to a template only with decimal numbers, no leading zeros, a repeated number equal and no overflow — src/release/policy/parse_line_name_tests.rs::parse_line_name_rows
+- Refuse a policy that fails its checks with BadPolicy, as add_release does — src/release/policy/decode_release_policy_tests.rs::decode_release_policy_rows
+
+## release_sample
+
+- Give develop-candidate as a policy with develop and candidate roles publishing to origin — src/release/policy/release_sample_tests.rs::release_sample_rows["develop-candidate"]
+- Give develop-only as a policy with the develop role alone — src/release/policy/release_sample_tests.rs::release_sample_rows["develop-only"]
+- Give None for any other name — src/release/policy/release_sample_tests.rs::release_sample_rows["develop"]
+
+## release_sample_names
+
+- List develop-candidate then develop-only — src/release/policy/release_sample_names_tests.rs::release_sample_names_rows
+
+## pinned_next_lines
+
+- Word a role kept from an unfinished plan with its id and time — src/release/plan/pinned_next_lines_tests.rs::pinned_next_lines_gives_each_role_its_wording
+- Word a role taken from the line record with no plan logged — src/release/plan/pinned_next_lines_tests.rs::pinned_next_lines_gives_each_role_its_wording
+- Word a role adopted from the local copy with no plan logged — src/release/plan/pinned_next_lines_tests.rs::pinned_next_lines_gives_each_role_its_wording
+- Word a role new in this run — src/release/plan/pinned_next_lines_tests.rs::pinned_next_lines_gives_each_role_its_wording
+- Word each role of a plan kept after a failed push — tests/release_zit/retry.rs::unfinished_plan_stays_pinned_after_base_moves
+- Word an adopted role and a new role — tests/release_zit/retry.rs::adoption_without_a_plan_names_the_local_and_new_ids

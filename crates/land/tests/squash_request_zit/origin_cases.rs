@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::fixture::*;
-use join_memory::{JoinMemory, JoinMemoryAnswer};
+use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use oplog_memory::LogMemory;
 use std::path::Path;
 use wuji_api::GitObjects;
@@ -21,6 +21,11 @@ fn squash_request_starts_after_origin() {
     answer_clean(&join, &first);
     answer_clean(&join, &second);
     let squash = made(fx.squash(&log, &join, &fx.base));
+    assert_eq!(join.calls(), vec![
+        JoinCall::ReplayRangeStartWithOrigin { zone_tip: zone.clone(), origin_tip: Some(origin.clone()), request_tip: second.clone(), base: Some(fx.base.clone()) },
+        JoinCall::ReplayMappedById { base: origin.clone(), tip: first.clone(), onto: origin.clone() },
+        JoinCall::ReplayMappedById { base: first.clone(), tip: second.clone(), onto: first.clone() },
+    ]);
     assert_eq!(squash.source, second);
     let info = fx.git.commit_info(&squash.commit).unwrap();
     assert_eq!(info.parents, vec![origin]);
@@ -49,6 +54,11 @@ fn squash_request_uses_record_base_when_zone_moved() {
     answer_clean(&join, &replayed_first);
     answer_clean(&join, &replayed_second);
     let squash = made(fx.squash(&log, &join, &zone));
+    assert_eq!(join.calls(), vec![
+        JoinCall::ReplayRangeStartWithOrigin { zone_tip: origin.clone(), origin_tip: Some(origin.clone()), request_tip: second.clone(), base: Some(zone.clone()) },
+        JoinCall::ReplayMappedById { base: zone.clone(), tip: first.clone(), onto: origin.clone() },
+        JoinCall::ReplayMappedById { base: first.clone(), tip: second.clone(), onto: replayed_first.clone() },
+    ]);
     assert_eq!(squash.source, second);
     let info = fx.git.commit_info(&squash.commit).unwrap();
     assert_eq!(info.parents, vec![origin]);

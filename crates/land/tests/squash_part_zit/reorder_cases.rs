@@ -1,11 +1,11 @@
 // codechi:test zit
 use crate::fixture::{fix, refs, without, Fixture, ACTOR, SQUASH_REF, ZONE, ZONE_REF};
-use join_memory::{JoinMemory, JoinMemoryAnswer};
+use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{after_publish_settling, squash_part_with_commit_hooks_settling, SquashAnswer, SquashPartAnswer, ZoneMove, ZoneRequests};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{MappedCommit, MappedReplay, OpPhase, Receipts, ReplayResult, Settled};
+use wuji_types::{MappedCommit, MappedReplay, MergeTreeOutcome, OpPhase, Receipts, ReplayResult, Settled};
 
 #[test]
 fn without_middle_reorders_and_records_the_taken_work() {
@@ -50,6 +50,13 @@ fn without_middle_reorders_and_records_the_taken_work() {
     }, settled: vec![] })));
     let zone = ZoneRequests { zone: ZONE.into(), requests: vec![] };
     let moves = after_publish_settling(&fx.git, &log, &join, &refs(), &zone, &[], ACTOR, &Receipts(&|_: &Path| false)).unwrap();
+    assert_eq!(join.calls(), vec![
+        JoinCall::ReplayMappedById { base: held.clone(), tip: later.clone(), onto: first.clone() },
+        JoinCall::ReplayMappedById { base: first.clone(), tip: held.clone(), onto: replayed_later.clone() },
+        JoinCall::SettleReceipts { onto: fx.base.clone(), outcome: MergeTreeOutcome::Clean(fx.git.commit_info(&replayed_later).unwrap().tree) },
+        JoinCall::SettleReceipts { onto: fx.base.clone(), outcome: MergeTreeOutcome::Clean(fx.git.commit_info(&replayed_later).unwrap().tree) },
+        JoinCall::ReplayMapped { base: replayed_later.clone(), tip: ZONE_REF.into(), onto: squash.commit.clone() },
+    ]);
     assert_eq!(moves[0].answer, ZoneMove::Moved { zone: ZONE.into(), old: zone_new, new: kept.clone(), rebase: vec![] });
     assert_eq!(fx.git.read_ref(ZONE_REF).unwrap(), Some(kept.clone()));
     assert_eq!(fx.git.read_ref(&format!("refs/wuji/replayed/land/{held}")).unwrap(), Some(kept.clone()));
@@ -96,6 +103,11 @@ fn squash_part_reorders_with_settled_receipts() {
     }
     let matcher = |p: &Path| p == Path::new("receipts.lock");
     let result = squash_part_with_commit_hooks_settling(&fx.git, &log, &join, &fx.fs, &refs(), ZONE, &without(&["r2"]), ACTOR, None, &Receipts(&matcher)).unwrap();
+    assert_eq!(join.calls(), vec![
+        JoinCall::ReplayMappedById { base: held.clone(), tip: later.clone(), onto: first.clone() },
+        JoinCall::ReplayMappedById { base: first.clone(), tip: held.clone(), onto: replayed_later.clone() },
+        JoinCall::SettleReceipts { onto: fx.base.clone(), outcome: MergeTreeOutcome::Clean(fx.git.commit_info(&replayed_later).unwrap().tree) },
+    ]);
     assert_eq!(result.settled, vec![PathBuf::from("receipts.lock")]);
     let SquashPartAnswer::Reordered { squash, zone_old, zone_new } = result.answer else { panic!("expected reorder: {:?}", result.answer) };
     assert_eq!(zone_old, later);
@@ -141,6 +153,15 @@ fn fix_reorders_beside_the_source_and_keeps_the_change_id() {
         }, settled: vec![] })));
     }
     let answer = fx.part(&log, &join, &fix("fix2"));
+    assert_eq!(join.calls(), vec![
+        JoinCall::SettleReceipts { onto: fx.base.clone(), outcome: MergeTreeOutcome::Clean(fx.git.commit_info(&first).unwrap().tree) },
+        JoinCall::ReplayMappedById { base: later.clone(), tip: fix1.clone(), onto: first.clone() },
+        JoinCall::ReplayMappedById { base: first.clone(), tip: later.clone(), onto: replayed_fix.clone() },
+        JoinCall::SettleReceipts { onto: fx.base.clone(), outcome: MergeTreeOutcome::Clean(fx.git.commit_info(&replayed_fix).unwrap().tree) },
+        JoinCall::ReplayMappedById { base: replayed_later.clone(), tip: fix2.clone(), onto: replayed_fix.clone() },
+        JoinCall::ReplayMappedById { base: replayed_fix.clone(), tip: replayed_later.clone(), onto: replayed_fix2.clone() },
+        JoinCall::SettleReceipts { onto: fx.base.clone(), outcome: MergeTreeOutcome::Clean(fx.git.commit_info(&replayed_fix2).unwrap().tree) },
+    ]);
     let SquashPartAnswer::Reordered { squash, zone_old, zone_new } = answer else { panic!("expected reorder: {answer:?}") };
     assert_eq!(zone_old, fix2);
     assert_eq!(zone_new, replayed_later2);

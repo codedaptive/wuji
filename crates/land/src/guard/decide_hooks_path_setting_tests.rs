@@ -2,13 +2,13 @@
 
 use std::path::PathBuf;
 
-use wuji_types::{ConfigScope, HooksPathSetting};
+use wuji_types::{ConfigScope, ConfigSetting};
 
 use super::decide_hooks_path_setting::decide_hooks_path_setting;
 use super::hooks_path_verdict::HooksPathVerdict;
 
-fn setting(value: &str, scope: ConfigScope) -> HooksPathSetting {
-    HooksPathSetting { value: value.to_string(), scope, origin: PathBuf::from("/etc/gitconfig") }
+fn setting(value: &str, scope: ConfigScope) -> ConfigSetting {
+    ConfigSetting { value: value.to_string(), scope, origin: PathBuf::from("/etc/gitconfig") }
 }
 
 /// Each setting and the verdict decide_hooks_path_setting must answer for it.
@@ -16,7 +16,7 @@ fn setting(value: &str, scope: ConfigScope) -> HooksPathSetting {
 fn decides_by_form_then_by_scope() {
     use ConfigScope::{Global, Local, System, Worktree};
     use HooksPathVerdict::{Passes, Relative, Shared};
-    let rows: Vec<(Option<HooksPathSetting>, HooksPathVerdict)> = vec![
+    let rows: Vec<(Option<ConfigSetting>, HooksPathVerdict)> = vec![
         (None, Passes),
         (Some(setting("/abs/hooks", Local)), Passes),
         (Some(setting("/abs/hooks", Worktree)), Passes),

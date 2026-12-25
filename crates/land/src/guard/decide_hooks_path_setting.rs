@@ -1,11 +1,11 @@
 use std::path::PathBuf;
 
-use wuji_types::{ConfigScope, HooksPathSetting};
+use wuji_types::{ConfigScope, ConfigSetting};
 
 use super::decide_hooks_path::decide_hooks_path;
 use super::hooks_path_verdict::HooksPathVerdict;
 
-pub(crate) fn decide_hooks_path_setting(setting: Option<HooksPathSetting>) -> HooksPathVerdict {
+pub(crate) fn decide_hooks_path_setting(setting: Option<ConfigSetting>) -> HooksPathVerdict {
     let Some(setting) = setting else {
         return HooksPathVerdict::Passes;
     };
