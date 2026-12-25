@@ -11,7 +11,7 @@ else in Wuji does. It moves the branch only forward, to a commit the caller name
 `PromoteError` carries NotProtected, NoCommit, NotForward {found, to}, RemoteDiverged {found, to}, PushNotRecorded
 {op_id, pushed} (as publish's, 04 "A push not recorded"), PushRefused {refname, refusal} (the remote refused the
 push for a reason other than its lease, and did not move), OpFailed(OpRecord) (step 2's apply answered Failed or
-Repeated: nothing moved here), and the op log's and git's errors. `actor` is the ops' actor, as restore_backup takes
+Repeated: nothing moved here), CheckedOut {branch, paths} (below, ADR 0157), and the op log's and git's errors. `actor` is the ops' actor, as restore_backup takes
 it (08). The caller (cli) holds
 lock `land`, has run oplog recover, and reads `protected` from guard.json (06): guard.json's names alone, never the
 origin or integration branch, which guard install refuses to list. land checks no evidence here: the
@@ -41,9 +41,10 @@ evidence rule is the origin branch's (10); the caller proves the commit before i
 - **A repeat after a kill** finishes once. An open push intent of an earlier promote of this branch is settled
   from the remote first (Done when the remote holds its `commit`, else Failed), as publish settles its own; then the
   decisions above are made again from the values read, so a push that landed is not made twice and step 2 runs.
-- promote moves no folder. A worktree that has the branch checked out keeps its files where they were, so its
-  status shows the move as changes undone; a checkout that follows a protected branch is best detached
-  (`git switch --detach <branch>`).
+- **An attached checkout** (04 "An attached checkout of a branch that moves", ADR 0157). promote moves no folder.
+  When the local decision moves the branch, promote makes 04's check for it after both decisions and before step 1,
+  on every run, a repeat included. Any path: `CheckedOut {branch, paths}`, nothing pushed, no intent opened,
+  nothing moved. A promote whose local branch does not move (Pushed, Held) makes no check.
 - A protected branch is never moved backward or deleted by any path here, nor by undo or restore (SPEC-oplog: the
   caller's protected list holds it, SPEC-cli 01).
 

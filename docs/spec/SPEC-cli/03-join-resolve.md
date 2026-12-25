@@ -46,6 +46,12 @@
      new merge M', and the record is rewritten to M' and its partners before the folder moves. Next is "ccwuji
      join". When no partners are left, the request was replayed onto the zone and the answer
      says that. PartnersConflicted: exit 3, naming the partner and the files, nothing moved.
+     PartnerFirst (SPEC-join "Unchanged inputs", ADR 0157): exit 3, outcome `partner-first`, one line per partner,
+     `the request's own commits change files <partner> also changes, and <partner> is not on zone/<zone> yet:
+     <files>` (`<partner>` the zone, or `<zone> request <request>`), then `nothing was moved; the request keeps its
+     resolution`; owner the request; next `ccwuji join once <partner>'s work is on zone/<zone>` (each partner
+     named, joined by ` and `). JSON `partners` [{zone, request, files}]. No paused state is written, so a repeat
+     answers the same until the partner's work is there.
      NothingToJoin (ADR 0151), on any join, with partners or without: the request has commits of its own since its
      base, but its tip's tree equals the base's tree (M's for a set member, else the zone commit its record names),
      so they change nothing beyond its partners or the zone. Refused before any merge or replay: exit 3, outcome
