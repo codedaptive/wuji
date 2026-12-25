@@ -14,18 +14,7 @@ pub(crate) fn recover<G: ?Sized + GitRefs + GitHistory>(
         settled.extend(open.into_iter().map(|entry| settle(log, entry)));
         Ok(())
     });
-    let mut closed = Vec::with_capacity(settled.len());
-    let mut first_error = None;
-    for result in settled {
-        match result {
-            Ok(record) => closed.push(record),
-            Err(error) => { first_error.get_or_insert(error); }
-        }
-    }
-    match first_error.or(held.err()) {
-        None => Ok(closed),
-        Some(error) => Err(RecoverStopped { closed, error }),
-    }
+    wuji_types::recover_fold(settled, held)
 }
 
 fn settle<G: ?Sized + GitRefs + GitHistory>(
