@@ -1,9 +1,9 @@
 // codechi:test rit
 use crate::support::{blob, commit, op_records, read_file, remove, set_ref, tree_names, tree_of, write, Fixture};
-use snapshot::{commit_paths, CommitPathsOutcome::{Committed, Same}};
+use snapshot::commit_paths;
 use std::path::Path;
 use wuji_api::{GitFolder, GitObjects, GitRefs};
-use wuji_types::GitError;
+use wuji_types::{CommitPathsOutcome::{Committed, Same}, GitError};
 
 #[test]
 fn commit_paths_added_changed_deleted_and_explicit_excluded_files() {

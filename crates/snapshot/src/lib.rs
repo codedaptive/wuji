@@ -112,7 +112,6 @@ pub use snapshot_folder_formatted::snapshot_folder_formatted;
 pub use snapshot_outcome::SnapshotOutcome;
 pub use snapshot_ref_name::snapshot_ref_name;
 pub use snapshot_target::SnapshotTarget;
-pub use wuji_types::{CommitPathsError, CommitPathsFailure, CommitPathsOutcome, GroupRunEnd};
 
 #[cfg(test)]
 mod at_or_under_tests;
