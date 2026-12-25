@@ -18,7 +18,7 @@ struct Row {
     name: &'static str,
     read: [[Option<char>; 2]; 3],
     given: Option<[char; 2]>,
-    defaults: Option<[char; 2]>,
+    defaults: Option<Vec<PinnedRole>>,
     plan: Option<&'static [(&'static str, char)]>,
     relations: &'static [(char, char, R)],
     want: D,
@@ -65,6 +65,14 @@ fn new_in_run(a: char, b: char) -> Vec<PinnedRole> {
     pins([(a, IdSource::NewInRun), (b, IdSource::NewInRun)])
 }
 
+fn at_base(a: char, b: char) -> Vec<PinnedRole> {
+    pins([(a, IdSource::Base { branch: "develop".to_string() }), (b, IdSource::Base { branch: "develop".to_string() })])
+}
+
+fn given_ids(a: char, b: char) -> Vec<PinnedRole> {
+    pins([(a, IdSource::Given), (b, IdSource::Given)])
+}
+
 fn record(a: char, b: char) -> Vec<PinnedRole> {
     pins([(a, IdSource::LineRecord), (b, IdSource::LineRecord)])
 }
@@ -88,8 +96,7 @@ fn run(row: &Row) -> D {
     let read = LineRead {
         stores: stores.map(|(store, ids)| StoreRead { store, ids: ids.iter().map(|c| c.map(id)).collect() }).collect(),
     };
-    let given = row.given.map(|ids| ids.map(id));
-    let defaults = row.defaults.map(|ids| ids.map(id));
+    let given = row.given.map(|[a, b]| given_ids(a, b));
     let plan = row.plan.map(|starts| UnfinishedPlan {
         op_id: "op-plan".to_string(),
         at: AT,
@@ -100,8 +107,8 @@ fn run(row: &Row) -> D {
     let input = LineInput {
         roles: &roles,
         read: &read,
-        given: given.as_ref().map(|ids| &ids[..]),
-        defaults: defaults.as_ref().map(|ids| &ids[..]),
+        given: given.as_deref(),
+        defaults: row.defaults.as_deref(),
         plan: plan.as_ref(),
     };
     let table: HashMap<(Oid, Oid), R> = row.relations.iter().map(|(r, f, rel)| ((id(*r), id(*f)), *rel)).collect();
@@ -161,7 +168,7 @@ fn with_plan() -> Vec<Row> {
                 starts: kept('a', 'b'),
                 finishes: Some("op-plan".to_string()),
             }) },
-        Row { plan: Some(&[("develop", 'a')]), defaults: Some(['c', 'c']),
+        Row { plan: Some(&[("develop", 'a')]), defaults: Some(new_in_run('c', 'c')),
             ..row("plan: a role the plan lacks takes the default, new in this run", [NO; 3],
             D::PartlyOpen {
                 pinned: pins([('a', IdSource::UnfinishedPlan { at: AT }), ('c', IdSource::NewInRun)]),
@@ -193,7 +200,7 @@ fn without_plan() -> Vec<Row> {
                 ]),
                 starts: record('3', '4'),
             }) },
-        Row { defaults: Some(['c', 'c']), relations: &[('c', '8', R::Diverged)],
+        Row { defaults: Some(new_in_run('c', 'c')), relations: &[('c', '8', R::Diverged)],
             ..row("no plan, record not whole: the record's id, else new in this run (a backup copy is not adopted)",
             [NO, [Some('3'), None], [None, Some('8')]],
             D::PartlyOpen {
@@ -204,7 +211,7 @@ fn without_plan() -> Vec<Row> {
                     [('3', None, V::Create), ('c', Some('8'), V::Divergent)],
                 ]),
             }) },
-        Row { defaults: Some(['c', 'c']), relations: &[('4', '6', R::Behind)],
+        Row { defaults: Some(new_in_run('c', 'c')), relations: &[('4', '6', R::Behind)],
             ..row("no plan, record not whole: the local copy is adopted where the record lacks the branch",
             [[Some('5'), Some('6')], [None, Some('4')], NO],
             D::PartlyOpen {
@@ -217,9 +224,12 @@ fn without_plan() -> Vec<Row> {
             }) },
         row("no plan, record not whole: a role with no id anywhere and no default is NoTag",
             [NO, [Some('3'), None], NO], D::NoTag),
-        Row { defaults: Some(['c', 'c']),
+        Row { defaults: Some(new_in_run('c', 'c')),
             ..row("no plan, no store holds any: the first-ever line is made at the start ids",
             [NO; 3], D::Write { judged: judged([create('c', 'c'); 3]), starts: new_in_run('c', 'c') }) },
+        Row { defaults: Some(at_base('c', 'c')),
+            ..row("no plan, no store holds any: a first-ever line starting at base keeps base as its ids' source",
+            [NO; 3], D::Write { judged: judged([create('c', 'c'); 3]), starts: at_base('c', 'c') }) },
         row("no plan, no store holds any, no default: NoTag", [NO; 3], D::NoTag),
     ]
 }
@@ -235,7 +245,7 @@ fn pinned() -> Vec<Row> {
                     present('d', 'b'),
                     [('d', Some('d'), V::Present), ('b', None, V::Create)],
                 ]),
-                starts: new_in_run('a', 'b'),
+                starts: given_ids('a', 'b'),
             }) },
         Row { given: Some(['a', 'b']), relations: &[('a', '1', R::Behind)],
             ..row("pin: a record id behind P is PinConflict", [NO, [Some('1'), Some('b')], NO],
@@ -243,7 +253,7 @@ fn pinned() -> Vec<Row> {
                 branch: "develop-1.3.x".to_string(),
                 pinned: id('a'),
                 found: id('1'),
-                starts: new_in_run('a', 'b'),
+                starts: given_ids('a', 'b'),
                 judged: judged([create('1', 'b'), present('1', 'b'), create('1', 'b')]),
             }) },
         Row { given: Some(['a', 'b']), relations: &[('a', 'f', R::Diverged), ('b', '2', R::Diverged)],
@@ -253,7 +263,7 @@ fn pinned() -> Vec<Row> {
                 branch: "develop-1.3.x".to_string(),
                 pinned: id('a'),
                 found: id('f'),
-                starts: new_in_run('a', 'b'),
+                starts: given_ids('a', 'b'),
                 judged: judged([create('f', '2'), present('f', '2'), create('f', '2')]),
             }) },
         Row { given: Some(['a', 'b']), relations: &[('a', '7', R::Unknown), ('7', '8', R::Unknown)],
@@ -261,14 +271,14 @@ fn pinned() -> Vec<Row> {
             [NO, [Some('7'), Some('b')], [Some('8'), Some('b')]],
             D::Write {
                 judged: judged([create('7', 'b'), present('7', 'b'), [('7', Some('8'), V::Unknown), ('b', Some('b'), V::Present)]]),
-                starts: new_in_run('a', 'b'),
+                starts: given_ids('a', 'b'),
             }) },
         Row { given: Some(['a', 'b']), relations: &[('a', '1', R::Behind)],
             ..row("copy against P: one behind is stale and the record is made at P",
             [[Some('1'), Some('b')], NO, NO],
             D::Write {
                 judged: judged([[('a', Some('1'), V::Stale), ('b', Some('b'), V::Present)], create('a', 'b'), create('a', 'b')]),
-                starts: new_in_run('a', 'b'),
+                starts: given_ids('a', 'b'),
             }) },
         Row { given: Some(['a', 'b']), relations: &[('a', '2', R::Diverged)],
             ..row("copy against P: one diverged is CopyConflict", [NO, NO, [Some('2'), None]],
@@ -277,15 +287,15 @@ fn pinned() -> Vec<Row> {
                 branch: "develop-1.3.x".to_string(),
                 planned: id('a'),
                 found: id('2'),
-                starts: new_in_run('a', 'b'),
+                starts: given_ids('a', 'b'),
                 judged: judged([create('a', 'b'), create('a', 'b'), [('a', Some('2'), V::Divergent), ('b', None, V::Create)]]),
             }) },
         Row { given: Some(['a', 'b']), plan: Some(PLAN),
             ..row("pinned, nothing absent, a plan logged: AlreadyOpen finishing it", [[Some('a'), Some('b')]; 3],
-            D::AlreadyOpen { judged: judged([present('a', 'b'); 3]), starts: new_in_run('a', 'b'), finishes: Some("op-plan".to_string()) }) },
+            D::AlreadyOpen { judged: judged([present('a', 'b'); 3]), starts: given_ids('a', 'b'), finishes: Some("op-plan".to_string()) }) },
         Row { given: Some(['a', 'b']),
             ..row("pinned, nothing absent, no plan: AlreadyOpen finishing nothing", [[Some('a'), Some('b')]; 3],
-            D::AlreadyOpen { judged: judged([present('a', 'b'); 3]), starts: new_in_run('a', 'b'), finishes: None }) },
+            D::AlreadyOpen { judged: judged([present('a', 'b'); 3]), starts: given_ids('a', 'b'), finishes: None }) },
     ]
 }
 
@@ -297,7 +307,7 @@ fn conflict_order() -> Vec<Row> {
                 branch: "candidate-1.3.x".to_string(),
                 pinned: id('b'),
                 found: id('1'),
-                starts: new_in_run('a', 'b'),
+                starts: given_ids('a', 'b'),
                 judged: judged([
                     [('a', Some('2'), V::Divergent), ('1', None, V::Create)],
                     [('a', None, V::Create), ('1', Some('1'), V::Present)],
@@ -311,7 +321,7 @@ fn conflict_order() -> Vec<Row> {
                 branch: "candidate-1.3.x".to_string(),
                 planned: id('b'),
                 found: id('5'),
-                starts: new_in_run('a', 'b'),
+                starts: given_ids('a', 'b'),
                 judged: judged([
                     [('a', None, V::Create), ('b', Some('5'), V::Divergent)],
                     create('a', 'b'),

@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::fixture::{commit, publishing_setup, refs, setup, zone, ACTOR};
-use join_memory::{JoinMemory, JoinMemoryAnswer};
+use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{after_publish_settling, ZoneMove};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
@@ -9,7 +9,7 @@ use wuji_types::{MappedCommit, MappedReplay, Receipts, ReplayResult, Settled};
 
 #[test]
 fn after_publish_settling_reports_publishing_zones_later_join() {
-    let (git, origin, _, _, tip, record) = publishing_setup();
+    let (git, origin, _, held, tip, record) = publishing_setup();
     let log = LogMemory::new(&git);
     let join = JoinMemory::new(&git);
     let replayed = commit(&git, std::slice::from_ref(&origin), "later replayed\n");
@@ -20,6 +20,9 @@ fn after_publish_settling_reports_publishing_zones_later_join() {
     let matcher = |path: &Path| path == Path::new("receipts.lock");
     let moves = after_publish_settling(&git, &log, &join, &refs(), &zone("land"), &[], ACTOR,
         &Receipts(&matcher)).unwrap();
+    assert_eq!(join.calls(), vec![JoinCall::ReplayMapped {
+        base: held.clone(), tip: "refs/heads/zone/land".into(), onto: origin.clone(),
+    }]);
     assert_eq!(moves[0].settled, vec![PathBuf::from("receipts.lock")]);
     assert_eq!(moves[0].answer, ZoneMove::Moved { zone: "land".into(), old: tip.clone(),
         new: replayed.clone(), rebase: vec![] });
@@ -31,7 +34,7 @@ fn after_publish_settling_reports_publishing_zones_later_join() {
 #[test]
 fn after_publish_settling_reports_settled_receipts_for_each_replay() {
     for conflict in [false, true] {
-        let (git, _, origin, tip) = setup();
+        let (git, base, origin, tip) = setup();
         let log = LogMemory::new(&git);
         let join = JoinMemory::new(&git);
         let replayed = commit(&git, std::slice::from_ref(&origin), "replayed\n");
@@ -45,6 +48,9 @@ fn after_publish_settling_reports_settled_receipts_for_each_replay() {
         let matcher = |path: &Path| path == Path::new("receipts.lock");
         let moves = after_publish_settling(&git, &log, &join, &refs(), &zone("land"), &[zone("b")], ACTOR,
             &Receipts(&matcher)).unwrap();
+        assert_eq!(join.calls(), vec![JoinCall::ReplayMapped {
+            base: base.clone(), tip: "refs/heads/zone/b".into(), onto: origin.clone(),
+        }]);
         assert!(moves[0].settled.is_empty());
         assert_eq!(moves[1].settled, vec![PathBuf::from("receipts.lock")]);
         if conflict {

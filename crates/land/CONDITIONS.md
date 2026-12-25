@@ -83,15 +83,16 @@
 - With an unfinished plan and no record branch, answer CopyConflict for a diverged copy — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan rule 2: with no record branch, a diverged copy is CopyConflict"]
 - With an unfinished plan, judge a copy behind the plan's id stale, never CopyConflict — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan rule 2: a copy behind the plan's id is stale, never CopyConflict"]
 - With an unfinished plan, judge a copy ahead present and answer AlreadyOpen when nothing is absent — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan rule 3: a copy ahead is present; nothing absent is AlreadyOpen"]
-- Give a role the plan lacks the default start, new in this run — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan: a role the plan lacks takes the default, new in this run"]
+- Give a role the plan lacks the default start with the default's own source, here new in this run — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan: a role the plan lacks takes the default, new in this run"]
 - Answer NoTagForVersion for a role the plan lacks with no default — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["plan: a role the plan lacks with no default is NoTag"]
 - With no plan and the record holding every branch, make the absent copies at the record's ids — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan: the record holds every branch; absent copies are made at its ids"]
 - With no plan, the record holding every branch and nothing absent, answer AlreadyOpen finishing nothing — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan: the record holds every branch and nothing is absent: AlreadyOpen"]
 - With no plan, judge a copy diverged from the record divergent and one behind it stale, and go on — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan: against the record, a diverged copy is divergent and one behind is stale; the line goes on"]
-- With no plan and the record not whole, answer LinePartlyOpen pinning the record's id, else a new id, never a backup copy's — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan, record not whole: the record's id, else new in this run (a backup copy is not adopted)"]
+- With no plan and the record not whole, answer LinePartlyOpen pinning the record's id, else the default with its own source, here new in this run, never a backup copy's — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan, record not whole: the record's id, else new in this run (a backup copy is not adopted)"]
 - With no plan and the record not whole, adopt the local copy where the record lacks the branch — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan, record not whole: the local copy is adopted where the record lacks the branch"]
 - With no plan and the record not whole, answer NoTagForVersion for a role with no id anywhere and no default — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan, record not whole: a role with no id anywhere and no default is NoTag"]
 - Make the first-ever line at the start ids — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan, no store holds any: the first-ever line is made at the start ids"]
+- Make the first-ever Feature or Major line at base's id, keeping base as each id's source — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan, no store holds any: a first-ever line starting at base keeps base as its ids' source"]
 - Answer NoTagForVersion for the first-ever line with no default — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["no plan, no store holds any, no default: NoTag"]
 - Accept a record id descending from the pin and judge and make copies at the record's id — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["pin: a record id descending from P holds the pin; copies are judged and made at R"]
 - Answer PinConflict for a record id behind the pin — src/release/plan/plan_line_tests.rs::plan_line_decides_each_row_of_the_spec["pin: a record id behind P is PinConflict"]
@@ -156,14 +157,17 @@
 - Go on under the new policy when it is given as the policy commit — tests/release_zit/retry.rs::changed_policy_requires_consent_and_preserves_first_plan
 - Answer PolicyChanged only for a plan under another policy commit or remote order with no policy commit given — src/release/plan/policy_changed_tests.rs::policy_changed_refuses_a_plan_under_another_policy
 - Make the remote at the plan's id and leave a local copy moved ahead after a failed push — tests/release_zit/retry.rs::moved_local_copy_stays_ahead_when_pinned_retry_publishes
-- With no plan, answer LinePartlyOpen naming the adopted local id and new in this run for a role with none, publishing nothing — tests/release_zit/retry.rs::adoption_without_a_plan_names_the_local_and_new_ids
+- With no plan, answer LinePartlyOpen naming the adopted local id and "takes <id> from <base>" for a Feature role with none, publishing nothing — tests/release_zit/retry.rs::adoption_without_a_plan_names_the_local_and_base_ids
+- A role omitted from a role-only --from keeps its default's wording in the pinned next: new in this run for a Version default, takes <id> from <base> for a Feature default — tests/release_zit/open.rs::from_one_role_leaves_a_defaulted_role_its_own_wording
 - Open a pinned line over a local copy behind the pin, reporting it stale and leaving it — tests/release_zit/retry.rs::behind_copy_is_stale
 - Answer CopyConflict for a local copy diverged from the pin, listing it divergent and publishing nothing — tests/release_zit/retry.rs::diverged_copy_conflicts
 - Answer PinConflict for an unrelated rewrite of the record, writing nothing to the next remote — tests/release_zit/retry.rs::rewritten_incomplete_record_stops_before_backup
 - Answer PinConflict for an unrelated rewrite of a whole record, writing nothing to the next remote — tests/release_zit/retry.rs::rewritten_whole_record_stops_before_backup
 - Make copies at a record descendant after a partial publication, leaving the local copy at the pin — tests/release_zit/retry.rs::descendant_record_is_copied_after_partial_publication
 - Record AlreadyOpen as finishing the unfinished plan, so a later policy change is not refused — tests/release_zit/retry.rs::already_open_finishes_plan_before_policy_changes
-- Answer LinePartlyOpen pinned at the plan's policy commit, or at this run's with no plan — src/release/steps/line_end_tests.rs::line_end_answers_each_decision_that_ends_the_run["partly open pins the plan's commit"]
+- Answer LinePartlyOpen with a plan pinned at this run's policy commit, not the plan's — src/release/steps/line_end_tests.rs::line_end_answers_each_decision_that_ends_the_run["partly open with a plan pins this run's commit"]
+- Answer a partly open rerun given a policy commit LinePartlyOpen pinned at that commit, not the plan's — tests/release_zit/retry.rs::partly_open_pins_the_policy_at_commit_over_the_plans
+- Answer a bare run that cannot read a remote before any start id is settled RemoteUnreachable with no plan and no next — tests/release_zit/unreachable.rs::bare_run_without_plan_leaves_no_next_when_line_read_is_unreachable
 - Answer NoTagForVersion with no next — src/release/steps/line_end_tests.rs::line_end_answers_each_decision_that_ends_the_run["no tag has no next"]
 - Refuse a first-read PinConflict with its starts as the next — src/release/steps/line_end_tests.rs::line_end_answers_each_decision_that_ends_the_run["a first-read pin conflict pins its starts"]
 - Stop a later CopyConflict keeping the first round's starts — src/release/steps/line_end_tests.rs::line_end_answers_each_decision_that_ends_the_run["a later copy conflict keeps the first round's starts"]
@@ -210,6 +214,11 @@
 - Word a role kept from an unfinished plan with its id and time — src/release/plan/pinned_next_lines_tests.rs::pinned_next_lines_gives_each_role_its_wording
 - Word a role taken from the line record with no plan logged — src/release/plan/pinned_next_lines_tests.rs::pinned_next_lines_gives_each_role_its_wording
 - Word a role adopted from the local copy with no plan logged — src/release/plan/pinned_next_lines_tests.rs::pinned_next_lines_gives_each_role_its_wording
-- Word a role new in this run — src/release/plan/pinned_next_lines_tests.rs::pinned_next_lines_gives_each_role_its_wording
+- Word a role whose computed id is new in this run "starts at <id>, new in this run: no earlier id was found", a role given by --from "takes <id> from --from", and a Feature or Major role at base's id "takes <id> from <base>" — src/release/plan/pinned_next_lines_tests.rs::pinned_next_lines_gives_each_role_its_wording
 - Word each role of a plan kept after a failed push — tests/release_zit/retry.rs::unfinished_plan_stays_pinned_after_base_moves
-- Word an adopted role and a new role — tests/release_zit/retry.rs::adoption_without_a_plan_names_the_local_and_new_ids
+- Word an adopted role and a role starting at base — tests/release_zit/retry.rs::adoption_without_a_plan_names_the_local_and_base_ids
+
+## settled_starts
+
+- Keep a role named by --from Given and a defaulted role at its default's own source — src/release/plan/settled_starts_tests.rs::settled_starts_are_the_ids_known_before_any_branch_is_read["a role named by --from is Given; a defaulted role keeps its default's source"]
+- Give a role the plan lacks base's id with base as its source when its default starts at base — src/release/plan/settled_starts_tests.rs::settled_starts_are_the_ids_known_before_any_branch_is_read["a role the plan lacks starts at base when its default does"]

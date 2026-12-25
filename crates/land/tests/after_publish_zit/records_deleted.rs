@@ -1,6 +1,6 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use join_memory::{JoinMemory, JoinMemoryAnswer};
+use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{after_publish_settling, LandRefs, ZoneMove, ZoneRequests};
 use oplog_memory::LogMemory;
 use std::path::Path;
@@ -44,6 +44,9 @@ fn after_publish_deletes_behind_records_and_records_the_new_replay() {
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     let zone = ZoneRequests { zone: "land".into(), requests: vec![] };
     let result = after_publish_settling(&git, &log, &join, &refs, &zone, &[], "actor", &Receipts(&|_: &Path| false)).unwrap();
+    assert_eq!(join.calls(), vec![JoinCall::ReplayMapped {
+        base: r2.clone(), tip: "refs/heads/zone/land".into(), onto: origin.clone(),
+    }]);
     assert_eq!(result[0].answer, ZoneMove::Moved { zone: "land".into(), old: tip, new: new.clone(), rebase: vec![] });
     assert_eq!(git.read_ref("refs/heads/zone/land").unwrap(), Some(new.clone()));
     assert_eq!(git.read_ref(&r1_name).unwrap(), None);

@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::fixture::{commit, pause, set_ref, setup, ACTOR};
-use join_memory::{JoinMemory, JoinMemoryAnswer};
+use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{pause_zone_replay, resolve_zone_replay, ZoneMove, ZoneResolveError, ZoneResolved};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
@@ -24,6 +24,7 @@ fn resolve_zone_replay_preserves_first_of_two_resolutions() {
     let a_blob = git.write_blob(b"resolved-a\n").unwrap();
     let b_blob = git.write_blob(b"resolved-b\n").unwrap();
     let first_tree = git.tree_of_files(&[("a.txt".into(), a_blob.clone())]).unwrap();
+    let second_tree = git.tree_of_files(&[("b.txt".into(), b_blob.clone())]).unwrap();
     let final_tree = git.tree_of_files(&[("a.txt".into(), a_blob), ("b.txt".into(), b_blob)]).unwrap();
     let first_new = commit(&git, std::slice::from_ref(&origin), "resolved first\n");
     let new = commit(&git, std::slice::from_ref(&first_new), "resolved second\n");
@@ -51,7 +52,7 @@ fn resolve_zone_replay_preserves_first_of_two_resolutions() {
     assert!(fs.read(&state).unwrap().is_some());
     join.set_answer(JoinMemoryAnswer::WriteConflictedFiles(Ok((vec![b.clone()], vec![], vec![]))));
     assert_eq!(resolve_zone_replay(&git, &log, &join, &fs, folder, &first_tree, ACTOR, &receipts, &[]).unwrap().answer,
-        ZoneResolved::FilesWritten { written: vec![b], skipped: vec![], gitlinks: vec![] });
+        ZoneResolved::FilesWritten { written: vec![b.clone()], skipped: vec![], gitlinks: vec![] });
     join.set_answer(JoinMemoryAnswer::ReadMarkedFiles(Ok(vec![])));
     join.set_answer(JoinMemoryAnswer::ResolvedCommitOf(Ok(new.clone())));
     join.set_answer(JoinMemoryAnswer::ReplayMappedContinued(Ok(Settled { answer: MappedReplay {
@@ -59,6 +60,16 @@ fn resolve_zone_replay_preserves_first_of_two_resolutions() {
         mapped: vec![MappedCommit { source: tip.clone(), replayed: new.clone() }],
     }, settled: vec![] })));
     let answer = resolve_zone_replay(&git, &log, &join, &fs, folder, &final_tree, ACTOR, &receipts, &[]).unwrap();
+    assert_eq!(join.calls(), vec![
+        JoinCall::WriteConflictedFiles { folder: folder.to_path_buf(), tree: original.clone(), files: vec![a.clone()] },
+        JoinCall::ReadMarkedFiles { folder: folder.to_path_buf(), files: vec![a.clone()] },
+        JoinCall::ResolvedCommitOf { commit: first.clone(), replayed_tip: origin.clone(), resolved_tree: first_tree.clone() },
+        JoinCall::ReplayMappedContinued { onto: origin.clone(), commit: first.clone(), resolved: first_new.clone(), replayed_tip: origin.clone(), remaining: vec![tip.clone()] },
+        JoinCall::WriteConflictedFiles { folder: folder.to_path_buf(), tree: original.clone(), files: vec![b.clone()] },
+        JoinCall::ReadMarkedFiles { folder: folder.to_path_buf(), files: vec![b.clone()] },
+        JoinCall::ResolvedCommitOf { commit: tip.clone(), replayed_tip: first_new.clone(), resolved_tree: second_tree.clone() },
+        JoinCall::ReplayMappedContinued { onto: origin.clone(), commit: tip.clone(), resolved: new.clone(), replayed_tip: first_new.clone(), remaining: vec![] },
+    ]);
     assert_eq!(answer.answer, ZoneResolved::Moved { zone_move: ZoneMove::Moved { zone: "b".into(),
         old: tip.clone(), new: new.clone(), rebase: vec![] }, folder_tree: final_tree });
     assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(new.clone()));
@@ -97,6 +108,12 @@ fn resolve_zone_replay_repeats_after_move_without_another_op() {
         tip, origin, tip, origin, tree, tip, new, new, tree);
     fs.write_whole(&state, saved.as_bytes()).unwrap();
     let repeated = resolve_zone_replay(&git, &log, &join, &fs, folder, &tree, ACTOR, &receipts, &[]).unwrap();
+    assert_eq!(join.calls(), vec![
+        JoinCall::WriteConflictedFiles { folder: folder.to_path_buf(), tree: tree.clone(), files: vec![PathBuf::from("a.txt")] },
+        JoinCall::ReadMarkedFiles { folder: folder.to_path_buf(), files: vec![PathBuf::from("a.txt")] },
+        JoinCall::ResolvedCommitOf { commit: tip.clone(), replayed_tip: origin.clone(), resolved_tree: tree.clone() },
+        JoinCall::ReplayMappedContinued { onto: origin.clone(), commit: tip.clone(), resolved: new.clone(), replayed_tip: origin.clone(), remaining: vec![] },
+    ]);
     assert_eq!(repeated.answer, first.answer);
     assert!(repeated.settled.is_empty());
     assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(new));
@@ -139,6 +156,12 @@ fn resolve_zone_replay_deletes_consumed_publishing_records() {
         mapped: vec![MappedCommit { source: tip.clone(), replayed: new.clone() }],
     }, settled: vec![] })));
     let answer = resolve_zone_replay(&git, &log, &join, &fs, folder, &tree, ACTOR, &receipts, &[]).unwrap();
+    assert_eq!(join.calls(), vec![
+        JoinCall::WriteConflictedFiles { folder: folder.to_path_buf(), tree: tree.clone(), files: vec![PathBuf::from("a.txt")] },
+        JoinCall::ReadMarkedFiles { folder: folder.to_path_buf(), files: vec![PathBuf::from("a.txt")] },
+        JoinCall::ResolvedCommitOf { commit: tip.clone(), replayed_tip: origin.clone(), resolved_tree: tree.clone() },
+        JoinCall::ReplayMappedContinued { onto: origin.clone(), commit: tip.clone(), resolved: new.clone(), replayed_tip: origin.clone(), remaining: vec![] },
+    ]);
     assert_eq!(answer.answer, ZoneResolved::Moved { zone_move: ZoneMove::Moved { zone: "land".into(),
         old: tip.clone(), new: new.clone(), rebase: vec![] }, folder_tree: tree });
     assert_eq!(git.read_ref("refs/heads/zone/land").unwrap(), Some(new.clone()));
@@ -202,7 +225,13 @@ fn resolve_zone_replay_removes_linked_worktree_state() {
         mapped: vec![MappedCommit { source: tip.clone(), replayed: replayed.clone() }],
     }, settled: vec![] })));
     assert_eq!(resolve_zone_replay(&git, &log, &join, fs.as_ref(), folder, &tree, ACTOR, &receipts, &[]).unwrap().answer,
-        ZoneResolved::Moved { zone_move: ZoneMove::Moved { zone: "b".into(), old: tip, new: replayed.clone(), rebase: vec![] }, folder_tree: tree });
+        ZoneResolved::Moved { zone_move: ZoneMove::Moved { zone: "b".into(), old: tip.clone(), new: replayed.clone(), rebase: vec![] }, folder_tree: tree.clone() });
+    assert_eq!(join.calls(), vec![
+        JoinCall::WriteConflictedFiles { folder: folder.to_path_buf(), tree: tree.clone(), files: vec![PathBuf::from("a.txt")] },
+        JoinCall::ReadMarkedFiles { folder: folder.to_path_buf(), files: vec![PathBuf::from("a.txt")] },
+        JoinCall::ResolvedCommitOf { commit: tip.clone(), replayed_tip: origin.clone(), resolved_tree: tree.clone() },
+        JoinCall::ReplayMappedContinued { onto: origin.clone(), commit: tip.clone(), resolved: replayed.clone(), replayed_tip: origin.clone(), remaining: vec![] },
+    ]);
     assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(replayed));
     assert_eq!(fs.read(&state).unwrap(), None);
 }
@@ -234,6 +263,13 @@ fn resolve_zone_replay_writes_files_refuses_markers_then_moves_zone() {
         mapped: vec![MappedCommit { source: tip.clone(), replayed: replayed.clone() }],
     }, settled: vec![] })));
     let finished = resolve_zone_replay(&git, &log, &join, &fs, folder, &tree, ACTOR, &receipts, &[]).unwrap();
+    assert_eq!(join.calls(), vec![
+        JoinCall::WriteConflictedFiles { folder: folder.to_path_buf(), tree: tree.clone(), files: vec![path.clone()] },
+        JoinCall::ReadMarkedFiles { folder: folder.to_path_buf(), files: vec![path.clone()] },
+        JoinCall::ReadMarkedFiles { folder: folder.to_path_buf(), files: vec![path.clone()] },
+        JoinCall::ResolvedCommitOf { commit: tip.clone(), replayed_tip: origin.clone(), resolved_tree: tree.clone() },
+        JoinCall::ReplayMappedContinued { onto: origin.clone(), commit: tip.clone(), resolved: replayed.clone(), replayed_tip: origin.clone(), remaining: vec![] },
+    ]);
     assert_eq!(finished.answer, ZoneResolved::Moved { zone_move: ZoneMove::Moved { zone: "b".into(),
         old: tip.clone(), new: replayed.clone(), rebase: vec![] }, folder_tree: tree });
     assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(replayed.clone()));

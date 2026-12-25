@@ -67,8 +67,8 @@ fn add_release_remote_unreachable_rows() {
             assert_eq!(answer.next, Some(PinnedNext {
                 version: LineVersion { major: 3, minor: 3 },
                 from: vec![
-                    PinnedRole { role: "develop".into(), id: f.base.clone(), source: IdSource::NewInRun },
-                    PinnedRole { role: "candidate".into(), id: f.base.clone(), source: IdSource::NewInRun },
+                    PinnedRole { role: "develop".into(), id: f.base.clone(), source: IdSource::Given },
+                    PinnedRole { role: "candidate".into(), id: f.base.clone(), source: IdSource::Given },
                 ],
                 policy_at: f.policy.clone(),
             }));
@@ -102,6 +102,22 @@ fn add_release_remote_unreachable_rows() {
         }
     }
     assert!(failures.is_empty(), "failed rows: {failures:?}");
+}
+
+#[test]
+fn bare_run_without_plan_leaves_no_next_when_line_read_is_unreachable() {
+    let f = fixture(Some(POLICY));
+    let log = LogMemory::new(&f.local);
+    f.local.fail_once("ls_remote", unreachable());
+    let answer = add_release(&f.local, &log, &f.refs, &feature()).unwrap();
+    assert_eq!(answer.outcome, ReleaseOutcome::RemoteUnreachable { remote: "origin".into() });
+    assert_eq!(answer.plan, None);
+    assert_eq!(answer.next, None);
+    for store in [&f.local, &f.origin, &f.backup] {
+        for branch in [DEVELOP, CANDIDATE] {
+            assert_eq!(store.read_ref(branch).unwrap(), None);
+        }
+    }
 }
 
 #[test]

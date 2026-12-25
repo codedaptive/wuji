@@ -65,6 +65,25 @@ fn unfinished_plan_stays_pinned_after_base_moves() {
 }
 
 #[test]
+fn partly_open_pins_the_policy_at_commit_over_the_plans() {
+    let f = fixture(Some(POLICY));
+    let log = LogMemory::new(&f.local);
+    let candidate = commit(&f.local, None, &[f.base.clone()], "candidate B");
+    let moved_base = commit(&f.local, None, &[candidate.clone()], "base C");
+    f.local.fail_once("push_labelled", error());
+    let first = add_release(&f.local, &log, &f.refs, &pinned(&f.base, &candidate, &f.policy)).unwrap();
+    assert!(matches!(first.outcome, ReleaseOutcome::PushFailed { .. }));
+    let policy = commit(&f.local, Some(POLICY), &[f.policy.clone()], "same policy at a new commit");
+    set(&f.local, "refs/heads/develop", &moved_base);
+    set(&f.local, CANDIDATE, &f.base);
+    let mut request = feature();
+    request.policy_at = Some(policy.to_string());
+    let answer = add_release(&f.local, &log, &f.refs, &request).unwrap();
+    assert_eq!(answer.outcome, ReleaseOutcome::LinePartlyOpen);
+    assert_eq!(answer.next.unwrap().policy_at, policy);
+}
+
+#[test]
 fn changed_policy_requires_consent_and_preserves_first_plan() {
     let f = fixture(Some(POLICY));
     let log = LogMemory::new(&f.local);
@@ -117,13 +136,13 @@ fn partly_open_reports_complete_stores_after_read() {
 }
 
 #[test]
-fn adoption_without_a_plan_names_the_local_and_new_ids() {
+fn adoption_without_a_plan_names_the_local_and_base_ids() {
     let f = fixture(Some(POLICY));
     let log = LogMemory::new(&f.local);
     set(&f.local, DEVELOP, &f.base);
     let answer = add_release(&f.local, &log, &f.refs, &feature()).unwrap();
     assert_eq!(answer.outcome, ReleaseOutcome::LinePartlyOpen);
-    assert_eq!(pinned_next_lines(&answer.next.unwrap()), vec![format!("develop adopts {} from the local copy: no plan for this line is logged in this clone", f.base), format!("candidate starts at {}, new in this run: no earlier id was found", f.base)]);
+    assert_eq!(pinned_next_lines(&answer.next.unwrap()), vec![format!("develop adopts {} from the local copy: no plan for this line is logged in this clone", f.base), format!("candidate takes {} from develop", f.base)]);
     assert_eq!(f.origin.read_ref(DEVELOP).unwrap(), None);
 }
 

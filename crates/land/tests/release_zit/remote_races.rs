@@ -33,10 +33,11 @@ fn guarded_sibling_deleted_after_advertisement_is_recreated_next_run() {
     let f = fixture(Some(POLICY));
     let log = LogMemory::new(&f.local);
     set(&f.origin, DEVELOP, &f.base);
-    let git = Scripted::new(&f.local, &f.origin, Step::DeleteAfter(f.base.clone()));
+    let git = Scripted::new(&f.local, &f.origin, Step::DeleteAfterRead(f.base.clone()));
     let request = pinned(&f.base, &f.base, &f.policy);
     let first = add_release(&git, &log, &f.refs, &request).unwrap();
     assert_eq!(first.outcome, ReleaseOutcome::Opened);
+    assert_eq!(*git.events.borrow(), vec!["ls_remote", "delete", "push"]);
     assert!(!first.line_whole_at_read);
     assert_eq!(f.origin.read_ref(DEVELOP).unwrap(), None);
     assert_eq!(f.origin.read_ref(CANDIDATE).unwrap(), Some(f.base.clone()));

@@ -1,10 +1,10 @@
 use wuji_api::GitRefs;
 use wuji_types::{GitError, Oid};
 
-use crate::release::plan::{AddReleaseRequest, ReleaseOutcome};
+use crate::release::plan::{AddReleaseRequest, IdSource, PinnedRole, ReleaseOutcome};
 use crate::release::policy::{newest_line_tag, LineVersion, ReleasePolicy};
 
-type Starts = (Option<Vec<Oid>>, Option<Vec<Oid>>);
+type Starts = (Option<Vec<PinnedRole>>, Option<Vec<PinnedRole>>);
 
 pub(crate) fn resolve_starts<G: ?Sized + GitRefs>(
     git: &G,
@@ -13,10 +13,13 @@ pub(crate) fn resolve_starts<G: ?Sized + GitRefs>(
     version: &LineVersion,
     base: Option<&Oid>,
 ) -> Result<Result<Starts, ReleaseOutcome>, GitError> {
-    let count = policy.branches.len();
+    let every_role = |id: &Oid, source: IdSource| -> Vec<PinnedRole> {
+        let roles = policy.branches.iter().map(|branch| branch.role.clone());
+        roles.map(|role| PinnedRole { role, id: id.clone(), source: source.clone() }).collect()
+    };
     let defaults = match base {
-        Some(base) => Some(vec![base.clone(); count]),
-        None => newest_line_tag(git, policy, version)?.map(|id| vec![id; count]),
+        Some(base) => Some(every_role(base, IdSource::Base { branch: policy.base.clone() })),
+        None => newest_line_tag(git, policy, version)?.map(|id| every_role(&id, IdSource::NewInRun)),
     };
     if request.from.is_none() && request.from_roles.is_empty() {
         return Ok(Ok((None, defaults)));
@@ -25,17 +28,19 @@ pub(crate) fn resolve_starts<G: ?Sized + GitRefs>(
         Ok(bare) => bare,
         Err(outcome) => return Ok(Err(outcome)),
     };
-    let mut given = Vec::with_capacity(count);
+    let mut given = Vec::with_capacity(policy.branches.len());
     for (i, branch) in policy.branches.iter().enumerate() {
-        let id = match request.from_roles.iter().find(|(role, _)| *role == branch.role) {
-            Some((_, rev)) => resolve(git, rev)?,
+        let from_flag = |id: Oid| PinnedRole { role: branch.role.clone(), id, source: IdSource::Given };
+        let start = match request.from_roles.iter().find(|(role, _)| *role == branch.role) {
+            Some((_, rev)) => resolve(git, rev)?.map(from_flag),
             None => bare
                 .clone()
-                .or_else(|| defaults.as_ref().map(|ids| ids[i].clone()))
+                .map(from_flag)
+                .or_else(|| defaults.as_ref().map(|defaults| defaults[i].clone()))
                 .ok_or_else(|| ReleaseOutcome::NoTagForVersion { version: version.clone() }),
         };
-        match id {
-            Ok(id) => given.push(id),
+        match start {
+            Ok(start) => given.push(start),
             Err(outcome) => return Ok(Err(outcome)),
         }
     }
