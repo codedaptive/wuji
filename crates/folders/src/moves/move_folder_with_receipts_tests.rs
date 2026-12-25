@@ -7,8 +7,8 @@ use git_memory::GitMemory;
 use wuji_api::{LogOps, PidProbe};
 use wuji_types::{
     ApplyOutcome, ChangeId, ChangeIdError, FolderError, HeldLockError, IntentClose, LockError, LockName, LockRecord,
-    LockWait, MarkedLog, MarkedRecord, Oid, Op, OpCaller, OpLog, OpRecord, OplogError, ProtectedRef, RefMove,
-    RemoteIntentOutcome, RenameError, ValuedLog, ValuedOutcome,
+    LockWait, MarkedLog, MarkedRecord, Oid, Op, OpCaller, OpLog, OpRecord, OplogError, ProtectedRef, RecoverStopped,
+    RefMove, RemoteIntentOutcome, RenameError, ValuedLog, ValuedOutcome,
 };
 
 use super::move_folder_with_receipts;
@@ -54,7 +54,7 @@ impl LogOps for NoLock {
     {
         unimplemented!()
     }
-    fn recover(&self) -> Result<Vec<OpRecord>, OplogError> {
+    fn recover(&self) -> Result<Vec<OpRecord>, RecoverStopped> {
         unimplemented!()
     }
     fn with_lock_waiting<T, E, W>(
