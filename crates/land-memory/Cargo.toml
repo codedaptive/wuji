@@ -1,0 +1,13 @@
+[package]
+name = "land-memory"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+wuji-api = { path = "../wuji-api" }
+wuji-types = { path = "../wuji-types" }
+
+[dev-dependencies]
+wuji-api = { path = "../wuji-api", features = ["contract"] }
