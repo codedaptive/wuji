@@ -2,14 +2,15 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use wuji_types::{
     AfterPublishError, Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectError,
-    BisectReport, ChainError, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceFile,
+    BisectReport, BranchPush, ChainError, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceFile,
     EvidenceGap, EvidenceRule, EvidenceStage, GitError, GuardChainState, GuardError, GuardFile, GuardHook,
     GuardRemoved, GuardState, HookedCommitFilesCommitError, HookedCommitSquashError, HooksPathError, HotfixJudged,
     HotfixRule, LandError, LandRefs, LandingRequest, LandingStateError, Oid, OpenRequest, PromoteError, Promoted,
-    PublishJudged, PublishRecordedError, Receipts, RecordEvidenceAnswer, RefFacts, RereviewAnswer, RereviewError,
-    ResolvedLandAnswer, Restored, Settled, Squash, SquashAnswer, SquashError, SquashPart, SquashPartAnswer,
-    SquashPartError, SquashRequestAnswer, SquashRequestError, TestCommand, WithdrawAnswer, WithdrawError, WouldMerge,
-    WouldMergeWith, ZoneMove, ZonePauseError, ZoneReplayPause, ZoneRequests, ZoneResolveError, ZoneResolved,
+    PublishJudged, PublishRecordedError, PushPlan, Receipts, RecordEvidenceAnswer, RefFacts, RereviewAnswer,
+    RereviewError, ResolvedLandAnswer, Restored, Settled, Squash, SquashAnswer, SquashError, SquashPart,
+    SquashPartAnswer, SquashPartError, SquashRequestAnswer, SquashRequestError, TestCommand, WithdrawAnswer,
+    WithdrawError, WouldMerge, WouldMergeWith, ZoneMove, ZonePauseError, ZoneReplayPause, ZoneRequests,
+    ZoneResolveError, ZoneResolved,
 };
 
 pub trait LandOps {
@@ -94,6 +95,7 @@ pub trait LandOps {
     fn culprit_resolution(&self, commit: &Oid) -> Result<Option<Oid>, BisectError>;
     fn backup(&self, refs: &LandRefs, actor: &str) -> Result<Backup, BackupError>;
     fn restore_backup(&self, refs: &LandRefs, host: &str, actor: &str) -> Result<Vec<Restored>, BackupError>;
+    fn push_branch(&self, remote: &str, plan: PushPlan, actor: &str) -> BranchPush;
     fn promote(
         &self, refs: &LandRefs, protected: &[String], branch: &str, commit: &str, actor: &str,
     ) -> Result<Promoted, PromoteError>;

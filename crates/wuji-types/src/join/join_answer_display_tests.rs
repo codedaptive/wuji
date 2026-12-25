@@ -35,7 +35,7 @@ fn fast_forwarded_names_the_zone_ref_and_both_ids() {
 }
 
 #[test]
-fn rebased_names_the_request_ref_ids_tests_and_next_join() {
+fn rebased_names_the_request_ref_ids_and_the_move() {
     let answer = JoinAnswer::Rebased {
         request_ref: "refs/heads/request/r1".to_string(),
         from: oid(FROM),
@@ -52,8 +52,8 @@ fn rebased_names_the_request_ref_ids_tests_and_next_join() {
         "{text}"
     );
     assert!(text.contains("onto the zone"), "{text}");
-    assert!(text.contains("the unit tests must run again"), "{text}");
-    assert!(text.contains("ccwuji join"), "{text}");
+    assert!(!text.contains("test"), "{text}");
+    assert!(!text.contains("ccwuji join"), "{text}");
 }
 
 #[test]
@@ -83,8 +83,7 @@ fn rebased_from_a_plain_join_is_the_whole_text_with_no_folder_tree() {
     assert_eq!(
         answer.to_string(),
         "rebased: refs/heads/request/r1 moved from 1111111111111111111111111111111111111111 to \
-         2222222222222222222222222222222222222222, replayed onto the zone; the unit tests must run again, then run \
-         `ccwuji join`"
+         2222222222222222222222222222222222222222, replayed onto the zone"
     );
 }
 
@@ -101,8 +100,7 @@ fn rebased_from_a_resolve_names_the_folder_tree_to_move_from() {
         answer.to_string(),
         "rebased: refs/heads/request/r1 moved from 1111111111111111111111111111111111111111 to \
          2222222222222222222222222222222222222222, replayed onto the zone; the folder moves from tree \
-         3333333333333333333333333333333333333333, which holds this join's resolved files; the unit tests must run \
-         again, then run `ccwuji join`"
+         3333333333333333333333333333333333333333, which holds this join's resolved files"
     );
 }
 

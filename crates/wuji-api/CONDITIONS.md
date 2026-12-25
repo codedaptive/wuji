@@ -935,6 +935,10 @@
 - Refuse a name that is empty, over 40 characters, or holds a character other than a lowercase ASCII letter, a digit or `-`, with BadName naming it, before reading the commit — wuji-api contract::land_ops::record_evidence_refuses_a_bad_name
 - Check the name before the detail — wuji-api contract::land_ops::record_evidence_checks_the_name_before_the_detail
 
+## LandOps::push_branch
+
+- No case: one call of land's push_branch, proved by land's ZIT
+
 ## read_ref_value
 
 - Answer the id of a held name — src/read_ref_value_tests.rs::read_ref_value["held name"]
