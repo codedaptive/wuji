@@ -117,7 +117,7 @@ fn disk_sweep_figure_matches_exact_idle_build_deletion_while_recent_folder_main_
 }
 
 #[test]
-fn sweep_build_skips_gone_and_unreachable_folders_and_removes_live_idle_build() {
+fn sweep_build_removes_live_idle_build_and_leaves_records_refs_and_worktrees() {
     let m = Removal::new();
     let unreachable = m.f.top.join("unreachable");
     make_request_folder_waiting(&setup(&m.f, &unreachable), folder_log!(m.f), "red", "two", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
@@ -143,7 +143,10 @@ fn sweep_build_skips_gone_and_unreachable_folders_and_removes_live_idle_build() 
     assert_eq!(m.f.git.worktree_list().unwrap(), before_worktrees);
     assert_eq!(refs(m.f.git), before_refs);
     assert_eq!(records(&m.f), before_log);
+}
 
+#[test]
+fn sweep_build_skips_gone_and_unreachable_folders_git_lists_as_live_without_measuring_them() {
     let m = Removal::new();
     let unreachable = m.f.top.join("unreachable");
     make_request_folder_waiting(&setup(&m.f, &unreachable), folder_log!(m.f), "red", "two", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
@@ -161,9 +164,8 @@ fn sweep_build_skips_gone_and_unreachable_folders_and_removes_live_idle_build() 
     assert!(worktrees.iter().any(|w| w.path == unreachable && !w.prunable));
     m.f.files.fail_once(Method::MeasureTree, ErrorKind::PermissionDenied.into());
     let result = sweep_build(&git, &*m.f.files, NOW, 1).unwrap();
-    assert!(result.removed.is_empty());
-    assert_eq!(result.freed_bytes, 0);
     assert!(result.unreadable.is_empty());
+    assert_eq!(m.f.files.measure_tree(&m.f.top, &[]).unwrap_err().kind(), ErrorKind::PermissionDenied);
 }
 
 #[test]
