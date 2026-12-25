@@ -58,7 +58,7 @@ fn uninit_checks_report_only_unreachable_or_gone_snapshots_with_work() {
 
 #[test]
 fn uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work() {
-    for case in ["same-tree snap", "no snap", "differing snap"] {
+    for case in ["same-tree snap", "no snap", "differing snap", "branch gone"] {
         let f = Fixture::new();
         checkout_on(&f, "refs/heads/fix-a");
         let path = f.top.join("checkout");
@@ -67,10 +67,19 @@ fn uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work() {
                 let work = commit_paths(f.git, &f.head, &[("kit/zone/file", Some(b"checkout work\n"))], "checkout work");
                 set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &work);
                 (vec![FolderLeft::GoneSnapshot {
-                    path: f.top.join("checkout"),
+                    path: path.clone(),
                     snapshot_ref: "refs/wuji/checkout-snap/fix-a".to_string(),
                     snapshot: work.clone(),
                 }], Some(work))
+            }
+            "branch gone" => {
+                set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &f.head);
+                set_ref(f.git, "refs/heads/fix-a", Some(&f.head), &Oid::parse(&"0".repeat(40)).unwrap());
+                (vec![FolderLeft::GoneSnapshot {
+                    path: path.clone(),
+                    snapshot_ref: "refs/wuji/checkout-snap/fix-a".to_string(),
+                    snapshot: f.head.clone(),
+                }], Some(f.head.clone()))
             }
             "same-tree snap" => {
                 set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &f.head);

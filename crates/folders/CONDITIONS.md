@@ -754,6 +754,7 @@
 - Report a gone checkout whose checkout-snap ref holds a tree its head lacks, by path, snapshot ref and commit — tests/folders/uninit_checks.rs::uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work["differing snap"]
 - Ignore a gone checkout whose checkout-snap ref has its head's tree — tests/folders/uninit_checks.rs::uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work["same-tree snap"]
 - Ignore a gone checkout with no checkout-snap ref — tests/folders/uninit_checks.rs::uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work["no snap"]
+- Report any checkout-snap ref of a gone checkout whose branch is gone — tests/folders/uninit_checks.rs::uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work["branch gone"]
 
 ## finish_set_aside
 
