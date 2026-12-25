@@ -1,14 +1,14 @@
 // codechi:test zit
-use super::maintenance_support::{edit_volume, records, refs, Removal, SNAP};
+use super::maintenance_support::{edit_volume, records, refs, Removal, BRANCH, SNAP};
 use crate::support::{folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::{disk, folder_unsaved, make_request_folder_waiting, make_zone_folder_waiting, sweep_build};
-use wuji_types::{FolderKind, FsEntryKind, UnsavedCounts, UnsavedOrSkipped};
+use wuji_types::{FolderError, FolderKind, FsEntryKind, ProtectedRef, UnsavedCounts, UnsavedOrSkipped};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use system_memory::{Memory, Method};
-use wuji_api::{FileSystem, GitFolder, GitRepo};
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
 
 const NOW: u64 = 1_500_000_000;
 
@@ -82,6 +82,46 @@ fn disk_lists_only_live_wuji_folders_measures_literal_bytes_and_mtimes_and_count
     assert_eq!(records(&m.f), before_log);
     let link = m.f.files.entry(&zone.join("link")).unwrap().unwrap();
     assert_eq!((link.kind, link.target), (FsEntryKind::Link, Some(PathBuf::from("../external-large"))));
+}
+
+#[test]
+fn disk_counts_a_target_file_and_the_time_but_not_bytes_of_a_child_directory() {
+    let m = Removal::new();
+    write(&m.f, &m.folder, "target", b"build");
+    let child = m.folder.join("empty");
+    m.f.files.create_dir_all(&child).unwrap();
+    m.f.files.set_mtime(&child, NOW);
+    assert!(m.f.files.entry(&m.f.common.join("objects")).unwrap().is_none());
+    let report = disk(m.f.git, &*m.f.files, NOW, 1, &[], &[], &[]).unwrap();
+    let folder = &report.folders[0];
+    assert_eq!((folder.files_bytes, folder.build_bytes, folder.newest), (38, 5, Some(NOW)));
+    assert_eq!(report.store_bytes, 0);
+}
+
+#[test]
+fn disk_lists_retained_drops_and_estimates_only_the_joined_request_snapshot_and_extra() {
+    let f = Fixture::new();
+    let extra = "refs/checkpoints/one";
+    for name in [BRANCH, "refs/heads/zone/red"] {
+        set_ref(f.git, name, None, &f.head);
+    }
+    set_ref(f.git, SNAP, None, &f.git.write_blob(b"snap").unwrap());
+    set_ref(f.git, extra, None, &f.git.write_blob(b"extra").unwrap());
+    set_ref(f.git, "refs/wuji/dropped/red/one/id/branch", None, &f.git.write_blob(b"retained").unwrap());
+    let report = disk(f.git, &*f.files, NOW, 1, &[], &[extra.into()], &[]).unwrap();
+    assert!(report.refs.contains(&("refs/wuji/dropped".into(), 1)));
+    assert_eq!(report.sweep.bytes, 9);
+    assert!(report.sweep.reason.unwrap().contains("3 refs"));
+}
+
+#[test]
+fn disk_refuses_forbidden_and_protected_extras_instead_of_estimating() {
+    let f = Fixture::new();
+    let protected = [ProtectedRef { refname: "refs/checkpoints/kept".into(), by: "owner".into() }];
+    for name in ["refs/heads/main", "refs/checkpoints/kept"] {
+        let result = disk(f.git, &*f.files, NOW, 1, &[], &[name.into()], &protected);
+        assert!(matches!(result, Err(FolderError::ExtraRefRefused { refname, .. }) if refname == name), "{name}");
+    }
 }
 
 #[test]

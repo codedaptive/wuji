@@ -1,8 +1,12 @@
 // codechi:test zit
-use super::maintenance_support::{caller, records, refs, Removal, ACTOR, BRANCH, SNAP};
+use super::attempt_support::{try_ref, trysnap_ref, worktrees, Attempts, REQ_REF};
+use super::maintenance_support::{caller, child, observe, records, refs, Removal, ACTOR, BRANCH, SNAP};
 use super::set_aside::gone;
-use crate::support::{commit, folder_log, set_ref, write};
-use wuji_types::{Dropped, Oid, OpPhase};
+use super::set_aside_support::{set_aside_files, siblings};
+use crate::support::{commit, folder_log, set_ref, write, Fixture};
+use crate::{FOLDERS_WAIT, NO_WAIT};
+use wuji_types::{Dropped, FolderError, GitError, LockError, LockName, LockRecord, LockWait, Oid, OpPhase, SetAside};
+use std::io::ErrorKind;
 use std::path::Path;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs};
 
@@ -70,6 +74,8 @@ fn force_keeps_snapshot(gone_folder: bool, branch_present: bool, snapshot_presen
     }
     assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None);
     assert_eq!(m.f.git.read_ref(SNAP).unwrap(), None);
+    assert!(gone(&m.f, &m.folder));
+    assert!(worktrees(m.f.git).iter().all(|(path, _)| *path != m.folder));
     assert!(folders::finish_set_aside(&*m.f.files, &aside).is_empty());
 }
 
@@ -105,4 +111,86 @@ fn remove_content_force_through_symlinked_parent() {
     assert_eq!(aside.len(), 1);
     assert!(folders::finish_set_aside(&*m.f.files, &aside).is_empty());
     assert!(gone(&m.f, &aside[0].path));
+}
+
+fn force(f: &Fixture, folder: &Path, wait: LockWait<'_>) -> Result<(Dropped, Vec<SetAside>), FolderError> {
+    caller(f, || folders::force_remove_set_aside(f.git, folder_log!(f), &*f.files, folder, ACTOR, wait))
+}
+
+#[test]
+fn force_on_an_attempt_keeps_its_try_branch_and_trysnap_and_leaves_the_request() {
+    let a = Attempts::with(1);
+    let snap = a.trysnap(1, true);
+    let (dropped, aside) = force(&a.f, &a.folder(1), FOLDERS_WAIT).unwrap();
+    let Dropped::Kept { branch: Some(branch), snapshot: Some(snapshot) } = dropped else {
+        panic!("force must keep the attempt's branch and snapshot");
+    };
+    assert_eq!(a.f.git.read_ref(&branch).unwrap(), Some(a.f.head.clone()));
+    assert_eq!(a.f.git.read_ref(&snapshot).unwrap(), Some(snap));
+    assert_eq!(a.f.git.read_ref(&try_ref(1)).unwrap(), None);
+    assert_eq!(a.f.git.read_ref(&trysnap_ref(1)).unwrap(), None);
+    assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), Some(a.f.head.clone()));
+    assert!(gone(&a.f, &a.folder(1)));
+    assert!(!gone(&a.f, &a.request));
+    assert_eq!(aside.len(), 1);
+}
+
+#[test]
+fn force_refuses_an_unreachable_folder_before_reading_any_ref() {
+    let m = Removal::new();
+    m.snapshot();
+    m.f.files.fail_entry_at(m.folder.clone(), ErrorKind::PermissionDenied);
+    let before = observe(&m);
+    m.f.git.fail_once("read_ref", GitError::refusal(vec![], "a ref was read"));
+    let error = force(&m.f, &m.folder, FOLDERS_WAIT).unwrap_err();
+    assert!(matches!(&error, FolderError::FolderUnreachable { path, why } if *path == m.folder && !why.is_empty()), "{error:?}");
+    assert!(m.f.git.read_ref(BRANCH).is_err());
+    assert_eq!(observe(&m), before);
+}
+
+#[test]
+fn force_refuses_an_unlisted_path_and_a_worktree_without_a_record() {
+    let m = Removal::new();
+    let unlisted = m.f.top.join("elsewhere");
+    let before = observe(&m);
+    let error = force(&m.f, &unlisted, FOLDERS_WAIT).unwrap_err();
+    assert!(matches!(&error, FolderError::NotAFolder { path, .. } if *path == unlisted), "{error:?}");
+    assert_eq!(observe(&m), before);
+    assert!(m.f.files.remove_file(&m.git_dir.join("wuji-folder.json")).unwrap());
+    let before = observe(&m);
+    let error = force(&m.f, &m.folder, FOLDERS_WAIT).unwrap_err();
+    assert!(matches!(&error, FolderError::NotAFolder { path, .. } if *path == m.folder), "{error:?}");
+    assert_eq!(observe(&m), before);
+}
+
+#[test]
+fn force_is_refused_on_a_held_folder_lock_with_nothing_set_aside() {
+    let m = Removal::new();
+    m.snapshot();
+    let holder = LockRecord { start: None, pid: 42, host: "other-host".into(), key: "force-lock-test".into(), since: 123 };
+    m.f.log.hold_lock(&LockName::Folder("removable".into()), holder.clone());
+    let before = observe(&m);
+    let error = force(&m.f, &m.folder, NO_WAIT).unwrap_err();
+    assert!(matches!(&error, FolderError::Lock(LockError::Held { holder: actual, .. }) if *actual == holder), "{error:?}");
+    assert_eq!(observe(&m), before);
+    assert!(siblings(&m.f, &m.folder).is_empty());
+    assert!(set_aside_files(&m.f).is_empty());
+}
+
+#[test]
+fn force_with_the_branch_moved_in_teardown_is_removed_refs_left_and_keeps_the_files() {
+    let m = Removal::new();
+    m.snapshot();
+    let moved_to = child(&m.f, "later work");
+    let mut expected = refs(m.f.git);
+    expected.insert(BRANCH.into(), moved_to.clone());
+    m.f.git.move_ref_before("worktree_remove", 0, BRANCH, Some(moved_to.clone()));
+    let error = force(&m.f, &m.folder, FOLDERS_WAIT).unwrap_err();
+    assert!(matches!(&error, FolderError::RemovedRefsLeft { path, branch, moved, at }
+        if *path == m.folder && branch == BRANCH && moved == BRANCH && at.as_ref() == Some(&moved_to)), "{error:?}");
+    assert_eq!(refs(m.f.git), expected);
+    let aside = siblings(&m.f, &m.folder);
+    assert_eq!(aside.len(), 1);
+    assert_eq!(m.f.files.read(&aside[0].join("kit/zone/file")).unwrap().unwrap(), b"zone\n");
+    assert_eq!(set_aside_files(&m.f).len(), 1);
 }

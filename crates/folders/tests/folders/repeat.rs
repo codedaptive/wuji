@@ -31,7 +31,9 @@ fn repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops(
         assert!(f.files.entry(&path.join("kit/zone/file")).unwrap().is_none());
         let before_log = records(&f);
         assert_eq!(before_log.len(), 2);
+        f.files.fail_once(system_memory::Method::FreeBytes, std::io::Error::other("probe unavailable"));
         let record = make(Some(&f.head)).unwrap();
+        assert_eq!(f.files.free_bytes(&path).unwrap_err().to_string(), "probe unavailable", "request={request}");
         assert_eq!(record, before_record);
         assert_eq!(f.files.read(&record_path(&git_dir)).unwrap().unwrap(), record_bytes);
         assert_eq!(records(&f), before_log);

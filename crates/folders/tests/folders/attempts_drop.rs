@@ -1,7 +1,8 @@
 // codechi:test zit
 use super::attempt_support::{trysnap_ref, try_ref, worktrees, Attempts, REQ_REF};
-use super::maintenance_support::{records, ACTOR};
+use super::maintenance_support::{edit_volume, gone_values, records, values_from, worktree, ACTOR};
 use crate::support::write;
+use folders::record::record_path;
 use wuji_types::{FolderError, Oid, OpPhase, OpResult, RefMove};
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitRefs};
@@ -131,4 +132,18 @@ fn after_remake_orphans_a_drop_with_every_attempt_saved_finishes_and_remove_goes
     a.remove_request_set_aside().unwrap();
     assert!(a.f.files.entry(&a.request).unwrap().is_none());
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), None);
+}
+
+#[test]
+fn a_gone_attempt_is_torn_down_with_its_absence_evidence_in_the_op() {
+    let a = Attempts::with(1);
+    let folder = a.folder(1);
+    a.f.files.set_volume(&a.f.top, 42);
+    edit_volume(&a.f, &record_path(&worktree(a.f.git, &try_ref(1)).admin_dir.unwrap()), 0, Some(42));
+    a.f.files.remove_tree(&folder).unwrap();
+    let start = records(&a.f).len();
+    assert_eq!(a.drop_attempts_set_aside(&[(1, true)]).unwrap(), vec![1]);
+    assert_attempts_gone(&a);
+    let evidence = gone_values(&folder, 42);
+    assert_eq!(values_from(&a.f, start), [evidence.clone(), evidence]);
 }

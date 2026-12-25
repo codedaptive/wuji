@@ -87,6 +87,67 @@ fn make_releases_store_lock_before_folder_fill() {
     assert!(f.files.entry(&a.join("kit/zone/file")).unwrap().is_none());
 }
 
+#[derive(Clone, Copy, Debug)]
+enum Make { Zone, Request, Explicit }
+
+fn make_with_wait(f: &Fixture, path: &Path, kind: Make, wait: LockWait<'_>) -> Result<wuji_types::FolderRecord, FolderError> {
+    let s = setup(f, path);
+    let paths = ["kit/zone".into()];
+    match kind {
+        Make::Zone => make_zone_folder_waiting(&s, folder_log!(f), "red", &paths, Some(&f.head), wait),
+        Make::Request => make_request_folder_waiting(&s, folder_log!(f), "red", "one", &paths, wait),
+        Make::Explicit => folders::make_request_folder_on_waiting(
+            &s, folder_log!(f), "red", "one", &paths,
+            &wuji_types::RecordedBase { base: f.head.clone(), partners: vec![] }, wait,
+        ),
+    }
+}
+
+#[test]
+fn make_notifies_once_per_held_lock_and_stops_at_that_step() {
+    for (kind, branch) in [(Make::Zone, "refs/heads/zone/red"), (Make::Explicit, "refs/heads/req/red/one")] {
+        for lock in [LockName::Folders, LockName::Folder("A".into())] {
+            let f = Fixture::new();
+            if matches!(kind, Make::Explicit) { set_ref(f.git, "refs/heads/zone/red", None, &f.head); }
+            let path = f.top.join("A");
+            f.log.hold_lock(&lock, holder());
+            let watch = Watch::new(&f);
+            let error = make_with_wait(&f, &path, kind, watch.wait()).unwrap_err();
+            assert!(is_held(&error), "{kind:?} {lock:?}: {error:?}");
+            let checkout = lock != LockName::Folders;
+            assert_eq!(watch.notices(), vec![(lock, holder(), checkout)], "{kind:?}");
+            if checkout {
+                assert_eq!(f.git.read_ref(branch).unwrap(), Some(f.head.clone()));
+                let admin = f.git.git_dir(&path).unwrap();
+                let record = read_folder_record(&*f.files, &admin).unwrap().unwrap();
+                assert_eq!(record.base, f.head);
+                assert_eq!(record.work_order_paths, ["kit/zone"]);
+                assert!(f.files.list(&path).unwrap().unwrap().is_empty());
+            } else {
+                assert_eq!(f.git.read_ref(branch).unwrap(), None);
+                assert!(f.files.entry(&path).unwrap().is_none());
+                assert!(super::maintenance_support::records(&f).is_empty());
+            }
+        }
+    }
+}
+
+#[test]
+fn make_refuses_a_record_lost_before_checkout_without_filling() {
+    for kind in [Make::Zone, Make::Request, Make::Explicit] {
+        let f = Fixture::new();
+        if !matches!(kind, Make::Zone) { set_ref(f.git, "refs/heads/zone/red", None, &f.head); }
+        let path = f.top.join("A");
+        let record = folders::record::record_path(&f.common.join("worktrees/A"));
+        f.files.vanish_before_read(&record, 1);
+        let result = make_with_wait(&f, &path, kind, FOLDERS_WAIT);
+        assert!(matches!(&result, Err(FolderError::RemovedMeanwhile { folder }) if folder == &path), "{kind:?}: {result:?}");
+        assert_eq!(f.files.read(&record).unwrap(), None);
+        assert!(f.files.list(&path).unwrap().unwrap().is_empty(), "{kind:?}");
+        assert!(!f.git.is_sparse(&path).unwrap(), "{kind:?}");
+    }
+}
+
 #[test]
 fn need_on_another_folder_completes_while_a_is_locked() {
     let f = Fixture::new();

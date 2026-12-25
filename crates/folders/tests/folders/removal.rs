@@ -5,7 +5,8 @@ use crate::FOLDERS_WAIT;
 use folders::record::record_path;
 use folders::{make_request_folder_waiting, make_zone_folder_waiting};
 use wuji_types::{
-    ApplyOutcome, ContentOn, FolderError, GitError, Kept, Oid, Op, OpPhase, OpResult, OplogError, RefMove, Removed,
+    ApplyOutcome, ContentOn, FolderError, GitError, Kept, Oid, Op, OpPhase, OpResult, OplogError, RecordedBase, RefMove,
+    Removed,
 };
 use std::io;
 use std::path::{Path, PathBuf};
@@ -138,6 +139,61 @@ fn remove_content_joined_on_origin_only_keeps_tip() {
 }
 
 #[test]
+fn own_commits_start_at_the_recorded_base_only_when_the_request_holds_it() {
+    for request_holds_base in [true, false] {
+        let m = Removal::new();
+        let git = m.f.git;
+        let (base, zone_parent) = if request_holds_base {
+            write(&m.f, &m.folder, "kit/zone/earlier", b"earlier work\n");
+            (commit(&m.f, &m.folder, "earlier work"), m.f.head.clone())
+        } else {
+            let later = commit_paths(git, &m.f.head, &[("kit/zone/later", Some(b"later work\n"))], "later zone work");
+            (later.clone(), later)
+        };
+        let tip = request_commits(&m);
+        let squashed = commit_paths(git, &zone_parent, &[("kit/zone/file", Some(b"request first\nrequest second\n"))], "squashed request");
+        set_ref(git, ZONE, Some(&m.f.head), &squashed);
+        folders::rewrite_request_base(git, &*m.f.files, &m.folder, &RecordedBase { base, partners: vec![] }).unwrap();
+        assert_content_removed(&m, &tip, ContentOn::Zone);
+    }
+}
+
+#[test]
+fn unrelated_split_or_folder_content_refuses_as_not_joined_without_changes() {
+    for case in ["no shared history", "patches split between zone and origin", "a folder on both sides"] {
+        let m = Removal::new();
+        let git = m.f.git;
+        let tip = request_work(&m);
+        match case {
+            "no shared history" => {
+                squashed_on_origin(&m, &tip);
+                set_ref(git, ZONE, Some(&m.f.head), &git.read_ref(ORIGIN).unwrap().unwrap());
+                let remade = git.commit_tree(&git.tree_of(&tip).unwrap(), &[], "remade as a root commit", None, None).unwrap();
+                set_ref(git, BRANCH, Some(&tip), &remade);
+            }
+            "patches split between zone and origin" => {
+                write(&m.f, &m.folder, "kit/zone/conflict", b"more request work\n");
+                commit(&m.f, &m.folder, "more request work");
+                let zone = commit_paths(git, &m.f.head, &[("kit/zone/file", Some(b"request work\n"))], "first part");
+                let origin = commit_paths(git, &m.f.head, &[("kit/zone/conflict", Some(b"more request work\n"))], "second part");
+                set_ref(git, ZONE, Some(&m.f.head), &zone);
+                set_ref(git, ORIGIN, None, &origin);
+            }
+            _ => {
+                m.f.files.remove_file(&m.folder.join("kit/zone/conflict")).unwrap();
+                write(&m.f, &m.folder, "kit/zone/conflict/inner", b"inner\n");
+                let tip = commit(&m.f, &m.folder, "request replaces a file by a folder");
+                squashed_on_origin(&m, &tip);
+            }
+        }
+        let before = observe(&m);
+        let answer = m.remove_set_aside();
+        assert!(not_joined(&answer, &m.folder), "{case}: {answer:?}");
+        assert_eq!(observe(&m), before, "{case}");
+    }
+}
+
+#[test]
 fn completed_remove_again_is_not_a_folder_and_changes_nothing() {
     let m = Removal::new();
     m.snapshot();
@@ -169,6 +225,22 @@ fn contained_again_after_zone_rewrite_refuses_without_changes() {
     assert!(not_joined(&m.remove_set_aside(), &m.folder));
     assert_eq!(observe(&m), before);
     assert_eq!(m.f.git.worktree_list().unwrap(), worktrees);
+}
+
+#[test]
+fn repeat_whose_contained_branch_goes_meanwhile_answers_from_the_record_with_nothing_kept() {
+    let m = Removal::new();
+    let tip = request_work(&m);
+    let record = record_bytes(&m);
+    set_ref(m.f.git, ZONE, Some(&m.f.head), &tip);
+    assert_eq!(m.remove_set_aside().unwrap(), Removed::Present { kept: None });
+    recreate(&m, &tip, &record);
+    set_ref(m.f.git, ZONE, Some(&tip), &m.f.head);
+    let before_log = records(&m.f);
+    m.f.git.move_ref_before("read_ref", 1, BRANCH, None);
+    assert_eq!(m.remove_set_aside().unwrap(), Removed::Present { kept: None });
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None);
+    assert_eq!(records(&m.f), before_log);
 }
 
 #[test]
@@ -506,4 +578,22 @@ fn remove_reports_lock_writeback_failure_after_git_refuses() {
     assert_eq!(ops[start + 1].phase, OpPhase::Failed);
     assert_eq!(ops[start].op_id, ops[start + 1].op_id);
     assert!(matches!(&ops[start + 1].result, Some(OpResult::StepRefused { why }) if why.contains("locked")));
+}
+
+#[test]
+fn sweep_build_stops_with_io_naming_a_build_dir_it_cannot_inspect_or_remove() {
+    for case in ["inspect", "remove"] {
+        let m = Removal::new();
+        let build = m.folder.join("target");
+        write(&m.f, &build, "out", b"1234567");
+        if case == "inspect" {
+            m.f.files.fail_entry_at(build.clone(), io::ErrorKind::PermissionDenied);
+        } else {
+            m.f.files.fail_once(Method::RemoveTree, io::ErrorKind::PermissionDenied.into());
+        }
+        let error = folders::sweep_build(m.f.git, &*m.f.files, 1_500_000_000, 0).unwrap_err();
+        assert!(matches!(&error, FolderError::Io { path, source }
+            if *path == build && source.kind() == io::ErrorKind::PermissionDenied), "{case}: {error:?}");
+        assert_eq!(m.f.files.read(&build.join("out")).unwrap().unwrap(), b"1234567", "{case}");
+    }
 }

@@ -43,6 +43,8 @@ mod attempts_left;
 mod attempts_sweep;
 mod attempts_remake;
 mod attempts_remake_refusals;
+mod attempts_drop_keep_refusals;
+mod record_reads;
 mod root_files;
 mod whole;
 mod zone_paths;

@@ -3,7 +3,10 @@ use super::maintenance_support::*;
 use crate::support::{folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::make_request_folder_waiting;
-use wuji_types::{FolderError, OpPhase, OpResult, ProtectedRef, SweptRefs};
+use wuji_types::{
+    FolderError, GitError, HeldReason, LockError, LockName, LockRecord, OpPhase, OpResult, OplogError,
+    ProtectedRef, SweptRefs,
+};
 use std::io::ErrorKind;
 use system_memory::Method;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
@@ -36,6 +39,73 @@ fn sweep_deletes_closed_snapshot_joined_leftover_and_extra_but_keeps_open_unjoin
     assert!(sweep(&m.f, m.f.git, &[], &["refs/checkpoints/absent".into()], &[]).unwrap().is_empty());
     assert_eq!(records(&m.f), ops, "empty selection logs no op");
     assert_eq!(refs(m.f.git), expected);
+}
+
+#[test]
+fn sweep_keeps_branches_of_bare_and_missing_non_wuji_worktrees() {
+    let f = Fixture::new();
+    let missing = f.top.join("ordinary");
+    for name in ["refs/heads/zone/red", BRANCH, "refs/heads/req/red/free"] {
+        set_ref(f.git, name, None, &f.head);
+    }
+    f.git.put_on_branch(&f.top, BRANCH, None).unwrap();
+    f.git.make_bare();
+    f.git.worktree_add(&missing, &f.head, Some("req/red/two")).unwrap();
+    f.files.remove_tree(&missing).unwrap();
+    let swept = sweep_folders(&f).unwrap();
+    assert_eq!(swept.deleted, ["refs/heads/req/red/free"]);
+    assert_eq!(f.git.read_ref(BRANCH).unwrap(), Some(f.head.clone()));
+    assert_eq!(f.git.read_ref("refs/heads/req/red/two").unwrap(), Some(f.head));
+}
+
+#[test]
+fn sweep_removes_gone_joined_request_without_snapshot_or_with_same_tree_commit() {
+    for snapshot in [false, true] {
+        let m = Removal::new();
+        let mut deleted = vec![BRANCH];
+        if snapshot {
+            set_ref(m.f.git, SNAP, None, &child(&m.f, "same tree"));
+            deleted.push(SNAP);
+        } else {
+            m.f.git.fail_once("tree_of", GitError::refusal(vec![], "unexpected tip read"));
+        }
+        m.f.files.remove_tree(&m.folder).unwrap();
+        let swept = sweep_folders(&m.f).unwrap();
+        assert_eq!(swept.gone, [m.folder]);
+        assert_eq!(swept.deleted, deleted);
+        assert!(m.f.git.worktree_list().unwrap().iter().all(|w| w.branch.as_deref() != Some(BRANCH)));
+        if !snapshot {
+            assert!(m.f.git.tree_of(&m.f.head).is_err(), "sweep consumed the tip read");
+        }
+    }
+}
+
+#[test]
+fn sweep_holds_an_unreadable_tip_and_removes_other_eligible_folders() {
+    let m = Removal::new();
+    let snapshot = child(&m.f, "stored snapshot");
+    set_ref(m.f.git, SNAP, None, &snapshot);
+    let blocked = m.f.top.join("blocked");
+    let eligible = m.f.top.join("three");
+    for (path, request) in [(&blocked, "two"), (&eligible, "three")] {
+        make_request_folder_waiting(&setup(&m.f, path), folder_log!(m.f), "red", request, &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+    }
+    m.f.files.remove_tree(&m.folder).unwrap();
+    m.f.files.remove_tree(&eligible).unwrap();
+    m.f.files.fail_entry_at(&blocked, ErrorKind::PermissionDenied);
+    let refusal = GitError::refusal(vec![], "unreadable branch tip");
+    m.f.git.fail_once_after("tree_of", 1, refusal.clone());
+    let swept = sweep_folders(&m.f).unwrap();
+    assert_eq!(swept.held.len(), 1);
+    assert_eq!(swept.held[0].path, m.folder);
+    assert_eq!(swept.held[0].reason(), HeldReason::Unreadable(refusal.to_string()));
+    assert_eq!(swept.unreachable.len(), 1);
+    assert_eq!(swept.unreachable[0].path, blocked);
+    assert_eq!(swept.gone, [eligible]);
+    assert_eq!(swept.deleted, ["refs/heads/req/red/three"]);
+    assert_eq!(worktree(m.f.git, BRANCH).path, m.folder);
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head));
+    assert_eq!(m.f.git.read_ref(SNAP).unwrap(), Some(snapshot));
 }
 
 #[test]
@@ -141,6 +211,62 @@ fn sweep_gone_folder_tears_down_only_when_joined() {
             assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(tip));
         }
     }
+}
+
+#[test]
+fn sweep_refuses_a_protected_automatic_pick_without_moving_refs() {
+    let m = Removal::new();
+    m.snapshot();
+    m.f.files.remove_tree(&m.folder).unwrap();
+    let before = refs(m.f.git);
+    let protected = [ProtectedRef { refname: SNAP.into(), by: "owner".into() }];
+    let error = sweep(&m.f, m.f.git, &[], &[], &protected).unwrap_err();
+    assert!(matches!(error, FolderError::Oplog(OplogError::Protected { refname, .. }) if refname == SNAP));
+    assert_eq!(refs(m.f.git), before);
+    assert_eq!(worktree(m.f.git, BRANCH).path, m.folder);
+}
+
+#[test]
+fn sweep_rejects_unreadable_and_invalid_folder_records() {
+    let m = Removal::new();
+    let record = folders::record::record_path(&m.git_dir);
+    m.f.files.remove_tree(&m.folder).unwrap();
+    m.f.files.fail_once(Method::Read, ErrorKind::PermissionDenied.into());
+    assert!(matches!(sweep_folders(&m.f), Err(FolderError::Io { path, .. }) if path == record));
+    m.f.files.write_whole(&record, b"not a record").unwrap();
+    assert!(matches!(sweep_folders(&m.f), Err(FolderError::Record { path, .. }) if path == record));
+    assert_eq!(worktree(m.f.git, BRANCH).path, m.folder);
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head));
+}
+
+#[test]
+fn sweep_refuses_a_busy_gone_folder_lock_before_teardown() {
+    let m = Removal::new();
+    m.f.files.remove_tree(&m.folder).unwrap();
+    let holder = LockRecord { start: None, pid: 42, host: "other-host".into(), key: "busy".into(), since: 123 };
+    m.f.log.hold_lock(&LockName::Folder("removable".into()), holder.clone());
+    let error = caller(&m.f, || {
+        folders::sweep_refs(m.f.git, folder_log!(m.f), &*m.f.files, ACTOR, &[], &[], &[], crate::NO_WAIT)
+    }).unwrap_err();
+    assert!(matches!(error, FolderError::Lock(LockError::Held { holder: actual, .. }) if actual == holder));
+    assert_eq!(worktree(m.f.git, BRANCH).path, m.folder);
+    assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head));
+}
+
+#[test]
+fn sweep_names_the_folder_git_refuses_to_remove_and_moves_no_refs() {
+    let m = Removal::new();
+    m.snapshot();
+    m.f.files.remove_tree(&m.folder).unwrap();
+    let before = refs(m.f.git);
+    let path = m.folder.display().to_string();
+    m.f.git.fail_once_at("worktree_remove", &m.folder, GitError::refusal(vec![path.clone()], "refused"));
+    let error = sweep_folders(&m.f).unwrap_err();
+    assert!(matches!(error, FolderError::Git(e) if e.to_string().contains(&path)));
+    assert_eq!(refs(m.f.git), before);
+    assert_eq!(worktree(m.f.git, BRANCH).path, m.folder);
+    assert_eq!(m.f.files.read(&m.git_dir.join("locked")).unwrap().unwrap(), b"ccwuji folder\n");
+    assert_eq!(records(&m.f).last().unwrap().phase, OpPhase::Failed);
 }
 
 #[test]

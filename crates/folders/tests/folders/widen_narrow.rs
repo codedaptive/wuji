@@ -1,15 +1,42 @@
 // codechi:test zit
 use super::attempt_support::Attempts;
 use crate::support::{folder_log, set_ref, setup, write, Fixture};
-use crate::FOLDERS_WAIT;
+use crate::{FOLDERS_WAIT, NO_WAIT};
 use folders::make::read_folder_record;
 use folders::record::record_path;
 use folders::{make_request_folder_waiting, make_zone_folder_waiting, narrow_waiting, need_waiting, widen_waiting};
-use wuji_types::{ConeSet, FolderError, GitError};
+use wuji_types::{ConeSet, FolderError, GitError, LockError, LockName, LockRecord};
 use std::path::Path;
 use wuji_api::{FileSystem, GitFolder, GitRepo};
 
 fn paths(given: &[&str]) -> Vec<String> { given.iter().map(|s| (*s).into()).collect() }
+
+#[test]
+fn widen_and_narrow_refuse_a_worktree_with_no_record_as_not_a_folder() {
+    let f = Fixture::new();
+    let plain = f.top.join("plain");
+    f.git.worktree_add(&plain, &f.head, None).unwrap();
+    for action in [widen_waiting, narrow_waiting] {
+        let result = action(f.git, folder_log!(f), &*f.files, &plain, &paths(&["kit/zone"]), FOLDERS_WAIT);
+        assert!(matches!(&result, Err(FolderError::NotAFolder { path, .. }) if *path == plain), "{result:?}");
+        assert!(f.files.entry(&plain.join("kit/zone/file")).unwrap().is_none());
+    }
+}
+
+#[test]
+fn widen_and_narrow_under_a_held_folder_lock_are_refused_naming_the_holder_with_the_cone_unchanged() {
+    let f = Fixture::new();
+    let path = f.top.join("zone");
+    make_zone_folder_waiting(&setup(&f, &path), folder_log!(f), "red", &paths(&["kit/zone"]), Some(&f.head), FOLDERS_WAIT).unwrap();
+    let held = LockRecord { start: None, pid: 42, host: "other-host".into(), key: "other-checkout".into(), since: 123 };
+    f.log.hold_lock(&LockName::Folder("zone".into()), held.clone());
+    for action in [widen_waiting, narrow_waiting] {
+        let result = action(f.git, folder_log!(f), &*f.files, &path, &paths(&["other"]), NO_WAIT);
+        assert!(matches!(&result, Err(FolderError::Lock(LockError::Held { holder, .. })) if *holder == held), "{result:?}");
+        assert_eq!(cone(&f, &path), paths(&["kit/zone"]));
+        assert!(f.files.entry(&path.join("other/file")).unwrap().is_none());
+    }
+}
 
 fn cone(f: &Fixture, path: &Path) -> Vec<String> {
     f.git.sparse_list(path).unwrap().iter().map(|entry| entry.to_string_lossy().into_owned()).collect()

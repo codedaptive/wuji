@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::maintenance_support::{caller, edit_volume, Removal, ACTOR, BRANCH, SNAP};
-use crate::support::{folder_log, setup};
+use crate::support::{folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::record::record_path;
 use folders::{disk, folder_unsaved, make_zone_folder_waiting};
@@ -95,6 +95,26 @@ fn disk_skips_a_present_folder_it_cannot_read_as_unreadable() {
         if why.to_lowercase().contains("permission denied")), "{:?}", report.skipped[0].kind);
     m.f.git.fail_once("status_paths", GitError::refusal(vec![], "permission denied"));
     assert!(matches!(folder_unsaved(m.f.git, &*m.f.files, &m.folder, None), Err(FolderError::Git(_))));
+}
+
+#[test]
+fn disk_returns_io_for_an_unreadable_record_instead_of_skipping_the_folder() {
+    let m = Removal::new();
+    m.f.files.fail_once(Method::Read, ErrorKind::PermissionDenied.into());
+    let result = disk(m.f.git, &*m.f.files, NOW, 1, &[], &[], &[]);
+    assert!(matches!(result, Err(FolderError::Io { path, .. }) if path == record_path(&m.git_dir)));
+}
+
+#[test]
+fn disk_returns_git_instead_of_a_partial_report_when_listing_or_estimation_fails() {
+    for method in ["worktree_list", "common_dir", "list_refs", "merge_base", "disk_usage_only"] {
+        let f = Fixture::new();
+        set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+        set_ref(f.git, BRANCH, None, &f.head);
+        f.git.fail_once(method, GitError::refusal(vec![], "unavailable"));
+        let result = disk(f.git, &*f.files, NOW, 1, &[], &[], &[]);
+        assert!(matches!(result, Err(FolderError::Git(_))), "{method}: {result:?}");
+    }
 }
 
 #[test]

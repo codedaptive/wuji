@@ -24,6 +24,7 @@
 ## rename
 
 - Move a file — tests/contract.rs::file_system::rename_moves_a_file
+- Refuse replacement of a nonempty folder, os error 66 on macOS — tests/rename.rs::rename_refuses_a_nonempty_folder_in_the_way
 
 ## create_dir_all
 
@@ -70,6 +71,8 @@
 - Never create output through a linked source ancestor — tests/clone_tree.rs::clone_tree_refuses_an_ancestor_symlink["parent's build"]
 - Leave the target of a linked destination ancestor empty — tests/clone_tree.rs::clone_tree_refuses_an_ancestor_symlink["folder's build"]
 - Stop at a nested destination link naming its full relative path — tests/clone_tree.rs::clone_tree_refuses_an_ancestor_symlink["folder's a/b"]
+- Refuse every Linux clone without falling back to a byte copy — tests/clone_tree.rs::clone_tree_refuses_every_clone_on_linux
+- Refuse a destination root that cannot be opened for reasons other than absence — tests/clone_tree.rs::clone_tree_refuses_a_folder_root_it_cannot_open
 
 ## measure_tree
 
@@ -78,6 +81,7 @@
 - Return the newest entry time, or none for a missing or empty folder — tests/contract.rs::file_system::measure_tree_newest_is_the_newest_entry
 - Count a directory junction as the length of its read_link target text and walk nothing below it — tests/measure_junction.rs::measure_tree_counts_a_junction_as_its_target_text_and_walks_nothing
 - Count a junction's own modified time in newest, never its target's — tests/measure_junction.rs::measure_tree_counts_a_junction_as_its_target_text_and_walks_nothing
+- Propagate an error other than not found, from an unreadable root or an unreadable folder below it — tests/measure_tree_errors.rs::measure_tree_propagates_errors_other_than_not_found
 
 ## free_bytes
 
@@ -87,10 +91,19 @@
 - Preserve an exact product of u64::MAX — src/space/block_bytes_tests.rs::block_bytes_multiplies_and_saturates_at_u64_max["u64::MAX one-byte blocks"]
 - Saturate a product above u64::MAX instead of wrapping — src/space/block_bytes_tests.rs::block_bytes_multiplies_and_saturates_at_u64_max["one past half of u64::MAX times two saturates"]
 - Saturate a product of two 2^32 factors — src/space/block_bytes_tests.rs::block_bytes_multiplies_and_saturates_at_u64_max["2^32 blocks of 2^32 bytes saturates"]
+- Refuse a NUL in the path before querying, on every platform — tests/free_bytes.rs::free_bytes_refuses_a_nul_in_the_path
+- free_bytes is at least what statvfs leaves on macOS — tests/free_bytes.rs::free_bytes_is_at_least_what_statvfs_leaves_on_macos
+- Match the free capacity the system reports: on Linux equal to statvfs's available blocks times fragment size — tests/free_bytes.rs::free_bytes_equals_statvfs_on_linux
+- free_bytes equals the bytes the caller may write on Windows — tests/free_bytes.rs::free_bytes_is_what_the_caller_may_write_on_windows
+- Report a missing or nonnumeric macOS capacity rather than assuming zero — src/space/volume_available_capacity_tests.rs::capacity_result_maps_system_replies["missing"]
+- Report a missing or nonnumeric macOS capacity rather than assuming zero — src/space/volume_available_capacity_tests.rs::capacity_result_maps_system_replies["not a number"]
+- Refuse a macOS capacity that does not fit a signed 64-bit integer — src/space/volume_available_capacity_tests.rs::capacity_result_maps_system_replies["out of range"]
+- Refuse a negative macOS capacity naming the value — src/space/volume_available_capacity_tests.rs::capacity_result_maps_system_replies["negative"]
 
 ## volume_of
 
 - Return the device containing the path — tests/volume_of.rs::volume_of_names_the_device_a_path_lives_on
+- Distinguish paths on different volumes: each path answers its own device, /dev's as its own st_dev — tests/volume_of.rs::volume_of_names_the_device_a_path_lives_on
 
 ## run
 
@@ -148,6 +161,8 @@
 - An empty reader keeps nothing — src/run/read_capped_tests.rs::an_empty_reader_keeps_nothing
 - An interrupted read is retried — src/run/read_capped_tests.rs::an_interrupted_read_is_retried
 - Another read error is returned — src/run/read_capped_tests.rs::another_read_error_is_returned
+- End a timed-out program's grandchildren with its process group — tests/run_grandchildren.rs::run_ends_a_timed_out_programs_grandchildren
+- End a timed-out program's grandchildren with its job object on Windows — tests/run_grandchildren.rs::run_ends_a_timed_out_programs_grandchildren_on_windows
 
 ## realpath_forgiving
 
@@ -155,25 +170,14 @@
 
 ## Conditions that no test checks
 
-- append_line: Write the line and newline together; report WriteZero for a short write
-- append_line: Sync the file and on Unix its parent folder, using dot for an empty parent
-- measure_tree: Ignore a vanished entry, link target text or folder listing, including a vanished root, and keep walking siblings; propagate other errors
-- free_bytes: Match the free capacity reported by the system
-- volume_of: Distinguish paths on different volumes
-- rename: Refuse replacement of a nonempty folder
-- run: End grandchildren with the process group or job
-- free_bytes: On non-macOS Unix refuse a NUL in the path before querying statvfs
-- free_bytes: On Windows report bytes available to the caller rather than total free volume bytes
-- free_bytes: On macOS use the volume's available capacity for important usage
-- free_bytes: Name the path when CoreFoundation cannot represent its length or construct a URL
-- free_bytes: Report a missing or nonnumeric macOS capacity rather than assuming zero
-- free_bytes: Refuse a macOS capacity that does not fit a signed 64-bit integer
-- free_bytes: Refuse a negative macOS capacity naming the value
-- free_bytes: Give a fallback reason when the macOS query supplies no error or no readable error description
-- clone_tree: Refuse a Linux clone without falling back to a byte copy
-- clone_tree: Clone or copy a regular file named directly as build output
-- clone_tree: Keep an existing link at the destination leaf without following it
-- clone_tree: Refuse a destination root that cannot be opened for reasons other than absence
-- clone_tree: Refuse failure to create a missing destination root naming the holder
-- clone_tree: Refuse a newly made ancestor that disappears or becomes a link before opening
-- clone_tree: Report both errors when cleanup of a failed Windows copy also fails
+- append_line: Write the line and newline together; report WriteZero for a short write: the together-write is proven under append_line, and a short write is an error path no spec names that the real file system cannot be made to give
+- append_line: Sync the file and on Unix its parent folder, using dot for an empty parent: a sync leaves nothing a wuji-system test can observe; SPEC-api gives the syncs to oplog-files' own test
+- free_bytes: Give a fallback reason when the macOS query supplies no error or no readable error description: the fallback wording is a default no spec names; the no-error case is src/space/volume_available_capacity_tests.rs::description_of_no_error_is_the_fallback_alone
+- clone_tree: Clone or copy a regular file named directly as build output: no spec names a file as a build dir
+- clone_tree: Keep an existing link at the destination leaf without following it: the spec names a folder that has the dir as Kept, not a link
+- clone_tree: Refuse failure to create a missing destination root naming the holder: an error path no spec names; holder-naming refusals for obstacles are proven under clone_tree
+- clone_tree: Refuse a newly made ancestor that disappears or becomes a link before opening: a race between create and open that wuji-system cannot force; symlinked ancestors are proven under clone_tree
+- clone_tree: Report both errors when cleanup of a failed Windows copy also fails: an error path no spec names, Windows only
+- measure_tree: ignore an entry, link target or listing that vanishes mid-walk and keep walking: the real file system cannot lose an entry on cue (SPEC-api), and the stand-in test does not run measure_tree.rs
+- free_bytes: on macOS use the volume's available capacity for important usage: a throwaway volume cannot be made to show purgeable space, and the lower bound also holds for the statvfs figure
+- free_bytes: on Windows report caller bytes rather than total free: without a quota the two are equal, so no test can tell them apart

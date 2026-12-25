@@ -1,5 +1,4 @@
-// codechi:test rit
-//! The sweep-refs op's every field, from literals; an empty list gives no moves.
+// codechi:test zut
 
 use wuji_types::{Oid, Op, RefMove};
 

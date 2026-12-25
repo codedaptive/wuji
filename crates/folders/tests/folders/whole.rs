@@ -218,6 +218,35 @@ fn narrow_whole_request_and_zone() {
 }
 
 #[test]
+fn widen_of_a_whole_folder_refuses_a_path_not_in_the_repository() {
+    let f = fixture();
+    let path = f.top.join("folder");
+    zone(&f, &path, &[".".into()]);
+    match widen_waiting(f.git, folder_log!(f), &*f.files, &path, &["sub".into(), "missing/file".into()], FOLDERS_WAIT) {
+        Err(FolderError::Plan(e)) => assert!(e.reason.contains("missing/file"), "{}", e.reason),
+        other => panic!("expected Plan, got {other:?}"),
+    }
+}
+
+#[test]
+fn narrow_sparse_zone_to_dot_turns_it_whole_and_keeps_edits_and_record() {
+    let f = fixture();
+    let path = f.top.join("folder");
+    zone(&f, &path, &["src".into()]);
+    assert!(f.git.is_sparse(&path).unwrap());
+    write(&f, &path, "src/file", b"local edit\n");
+    let record = record_path(&f.git.git_dir(&path).unwrap());
+    let before = f.files.read(&record).unwrap().unwrap();
+    let result = narrow_waiting(f.git, folder_log!(f), &*f.files, &path, &[".".into()], FOLDERS_WAIT).unwrap();
+    assert_eq!(result.paths, ["."]);
+    assert!(result.changed);
+    assert!(!f.git.is_sparse(&path).unwrap());
+    assert_eq!(f.files.read(&path.join("sub/file")).unwrap().unwrap(), b"sub\n");
+    assert_eq!(f.files.read(&path.join("src/file")).unwrap().unwrap(), b"local edit\n");
+    assert_eq!(f.files.read(&record).unwrap().unwrap(), before);
+}
+
+#[test]
 fn narrow_whole_zone_to_sparse_keeps_record() {
     let f = fixture();
     let path = f.top.join("folder");
