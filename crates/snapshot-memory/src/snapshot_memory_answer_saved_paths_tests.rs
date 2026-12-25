@@ -1,19 +1,8 @@
 // codechi:test zut
+use crate::test_support::{bad_target, oid, COMMIT, PARENT, TREE};
 use crate::SnapshotMemory;
 use wuji_api::SnapshotOps;
-use wuji_types::{Oid, SavedChange, SavedPath, SnapshotError};
-
-const PARENT: &str = "1111111111111111111111111111111111111111";
-const COMMIT: &str = "2222222222222222222222222222222222222222";
-const TREE: &str = "3333333333333333333333333333333333333333";
-
-fn oid(text: &str) -> Oid {
-    Oid::parse(text).unwrap()
-}
-
-fn bad_target(reason: &str) -> SnapshotError {
-    SnapshotError::BadTarget { reason: reason.into() }
-}
+use wuji_types::{SavedChange, SavedPath};
 
 #[test]
 fn answer_saved_paths() {
