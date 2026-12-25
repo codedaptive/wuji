@@ -1,6 +1,6 @@
 // codechi:test rit
 use super::fixture::World;
-use crate::support::{raw, stdin, write};
+use crate::support::{raw, stdin, with_store, write};
 use std::fs;
 use testkit::raw_git;
 use wuji_api::{GitObjects, GitRepo};
@@ -124,7 +124,7 @@ fn move_refuses_a_zone_whose_own_squash_is_on_origin_and_moves_nothing() {
     assert_eq!((w.folder_state(&w.s.f.zone), w.folder_state(&w.b)), before_folders);
     assert_eq!((w.tip("core"), w.tip("b")), before_tips);
     w.assert_origin(&origin);
-    assert!(!oplog::lock_path_in(oplog_files::Files::at(&w.s.f.common).store(), &wuji_types::LockName::Land).unwrap().exists());
+    assert!(!with_store(&w.s.f.common, |store| oplog::lock_path_in(store, &wuji_types::LockName::Land)).unwrap().exists());
 }
 
 #[test]

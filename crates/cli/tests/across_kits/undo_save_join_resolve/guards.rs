@@ -1,6 +1,7 @@
 // codechi:test rit
 //! CLI undo shell setup/locked_act -> actual folder context, config and Oplog join lock.
 use super::fixture::*;
+use crate::support::with_store;
 use std::fs;
 use wuji_types::{LockName, LockRecord};
 
@@ -9,7 +10,7 @@ fn actual_live_join_lock_refuses_undo_with_the_complete_holder_report_and_no_act
     let w = World::new(); w.s.f.save_topic(); w.s.f.write("src/file", b"not snapshotted while locked\n");
     let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "undo-save-join-resolve-held-undo".into(), since: 1700000000 };
     crate::support::join_wait(&w.s.f.common, 0);
-    let lock = oplog::acquire_lock_in(oplog_files::Files::at(&w.s.f.common).store(), &LockName::Join("core".into()), &holder).unwrap();
+    let lock = with_store(&w.s.f.common, |store| oplog::acquire_lock_in(store, &LockName::Join("core".into()), &holder)).unwrap();
     let before = observe(&w); let r = ours(&w, &["undo"], 4, "busy");
     assert_eq!(r.number("holder_pid"), u64::from(holder.pid)); assert_eq!(r.text("holder_host"), holder.host);
     assert_eq!(r.text("holder_key"), holder.key); assert_eq!(r.number("since"), holder.since);

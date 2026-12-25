@@ -1,7 +1,7 @@
 // codechi:test rit
 //! CLI choose_undo/later_op_refusal -> real zone/actor history and actual resolved Join state, without fakes.
 use super::fixture::*;
-use crate::support::{raw, REQUEST, SNAP, ZONE};
+use crate::support::{raw, with_op_log, REQUEST, SNAP, ZONE};
 use wuji_api::LogOps;
 use wuji_api::GitRepo;
 use wuji_types::{LockName, Op, RefMove};
@@ -24,11 +24,11 @@ fn a_later_real_logged_actor_move_is_named_without_undoing_that_actors_work() {
     let foreign = w.s.f.commit(&w.s.f.head(), &[("src/foreign", b"foreign work\n")], "another owner\n");
     let op = Op { op_id: "foreign-move".into(), key: "foreign-key".into(), kind: "save".into(), actor: "peer/owner".into(),
         reason: "foreign save".into(), at: 1700000000, moves: vec![RefMove { refname: REQUEST.into(), old: Some(w.s.f.head()), new: foreign.clone() }] };
-    oplog::Log::new(&w.s.f.git, oplog_files::Files::at(&w.s.f.common).store()).with_lock(&LockName::Join("core".into()), "foreign-lock", || {
-        crate::support::with_op_log(&w.s.f.git, &w.s.f.common, |log| log.recover()).unwrap();
-        assert!(matches!(oplog::Log::new(&w.s.f.git, oplog_files::Files::at(&w.s.f.common).store()).apply_protected(&op, &[]).unwrap(), wuji_types::ApplyOutcome::Done(_)));
+    with_op_log(&w.s.f.git, &w.s.f.common, |log| log.with_lock(&LockName::Join("core".into()), "foreign-lock", || {
+        log.recover().unwrap();
+        assert!(matches!(log.apply_protected(&op, &[]).unwrap(), wuji_types::ApplyOutcome::Done(_)));
         Ok::<(), std::io::Error>(())
-    }).unwrap();
+    })).unwrap();
     let folder = w.folder_state(&w.s.f.request); let zone = w.tip("core"); let remote = w.s.remote_refs();
     let r = ours(&w, &["undo"], 3, "refused");
     assert_eq!(r.strings("lines"), &[format!("op {} cannot be undone: {REQUEST} moved since, by op foreign-move of peer/owner", target.op_id), "nothing was undone; the snapshot taken first is kept".into()]);

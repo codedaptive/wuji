@@ -4,6 +4,7 @@ use super::commit::commit;
 use super::git_out::git_out;
 use super::restore_support::{Scenario, ACTOR, REQUEST, ZONE};
 use super::tree::tree;
+use crate::support::with_store;
 use std::{fs, path::PathBuf};
 use wuji_api::GitObjects;
 use wuji_types::{JoinAnswer, JoinRunError, PausedJoin};
@@ -36,7 +37,7 @@ fn restore_after_real_resolve_and_oplog_undo_restores_exact_pause_then_resolves_
     );
     r.assert_git_committer(&again);
     r.assert_git_committer(&to);
-    let records = oplog::read_op_log_in(oplog_files::Files::at(&r.common()).store()).unwrap().records;
+    let records = with_store(&r.common(), |store| oplog::read_op_log_in(store)).unwrap().records;
     assert_eq!(
         records.len(),
         6,
