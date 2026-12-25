@@ -1,9 +1,9 @@
 // codechi:test zit
 use super::support::*;
-use wuji_types::{AsZone, BaseJoinAnswer, JoinAnswer, LeftPartner, Partner, PartnerName, RequestBase, ResolvedBase};
+use wuji_types::{AsZone, BaseJoinAnswer, JoinAnswer, Partner, PartnerFiles, PartnerName, RequestBase, ResolvedBase};
 use oplog_memory::LogMemory;
 use std::path::PathBuf;
-use wuji_api::{GitObjects, GitRefs};
+use wuji_api::{FileSystem, GitObjects, GitRefs, LogOps};
 
 #[test]
 fn set_partner_holding_own_work_and_in_the_zone_is_dropped_from_the_base() {
@@ -39,45 +39,38 @@ fn set_partner_holding_own_work_and_in_the_zone_is_dropped_from_the_base() {
 }
 
 #[test]
-fn set_request_left_by_its_resolve_remerges_and_its_next_resolve_keeps_the_partners() {
-    fn round(f: &Fixture, log: &Log<'_>, base: &RequestBase, names: &[PartnerName]) -> (JoinAnswer, Option<ResolvedBase>) {
-        let result = f.join_with(log, base, names);
-        let BaseJoinAnswer::Plain(answer) = result.answer else { panic!("expected Plain, got {:?}", result.answer) };
-        assert!(matches!(&answer, JoinAnswer::Conflicted { files, .. }
-            if *files == vec![PathBuf::from("shared.lock")]), "{answer:?}");
-        let tree = f.tree(&[("shared.lock", b"resolved app\n"), ("zone", b"zone\n")]);
-        let first = f.resolve(log, &tree);
-        assert!(matches!(first, (JoinAnswer::FilesWritten { .. }, None)), "{first:?}");
-        f.write_folder_file("shared.lock", b"resolved app\n");
-        let (resolved, answered_base) = f.resolve(log, &tree);
-        assert!(matches!(resolved, JoinAnswer::Rebased { .. }), "{resolved:?}");
-        (answer, answered_base)
-    }
-
+fn set_request_added_partner_resolve_keeps_it_and_next_join_answers_partner_first() {
     let f = Fixture::new();
     let log = LogMemory::new(&f.git);
     let root = f.commit(&[("shared.lock", b"base\n")], None, "root\n");
     let zone = f.commit(&[("shared.lock", b"base\n"), ("zone", b"zone\n")], Some(&root), "zone\n");
     let p1 = f.commit(&[("shared.lock", b"partner\n")], Some(&root), "partner\n");
     f.update(P1_REF, &p1);
-    let base = f.merge(&zone, &[partner("p1", &p1)]);
-    assert_eq!(f.git.commit_info(&base.base).unwrap().tree,
-        f.tree(&[("shared.lock", b"partner\n"), ("zone", b"zone\n")]));
-    let request = f.commit(&[("shared.lock", b"partner\nrequest\n"), ("zone", b"zone\n")],
-        Some(&base.base), OWN_MESSAGE);
+    let base = RequestBase { base: zone.clone(), partners: vec![] };
+    let request = f.commit(&[("shared.lock", b"request\n"), ("zone", b"zone\n")], Some(&zone), OWN_MESSAGE);
     f.place_real(&zone, &request);
     let names = [PartnerName { zone: "p1".into(), request: None }];
-    let (_, b1) = round(&f, &log, &base, &names);
-    assert_eq!(b1, Some(ResolvedBase {
-        base: RequestBase { base: zone.clone(), partners: vec![] },
-        left_partners: vec![LeftPartner { zone: "p1".into(), files: vec![PathBuf::from("shared.lock")] }],
-    }));
-    let (_, b2) = round(&f, &log, &b1.unwrap().base, &names);
-    assert_eq!(b2, Some(ResolvedBase {
-        base: RequestBase { base: base.base.clone(), partners: vec![partner("p1", &p1)] },
-        left_partners: vec![],
-    }));
-    assert_eq!(f.git.commit_info(&base.base).unwrap().parents, vec![zone.clone(), p1]);
+    let result = f.join_with(&log, &base, &names);
+    assert!(matches!(result.answer, BaseJoinAnswer::Plain(JoinAnswer::Conflicted { files, .. })
+        if files == vec![PathBuf::from("shared.lock")]));
+    let tree = f.tree(&[("shared.lock", b"resolved app\n"), ("zone", b"zone\n")]);
+    assert!(matches!(f.resolve(&log, &tree), (JoinAnswer::FilesWritten { .. }, None)));
+    f.write_folder_file("shared.lock", b"resolved app\n");
+    let (resolved, answered) = f.resolve(&log, &tree);
+    let JoinAnswer::Rebased { to, .. } = resolved else { panic!("expected rebase: {resolved:?}") };
+    let merged = f.merged_base(&f.tree(&[("shared.lock", b"partner\n"), ("zone", b"zone\n")]),
+        &zone, &[partner("p1", &p1)]);
+    assert_eq!(answered, Some(ResolvedBase { base: merged.clone(), left_partners: vec![] }));
+    assert_eq!(f.git.commit_info(&to).unwrap().parents, vec![merged.base.clone()]);
+    let refs = f.refs();
+    let count = log.read_valued_log().unwrap().records.len();
+    assert_eq!(f.join_with(&log, &merged, &names).answer, BaseJoinAnswer::PartnerFirst {
+        partners: vec![PartnerFiles { zone: "p1".into(), request: None, files: vec![PathBuf::from("shared.lock")] }],
+    });
+    assert_eq!(f.refs(), refs);
+    assert_eq!(log.read_valued_log().unwrap().records.len(), count);
+    assert!(!f.state_exists());
+    assert_eq!(f.files.read(&top().join("shared.lock")).unwrap(), Some(b"resolved app\n".to_vec()));
     assert_eq!(f.git.read_ref(ZONE_REF).unwrap(), Some(zone));
 }
 

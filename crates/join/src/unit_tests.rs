@@ -78,6 +78,8 @@ mod overlap_for_tests;
 mod pair_overlaps_tests;
 #[path = "pair_overlaps_for_tests.rs"]
 mod pair_overlaps_for_tests;
+#[path = "partner_first_tests.rs"]
+mod partner_first_tests;
 #[path = "partner_side_tests.rs"]
 mod partner_side_tests;
 #[path = "put_back_resolutions_tests.rs"]

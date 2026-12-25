@@ -4,6 +4,7 @@ use crate::base_join_decision::BaseJoinDecision;
 use crate::base_join_read::BaseJoinRead;
 use crate::decide_base_join::decide_base_join;
 use crate::join_recording::join_recording;
+use crate::partner_first::partner_first;
 use crate::pause::pause;
 use crate::read_sides::read_sides;
 use crate::remerged::remerged;
@@ -81,7 +82,14 @@ pub fn join_on_base_with_origin_settling<G: ?Sized + GitRepo + GitRefs + GitObje
                 AfterReplayStep::Rebase { from, to } => {
                     zone_joined(log, zone_ref, onto, request_ref, from, to, base, actor)?
                 }
-                AfterReplayStep::Pause(state) => BaseJoinAnswer::Plain(pause(git, fs, folder, state, vec![])?),
+                AfterReplayStep::Pause(state) => {
+                    let partners = partner_first(git, &read.base_parents[0], &read.recorded, &state.files)?;
+                    if partners.is_empty() {
+                        BaseJoinAnswer::Plain(pause(git, fs, folder, state, vec![])?)
+                    } else {
+                        BaseJoinAnswer::PartnerFirst { partners }
+                    }
+                }
             };
             (answer, replayed.settled)
         }
