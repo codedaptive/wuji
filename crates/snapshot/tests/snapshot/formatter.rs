@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::support::{argv, assert_snapshot_written, blob, formatter, op_records, read_ref, tree_names, write, Fixture};
 use snapshot::{folder_saved_state, run_in_group, snapshot_folder_formatted};
 use std::{ffi::OsString, io, path::{Path, PathBuf}, time::Duration};

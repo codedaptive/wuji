@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::support::{op_records, read_ref, tree_names, write, Fixture};
 use snapshot::{save, save_from_snapshot, snapshot_folder};
 use std::path::PathBuf;
