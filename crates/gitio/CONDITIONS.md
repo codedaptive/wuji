@@ -595,6 +595,10 @@
 - Pass path NUL through to the library — src/listing_from_query_tests.rs::converts_baseline_queries
 - Propagate resolver errors at either endpoint — src/listing_from_query_tests.rs::converts_baseline_queries
 
+## merge_tree_args
+
+- Build the merge-tree args in the spec's order, with --merge-base only when a base is given — src/merge_tree_args_tests.rs::builds_merge_tree_args
+
 ## merge_tree_outcome_from_merge
 
 - Return the clean tree ID — src/merge_tree_outcome_from_merge_tests.rs::converts_merge_outcomes

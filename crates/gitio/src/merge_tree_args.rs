@@ -6,6 +6,9 @@ pub(crate) fn merge_tree_args(
     ours: &Oid,
     theirs: &Oid,
 ) -> Vec<String> {
-    let _ = (attr_source, merge_base, ours, theirs);
-    Vec::new()
+    let mut args = vec![format!("--attr-source={}", attr_source.as_str())];
+    args.extend(["merge-tree", "--write-tree", "-z", "--name-only"].map(String::from));
+    args.extend(merge_base.map(|base| format!("--merge-base={}", base.as_str())));
+    args.extend([ours, theirs].map(|side| side.as_str().to_string()));
+    args
 }
