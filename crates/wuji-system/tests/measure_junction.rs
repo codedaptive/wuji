@@ -2,6 +2,9 @@
 #![cfg(windows)]
 
 mod support;
+#[cfg(windows)]
+#[path = "support/junction.rs"]
+mod junction;
 
 use std::fs;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};

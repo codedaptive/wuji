@@ -1,5 +1,8 @@
 // codechi:test zit
 mod support;
+#[cfg(windows)]
+#[path = "support/junction.rs"]
+mod junction;
 
 use std::{fs, path::Path};
 use support::Owner;

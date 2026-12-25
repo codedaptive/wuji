@@ -87,19 +87,6 @@ impl RunnerOwner for Owner {
     }
 }
 
-#[cfg(windows)]
-impl Owner {
-    pub fn make_junction(&self, target: &Path, link: &Path) {
-        let status = std::process::Command::new("cmd")
-            .args(["/C", "mklink", "/J"])
-            .arg(link)
-            .arg(target)
-            .status()
-            .unwrap();
-        assert!(status.success(), "mklink /J: {status}");
-    }
-}
-
 #[cfg(unix)]
 fn shell(script: OsString) -> (PathBuf, Vec<OsString>) {
     ("/bin/sh".into(), vec!["-c".into(), script])

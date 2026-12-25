@@ -229,6 +229,39 @@ fn attempt_checkout_refusal_after_every_store_step_counts_all_three_made() {
     assert!(matches!(stopped.checkouts.as_slice(), [(1, FolderError::Lock(_)), (2, FolderError::Lock(_))]));
 }
 
+fn release_error(holder: Option<LockRecord>) -> LockError {
+    LockError::NotOurs { path: "folders.lock".into(), holder }
+}
+
+fn attempts_two_stopped(a: &Attempts) -> AttemptsStopped {
+    make_attempts_waiting(&setup(&a.f, &a.dir), folder_log!(a.f), "red", "one", &["kit/zone".into()], 2, NO_WAIT).unwrap_err()
+}
+
+#[test]
+fn attempt_release_failure_after_work_checks_out_every_made_attempt() {
+    let a = Attempts::new();
+    a.f.log.fail_release_once(LockName::Folders, release_error(None));
+    let stopped = attempts_two_stopped(&a);
+    assert!(matches!(&stopped.refusal, Some(FolderError::Lock(LockError::NotOurs { path, holder: None })) if path == Path::new("folders.lock")), "{stopped:?}");
+    assert_eq!(stopped.made, 2);
+    assert!(stopped.checkouts.is_empty(), "{stopped:?}");
+    for k in 1..=2 {
+        assert!(a.f.files.entry(&a.folder(k).join("kit/zone/file")).unwrap().is_some(), "try-{k} not checked out");
+    }
+}
+
+#[test]
+fn attempt_release_failure_after_store_refusal_keeps_the_store_refusal() {
+    let a = Attempts::new();
+    occupy(&a, 2);
+    a.f.log.fail_release_once(LockName::Folders, release_error(Some(holder())));
+    let stopped = attempts_two_stopped(&a);
+    assert!(matches!(&stopped.refusal, Some(FolderError::NotAFolder { path, .. }) if *path == a.folder(2)), "{stopped:?}");
+    assert_eq!(stopped.made, 1);
+    assert!(stopped.checkouts.is_empty(), "{stopped:?}");
+    assert!(!store_lock_free(&a.f), "the folders release fault did not fire");
+}
+
 #[test]
 fn a_locked_second_orphan_reports_the_first_remade_and_leaves_the_second_unchanged() {
     let a = Attempts::with(2);
