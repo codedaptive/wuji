@@ -163,11 +163,6 @@ Setter and reader names: set_answer, calls.
 - Answer the next answer set for guard_uninstall — src/impl_land_ops_tests.rs::answered_from_what_the_test_set
 - Panic naming guard_uninstall when none is left — src/impl_land_ops_tests.rs::no_answer_left_panics_naming_the_method [guard_uninstall]
 
-## LandOps::read_guard_evidence (LandMemory)
-
-- Answer the next answer set for read_guard_evidence — src/impl_land_ops_tests.rs::answered_from_what_the_test_set
-- Panic naming read_guard_evidence when none is left — src/impl_land_ops_tests.rs::no_answer_left_panics_naming_the_method [read_guard_evidence]
-
 ## LandOps::read_guard_packs (LandMemory)
 
 - Answer the next answer set for read_guard_packs — src/impl_land_ops_tests.rs::answered_from_what_the_test_set
