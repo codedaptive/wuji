@@ -1500,19 +1500,12 @@
 
 - Guard prepared transactions and pre-push input for the guarded remote; refuse unreadable input and require exact intended moves for guarded refs unless the transaction is a no-op — src/land/guard/guard_decide_tests.rs::guard_decide_cases
 - Apply the intended-move check and pack exceptions to protected branches and name promote as the next step for a refusal — src/land/guard/guard_decide_tests.rs::guard_decide_protected_branch
-
-## guard_decide_with_evidence
-
-- Keep a basic guard refusal, allow only intended evidence creation, and check the matching origin move's publish evidence unless the move is backward — src/land/guard/guard_decide_with_evidence_tests.rs::guard_decide_with_evidence_cases
-- Do not require publish evidence for a forward move of a protected branch other than origin — src/land/guard/guard_decide_with_evidence_tests.rs::protected_forward_needs_no_publish_evidence
-
-## guard_decide_with_hotfix
-
-- Accept all hotfix items in place of missing publish items only when there is an evidence rule — src/land/guard/guard_decide_with_hotfix_tests.rs::guard_decide_with_hotfix_cases
+- Allow a line on an evidence record only as a creation under an intent listing it, or as a transaction pack's line; refuse its move, delete or symbolic value even under an intent, in either hook — src/land/guard/guard_decide_tests.rs::guard_decide_cases
 
 ## guard_decide_with_packs
 
-- Allow transaction pack creates matching the resolved value and pack deletes matching the packed value without intent or publish evidence, but not pre-push moves — src/land/guard/guard_decide_with_packs_tests.rs::guard_decide_with_packs_cases
+- Decide as guard_decide, which allows transaction pack creates matching the resolved value and pack deletes matching the packed value on guarded branches and evidence refs, but not pre-push moves — src/land/guard/guard_decide_with_packs_tests.rs::guard_decide_with_packs_cases
+- Allow a forward move of the origin branch under an intent listing it, judging no evidence — src/land/guard/guard_decide_with_packs_tests.rs::guard_decide_with_packs_origin_forward_under_intent_is_allowed
 
 ## resolve_chain
 
