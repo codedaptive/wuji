@@ -127,8 +127,17 @@
   kept, owner the request (in a zone folder, the zone's coordinator). Its next is the fresh replay SPEC-join gives
   ("Its way out is a fresh replay from the same tip"): `put <files> back as <short tip> has them (remove those it
   lacks), remove <state> by hand, then ccwuji join`, and in a zone folder the same ending `then ccwuji
-  after-publish --move <zone>`. The files are the pause's `files` and `resolved` (every path a first run wrote),
-  sorted, comma-separated; `<state>` is the state file's path. JSON `fresh_replay` {tip, files, state}.
+  after-publish --move <zone>`. The files, sorted and comma-separated, come from the pause the cli already reads:
+  - in a zone folder, the pause's `files` and `resolved` (decode_zone_replay_state), every path a first run wrote;
+  - in a request folder, PausedJoin's `files` (paused_join). PausedJoin gains no `resolved`. A path an earlier
+    round resolved before an off-line pause exists only in a pause saved before ADR 0154, and ADR 0141 keeps scope
+    that serves only earlier versions out.
+
+  `<state>` is the state file's path. JSON `fresh_replay` {tip, files, state}.
+  - **Only the two resolves meet it.** PausedOffLine comes only from continue_line, and only a continue calls
+    that: resolve in a request folder or a zone folder. after-publish, land, overlap and join never continue a
+    pause, so none of them can meet PausedOffLine. They keep their generic JoinError answer for it, with no
+    `fresh_replay`. Their arm is owed no test, since no input reaches it.
 - Rebased from a resolve carries `folder_tree`: the cli calls folders move_folder_with_receipts(old, new, saved = true
   from the snapshot just taken, index_tree = folder_tree, receipts = the config's, 01). After a kill, item 3's detector reads folder_tree from
   the join op's `values` and passes it the same way.

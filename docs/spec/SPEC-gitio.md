@@ -495,7 +495,7 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 | common_dir / toplevel | `rev-parse --path-format=absolute --git-common-dir`, `--show-toplevel` | absolute paths |
 | list_refs | `for-each-ref --format=%(objectname) %(refname) <prefix>` | Vec<(Oid, refname)> |
 | update_refs | `update-ref --stdin -z` with `start`/`update <ref> <new> <old>`/`prepare`/`commit` | ok, or which ref was not at its expected value |
-| merge_tree | `--attr-source=<commit> merge-tree --write-tree -z --name-only [--merge-base=<b>] <a> <b>` | Clean(tree) or Conflicted(tree, files); files may name a path absent from the tree (rename/rename) |
+| merge_tree | `--attr-source=<commit> merge-tree --write-tree -z --name-only [--merge-base=<b>] --end-of-options <a> <b>` | Clean(tree) or Conflicted(tree, files); files may name a path absent from the tree (rename/rename) |
 | commit_tree | `commit-tree <tree> -p <p>... ` message on stdin; author/committer via env | Oid |
 | set_index(tree) | `read-tree <tree>` into the index named (the worktree's own, or a temp one via `GIT_INDEX_FILE`), then `sparse-checkout reapply` when `core.sparseCheckout` is true; bare: read-tree only | ok; working files untouched |
 | worktree_add / list / remove | `worktree add --no-checkout -b`/`--detach`, `worktree list --porcelain -z`, `worktree remove` | paths, heads |
@@ -505,6 +505,9 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 | trailers | `interpret-trailers --no-divider --parse` / `--trailer k=v` | Vec<(key, value)> / message |
 | changed_files | `diff --name-only -z --no-renames <a> <b> --` | Vec<path> |
 | merge_attr(source, paths) (ADR 0080) | `check-attr --source=<commit> -z merge -- <paths>` | Vec<(path, Option<value>)>: None for unspecified or unset |
+- **The git column is a short form.** The argv git runs is ccvcslib's at the pin, which puts `--end-of-options` before
+  the revision arguments where its question says so (merge_tree above). A GitError's `args` holds that argv as ccvcslib ran it, so where the two differ, ccvcslib's question
+  is right and this table is the summary.
 - **Pinned on real git** (gitio's own tests; none is a contract case, since git-memory answers these differently):
   changed_files given a commit id the repository lacks answers git's failure as a GitError with code 128 and git's
   stderr. merge_tree's Conflicted tree holds, at each conflicted path, git's conflict markers with both sides' lines,

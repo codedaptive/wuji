@@ -242,7 +242,9 @@
   but an embedded single quote is doubled (`''`), as PowerShell reads it (SPEC-platforms, On Windows 12). A Windows
   path holds a backslash, so it is always quoted, and both shells read a backslash inside single quotes as itself.
   One rule serves every next, through one helper. Only the printed `next:` quotes: its words stay raw in `--json`,
-  and the report's other lines name paths as they are.
+  and the report's other lines name paths as they are. However the helper marks the words it fills in, no
+  character of that marking reaches the output, a malformed mark included (as built, Orc #25211). A path that
+  itself holds such a character prints it as the path's own, quoted by this rule.
 - `--json`: one object {verb, ok, outcome, next, ...} with full commit ids and change IDs; nothing else on stdout.
 - A refusal says why, who owns the thing, and what to do (`next:`), in both forms.
 - **The owner a refusal names** (as built in cli 0.9.4, and ADR 0091 for an own folder):

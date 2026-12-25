@@ -13,7 +13,9 @@ still come through the caller. Join stops after a rebase.
 - **The op log**, as SPEC-folders "Wave 3" says: `log: &L`, `L: LogOps`.
 - **The disk.** The paused state (wuji-join.json), the remembered resolutions and read_marked_files go through
   FileSystem: join keeps the JSON, the names and the marker rule, and calls read, write_whole, entry and remove_file.
-  The paths are those this spec gives.
+  The paths are those this spec gives. The paused state's path has one public home:
+  `join_state_path(git_dir: &Path) -> PathBuf`, answering `<git_dir>/wuji-join.json`. cli asks it for that path
+  and keeps no copy of the name (house rule 1). It reads no disk.
 - **Argument order.** `git`, then `log`, then `fs`, then the arguments as before.
 - **No path forms**, as SPEC-folders "Wave 3" says.
 - **Tests.** join's own tests reach git only through git-memory, the op log only through LogMemory and the disk only
@@ -90,9 +92,10 @@ still come through the caller. Join stops after a rebase.
   after a publish with its continue. A zone replay paused before this rule continues across its bridge merges,
   and the resolutions it already staged are kept (SPEC-land 05).
   - **A continue walks first parents too, whatever its saved list holds** (ADR 0155). A pause saved before ADR
-    0154 holds a remaining list built by rev_list, which can name a bridge's partner commits. So every continued
-    replay (resolve's continue_replay, and replay_mapped_continued for land's zone replay) reads the line again
-    from what every pause saves: the paused commit and the tip the paused replay read. It replays, in the saved
+    0154 holds a remaining list built by rev_list, which can name a bridge's partner commits. So the caller of
+    every continued replay (resolve's continue_replay, and land's zone resolve before replay_mapped_continued)
+    reads the line again through continue_line (below), from what every pause saves: the paused commit and the
+    tip the paused replay read. replay_mapped_continued takes no tip and reads no line. The continue replays, in the saved
     order, only the saved remaining commits that lie on gitio first_parent_list(paused commit, that tip). The other
     saved commits are a bridge's partner commits: they are not replayed, and the answer names them, one line each,
     `<short id> not replayed: a bridge merge keeps it as a partner's commit`. A pause saved after ADR 0154 holds
@@ -123,6 +126,12 @@ still come through the caller. Join stops after a rebase.
     as its remaining, so replay_mapped_continued keeps its arguments. A request's resolve carries `not_replayed`
     in JoinAnswer's Rebased or Conflicted. A git failure while it reads is JoinError's Git failure, as for any
     replay.
+  - **The lines are printed once.** A resolve repeated after its continue answers through resume_rebase or
+    resume_finish. That covers a last op that was refused, killed, or already applied. Every such repeat answers
+    JoinAnswer's Rebased or Conflicted with `not_replayed` empty. It neither reads a recorded list nor works the
+    line out again: the first run printed the lines, and the repeat only finishes the op the first run built.
+    Neither JoinState nor the op's values record the list. This is the rule SPEC-land 05 gives a repeated zone
+    resolve ("The not-replayed lines are printed once").
 - Native replay is used only where it keeps that rule (ADR 0015). git 2.46.0's replay keeps a commit the replay made
   empty; git 2.56's drops it. So after a clean native replay, join counts the empty commits (tree equal to its
   first parent's, as the fallback's `--merge-base=<parent>` reads it) in what replay made and in the source range. More in the result means replay kept one it made empty:

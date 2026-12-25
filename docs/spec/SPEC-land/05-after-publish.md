@@ -148,6 +148,9 @@ Read only: the zone's own squash already published on origin's line, if any. cli
   With the zone still at the tip the pause read, a repeat applies the op from the saved state. A zone branch
   anywhere else is StateStale, with the state kept. No state is NothingToResolve. A state file land did not write
   is refused, and kept.
+  - **The not-replayed lines are printed once** (ADR 0155), as SPEC-join's "The lines are printed once" says for a
+    request. The continue that left commits out answers them. A repeat that only applies the saved op or only
+    removes the state answers Moved with `not_replayed` empty, and the state file keeps no list of them.
 - **The zone ends on the origin it paused on.** That origin is a published line, so the next after-publish moves the
   zone on as usual. A later publish never waits for a paused zone.
 
