@@ -115,11 +115,14 @@
   old tip as item 3 says of a move with a folder_tree; the next join finishes the move.
 - A set member's resolve keeps its partners (SPEC-join WO-join-6 "A resolve keeps the partners", ADR 0135):
   - The record is rewritten to the base resolve answers, {the partner merge resolve made, its partners}, before the
-    folder moves. The answer names the partners kept, one line each (JSON `partners`), and next is `ccwuji join`.
-  - When that merge conflicts, the resolve stands. The answer says the partners were left, naming the partner zone
-    and the files (JSON `left_partners`, each {zone, files}), the record is rewritten to {the zone tip the pause
-    replayed onto, no partners}, and the exit is 0. The next is `ccwuji join`, whose named partners then answer
-    PartnersConflicted, as above.
+    folder moves. The answer names the partners kept, one line each, `partner <zone>[/<request>] kept: the request
+    stands on the merge <M> with it` (JSON `partners`, each {zone[, request], tip}), and next is `ccwuji join`.
+  - When that merge conflicts, the resolve stands. The answer says the partners were left, then names each partner
+    zone with its files, `partner <zone> left: <files>` (JSON `left_partners`, each {zone, files}); the record is
+    rewritten to {the zone tip the pause replayed onto, no partners}, and the exit is 0. The next is `ccwuji join`.
+    While the zone and those partners still conflict, that join answers PartnersConflicted, as above (exit 3,
+    nothing moved). Once they merge clean (the zone or a partner has moved), it remerges, and a replay conflict
+    there pauses as a moved partner's does (exit 1, `ccwuji resolve`), as below (cli #23056).
   - When the merge is made but the resolved work conflicts on it, the resolve stands the same way, exit 0. Its
     `left_partners` lists every recorded partner, each with the replay's conflicted files, and the record is
     rewritten to {the zone tip the pause replayed onto, no partners}. The next `ccwuji join` with those partners
