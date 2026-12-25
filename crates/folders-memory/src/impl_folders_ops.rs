@@ -125,9 +125,9 @@ impl FoldersOps for FoldersMemory {
         ops::set_zone_merge(self, folder, merge)
     }
     fn set_zone_paths_waiting(
-        &self, folder: &Path, paths: &[String], _: LockWait<'_>,
+        &self, folder: &Path, paths: &[String], target: Option<&Oid>, _: LockWait<'_>,
     ) -> Result<FolderRecord, FolderError> {
-        ops::set_zone_paths_waiting(self, folder, paths)
+        ops::set_zone_paths_waiting(self, folder, paths, target)
     }
     fn sweep_build(&self, now: u64, idle_days: u64) -> Result<SweepBuildOutcome, FolderError> {
         ops::sweep_build(self, now, idle_days)
