@@ -42,10 +42,55 @@ run_unit() {
 }
 
 run_integration() {
+    [ "${CLASS:-}" != post ] || { run_zone_integration; return; }
     rc=0
     if has_lib; then $cargo test -p "$p" --lib $args $sep integration:: || rc=1; fi
     targets=$(integration_targets)
     if [ -n "$targets" ]; then $cargo test -p "$p" $targets $args || rc=1; fi
+    return $rc
+}
+
+rit_scan() {
+    { grep -rlx --include='*.rs' -- '// codechi:test rit' "$1" 2>/dev/null | sed 's/^/R /'
+      find "$1" -name '*.rs' -type f | sed 's/^/A /'; } |
+    awk -v base="$1/" -v lib="$2" -v targets="$3" '
+        BEGIN { n = split(targets, ts, " "); for (i = 1; i <= n; i++) if (ts[i] != "--test") tgt[ts[i]] = 1 }
+        { f = substr($0, length(base) + 3); sub(/\.rs$/, "", f); t = "" }
+        !lib { t = f; sub(/\/.*/, "", t); if (!(t in tgt)) next; f = (f == t) ? "" : substr(f, length(t) + 2) }
+        { if (f ~ /^(lib|main|mod)$/) f = ""; else sub(/\/mod$/, "", f); gsub(/\//, "::", f) }
+        $1 == "R" { r[t SUBSEP f] = 1; next }
+        { a[t SUBSEP f] = 1 }
+        END {
+            for (k in a) if (!(k in r)) { split(k, kp, SUBSEP); mixed[kp[1]] = 1 }
+            for (i = 1; i <= n; i++) if (ts[i] != "--test") {
+                if ((ts[i] SUBSEP "") in r && !(ts[i] in mixed)) gone[ts[i]] = 1; else print "K " ts[i] }
+            for (k in r) {
+                split(k, kp, SUBSEP); if (kp[2] == "" || kp[1] in gone) continue
+                if (lib && !index(kp[2] "::", "integration::")) continue
+                ok = 1
+                for (q in a) { split(q, qp, SUBSEP)
+                    if (!(q in r) && qp[2] != "" && !(qp[1] in gone) && index(qp[2] "::", kp[2] "::")) ok = 0 }
+                if (ok) print "S " kp[2]
+            }
+        }'
+}
+
+skip_args() { printf '%s\n' "$1" | sed -n 's/^S \(.*\)$/--skip \1::/p' | sort | tr '\n' ' '; }
+
+run_zone_integration() {
+    rc=0
+    if has_lib; then
+        skips=$(skip_args "$(rit_scan "$root/src" 1 "")")
+        $cargo test -p "$p" --lib $args $sep integration:: $skips || rc=1
+    fi
+    targets=$(integration_targets)
+    [ -n "$targets" ] || return $rc
+    scan=$(rit_scan "$root/tests" "" "$targets")
+    kept=$(printf '%s\n' "$scan" | sed -n 's/^K /--test /p' | tr '\n' ' ')
+    skips=$(skip_args "$scan")
+    [ -n "$kept" ] || return $rc
+    if [ -n "$skips" ]; then $cargo test -p "$p" $kept $args $sep $skips || rc=1
+    else $cargo test -p "$p" $kept $args || rc=1; fi
     return $rc
 }
 

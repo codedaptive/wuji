@@ -68,6 +68,61 @@ still come through the caller. Join stops after a rebase.
 - Empty commits, one rule for native replay, the fallback and resolve's continued replay (WO-join-8): a
   commit that becomes empty (its merged tree equals the running tip's, its own tree differs from its parent's) is
   dropped; a commit already empty at its source is kept; a range wholly dropped is Clean(onto).
+- **A bridge merge is re-made, every other merge refused** (ADR 0153). A merge commit whose tree equals its first
+  parent's tree adds no content of its own. Such a commit is kept for a partner's ancestry. It is a commit already
+  empty at its source, so it is kept, not refused. The fallback re-makes it on the running tip with commit_tree:
+  - its tree is the running tip's tree;
+  - its first parent is the running tip, and its other parents are the original's, unchanged and in order;
+  - its message, author (date unchanged) and trailers are kept.
+
+  It merges nothing, so it never conflicts and settles no receipt. replay_mapped maps it like any commit. Every
+  other merge commit, and a root commit, on the line the replay walks (below) is refused before any ref moves, as
+  before. A merge reached only through a bridge's other parents is never walked, so it is never refused
+  (ADR 0155). The fallback may already
+  have made objects for the commits ahead of it, and those are left unreachable, as git leaves them (ADR 0154).
+  gitio's native replay refuses every merge (SPEC-api git-memory "Merges"), so a range that holds a bridge merge
+  replays by the fallback.
+  - **A range that holds a merge is walked by first parent** (ADR 0154): gitio first_parent_list(base, tip),
+    oldest first, in place of rev_list. With no merge in the range that is every commit, so nothing else changes.
+    A bridge's other parents, and the commits only they reach, are kept as they are and never replayed, even
+    when they also lie inside base..tip. Replaying them would copy the partner's commits, change IDs included,
+    into the replayed line beside the originals the bridge still names. The rule holds wherever join's replay runs: join, resolve's continued replay, and land's zone replay
+  after a publish with its continue. A zone replay paused before this rule continues across its bridge merges,
+  and the resolutions it already staged are kept (SPEC-land 05).
+  - **A continue walks first parents too, whatever its saved list holds** (ADR 0155). A pause saved before ADR
+    0154 holds a remaining list built by rev_list, which can name a bridge's partner commits. So every continued
+    replay (resolve's continue_replay, and replay_mapped_continued for land's zone replay) reads the line again
+    from what every pause saves: the paused commit and the tip the paused replay read. It replays, in the saved
+    order, only the saved remaining commits that lie on gitio first_parent_list(paused commit, that tip). The other
+    saved commits are a bridge's partner commits: they are not replayed, and the answer names them, one line each,
+    `<short id> not replayed: a bridge merge keeps it as a partner's commit`. A pause saved after ADR 0154 holds
+    only line commits, so for it nothing is dropped and nothing changes. No base is needed in the state.
+  - **A paused commit off that line is refused** (ADR 0155). The paused commit is on the line when it is that tip,
+    or when the oldest commit of first_parent_list(paused commit, that tip) has it as its first parent. When it is
+    not, the pause stopped on a partner's commit, and resolving it would copy that commit into the line. The
+    continue then refuses before any resolved commit is made: exit 3, nothing moved, the state and the folder's
+    files kept, the line `<short id> is a partner's commit a bridge merge keeps, so its resolution is not replayed`.
+  - **Its way out is a fresh replay from the same tip** (ADR 0155). The refused pause's branch never moved: a
+    request's ref is still at its tip, and a zone's `zone/<z>` stays at the tip the pause read (SPEC-land 05). So
+    starting the replay again loses nothing, and the fresh replay walks first_parent_list (above), so it never
+    reaches the partner's commit. A conflict on a line commit pauses again as any replay does. The answer's next
+    names the files the first run wrote and that tip:
+    - a request: `put <files> back as <short tip> has them (remove those it lacks), remove <state> by hand, then
+      ccwuji join`;
+    - a zone: the same, ending `then ccwuji after-publish --move <zone>`, as StateStale's next already ends
+      (SPEC-cli 03).
+
+    The resolution staged in those files was the partner commit's, so it goes with them. The partner's commit
+    itself is untouched, as the bridge keeps it. No verb removes the state: the next says it, as StateStale's does.
+  - **One rule, in join: `continue_line(git, commit, remaining, tip) -> Result<ContinueLine, JoinError>`**
+    (SPEC-api, ADR 0155). It reads first_parent_list(commit, tip) and, when that list is not empty, the oldest
+    commit's parents (commit_info). It answers ContinueLine {replay, not_replayed} as above, or
+    JoinError::PausedOffLine {paused, tip} for a paused commit off the line. It writes nothing. Every continue
+    calls it first, before the resolved commit is made: resolve's continue_replay calls it before resolved_commit,
+    and land calls JoinOps' continue_line before resolved_commit_of. The continued replay is then given `replay`
+    as its remaining, so replay_mapped_continued keeps its arguments. A request's resolve carries `not_replayed`
+    in JoinAnswer's Rebased or Conflicted. A git failure while it reads is JoinError's Git failure, as for any
+    replay.
 - Native replay is used only where it keeps that rule (ADR 0015). git 2.46.0's replay keeps a commit the replay made
   empty; git 2.56's drops it. So after a clean native replay, join counts the empty commits (tree equal to its
   first parent's, as the fallback's `--merge-base=<parent>` reads it) in what replay made and in the source range. More in the result means replay kept one it made empty:
@@ -110,7 +165,10 @@ still come through the caller. Join stops after a rebase.
   in a landing: where the work goes. In a replay chain each commit settles to the running tip (ADR 0064).
   Partner merges always take conflicted receipts from the original requesting zone tip, including when
   a preceding partner changed the same path cleanly.
-  A merge whose conflicts all settle is clean; one with others left is Conflicted with those only.
+  A merge whose conflicts all settle is clean; one with others left is Conflicted with those only. A conflict git
+  names no path for never reaches join as Conflicted: gitio answers it as a GitError (SPEC-gitio, ADR 0152). So the
+  partner merge, a replay step and every other merge join makes answer it as their Git failure: nothing moved, no
+  paused state, never PartnersConflicted or a pause with no files.
   Each answer lists the settled paths (JSON `settled`, one line `settled <n> receipt paths to <onto>`). Paths that
   merge clean are not touched. No pattern, nothing settles: every merge is as before.
   - join takes a matcher (a predicate on paths), never raw patterns: the caller builds it from the config's list
