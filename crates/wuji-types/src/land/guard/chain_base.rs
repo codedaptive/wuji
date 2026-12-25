@@ -17,7 +17,7 @@ pub fn chain_base(
         Ok(top) => return Ok(Some(top)),
         Err(error) => error,
     };
-    if !worktree_list()?.first().is_some_and(|main| main.bare) {
+    if !worktree_list().is_ok_and(|list| list.first().is_some_and(|main| main.bare)) {
         return Err(no_toplevel);
     }
     let dir = git_dir()?;

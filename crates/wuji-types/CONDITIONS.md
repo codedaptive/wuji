@@ -1482,7 +1482,8 @@
 - Answer the git dir when toplevel fails in the store of a bare repository: the first worktree entry is bare and the git dir is the common dir by realpath — src/land/guard/chain_base_tests.rs::chain_base
 - Keep the toplevel failure in a bare store's linked worktree, where the git dir differs from the common dir — src/land/guard/chain_base_tests.rs::chain_base
 - Keep the toplevel failure when the first worktree entry is not bare or the list is empty, without reading the git dir — src/land/guard/chain_base_tests.rs::chain_base
-- Return a failure to read the worktree list, the git dir or the common dir — src/land/guard/chain_base_tests.rs::chain_base
+- Keep the toplevel failure when the worktree list cannot be read, without reading the git dir — src/land/guard/chain_base_tests.rs::chain_base
+- Return a failure to read the git dir or the common dir — src/land/guard/chain_base_tests.rs::chain_base
 
 ## CommitFilesError
 
