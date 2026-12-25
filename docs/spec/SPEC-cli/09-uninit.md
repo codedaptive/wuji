@@ -54,7 +54,9 @@ finding's work is one command, `git branch <a name of yours> <ref>`, and the rep
    <a name of yours> zone/<z>`.
 5. **Kept work of a dropped request.** A ref under `refs/wuji/dropped/` not held elsewhere. Line: `<ref> keeps a
    dropped request's work`. next: `git branch <a name of yours> <ref>`, or `ccwuji sweep --ref <ref>` once you no
-   longer want it (SPEC-folders "Dropped refs are kept").
+   longer want it (SPEC-folders "Dropped refs are kept"). A ref under `refs/wuji/kept/` not held elsewhere (a
+   removed checkout's, ADR 0173) is named the same way, with the line `<ref> keeps a removed checkout's work` and
+   the same next.
 6. **Something Wuji has not finished.** A landing in flight (`landing.json`), a join or zone replay paused on a
    conflict (`wuji-join.json`, `wuji-zone-replay.json`), or a `ccwuji commit-files` not finished. Line and next:
    - a paused join or zone replay: what it is and where, in the words `ccwuji status` uses for it, and the step

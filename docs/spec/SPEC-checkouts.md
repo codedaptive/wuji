@@ -61,6 +61,18 @@ replace them.
   take a request folder. narrow sets the cone back to the record's `paths`. `folder keep`, `drop`, `refresh`,
   `restart` and `release` refuse a checkout by its kind (FolderError::CheckoutFolder; exit 3, naming the kind),
   since each acts on zones, attempts or partners.
+  - **What remove keeps for a checkout** (ADR 0173). Wherever removing a request folder keeps a ref under
+    `refs/wuji/dropped/<zone>/<request>/<op id>/` (a branch joined only by content, `--drop`, `--force`), removing a
+    checkout keeps the same ref under `refs/wuji/kept/<branch name>/<op id>/` instead: the branch tip at `branch`,
+    and the snapshot (`refs/wuji/checkout-snap/<branch name>`'s commit, SPEC-snapshot) at `snapshot`. `<branch
+    name>` is the checkout's branch without `refs/heads/`. A checkout has no zone or request, so it cannot use the
+    dropped namespace, and the verbs that write that namespace leave with request and zone folders (ADR 0168). This
+    is the namespace a checkout's save-push keeps its remote copies under (ADR 0162), here kept locally, with the
+    op id as one more name part. The answer and the JSON name the ref, as a request folder's do (SPEC-cli 05).
+  - A kept ref is kept as a dropped one is: sweep never takes one unasked, `disk` reports it in its namespace, it
+    goes only by name with `ccwuji sweep --ref`, and `uninit` names it before deleting it with every ref under
+    `refs/wuji/` (SPEC-folders "Dropped refs are kept", SPEC-cli 09). A caller that wants a copy that outlives
+    `uninit` copies it outside `refs/wuji/` (ADR 0168).
 
 ## The agent verbs in a checkout
 status, save, snapshot, save-push, absorb, need, join, resolve and undo run in a checkout as they run in a request
@@ -85,6 +97,10 @@ folder (SPEC-cli 02, 03, 04), with these differences:
 - `--with` (partners) is refused in a checkout: exit 2, usage, `a checkout has no partners; --with is not a checkout
   verb`.
 - **disk and sweep** list a checkout with the line `<path> is a checkout of <parent> on <branch>` (ADR 0169).
+- **Usage names one verb** (ADR 0172). The answer of `folder new`, of an upkeep verb and of every agent verb run in
+  a checkout prints that verb's own usage forms and no other verb's, a usage refusal included. It never prints the
+  `folder` group's other subcommands or the full verb list. Only `ccwuji help` lists every verb. Until removal it
+  keeps the zone and landing verbs, in the group marked as leaving (SPEC-cli 08, ADR 0166).
 
 ## join in a checkout
 The caller holds lock `join-<parent>`, `<parent>` being the parent's branch name without `refs/heads/`, read through

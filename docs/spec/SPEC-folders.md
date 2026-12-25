@@ -479,13 +479,17 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
     attempt's try snapshot), when there is one, at `.../snapshot`. It keeps them whether the folder is present or
     gone and whether or not it was saved. Whatever is there is kept, since nothing is judged.
   - A zone folder keeps only its branch tip, at `refs/wuji/dropped/zone/<zone>/<op id>/branch`. It has no snapshot ref.
+  - A checkout keeps its branch tip at `refs/wuji/kept/<branch name>/<op id>/branch` and its snapshot ref's commit
+    (`refs/wuji/checkout-snap/<branch name>`) at `.../snapshot`, on the same terms as a request folder
+    (SPEC-checkouts "What remove keeps for a checkout", ADR 0173). Every other removal that keeps a request folder's
+    ref keeps a checkout's under the same prefix.
   - The answer is `Dropped::Kept {branch, snapshot}`, each Some when that ref was kept: `branch` None when the
     branch was missing. It is `Dropped::Nothing` when neither was there. It is never PartnerOf.
   - With the branch missing, the op deletes only what exists and tears the folder down. An op that closes Failed is
     refused as remove refuses one (RemovedRefsLeft), and a Repeated op as RefMoved, naming the branch and where it is.
 - **Dropped refs are kept.** sweep_refs never takes one. `disk` reports them in their namespace. One goes only by
   name, as an extra ref of sweep_refs: the only refs under `refs/wuji/` that the extra refs accept are those under
-  `refs/wuji/dropped/`.
+  `refs/wuji/dropped/` and `refs/wuji/kept/` (a removed checkout's, ADR 0173), which are kept the same way.
 - **Tests** (ADR 0071, ADR 0072). ZIT (folders zone): an unjoined, saved request folder is dropped, its branch tip
   kept at `.../branch`, its branch and snapshot ref gone, its files gone after finish_set_aside; with `saved` false
   after a snapshot, `.../snapshot` holds that commit too; a joined, saved folder keeps nothing; a folder that another
@@ -508,7 +512,9 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   `admin_dir` (WO-folders-8). It runs folder_presence on each and answers each Gone or Unreachable one as skipped,
   with why and with its record, so cli can name the step for its kind (SPEC-cli 05). A folder folder_presence calls
   Present whose contents disk then cannot read (a folder with mode 000, say) is skipped the same way, as a third kind, Unreadable, with the system's error text as why and its record, so
-  the report never stops for one folder. A git failure is still disk's error, and so is a record that cannot be read
+  the report never stops for one folder. That why is measure_tree's error text, which begins with the path of the
+  entry that failed (SPEC-api FileSystem `measure_tree`, ADR 0157). The entry may be the folder itself, so a line
+  that names the folder may show its path twice, as built. A git failure is still disk's error, and so is a record that cannot be read
   (WO-folders-8 "Three answers"). Every other verb still skips a prunable folder silently, as WO-folders-8 "Using a
   folder is unchanged" says.
   - The wave 3 form is `disk(git, fs, now, idle_days, zones, extra_refs, protected) -> Result<DiskReport,
@@ -541,7 +547,8 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   - A folder sweep_build cannot measure (its files' or its build dir's measure_tree answers an error) is left as it is, with
     the system's error text, and the sweep goes on to the rest, as disk skips it as Unreadable. Its build dir is
     not removed, since its age is unknown. SweepBuildOutcome gains `unreadable: Vec<(PathBuf, String)>`, each such
-    folder with why, in the order the folders are listed. Reading or removing a build dir still fails the sweep with
+    folder with why, in the order the folders are listed. The why begins with the failing entry's own path, as
+    disk's Unreadable why does. Reading or removing a build dir still fails the sweep with
     FolderError::Io, as before.
 - `sweep_set_aside(common)`: the files of folders a teardown set aside and did not finish deleting (WO-folders-8
   "Set aside", ADR 0069).
@@ -549,7 +556,7 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   with its snapshot ref; and `extra_refs`, the full names the caller passes. t3code's checkpoint refs come
   in that way: Wuji knows no t3code prefix and maps no checkpoint to a request; the caller (Forge, which records
   each checkpoint ref against its order) names them. An extra ref under `refs/heads/`, `refs/wuji/` (but
-  `refs/wuji/dropped/`, ADR 0071) or `refs/remotes/`, is refused; an absent one is skipped. folders holds no
+  `refs/wuji/dropped/`, ADR 0071, and `refs/wuji/kept/`, ADR 0173) or `refs/remotes/`, is refused; an absent one is skipped. folders holds no
   protected list: the caller supplies `protected` (SPEC-oplog WO-oplog-2) and every deletion goes through oplog's
   protected apply, which refuses a protected ref.
   Then gitio maintenance.

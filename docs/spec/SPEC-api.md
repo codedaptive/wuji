@@ -47,6 +47,9 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
   and refs step (oplog) both answer, each as SPEC-oplog defines it, with its Display and pure
   methods (LockError's removed_guards and with_removed_guards among them). oplog re-exports them, as gitio does its
   own, until the set that removes the re-exports ("The re-export", below).
+- **What moves in from oplog (wave 5).** `recover_fold`, the one fold over the open intents that oplog's recover
+  and recover_kind and LogMemory's recover all run, over GitRefs (ADR 0149, ADR 0159). It is a move of oplog's two
+  copies, with no new behaviour ("oplog-memory" below).
 - **What moves in from oplog (wave 3).** The data in the op log callers' trait (LogOps, below) and what its callers
   read of a record: `Op`, `OpRecord`, `OpPhase`, `OpResult`, `ApplyOutcome`, `ValuedOutcome`, `ValuedRecord`,
   `OpLog` (the log as read), `ValuedLog`, `ProtectedRef`, `ChangeId` and `ChangeIdError`, `LockName` with

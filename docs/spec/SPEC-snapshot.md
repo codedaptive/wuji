@@ -69,7 +69,8 @@ it depends on wuji-types and wuji-api only (below).
     "save", ADR 0170).
   - Everything else is as above: the tree, the repeat, the parents, the op, and folder_saved_state.
   - `folder remove` of a checkout deletes its snapshot ref with its branch, as a request folder's removal does
-    (SPEC-checkouts "Upkeep in a checkout"). `uninit` deletes it with every ref under `refs/wuji/`.
+    (SPEC-checkouts "Upkeep in a checkout"). Where that removal keeps the snapshot, its commit is kept at
+    `refs/wuji/kept/<branch name>/<op id>/snapshot` (SPEC-checkouts "What remove keeps for a checkout", ADR 0173). `uninit` deletes it with every ref under `refs/wuji/`.
 - `folder_saved_state(folder, &SnapshotTarget, extra_folders, size_cap) -> SavedState{saved, tree, refused}`: `saved`
   is whether the folder's current tree, built as snapshot_folder builds it with no formatter, equals its last
   snapshot's, false when there is no snapshot ref yet; `tree` is that tree; `refused` the files the cap left
