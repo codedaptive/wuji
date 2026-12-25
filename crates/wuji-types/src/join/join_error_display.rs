@@ -21,6 +21,11 @@ impl fmt::Display for JoinError {
                 "commit {commit} has an empty author date; commit_tree cannot hand an empty date back unchanged"
             ),
             JoinError::TipNotReplayed(tip) => write!(f, "git replay gave no update for the tip ref {tip}"),
+            JoinError::PausedOffLine { paused, .. } => write!(
+                f,
+                "{} is a partner's commit a bridge merge keeps, so its resolution is not replayed",
+                paused.short_id()
+            ),
         }
     }
 }

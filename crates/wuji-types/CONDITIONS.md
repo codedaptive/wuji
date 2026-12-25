@@ -29,6 +29,11 @@
 - Return false when any digit is not zero — src/oid_is_zero_tests.rs::is_zero_only_for_all_zero_ids
 - Return false for an ordinary id — src/oid_is_zero_tests.rs::is_zero_only_for_all_zero_ids
 
+## Oid::short_id
+
+- Return the first 12 hex digits of a 40-digit id — src/oid_short_id_tests.rs::short_id_is_the_first_12_hex_digits
+- Return the first 12 hex digits of a 64-digit id — src/oid_short_id_tests.rs::short_id_is_the_first_12_hex_digits
+
 ## Display for Oid
 
 - Print the hex alone or inside a format string — src/oid_display_tests.rs::display_prints_the_hex
@@ -687,6 +692,13 @@
 - On Windows, turn each `/` into `\` — src/system/link_target_path_tests.rs::link_target_path_turns_the_link_bytes_into_its_path [slashes]
 - On Windows, refuse a non-UTF-8 target with `InvalidData` — src/system/link_target_path_tests.rs::link_target_path_turns_the_link_bytes_into_its_path [non-UTF-8]
 
+## ContinueLine
+
+- Keep the replay and not_replayed lists as given — src/join/continue_line_tests.rs::continue_line_construction_and_equality
+- Compare equal when both lists are equal — src/join/continue_line_tests.rs::continue_line_construction_and_equality
+- Compare unequal when an id moves from replay to not_replayed — src/join/continue_line_tests.rs::continue_line_construction_and_equality
+- Compare unequal when the order differs — src/join/continue_line_tests.rs::continue_line_construction_and_equality
+
 ## Display for JoinError
 
 - Display Git arguments, exit code and stderr — src/join/join_error_display_tests.rs::git_shows_args_code_and_stderr
@@ -697,6 +709,7 @@
 - Name the root commit and require one parent — src/join/join_error_display_tests.rs::root_commit_says_one_parent_only
 - Name the tip ref omitted from replay updates — src/join/join_error_display_tests.rs::tip_not_replayed_names_the_ref
 - Identify the commit and explain the empty author date refusal — src/join/join_error_display_tests.rs::empty_author_date_names_the_commit_and_says_why
+- Name the paused commit by its short id and say its resolution is not replayed — src/join/join_error_display_tests.rs::paused_off_line_names_the_short_id_and_says_not_replayed
 
 ## From<GitError> for JoinError
 
@@ -945,6 +958,8 @@
 - List skipped paths separately — src/join/join_answer_display_tests.rs::files_written_lists_the_skipped_paths_under_their_own_line
 - List submodules with checkout instructions — src/join/join_answer_display_tests.rs::files_written_lists_the_submodules_with_their_step
 - List skipped paths before submodules — src/join/join_answer_display_tests.rs::files_written_lists_the_skipped_paths_then_the_submodules
+- Leave the not-replayed commits out of the Rebased text — src/join/join_answer_display_tests.rs::rebased_from_a_plain_join_is_the_whole_text_with_no_folder_tree
+- Leave the not-replayed commits out of the Conflicted text — src/join/join_answer_display_tests.rs::conflicted_names_commit_state_each_file_on_its_own_line_and_resolve
 
 ## JOIN_STATE
 

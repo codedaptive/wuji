@@ -800,6 +800,10 @@
 
 - No case: real only, never a case (SPEC-api, join_ops); join — src/resolved_commit_of_tests.rs::commit_read_and_write_failures_are_git_errors
 
+## JoinOps::continue_line
+
+- No case: answered from the test set (SPEC-api, join_ops); join's continue_line tests
+
 ## JoinOps::replay_range_start_with_origin
 
 - No case: real only, never a case (SPEC-api, join_ops); join — src/replay_range_start_with_origin_tests.rs::{replay_range_start_with_origin_returns_none_for_an_unrelated_zone, replay_range_start_with_origin_keeps_the_start_for_an_unrelated_origin, replay_range_start_with_origin_propagates_an_ancestry_failure}
