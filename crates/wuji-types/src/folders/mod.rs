@@ -31,6 +31,7 @@ mod held_folder;
 mod held_folder_reason;
 mod held_reason;
 mod kept;
+mod listed_record;
 mod lock_wait;
 mod need_log;
 mod need_path;
@@ -96,6 +97,7 @@ pub use gone_evidence::GoneEvidence;
 pub use held_folder::HeldFolder;
 pub use held_reason::HeldReason;
 pub use kept::Kept;
+pub use listed_record::ListedRecord;
 pub use lock_wait::LockWait;
 pub use need_log::NeedLog;
 pub(crate) use need_path::need_path;
@@ -161,6 +163,8 @@ mod folder_text_tests;
 mod gaps_tests;
 #[cfg(test)]
 mod held_folder_reason_tests;
+#[cfg(test)]
+mod listed_record_tests;
 #[cfg(test)]
 mod need_path_tests;
 #[cfg(test)]
