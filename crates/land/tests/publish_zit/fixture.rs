@@ -1,8 +1,8 @@
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use system_memory::Memory;
-use wuji_api::{FileSystem, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
 use wuji_types::{ChangeId, LandRefs, MarkedRecord, Oid, Op, OpPhase, OpResult, PushLease, PushOutcome, PushRef, RefMove, RefUpdate, RemoteIntentOutcome, Squash};
 
 pub const PAST_SQUASH_FILES: [(&str, &str); 3] = [("a.txt", "base\n"), ("o.txt", "other\n"), ("s.txt", "squash\n")];
@@ -47,6 +47,8 @@ impl Fixture {
         let fx = Self { git, remote, fs: Memory::new(), common, base };
         fx.set_ref("refs/heads/main", &fx.base);
         fx.set_ref("refs/heads/integration", &fx.base);
+        fx.set_ref("refs/heads/wuji-top", &fx.base);
+        fx.git.put_on_branch(Path::new(if cfg!(windows) { r"C:\repo" } else { "/repo" }), "refs/heads/wuji-top", None).unwrap();
         fx.push_remote_main(&fx.base);
         fx
     }

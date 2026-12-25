@@ -1,5 +1,7 @@
 // codechi:test zit
 
+#[path = "publish_zit/checked_out.rs"]
+mod checked_out;
 #[path = "publish_zit/batch.rs"]
 mod batch;
 #[path = "publish_zit/catch_up.rs"]

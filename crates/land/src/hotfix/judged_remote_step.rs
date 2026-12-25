@@ -1,13 +1,13 @@
 use crate::hotfix::{catch_up_origin, decide_hotfix_remote, judge_push_answer, HotfixRemote, HotfixRun};
 use crate::landing::{evidence_pushes, PushResult, PushStepError, RemoteStand};
 use crate::origin::{push_guarded_origin, read_origin_judged, IncomingLayout, OriginPush};
-use wuji_api::{GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
+use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
 use wuji_types::{EvidenceRule, HotfixJudged, Oid, PublishError};
 
 fn push<
     G: ?Sized + GitRefs + GitObjects + GitHistory + GitRemote,
     L: ?Sized + LogOps,
-    G2: ?Sized + GitRepo + GitRefs + GitObjects,
+    G2: ?Sized + GitRepo + GitRefs + GitObjects + GitFolder,
     L2: LogOps,
 >(
     run: &HotfixRun<'_, G, L, G2, L2>,
@@ -29,7 +29,7 @@ fn push<
 pub(crate) fn judged_remote_step<
     G: ?Sized + GitRefs + GitObjects + GitHistory + GitRemote,
     L: ?Sized + LogOps,
-    G2: ?Sized + GitRepo + GitRefs + GitObjects,
+    G2: ?Sized + GitRepo + GitRefs + GitObjects + GitFolder,
     L2: LogOps,
 >(
     run: &HotfixRun<'_, G, L, G2, L2>,

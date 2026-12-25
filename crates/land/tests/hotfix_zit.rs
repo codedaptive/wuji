@@ -1,4 +1,6 @@
 // codechi:test zit
+#[path = "hotfix_zit/checked_out.rs"]
+mod checked_out;
 #[path = "hotfix_zit/fixture.rs"]
 mod fixture;
 #[path = "hotfix_zit/publishing.rs"]

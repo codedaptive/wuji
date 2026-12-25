@@ -21,7 +21,7 @@ impl<G, L, G2, L2, J, S> LandOps for Land<'_, G, L, G2, L2, J, S>
 where
     G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitRemote + GitFolder,
     L: LogOps,
-    G2: ?Sized + GitRepo + GitRefs + GitObjects,
+    G2: ?Sized + GitRepo + GitRefs + GitObjects + GitFolder,
     L2: LogOps,
     J: ?Sized + JoinOps,
     S: ?Sized + SnapshotOps,

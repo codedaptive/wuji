@@ -36,6 +36,31 @@
 - Unreachable preserves git’s stderr and unclassified git errors return Failed with the error text — src/backup/error_checkpoint_tests.rs::follows_the_git_error_readings
 - After an Unreachable result, retrying against the repaired remote pushes the same commit — tests/push_checkpoint_zit/checkpoint_cases.rs::unreachable_remote_can_be_retried_with_the_same_commit
 
+## attached_checkouts
+
+- List the paths of worktrees whose branch is refs/heads/<branch>, in the list's order — src/checkout/attached_paths_tests.rs::checked_out_attached_paths
+- Leave out the bare entry and a prunable one — src/checkout/attached_paths_tests.rs::checked_out_attached_paths
+- A detached worktree is not attached — src/checkout/attached_paths_tests.rs::checked_out_attached_paths
+- A worktree_list failure is the verb's Git error, with nothing pushed or moved — tests/publish_zit/checked_out.rs::checked_out_worktree_list_fails
+
+## publish_with_push_judged_recorded
+
+- With push on and with push off, a worktree attached to the origin branch answers CheckedOut naming the branch and its path, with nothing pushed or moved, no intent opened and the landing in flight — tests/publish_zit/checked_out.rs::checked_out_push_attached, tests/publish_zit/checked_out.rs::checked_out_no_push_attached
+- The same worktree detached lets the publish through, with the main folder attached to integration — tests/publish_zit/checked_out.rs::checked_out_push_detached, tests/publish_zit/checked_out.rs::checked_out_no_push_detached
+- NothingToPublish makes no check, even with the origin branch checked out — tests/publish_zit/checked_out.rs::checked_out_nothing_to_publish
+- Into a guarded origin on this machine, a worktree of the origin attached to its branch answers CheckedOut with the path in the origin, nothing written in either repository — tests/publish_zit/guarded_origin.rs::checked_out_guarded_publish
+- A repeat makes the check too: a landing whose origin already holds the squash answers CheckedOut with the op log and the landing unchanged — tests/publish_zit/checked_out.rs::checked_out_publish_repeat
+
+## publish_hotfix_recorded
+
+- A worktree attached to the origin branch answers CheckedOut naming the branch and its path, with nothing pushed or moved and no intent opened; the same worktree detached lets the hotfix through — tests/hotfix_zit/checked_out.rs::checked_out_hotfix_attached, tests/hotfix_zit/checked_out.rs::checked_out_hotfix_detached
+- Into a guarded origin on this machine, a worktree of the origin attached to its branch answers CheckedOut with the path in the origin, nothing written in either repository — tests/hotfix_zit/guarded_origin.rs::checked_out_hotfix_guarded_origin
+- A repeat makes the check too: a hotfix already on the origin answers CheckedOut with the op log unchanged — tests/hotfix_zit/checked_out.rs::checked_out_hotfix_repeat
+
+## promote
+
+- When the local branch would move, a worktree attached to it answers CheckedOut naming the branch and its path, with nothing pushed or moved and no intent opened; the same worktree detached lets the promote through — tests/promote_zit/checked_out.rs::checked_out_promote_attached, tests/promote_zit/checked_out.rs::checked_out_promote_detached
+
 ## add_release
 
 - Answer RemoteUnreachable for an unreachable line read or scratch fetch before writes, give the plan and the pinned next from the --from ids, record refused, and preserve other git errors — tests/release_zit/unreachable.rs::add_release_remote_unreachable_rows
