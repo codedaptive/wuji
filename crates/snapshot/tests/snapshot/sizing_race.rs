@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::support::{assert_snapshot_written, blob, op_records, read_file, read_ref, tree_names, write, FirstEntryHook, Fixture};
 use snapshot::{folder_saved_state, snapshot_folder};
 use std::path::PathBuf;

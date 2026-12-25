@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::support::{blob, op_records, write, Fixture};
 use snapshot::commit_paths;
 use std::{io, path::Path};

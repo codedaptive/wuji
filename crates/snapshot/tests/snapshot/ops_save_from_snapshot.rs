@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::support::{blob, move_branch, write, Fixture};
 use snapshot::Snapshot;
 use wuji_api::{GitObjects, GitRefs, SnapshotOps};

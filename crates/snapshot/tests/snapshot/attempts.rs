@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::support::{blob, op_records, read_file, read_ref, set_ref, write, Fixture};
 use snapshot::{folder_saved_state, save, snapshot_folder};
 use wuji_api::{GitFolder, GitObjects, GitRefs};

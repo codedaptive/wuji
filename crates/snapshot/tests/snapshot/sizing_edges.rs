@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::support::{assert_snapshot_written, blob, op_records, read_file, read_ref, remove, tree_names, write, Fixture};
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;
