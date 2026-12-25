@@ -74,6 +74,8 @@ pub use snapshot_target::SnapshotTarget;
 #[cfg(test)]
 mod at_or_under_tests;
 #[cfg(test)]
+mod built_in_folders_tests;
+#[cfg(test)]
 mod commit_paths_error_display_tests;
 #[cfg(test)]
 mod commit_paths_failure_display_tests;
@@ -81,6 +83,8 @@ mod commit_paths_failure_display_tests;
 mod commit_paths_failure_from_tests;
 #[cfg(test)]
 mod decide_group_run_end_tests;
+#[cfg(test)]
+mod default_size_cap_tests;
 #[cfg(test)]
 mod hooked_refusal_text_tests;
 #[cfg(test)]
