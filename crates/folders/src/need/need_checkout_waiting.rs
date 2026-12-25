@@ -17,7 +17,7 @@ pub fn need_checkout_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(
     folder: &Path,
     paths: &[String],
     wait: LockWait<'_>,
-) -> Result<(CheckoutRecord, Vec<String>), FolderError> {
+) -> Result<CheckoutRecord, FolderError> {
     let clean = paths_in_order(paths).map_err(FolderError::Plan)?;
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let key = format!("folders:need:{}", git_dir.display());
@@ -34,15 +34,18 @@ pub fn need_checkout_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(
     let key = format!("folder:need:{}", git_dir.display());
     with_folder_lock(log, &folder_id(&git_dir)?, &key, wait, || {
         if added.is_empty() || !git.is_sparse(folder).map_err(FolderError::Git)? {
-            return Ok((record, added));
+            return Ok(());
         }
         if is_whole(&added) {
-            git.sparse_off(folder).map_err(FolderError::Git)?;
-        } else {
-            git.sparse_add(folder, &git_cone(git, folder, &record.base, &added)?).map_err(FolderError::Git)?;
+            return git.sparse_off(folder).map_err(FolderError::Git);
         }
-        Ok((record, added))
-    })
+        let cone = git_cone(git, folder, &record.base, &added)?;
+        if cone.is_empty() {
+            return Ok(());
+        }
+        git.sparse_add(folder, &cone).map_err(FolderError::Git)
+    })?;
+    Ok(record)
 }
 
 fn paths_in_order(paths: &[String]) -> Result<Vec<String>, PlanError> {

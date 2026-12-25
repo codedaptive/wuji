@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use wuji_types::{FolderDisk, FolderKind, FolderRecord, Oid, SweepEstimate};
+use wuji_types::{FolderDisk, FolderKind, FolderRecord, ListedRecord, Oid, SweepEstimate};
 
 use super::sweep_figure::sweep_figure;
 
@@ -10,7 +10,7 @@ fn folder(path: &str, files_bytes: u64, build_bytes: u64) -> FolderDisk {
     FolderDisk {
         path: PathBuf::from(path),
         volume: None,
-        record: FolderRecord {
+        record: ListedRecord::Folder(FolderRecord {
             kind: FolderKind::Request,
             zone: "folders".to_string(),
             request: Some("r1".to_string()),
@@ -18,7 +18,7 @@ fn folder(path: &str, files_bytes: u64, build_bytes: u64) -> FolderDisk {
             work_order_paths: Vec::new(),
             needed_paths: Vec::new(),
             parent: None,
-        },
+        }),
         files_bytes,
         build_bytes,
         newest: None,

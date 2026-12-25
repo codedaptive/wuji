@@ -1,9 +1,8 @@
 // codechi:test rit
 
-use wuji_types::{CheckoutRecord, FolderKind, FolderRecord, Oid};
+use wuji_types::{CheckoutRecord, FolderKind, FolderRecord, ListedRecord, Oid};
 
 use super::order_every_folder::order_every_folder;
-use super::ListedRecord;
 
 fn record(kind: FolderKind) -> ListedRecord {
     ListedRecord::Folder(FolderRecord {

@@ -24,6 +24,7 @@ pub enum FoldersMemoryAnswer {
     MakeZoneFolderWaiting(Result<FolderRecord, FolderError>),
     MoveFolderWithReceipts(Result<(), FolderError>),
     NarrowWaiting(Result<ConeSet, FolderError>),
+    NeedCheckoutWaiting(Result<CheckoutRecord, FolderError>),
     NeedRecords(Result<NeedLog, FolderError>),
     NeedWaiting(Result<Needed, FolderError>),
     ReadCheckoutRecord(Result<Option<CheckoutRecord>, FolderError>),

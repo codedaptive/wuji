@@ -37,6 +37,7 @@ pub enum FoldersCall {
         folder: PathBuf, old: Oid, new: Oid, saved: bool, actor: String, index_tree: Option<Oid>,
     },
     NarrowWaiting { folder: PathBuf, paths: Vec<String> },
+    NeedCheckoutWaiting { folder: PathBuf, paths: Vec<String> },
     NeedRecords,
     NeedWaiting { folder: PathBuf, paths: Vec<String>, actor: String },
     ReadCheckoutRecord { git_dir: PathBuf },

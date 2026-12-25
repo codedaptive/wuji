@@ -1,8 +1,7 @@
 use wuji_api::{FileSystem, GitFolder};
-use wuji_types::{FolderError, Worktree};
+use wuji_types::{FolderError, ListedRecord, Worktree};
 
-use super::ListedRecord;
-use crate::make::{read_checkout_record, read_folder_record};
+use crate::make::read_listed_record;
 
 pub(crate) fn listed_wuji_folders<G: GitFolder + ?Sized>(
     git: &G, fs: &dyn FileSystem,
@@ -15,11 +14,7 @@ pub(crate) fn listed_wuji_folders<G: GitFolder + ?Sized>(
         let Some(admin_dir) = &worktree.admin_dir else {
             continue;
         };
-        let record = match read_folder_record(fs, admin_dir)? {
-            Some(record) => Some(ListedRecord::Folder(record)),
-            None => read_checkout_record(fs, admin_dir)?.map(ListedRecord::Checkout),
-        };
-        if let Some(record) = record {
+        if let Some((record, _)) = read_listed_record(fs, admin_dir)? {
             folders.push((worktree, record));
         }
     }

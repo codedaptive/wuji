@@ -17,9 +17,9 @@ pub fn disk<G: ?Sized + GitRepo + GitRefs + GitFolder + GitHistory + GitObjects>
     let mut folders = Vec::new();
     let mut skipped = Vec::new();
     let mut unsweepable = Vec::new();
-    for (path, read, prunable) in wuji_folders(git, fs, true)? {
-        if let Some(kind) = skip_kind(presence_at(fs, &path, read.volume)) {
-            skipped.push(SkippedFolder { path, record: read.record, kind });
+    for (path, record, volume, prunable) in wuji_folders(git, fs, true)? {
+        if let Some(kind) = skip_kind(presence_at(fs, &path, volume)) {
+            skipped.push(SkippedFolder { path, record, kind });
             continue;
         }
         if prunable {
@@ -28,16 +28,16 @@ pub fn disk<G: ?Sized + GitRepo + GitRefs + GitFolder + GitHistory + GitObjects>
         match measure_folder(fs, &path) {
             Ok(measure) => folders.push(FolderDisk {
                 path,
-                record: read.record,
-                volume: read.volume,
+                record,
+                volume,
                 files_bytes: measure.files,
                 build_bytes: measure.build,
                 newest: measure.newest,
             }),
             Err(FolderError::Io { source, .. }) => {
-                let kind = skip_kind(presence_at(fs, &path, read.volume))
+                let kind = skip_kind(presence_at(fs, &path, volume))
                     .unwrap_or_else(|| SkipKind::Unreadable { why: source.to_string() });
-                skipped.push(SkippedFolder { path, record: read.record, kind });
+                skipped.push(SkippedFolder { path, record, kind });
             }
             Err(error) => return Err(error),
         }

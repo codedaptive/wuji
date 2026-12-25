@@ -97,6 +97,11 @@ impl FoldersOps for FoldersMemory {
     ) -> Result<Needed, FolderError> {
         ops::need_waiting(self, folder, paths, actor)
     }
+    fn need_checkout_waiting(
+        &self, folder: &Path, paths: &[String], _: LockWait<'_>,
+    ) -> Result<CheckoutRecord, FolderError> {
+        ops::need_checkout_waiting(self, folder, paths)
+    }
     fn read_checkout_record(&self, git_dir: &Path) -> Result<Option<CheckoutRecord>, FolderError> {
         ops::read_checkout_record(self, git_dir)
     }

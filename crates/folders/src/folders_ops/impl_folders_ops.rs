@@ -130,6 +130,12 @@ where
         need::need_waiting(self.git, self.log, self.fs, folder, paths, actor, wait)
     }
 
+    fn need_checkout_waiting(
+        &self, folder: &Path, paths: &[String], wait: LockWait<'_>,
+    ) -> Result<CheckoutRecord, FolderError> {
+        need::need_checkout_waiting(self.git, self.log, self.fs, folder, paths, wait)
+    }
+
     fn read_checkout_record(&self, git_dir: &Path) -> Result<Option<CheckoutRecord>, FolderError> {
         make::read_checkout_record(self.fs, git_dir)
     }

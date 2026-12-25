@@ -2,15 +2,15 @@ use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
 use wuji_types::{
-    ApplyOutcome, Dropped, FolderError, FolderKind, FolderRecord, LockWait, PlanError, SetAside, TRYSNAP_REF_PREFIX,
-    attempt_branch, request_branch, snap_ref, zone_branch,
+    ApplyOutcome, Dropped, FolderError, FolderKind, FolderRecord, ListedRecord, LockWait, PlanError, SetAside,
+    TRYSNAP_REF_PREFIX, attempt_branch, request_branch, snap_ref, zone_branch,
 };
 
 use super::{force_kept, force_op};
 use crate::drop_request::{apply_drop, locate_folder, tear_down_dropped, DropRefs};
-use crate::make::{not_a_folder, read_folder_record};
+use crate::make::{not_a_folder, read_listed_record};
 use crate::remove::{branch_moved, refs_left};
-use crate::teardown::{FolderLocks, apply_teardown_with, name_set_aside, Teardown};
+use crate::teardown::{checkout_snap_name, FolderLocks, apply_teardown_with, name_set_aside, Teardown};
 
 #[allow(clippy::too_many_arguments)]
 pub fn force_remove_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + ?Sized, L: LogOps>(
@@ -25,17 +25,28 @@ pub fn force_remove_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + Gi
     let admin_dir = worktree.admin_dir.ok_or_else(|| {
         not_a_folder(folder, "git keeps no admin folder for it, so it is not a Wuji folder")
     })?;
-    let record = read_folder_record(fs, &admin_dir)?.ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
-    let (short, snap_name) = ref_names(&record).map_err(FolderError::Plan)?;
-    let branch = format!("refs/heads/{short}");
+    let (record, _) = read_listed_record(fs, &admin_dir)?
+        .ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
+    let (branch, snap_name) = match &record {
+        ListedRecord::Checkout(record) => (record.branch.clone(), Some(checkout_snap_name(record)?)),
+        ListedRecord::Folder(record) => {
+            let (short, snap_name) = ref_names(record).map_err(FolderError::Plan)?;
+            (format!("refs/heads/{short}"), snap_name)
+        }
+    };
     let tip = git.read_ref(&branch).map_err(FolderError::Git)?;
     let snapshot = match snap_name.as_deref() {
         Some(name) => git.read_ref(name).map_err(FolderError::Git)?,
         None => None,
     };
     let op_id = log.new_op_id();
-    let kept = force_kept(&record.zone, record.request.as_deref(), &op_id, (tip.as_ref(), snapshot.as_ref()))
-        .map_err(FolderError::Plan)?;
+    let kept = match &record {
+        ListedRecord::Checkout(_) => Vec::new(),
+        ListedRecord::Folder(record) => {
+            force_kept(&record.zone, record.request.as_deref(), &op_id, (tip.as_ref(), snapshot.as_ref()))
+                .map_err(FolderError::Plan)?
+        }
+    };
     let folders = name_set_aside(log, vec![Teardown { path: worktree.path, admin_dir, gone, set_aside: None }]);
     let snap = snap_name.as_deref().zip(snapshot.as_ref());
     let aside = if let Some(oid) = &tip {

@@ -3,6 +3,8 @@
 mod support;
 mod partner_base;
 mod checkout;
+mod checkout_need;
+mod checkout_refusals;
 mod make;
 mod make_symlink;
 mod presence;

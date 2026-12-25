@@ -132,6 +132,12 @@ Setter and reader names: set_answer, calls.
 - Answer the answer set for narrow_waiting — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [narrow_waiting]
 - Panic naming narrow_waiting when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [narrow_waiting]
 
+## FoldersOps::need_checkout_waiting (FoldersMemory)
+
+- Record the call with its arguments — src/calls_tests.rs::calls [need_checkout_waiting]
+- Answer the answer set for need_checkout_waiting — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [need_checkout_waiting]
+- Panic naming need_checkout_waiting when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [need_checkout_waiting]
+
 ## FoldersOps::need_records (FoldersMemory)
 
 - Record the call — src/calls_tests.rs::calls [need_records]

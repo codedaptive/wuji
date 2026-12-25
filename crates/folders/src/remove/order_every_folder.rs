@@ -1,6 +1,4 @@
-use wuji_types::FolderKind;
-
-use super::ListedRecord;
+use wuji_types::{FolderKind, ListedRecord};
 
 pub(crate) fn order_every_folder<T>(mut folders: Vec<(T, ListedRecord)>) -> Vec<(T, ListedRecord)> {
     folders.sort_by_key(|(_, record)| match record {

@@ -31,6 +31,7 @@ mod other_base_refusal;
 mod read_checkout_read;
 mod read_checkout_record;
 mod read_folder_record;
+mod read_listed_record;
 mod read_record_and_partners;
 mod read_record_text;
 mod read_recorded_base;
@@ -82,6 +83,8 @@ mod not_a_folder_tests;
 #[cfg(test)]
 mod failed_op_refusal_tests;
 #[cfg(test)]
+mod read_listed_record_tests;
+#[cfg(test)]
 mod refill_cone_tests;
 #[cfg(test)]
 mod repeat_decision_tests;
@@ -119,6 +122,7 @@ pub(crate) use not_a_folder::not_a_folder;
 pub(crate) use read_checkout_read::read_checkout_read;
 pub use read_checkout_record::read_checkout_record;
 pub use read_folder_record::read_folder_record;
+pub(crate) use read_listed_record::read_listed_record;
 pub(crate) use read_record_and_partners::read_record_and_partners;
 pub use read_recorded_base::read_recorded_base;
 pub use read_zone_merge::read_zone_merge;

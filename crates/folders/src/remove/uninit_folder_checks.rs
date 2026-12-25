@@ -1,7 +1,9 @@
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs};
-use wuji_types::{FolderError, FolderKind, FolderLeft, FolderRecord, Presence, TRYSNAP_REF_PREFIX, Worktree, snap_ref};
+use wuji_types::{
+    FolderError, FolderKind, FolderLeft, FolderRecord, ListedRecord, Presence, TRYSNAP_REF_PREFIX, Worktree, snap_ref,
+};
 
-use super::{listed_wuji_folders, ListedRecord};
+use super::listed_wuji_folders;
 use crate::drop_request::gone_snapshot_differs;
 use crate::presence::folder_presence;
 
