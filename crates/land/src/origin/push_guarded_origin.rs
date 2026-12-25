@@ -72,7 +72,7 @@ fn push_locked<
     evidence: &[(String, Oid)],
     refname: &str,
 ) -> Result<(Op, Result<Received, PublishError>), PushStepError> {
-    origin_log.recover().map_err(PublishError::Oplog)?;
+    origin_log.recover().map_err(|stopped| PublishError::Oplog(stopped.error))?;
     if let Some(text) = origin_rule_refusal(git, origin_git, fs, push, origin_common)? {
         return Err(PublishError::PushRefused {
             refname: refname.to_owned(),
