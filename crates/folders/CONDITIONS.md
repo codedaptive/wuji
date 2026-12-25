@@ -751,6 +751,9 @@
 - Collect every finding — tests/folders/uninit_checks.rs::uninit_checks_report_every_finding
 - Ignore a gone zone because it has no request or attempt snapshot — tests/folders/uninit_checks.rs::uninit_checks_report_only_unreachable_or_gone_snapshots_with_work["gone-zone"]
 - Propagate a malformed Wuji record rather than silently skipping it — tests/folders/uninit_checks.rs::uninit_checks_refuse_a_malformed_record
+- Report a gone checkout whose checkout-snap ref holds a tree its head lacks, by path, snapshot ref and commit — tests/folders/uninit_checks.rs::uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work["differing snap"]
+- Ignore a gone checkout whose checkout-snap ref has its head's tree — tests/folders/uninit_checks.rs::uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work["same-tree snap"]
+- Ignore a gone checkout with no checkout-snap ref — tests/folders/uninit_checks.rs::uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work["no snap"]
 
 ## finish_set_aside
 
