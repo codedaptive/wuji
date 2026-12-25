@@ -20,7 +20,7 @@ pub fn move_old_refs_in<G: ?Sized + wuji_api::GitRefs>(
         return Err(RenameError::FolderNotMoved { old: old.to_path_buf() });
     }
     with_lock_in(git, store, &LockName::Rename, "rename-refs", || {
-        recover_kind(git, store, RENAME_REFS_KIND)?;
+        recover_kind(git, store, RENAME_REFS_KIND).map_err(|stop| stop.error)?;
         let refs = list_old_refs(git).map_err(OplogError::Git)?;
         if refs.is_empty() {
             return Ok(None);

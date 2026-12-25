@@ -15,7 +15,7 @@ pub(crate) fn move_old_refs<G: ?Sized + GitRefs + GitHistory>(
         return Err(RenameError::FolderNotMoved { old });
     }
     log.with_lock(&LockName::Rename, "rename-refs", || {
-        recover(log, Some(RENAME_REFS_KIND))?;
+        recover(log, Some(RENAME_REFS_KIND)).map_err(|stop| stop.error)?;
         let refs = list_old_refs(log.git).map_err(OplogError::Git)?;
         if refs.is_empty() {
             return Ok(None);

@@ -248,9 +248,10 @@
 - Close a local intent done when every changing ref is at new — tests/oplog/recovery.rs::recover_in
 - Close a local intent failed when no changing ref is at new — tests/oplog/recovery.rs::recover_in
 - Skip remote and closed intents; settle local ones in log order even across torn lines — tests/oplog/recovery.rs::recover_in
-- Keep mixed intents open, report the first and still settle later intents — tests/oplog/recovery.rs::a_true_mix_of_changing_moves_is_refused_with_every_actual_value
+- Leave a Mixed intent open and out of closed, and still settle the intents after it — tests/oplog/recovery.rs::a_true_mix_of_changing_moves_is_refused_with_every_actual_value
+- On a stop, answer RecoverStopped: its closed holds every record appended for an intent closed done or failed, in log order, and its error is the first error — tests/oplog/recovery.rs::a_true_mix_of_changing_moves_is_refused_with_every_actual_value
 - On an empty store write no log records — tests/oplog/recovery.rs::recover_in
-- Refuse an unreadable line anywhere before settling anything — tests/oplog/recovery.rs::recover_in
+- Refuse an unreadable or malformed log before settling anything, with closed empty — tests/oplog/recovery.rs::recover_in
 - Preserve the original intent's values when closing a completed transaction after interruption — tests/oplog/values_recover.rs::recovered_repeat
 
 ## close_intent_in
