@@ -72,8 +72,9 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   call of the function over the Log's git. LogMemory answers each new method from the state it holds, as it
   answers wave 3's (SPEC-api oplog-memory, ADR 0147).
 - **What moves to wuji-types** (SPEC-api, wuji-types "wave 5"): the pure encode_marked_record with the whole
-  record format (OpRecord's JSON encode and decode, valued and marked forms), history_matches with HistoryFilter, find_undo_target, plan_restore, find_done_record and
-  recovery_close_valued, and OpCaller and JOIN_WAIT_DEFAULT. With them go the pure steps of undo_in and
+  record format (OpRecord's JSON encode and decode, valued and marked forms), history_matches with HistoryFilter,
+  find_undo_target, plan_restore and recovery_close_valued, and OpCaller and JOIN_WAIT_DEFAULT. find_done_record does
+  not move: it did what wave 4's find_done_in does, so oplog deletes it and its callers call find_done_in. With them go the pure steps of undo_in and
   restore_in that LogMemory needs to answer alike (plan_undo, value_as_of_op, value_after_move, zero_oid_like,
   refuse_evidence_moves with EVIDENCE_PREFIX, name_moves and caller_op; ADR 0147). oplog deletes its copies and
   their sibling tests, and calls them from wuji-types. A pure helper cli already takes from oplog's

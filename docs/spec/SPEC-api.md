@@ -182,11 +182,11 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     - from land: guard_decide_with_packs, with guard_decide, guard_decide_with_evidence and
       guard_decide_with_hotfix, which it calls; decide_chained_hook, decode_zone_replay_state, evidence_items_text,
       is_evidence_name and squash_part_refs_joined;
-    - from oplog: encode_marked_record, history_matches, find_undo_target, plan_restore, find_done_record and
+    - from oplog: encode_marked_record, history_matches, find_undo_target, plan_restore and
       recovery_close_valued. encode_marked_record is the op log's line format, so that format moves whole with it:
-      OpRecord's JSON encode and decode, the valued and marked forms included, so it keeps one home. Where one of
-      them does what an item moved in an earlier wave does (find_done_record beside wave 4's find_done_in), one
-      function stays and its callers call it.
+      OpRecord's JSON encode and decode, the valued and marked forms included, so it keeps one home. An oplog item
+      that does what an item moved in an earlier wave does does not move: oplog deletes it and its callers call the
+      moved one (find_done_record, deleted for wave 4's find_done_in).
   - **What LogMemory needs to answer alike** (ADR 0147). LogMemory answers undo and restore as oplog's Log does
     (below), so the pure steps of undo_in and restore_in move too, and Log and LogMemory each call them in the
     twins' order: plan_undo, value_as_of_op with its done_moves walk, value_after_move, zero_oid_like,
@@ -419,8 +419,11 @@ folders, snapshot and join reach the disk and other programs only through these 
     so the contract suite compares the file name and BadName, never the folder. clear_dead_locks clears the held
     locks whose holder its probe stand-in calls dead, judged as the twin judges.
 - **What a test can set.** A lock held by a named holder; an open intent; the clock; the host name; the old store
-  folder (wave 5); one failure of a named method with a given OplogError. None of these is part of the contract
-  suite.
+  folder (wave 5); a pid's state (`set_pid_state(pid, PidState)`); one failure of a named method with a given
+  OplogError. None of these is part of the contract suite.
+- **The pids it starts with** (ADR 0148). Its probe answers as Memory's does, as a real system does: its own pid,
+  the one its held locks name (1), is alive, and any pid the test did not set is Dead. A test that holds a lock for a
+  live holder sets that holder's pid alive.
 - **Dependencies:** wuji-api and wuji-types.
 
 ## wuji-system (implementation): the file system and processes (wave 3)
@@ -783,8 +786,8 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
 
 - **What it is.** `oplog_memory::Memory::new(common: &Path)` implements all six store traits in memory, and
   `store(&self) -> OplogStore<'_>`. `common` is used only for the paths its messages name.
-- **State.** The log's bytes; the lock files by name, publish exclusive under one Mutex; a state per pid; its own pid
-  (alive) and host name; a clock whose sleep advances both of its times by the time asked, never waiting; and
+- **State.** The log's bytes; the lock files by name, publish exclusive under one Mutex; a state per pid, a pid it
+  holds no state for being Dead; its own pid (alive) and host name; a clock whose sleep advances both of its times by the time asked, never waiting; and
   entropy that gives different bytes on each fill. A fresh Memory's clock reads unix_nanos at 2026-01-01T00:00:00Z
   (1767225600 seconds) and monotonic at zero.
 - **What a test can set.** The log's bytes (a torn tail or an unreadable line included) and a lock file's text; a
