@@ -34,6 +34,16 @@ pub fn setup() -> (GitMemory, Oid, Oid, Oid) {
     (git, base, origin, tip)
 }
 
+pub fn bridge_history() -> (GitMemory, Oid, Oid, Oid, Oid, Oid, Oid) {
+    let (git, base, origin, first) = setup();
+    let partner = commit(&git, std::slice::from_ref(&base), "partner\n");
+    let bridge = git.commit_tree(&git.tree_of(&first).unwrap(), &[first.clone(), partner.clone()],
+        "bridge\n", None, None).unwrap();
+    let tip = commit(&git, std::slice::from_ref(&bridge), "tip\n");
+    set_ref(&git, "refs/heads/zone/b", &tip);
+    (git, base, origin, first, partner, bridge, tip)
+}
+
 pub fn publishing_setup() -> (GitMemory, Oid, Oid, Oid, Oid, String) {
     let git = GitMemory::new("/repo");
     let base = commit(&git, &[], "base\n");

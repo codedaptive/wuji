@@ -1,6 +1,5 @@
 // codechi:test zit
-use crate::fixture::{commit, pause, refs, set_ref, setup, zone, ACTOR};
-use git_memory::GitMemory;
+use crate::fixture::{bridge_history, commit, pause, refs, zone, ACTOR};
 use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{after_publish_pausing, pause_zone_replay, resolve_zone_replay};
 use oplog_memory::LogMemory;
@@ -11,16 +10,6 @@ use wuji_types::{
     ContinueLine, JoinError, MappedCommit, MappedReplay, Oid, Receipts, ReplayResult, Settled, ZoneMove,
     ZoneResolveError, ZoneResolved,
 };
-
-fn bridge_history() -> (GitMemory, Oid, Oid, Oid, Oid, Oid, Oid) {
-    let (git, base, origin, first) = setup();
-    let partner = commit(&git, std::slice::from_ref(&base), "partner\n");
-    let bridge = git.commit_tree(&git.tree_of(&first).unwrap(), &[first.clone(), partner.clone()],
-        "bridge\n", None, None).unwrap();
-    let tip = commit(&git, std::slice::from_ref(&bridge), "tip\n");
-    set_ref(&git, "refs/heads/zone/b", &tip);
-    (git, base, origin, first, partner, bridge, tip)
-}
 
 #[test]
 fn resolve_zone_replay_continues_only_the_first_parent_line() {
