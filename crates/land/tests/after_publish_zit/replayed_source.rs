@@ -1,6 +1,6 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use join_memory::{JoinMemory, JoinMemoryAnswer};
+use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{after_publish_settling, LandRefs, ZoneMove, ZoneRequests};
 use oplog_memory::LogMemory;
 use std::path::Path;
@@ -40,9 +40,14 @@ fn after_publish_moves_the_recorded_source_or_replays_the_later_join() {
             }, settled: vec![] })));
         }
         let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-        let requests = if later { vec![OpenRequest { name: "r1".into(), base: replay, tip: tip.clone() }] } else { vec![] };
+        let requests = if later { vec![OpenRequest { name: "r1".into(), base: replay.clone(), tip: tip.clone() }] } else { vec![] };
         let zone = ZoneRequests { zone: "land".into(), requests: requests.clone() };
         let result = after_publish_settling(&git, &log, &join, &refs, &zone, &[], "actor", &Receipts(&|_: &Path| false)).unwrap();
+        assert_eq!(join.calls(), if later {
+            vec![JoinCall::ReplayMapped {
+                base: replay.clone(), tip: "refs/heads/zone/land".into(), onto: origin.clone(),
+            }]
+        } else { vec![] });
         assert_eq!(result[0].answer, ZoneMove::Moved { zone: "land".into(), old: tip.clone(), new: new.clone(), rebase: requests });
         assert_eq!(git.read_ref("refs/heads/zone/land").unwrap(), Some(new.clone()));
         assert_eq!(git.read_ref(&record).unwrap(), None);

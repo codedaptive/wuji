@@ -18,6 +18,10 @@ fn pinned_next_lines_gives_each_role_its_wording() {
          "docs adopts cccccccccccccccccccccccccccccccccccccccc from the local copy: no plan for this line is logged in this clone"),
         ("hotfix", 'd', IdSource::NewInRun,
          "hotfix starts at dddddddddddddddddddddddddddddddddddddddd, new in this run: no earlier id was found"),
+        ("staging", 'e', IdSource::Given,
+         "staging takes eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee from --from"),
+        ("release", 'f', IdSource::Base { branch: "develop".into() },
+         "release takes ffffffffffffffffffffffffffffffffffffffff from develop"),
     ];
     let next = PinnedNext {
         version: LineVersion { major: 1, minor: 3 },

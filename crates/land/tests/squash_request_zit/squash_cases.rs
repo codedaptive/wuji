@@ -1,11 +1,11 @@
 // codechi:test zit
 use crate::fixture::*;
-use join_memory::{JoinMemory, JoinMemoryAnswer};
+use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{is_request_squash, squash_with_commit_hooks_settling, SquashAnswer, SquashRequestAnswer};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{MappedReplay, Receipts, ReplayResult, Settled};
+use wuji_types::{MappedReplay, MergeTreeOutcome, Receipts, ReplayResult, Settled};
 
 #[test]
 fn squash_request_selects_commits() {
@@ -24,6 +24,11 @@ fn squash_request_selects_commits() {
         join.set_answer(JoinMemoryAnswer::ReplayRangeStartWithOrigin(Ok(Some(if case == "joined" { request.clone() } else { fx.base.clone() }))));
         answer_clean(&join, &request);
         let squash = made(fx.squash(&log, &join, &fx.base));
+        assert_eq!(join.calls(), vec![
+            JoinCall::SettleReceipts { onto: fx.base.clone(), outcome: MergeTreeOutcome::Clean(fx.git.tree_of(&other).unwrap()) },
+            JoinCall::ReplayRangeStartWithOrigin { zone_tip: other.clone(), origin_tip: Some(fx.base.clone()), request_tip: request.clone(), base: Some(fx.base.clone()) },
+            JoinCall::ReplayMappedById { base: fx.base.clone(), tip: request.clone(), onto: fx.base.clone() },
+        ], "{case}");
         assert_eq!(squash.source, request, "{case}");
         assert_eq!(squash.requests, vec!["docs"], "{case}");
         assert_eq!(fx.git.read_ref(REQUEST_SQUASH_REF).unwrap(), Some(squash.commit.clone()), "{case}");
@@ -56,7 +61,11 @@ fn squash_request_conflict_preserves_refs_and_log() {
         result: ReplayResult::Conflicted { commit: request.clone(), replayed_tip: fx.base.clone(), remaining: vec![],
             tree: fx.git.tree_of(&request).unwrap(), files: vec![PathBuf::from("base")] }, mapped: vec![],
     }, settled: vec![] })));
-    assert_eq!(fx.squash(&log, &join, &zone), SquashRequestAnswer::ReplayConflicted { commit: request, files: vec![PathBuf::from("base")] });
+    assert_eq!(fx.squash(&log, &join, &zone), SquashRequestAnswer::ReplayConflicted { commit: request.clone(), files: vec![PathBuf::from("base")] });
+    assert_eq!(join.calls(), vec![
+        JoinCall::ReplayRangeStartWithOrigin { zone_tip: zone.clone(), origin_tip: Some(fx.base.clone()), request_tip: request.clone(), base: Some(zone.clone()) },
+        JoinCall::ReplayMappedById { base: zone.clone(), tip: request.clone(), onto: fx.base.clone() },
+    ]);
     assert_eq!(fx.git.list_refs("refs/").unwrap(), before);
     assert_eq!(log.read_op_log().unwrap().records, records);
 }
@@ -82,6 +91,15 @@ fn squash_request_repeat_and_resquash() {
     answer_clean(&join, &first);
     answer_clean(&join, &second);
     let new = made(fx.squash(&log, &join, &fx.base));
+    assert_eq!(join.calls(), vec![
+        JoinCall::ReplayRangeStartWithOrigin { zone_tip: fx.base.clone(), origin_tip: Some(fx.base.clone()), request_tip: first.clone(), base: Some(fx.base.clone()) },
+        JoinCall::ReplayMappedById { base: fx.base.clone(), tip: first.clone(), onto: fx.base.clone() },
+        JoinCall::ReplayRangeStartWithOrigin { zone_tip: fx.base.clone(), origin_tip: Some(fx.base.clone()), request_tip: first.clone(), base: Some(fx.base.clone()) },
+        JoinCall::ReplayMappedById { base: fx.base.clone(), tip: first.clone(), onto: fx.base.clone() },
+        JoinCall::ReplayRangeStartWithOrigin { zone_tip: fx.base.clone(), origin_tip: Some(fx.base.clone()), request_tip: second.clone(), base: Some(fx.base.clone()) },
+        JoinCall::ReplayMappedById { base: fx.base.clone(), tip: first.clone(), onto: fx.base.clone() },
+        JoinCall::ReplayMappedById { base: first.clone(), tip: second.clone(), onto: first.clone() },
+    ]);
     assert_eq!(new.change_id, old.change_id);
     assert_ne!(new.commit, old.commit);
     assert_eq!(new.source, second);

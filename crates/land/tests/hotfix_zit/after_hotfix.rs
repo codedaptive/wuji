@@ -1,6 +1,6 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use join_memory::{JoinMemory, JoinMemoryAnswer};
+use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{after_hotfix_settling, LandRefs, ZoneMove, ZoneRequests};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
@@ -30,6 +30,9 @@ fn after_hotfix(conflict: bool) {
     let zones = [ZoneRequests { zone: "land".into(), requests: vec![] }, ZoneRequests { zone: "current".into(), requests: vec![] }];
     let receipts = Receipts(&|p: &Path| p == Path::new("receipts.lock"));
     let moves = after_hotfix_settling(&git, &log, &join, &refs, &zones, "zit@host", &receipts).unwrap();
+    assert_eq!(join.calls(), vec![JoinCall::ReplayMapped {
+        base: base.clone(), tip: "refs/heads/zone/land".into(), onto: origin.clone(),
+    }]);
     assert_eq!(moves.len(), 2);
     assert_eq!(moves[0].settled, vec![PathBuf::from("receipts.lock")]);
     assert_eq!(moves[1].answer, ZoneMove::Current { zone: "current".into(), tip: origin.clone() });

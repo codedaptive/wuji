@@ -2,7 +2,7 @@ use wuji_types::Oid;
 
 pub enum Step {
     MoveBefore(Oid),
-    DeleteAfter(Oid),
+    DeleteAfterRead(Oid),
     ErrorAfter,
     MoveThenError(Oid),
     MoveThenHook(Oid),

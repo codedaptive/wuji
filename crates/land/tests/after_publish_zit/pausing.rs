@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::fixture::{commit, pause, publishing_setup, refs, set_ref, setup, zone, ACTOR};
-use join_memory::{JoinMemory, JoinMemoryAnswer};
+use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{after_publish_pausing, pause_zone_replay, ZoneMove};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
@@ -12,7 +12,7 @@ use wuji_types::{MappedCommit, MappedReplay, Receipts, RefMove, ReplayResult, Se
 #[test]
 fn after_publish_pausing_keeps_conflicted_zone_and_returns_pause() {
     for conflict in [true, false] {
-        let (git, _, origin, tip) = setup();
+        let (git, base, origin, tip) = setup();
         let log = LogMemory::new(&git);
         let join = JoinMemory::new(&git);
         let tree = git.tree_of(&tip).unwrap();
@@ -25,6 +25,9 @@ fn after_publish_pausing_keeps_conflicted_zone_and_returns_pause() {
         join.set_answer(JoinMemoryAnswer::ReplayMapped(Ok(Settled { answer: MappedReplay { result, mapped }, settled: vec![] })));
         let (moves, pauses) = after_publish_pausing(&git, &log, &join, &refs(), &zone("land"), &[zone("b")],
             ACTOR, &Receipts(&|_: &Path| false)).unwrap();
+        assert_eq!(join.calls(), vec![JoinCall::ReplayMapped {
+            base: base.clone(), tip: "refs/heads/zone/b".into(), onto: origin.clone(),
+        }]);
         if conflict {
             assert_eq!(moves[1].answer, ZoneMove::Conflicted { zone: "b".into(), tip: tip.clone(),
                 commit: tip.clone(), files: vec![PathBuf::from("a.txt")] });
@@ -42,7 +45,7 @@ fn after_publish_pausing_keeps_conflicted_zone_and_returns_pause() {
 
 #[test]
 fn after_publish_pausing_keeps_earlier_mapping_and_remaining_commits() {
-    let (git, _, origin, first) = setup();
+    let (git, base, origin, first) = setup();
     let second = commit(&git, std::slice::from_ref(&first), "second\n");
     let tip = commit(&git, std::slice::from_ref(&second), "third\n");
     set_ref(&git, "refs/heads/zone/b", &tip);
@@ -57,6 +60,9 @@ fn after_publish_pausing_keeps_earlier_mapping_and_remaining_commits() {
     }, settled: vec![] })));
     let (moves, pauses) = after_publish_pausing(&git, &log, &join, &refs(), &zone("land"), &[zone("b")],
         ACTOR, &Receipts(&|_: &Path| false)).unwrap();
+    assert_eq!(join.calls(), vec![JoinCall::ReplayMapped {
+        base: base.clone(), tip: "refs/heads/zone/b".into(), onto: origin.clone(),
+    }]);
     assert_eq!(moves[1].answer, ZoneMove::Conflicted { zone: "b".into(), tip: tip.clone(),
         commit: second.clone(), files: vec![PathBuf::from("a.txt")] });
     let mut expected = pause(&origin, &tip, &tree);
@@ -82,6 +88,9 @@ fn after_publish_pausing_preserves_publishing_records_on_conflict() {
     }, settled: vec![] })));
     let (moves, pauses) = after_publish_pausing(&git, &log, &join, &refs(), &zone("land"), &[],
         ACTOR, &Receipts(&|_: &Path| false)).unwrap();
+    assert_eq!(join.calls(), vec![JoinCall::ReplayMapped {
+        base: held.clone(), tip: "refs/heads/zone/land".into(), onto: origin.clone(),
+    }]);
     assert_eq!(moves[0].answer, ZoneMove::Conflicted { zone: "land".into(), tip: tip.clone(),
         commit: tip.clone(), files: vec![PathBuf::from("a.txt")] });
     let mut expected = pause(&origin, &tip, &tree);

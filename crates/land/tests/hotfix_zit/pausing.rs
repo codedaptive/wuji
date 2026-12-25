@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::fixture::{commit, hotfix_rule, record, refs, rule, Fixture, ACTOR, NOT_GUARDED};
-use join_memory::{JoinMemory, JoinMemoryAnswer};
+use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{after_hotfix_pausing, publish_hotfix_recorded, CheckedPublish, HotfixJudged, HotfixOutcome, ZoneMove, ZoneRequests};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
@@ -29,6 +29,10 @@ fn conflicting_zone_pauses_while_clean_zone_moves() {
         mapped: vec![MappedCommit { source: clean.clone(), replayed: replayed.clone() }] }, settled: vec![] })));
     let zones = [ZoneRequests { zone: "conflict".into(), requests: vec![] }, ZoneRequests { zone: "clean".into(), requests: vec![] }];
     let (moves, pauses) = after_hotfix_pausing(&fx.git, &log, &join, &refs(), &zones, ACTOR, &Receipts(&|_: &Path| false)).unwrap();
+    assert_eq!(join.calls(), vec![
+        JoinCall::ReplayMapped { base: fx.base.clone(), tip: "refs/heads/zone/conflict".into(), onto: hotfix.clone() },
+        JoinCall::ReplayMapped { base: fx.base.clone(), tip: "refs/heads/zone/clean".into(), onto: hotfix.clone() },
+    ]);
     assert_eq!(moves.len(), 2);
     assert!(moves.iter().all(|m| m.settled.is_empty()));
     assert_eq!(moves[0].answer, ZoneMove::Conflicted { zone: "conflict".into(), tip: conflict.clone(), commit: conflict.clone(), files: vec![PathBuf::from("a.txt")] });

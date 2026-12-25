@@ -13,6 +13,8 @@ pub fn pinned_next_lines(next: &PinnedNext) -> Vec<String> {
                 IdSource::LocalCopy => {
                     format!("{role} adopts {id} from the local copy: no plan for this line is logged in this clone")
                 }
+                IdSource::Given => format!("{role} takes {id} from --from"),
+                IdSource::Base { branch } => format!("{role} takes {id} from {branch}"),
                 IdSource::NewInRun => format!("{role} starts at {id}, new in this run: no earlier id was found"),
             }
         })

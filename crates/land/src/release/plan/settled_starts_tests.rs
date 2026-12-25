@@ -23,21 +23,26 @@ fn plan(starts: &[(&str, char)]) -> UnfinishedPlan {
 #[test]
 fn settled_starts_are_the_ids_known_before_any_branch_is_read() {
     let roles = ["develop", "candidate"].map(|role| LineRole { role: role.to_string(), branch: format!("{role}-1.3.x") });
-    let given = [id('a'), id('b')];
-    let defaults = [id('c'), id('c')];
+    let given = [pin("develop", 'a', IdSource::Given), pin("candidate", 'b', IdSource::Given)];
+    let part_given = [pin("develop", 'a', IdSource::Given), pin("candidate", 'c', IdSource::NewInRun)];
+    let defaults = ["develop", "candidate"].map(|role| pin(role, 'c', IdSource::NewInRun));
+    let at_base = ["develop", "candidate"].map(|role| pin(role, 'f', IdSource::Base { branch: "develop".to_string() }));
     let whole = plan(&[("candidate", 'e'), ("develop", 'd')]);
     let partial = plan(&[("develop", 'd')]);
     let kept = IdSource::UnfinishedPlan { at: 1700 };
-    let new = IdSource::NewInRun;
     let rows = [
-        ("given ids are new in this run", Some(&given[..]), None, None,
-            Some(vec![pin("develop", 'a', new.clone()), pin("candidate", 'b', new.clone())])),
+        ("given ids are taken from --from", Some(&given[..]), None, None,
+            Some(vec![pin("develop", 'a', IdSource::Given), pin("candidate", 'b', IdSource::Given)])),
         ("given ids win over a plan", Some(&given[..]), Some(&whole), Some(&defaults[..]),
-            Some(vec![pin("develop", 'a', new.clone()), pin("candidate", 'b', new.clone())])),
+            Some(vec![pin("develop", 'a', IdSource::Given), pin("candidate", 'b', IdSource::Given)])),
+        ("a role named by --from is Given; a defaulted role keeps its default's source", Some(&part_given[..]), None, Some(&defaults[..]),
+            Some(vec![pin("develop", 'a', IdSource::Given), pin("candidate", 'c', IdSource::NewInRun)])),
         ("a plan's ids are kept by role, not by order", None, Some(&whole), Some(&defaults[..]),
             Some(vec![pin("develop", 'd', kept.clone()), pin("candidate", 'e', kept.clone())])),
         ("a role the plan lacks takes the default", None, Some(&partial), Some(&defaults[..]),
-            Some(vec![pin("develop", 'd', kept), pin("candidate", 'c', new)])),
+            Some(vec![pin("develop", 'd', kept.clone()), pin("candidate", 'c', IdSource::NewInRun)])),
+        ("a role the plan lacks starts at base when its default does", None, Some(&partial), Some(&at_base[..]),
+            Some(vec![pin("develop", 'd', kept), pin("candidate", 'f', IdSource::Base { branch: "develop".to_string() })])),
         ("a role the plan lacks with no default settles nothing", None, Some(&partial), None, None),
         ("defaults alone settle nothing before the read", None, None, Some(&defaults[..]), None),
     ];

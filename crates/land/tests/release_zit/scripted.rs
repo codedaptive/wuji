@@ -12,11 +12,21 @@ pub struct Scripted<'a> {
     pub local: &'a GitMemory,
     pub remote: &'a GitMemory,
     pub steps: RefCell<VecDeque<Step>>,
+    pub events: RefCell<Vec<&'static str>>,
+    advertised: RefCell<Option<Vec<(Oid, String)>>>,
 }
 
 impl<'a> Scripted<'a> {
     pub fn new(local: &'a GitMemory, remote: &'a GitMemory, step: Step) -> Self {
-        Self { local, remote, steps: RefCell::new(VecDeque::from([step])) }
+        Self { local, remote, steps: RefCell::new(VecDeque::from([step])), events: RefCell::new(Vec::new()), advertised: RefCell::new(None) }
+    }
+
+    fn push_advertised(&self, advertised: &[(Oid, String)], remote: &str, refs: &[PushRef], label: Option<&OperationLabel>, atomic: bool) -> Result<Vec<PushOutcome>, GitError> {
+        let up_to_date = |sent: &PushRef| advertised.iter().any(|(id, name)| *name == sent.refname && sent.new.as_ref() == Some(id));
+        let forwarded: Vec<PushRef> = refs.iter().filter(|&sent| !up_to_date(sent)).cloned().collect();
+        self.events.borrow_mut().push("push");
+        let mut answers = self.local.push_labelled(remote, &forwarded, label, atomic)?.into_iter();
+        Ok(refs.iter().map(|sent| if up_to_date(sent) { PushOutcome::UpToDate } else { answers.next().unwrap() }).collect())
     }
 
     fn move_develop(&self, id: &Oid) {
@@ -36,22 +46,38 @@ impl GitRefs for Scripted<'_> {
 
 impl GitRemote for Scripted<'_> {
     fn fetch_ref(&self, remote: &str, src: &str, dst: &str) -> Result<FetchRefOutcome, GitError> { self.local.fetch_ref(remote, src, dst) }
-    fn ls_remote(&self, remote: &str, patterns: &[String]) -> Result<Vec<(Oid, String)>, GitError> { self.local.ls_remote(remote, patterns) }
+    fn ls_remote(&self, remote: &str, patterns: &[String]) -> Result<Vec<(Oid, String)>, GitError> {
+        let listed = self.local.ls_remote(remote, patterns);
+        if remote != "origin" { return listed; }
+        self.events.borrow_mut().push("ls_remote");
+        let id = match self.steps.borrow().front() {
+            Some(Step::DeleteAfterRead(id)) => id.clone(),
+            _ => return listed,
+        };
+        self.steps.borrow_mut().pop_front();
+        let listed = listed?;
+        let deletion = PushRef { refname: DEVELOP.into(), new: None, lease: PushLease::At(id) };
+        self.events.borrow_mut().push("delete");
+        assert_eq!(self.local.push_labelled(remote, &[deletion], None, true)?, vec![PushOutcome::Pushed]);
+        *self.advertised.borrow_mut() = Some(listed.clone());
+        Ok(listed)
+    }
     fn remote_push_urls(&self, remote: &str) -> Result<Vec<String>, GitError> { self.local.remote_push_urls(remote) }
     fn push_labelled(&self, remote: &str, refs: &[PushRef], label: Option<&OperationLabel>, atomic: bool) -> Result<Vec<PushOutcome>, GitError> {
+        let advertised = if remote == "origin" { self.advertised.take() } else { None };
+        if let Some(advertised) = advertised {
+            return self.push_advertised(&advertised, remote, refs, label, atomic);
+        }
         let step = if remote == "origin" { self.steps.borrow_mut().pop_front() } else { None };
         match step {
             Some(Step::MoveBefore(id)) => {
                 self.move_develop(&id);
+                self.events.borrow_mut().push("push");
                 self.local.push_labelled(remote, refs, label, atomic)
             }
-            Some(Step::DeleteAfter(id)) => {
-                let answer = self.local.push_labelled(remote, refs, label, atomic)?;
-                let deletion = PushRef { refname: DEVELOP.into(), new: None, lease: PushLease::At(id) };
-                assert_eq!(self.local.push_labelled(remote, &[deletion], None, true)?, vec![PushOutcome::Pushed]);
-                Ok(answer)
-            }
+            Some(Step::DeleteAfterRead(_)) => panic!("origin pushed before it was read"),
             Some(Step::ErrorAfter) => {
+                self.events.borrow_mut().push("push");
                 self.local.push_labelled(remote, refs, label, atomic)?;
                 Err(error())
             }
@@ -68,7 +94,10 @@ impl GitRemote for Scripted<'_> {
                 self.move_develop(&id);
                 Ok(refs.iter().map(|_| PushOutcome::Refused(PushRefusal::Other("atomic push failed".into()))).collect())
             }
-            None => self.local.push_labelled(remote, refs, label, atomic),
+            None => {
+                if remote == "origin" { self.events.borrow_mut().push("push"); }
+                self.local.push_labelled(remote, refs, label, atomic)
+            },
         }
     }
 }

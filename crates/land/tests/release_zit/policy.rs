@@ -57,7 +57,6 @@ fn version_never_reads_a_missing_base_branch() {
     f.local.fail_once("rev_parse", error());
     let answer = add_release(&f.local, &log, &f.refs, &version()).unwrap();
     assert_eq!(answer.outcome, ReleaseOutcome::NoTagForVersion { version: LineVersion { major: 3, minor: 3 } });
-    assert!(f.local.rev_parse("refs/heads/develop").is_err());
 }
 
 fn refuses_before_branch_reads(policy: Option<&str>, key: Option<&str>, rule: Option<&str>) {

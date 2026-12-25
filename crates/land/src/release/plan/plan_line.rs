@@ -20,7 +20,7 @@ pub(crate) fn plan_line<E>(
         return adopted(input, relate);
     }
     match input.defaults {
-        Some(defaults) => judged(input, pins(input.roles, defaults, IdSource::NewInRun), relate, None),
+        Some(defaults) => judged(input, defaults.to_vec(), relate, None),
         None => Ok(LineDecision::NoTag),
     }
 }
@@ -65,7 +65,7 @@ fn adopted<E>(
     let pinned = input.roles.iter().enumerate().map(|(i, role)| match (&record[i], &local[i]) {
         (Some(id), _) => Some(pin(role, id, IdSource::LineRecord)),
         (None, Some(id)) => Some(pin(role, id, IdSource::LocalCopy)),
-        (None, None) => input.defaults.map(|defaults| pin(role, &defaults[i], IdSource::NewInRun)),
+        (None, None) => input.defaults.map(|defaults| defaults[i].clone()),
     });
     let Some(pinned) = pinned.collect::<Option<Vec<PinnedRole>>>() else {
         return Ok(LineDecision::NoTag);
@@ -75,10 +75,6 @@ fn adopted<E>(
         Err(decision) => return Ok(decision),
     };
     Ok(LineDecision::PartlyOpen { pinned, judged })
-}
-
-fn pins(roles: &[LineRole], ids: &[Oid], source: IdSource) -> Vec<PinnedRole> {
-    roles.iter().zip(ids).map(|(role, id)| pin(role, id, source.clone())).collect()
 }
 
 fn pin(role: &LineRole, id: &Oid, source: IdSource) -> PinnedRole {

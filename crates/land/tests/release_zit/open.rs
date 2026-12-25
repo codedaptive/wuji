@@ -1,5 +1,5 @@
 use crate::fixture::{commit, feature, fixture, pinned, set, CANDIDATE, DEVELOP, POLICY};
-use land::{add_release, BranchState, LineVersion, ReleaseAsk, ReleaseOutcome, ReleaseStore, StoreResult, StoreWrite};
+use land::{add_release, pinned_next_lines, BranchState, LineVersion, ReleaseAsk, ReleaseOutcome, ReleaseStore, StoreResult, StoreWrite};
 use oplog_memory::LogMemory;
 use wuji_api::{GitRefs, LogOps};
 
@@ -131,6 +131,48 @@ fn explicit_version_defaults_each_role_to_newest_matching_tag() {
     assert_eq!(answer.outcome, ReleaseOutcome::DryRun);
     let plan = answer.plan.unwrap();
     assert_eq!(plan.branches.iter().map(|b| (b.role.as_str(), &b.start)).collect::<Vec<_>>(), vec![("develop", &newer), ("candidate", &newer)]);
+}
+
+#[test]
+fn from_one_role_leaves_a_defaulted_role_its_own_wording() {
+    let mut failures = Vec::new();
+    for (case, ask, branch) in [
+        ("version", ReleaseAsk::Version(LineVersion { major: 3, minor: 2 }), "candidate-3.2.x"),
+        ("feature", ReleaseAsk::Feature, "candidate-3.3.x"),
+    ] {
+        let result = std::panic::catch_unwind(|| {
+            let f = fixture(Some(POLICY));
+            let develop = commit(&f.local, None, &[f.base.clone()], "given develop");
+            let unrelated = commit(&f.local, None, &[], "unrelated candidate");
+            assert_eq!(commit(&f.backup, None, &[], "unrelated candidate"), unrelated);
+            set(&f.backup, &format!("refs/heads/{branch}"), &unrelated);
+            let log = LogMemory::new(&f.local);
+            let request = land::AddReleaseRequest {
+                ask,
+                from_roles: vec![("develop".into(), develop.to_string())],
+                ..feature()
+            };
+            let answer = add_release(&f.local, &log, &f.refs, &request).unwrap();
+            assert_eq!(answer.outcome, ReleaseOutcome::CopyConflict {
+                store: ReleaseStore::Remote("backup".into()),
+                branch: branch.into(),
+                planned: f.base.clone(),
+                found: unrelated,
+            }, "{case}");
+            let candidate = match case {
+                "version" => format!("candidate starts at {}, new in this run: no earlier id was found", f.base),
+                _ => format!("candidate takes {} from develop", f.base),
+            };
+            assert_eq!(pinned_next_lines(&answer.next.unwrap()), vec![
+                format!("develop takes {} from --from", develop),
+                candidate,
+            ], "{case}");
+        });
+        if result.is_err() {
+            failures.push(case);
+        }
+    }
+    assert!(failures.is_empty(), "failed rows: {failures:?}");
 }
 
 #[test]

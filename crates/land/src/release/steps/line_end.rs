@@ -29,12 +29,7 @@ pub(crate) fn line_end(
         }
         LineDecision::PartlyOpen { pinned, judged } => {
             run.starts = pinned;
-            let mut end =
-                stopped_end(run, ReleaseOutcome::LinePartlyOpen, store_branches(&judged, settled, &run.missing));
-            if let (Some(next), Some(plan)) = (end.next.as_mut(), &line.plan) {
-                next.policy_at = plan.policy_commit.clone();
-            }
-            return end;
+            return stopped_end(run, ReleaseOutcome::LinePartlyOpen, store_branches(&judged, settled, &run.missing));
         }
         LineDecision::NoTag => (
             ReleaseOutcome::NoTagForVersion { version: line.version.clone() },

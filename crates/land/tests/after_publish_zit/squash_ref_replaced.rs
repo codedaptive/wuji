@@ -1,6 +1,6 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use join_memory::{JoinMemory, JoinMemoryAnswer};
+use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{after_publish_settling, LandRefs, ZoneMove, ZoneRequests};
 use oplog_memory::LogMemory;
 use std::path::Path;
@@ -44,6 +44,9 @@ fn after_publish_uses_the_older_squash_after_its_ref_was_replaced() {
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     let zone = ZoneRequests { zone: "land".into(), requests: vec![] };
     let result = after_publish_settling(&git, &log, &join, &refs, &zone, &[], "actor", &Receipts(&|_: &Path| false)).unwrap();
+    assert_eq!(join.calls(), vec![JoinCall::ReplayMapped {
+        base: r1.clone(), tip: "refs/heads/zone/land".into(), onto: origin.clone(),
+    }]);
     assert_eq!(result[0].answer, ZoneMove::Moved { zone: "land".into(), old: r2, new: new.clone(), rebase: vec![] });
     assert_eq!(git.read_ref(&rec1).unwrap(), None);
     assert_eq!(git.read_ref(&rec2).unwrap(), Some(new.clone()));

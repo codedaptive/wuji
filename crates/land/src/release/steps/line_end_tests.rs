@@ -72,8 +72,8 @@ fn line_end_answers_each_decision_that_ends_the_run() {
     let pin_outcome = O::PinConflict { branch: "develop-3.3.x".to_string(), pinned: id('a'), found: id('1') };
     let copy_outcome = O::CopyConflict { store: local, branch: "candidate-3.3.x".to_string(), planned: id('b'), found: id('5') };
     let rows = [
-        ("partly open pins the plan's commit", run(0, vec![], false), D::PartlyOpen { pinned: kept.clone(), judged: vec![] }, true,
-            (O::LinePartlyOpen, E::Refused, next(kept.clone(), '9'), kept)),
+        ("partly open with a plan pins this run's commit", run(0, vec![], false), D::PartlyOpen { pinned: kept.clone(), judged: vec![] }, true,
+            (O::LinePartlyOpen, E::Refused, next(kept.clone(), 'c'), kept)),
         ("partly open with no plan pins this run's commit", run(0, vec![], false), D::PartlyOpen { pinned: adopted.clone(), judged: vec![] }, false,
             (O::LinePartlyOpen, E::Refused, next(adopted.clone(), 'c'), adopted)),
         ("no tag has no next", run(0, vec![], false), D::NoTag, false, (O::NoTagForVersion { version: v33() }, E::Refused, None, vec![])),

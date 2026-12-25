@@ -43,7 +43,7 @@ where
             decision => return Ok(line_end(run, decision, &read, line, &settled)),
         };
         if run.records == 0 {
-            given = Some(starts.iter().map(|start| start.id.clone()).collect());
+            given = Some(starts.clone());
             run.starts = starts;
         }
         let stale = match write_round(git, log, run, &read, &judged, &mut settled)? {
