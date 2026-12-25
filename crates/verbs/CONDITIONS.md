@@ -57,3 +57,11 @@
 - Drop a stray escape outside a marked word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[12]
 - Drop an unescaped open inside a marked word and keep the word's other characters — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[13]
 - Give back each word next_word marked, with any marks inside it — src/report/fill_next_words_tests.rs::fill_next_words_gives_back_each_word_next_word_marked
+
+## decode_config
+
+- Decode an absent, present or non-string checkpoint remote — src/config/decode_config_tests.rs::checkpoint_remote_is_optional_and_must_be_a_string
+
+## encode_config
+
+- Encode a set checkpoint remote after join_wait_seconds and omit an unset one — src/config/encode_config_tests.rs::checkpoint_remote_is_written_only_when_set_after_join_wait

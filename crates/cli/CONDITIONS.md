@@ -33,8 +33,6 @@
 - Undo after a save then a save-push takes back the save and leaves the pushed checkpoint — tests/save_push_runs/checkpoints.rs::save_push_checkpoints_and_retries[undo]
 - Missing remote or a path without a sentence leaves the head and log alone — tests/save_push_runs/checkpoints.rs::save_push_checkpoints_and_retries[no-remote,path-alone]
 - Remote and local hook refusal and remote verification mismatch — tests/save_push_runs/checkpoints.rs::save_push_hook_and_verification_outcomes[remote-hook,local-hook,check-mismatch]
-- Decode an absent, present or non-string checkpoint remote — src/config/decode_config_tests.rs::checkpoint_remote_is_optional_and_must_be_a_string
-- Encode a set checkpoint remote after join_wait_seconds and omit an unset one — src/config/encode_config_tests.rs::checkpoint_remote_is_written_only_when_set_after_join_wait
 - Read --checkpoint-remote once and reject a duplicate — src/init/read_once_flag_tests.rs::each_once_flag_is_read_once_and_others_are_not[--checkpoint-remote]
 - Parse the optional checkpoint remote and reject missing, empty, dashed or duplicate values — src/init/parse_init_args_tests.rs::checkpoint_remote_flag_is_optional_and_validated
 - Decide a checkpoint remote write, repeat, refusal or replacement — src/init/decide_init_tests.rs::checkpoint_remote_changes_follow_init_replacement_rules
