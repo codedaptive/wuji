@@ -142,7 +142,8 @@ fn join_with_unknown_zone_is_refused_with_nothing_moved() {
 fn join_nothing_beyond_partners_is_refused_and_moves_nothing() {
     let f = Partners::new(); let merge = f.set();
     f.commit_request("src/core/c.txt", b"changed\n");
-    f.commit_request("src/core/c.txt", b"core base\n");
+    fs::write(f.request.join("src/core/c.txt"), b"core base\n").unwrap();
+    json::check(f.command(&f.request, &["--json", "save", "Put core back"]), "save", 0, "saved");
     let (request, zone, web) = (f.tip(REQUEST), f.zone(), f.tip("refs/heads/zone/web"));
     let git_dir = f.git.git_dir(&f.request).unwrap();
     let record = folders::make::read_recorded_base(&System, &git_dir).unwrap().unwrap();
