@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 use wuji_types::{
-    AbsorbAnswer, BaseJoinWith, ContinueLine, GitError, JoinAnswer, JoinError, JoinRunError, MappedReplay, MarkedFile,
-    MergeTreeOutcome, Oid, OverlapPair, PartnerMerge, PartnerSide, PausedJoin, ReleaseAnswer, ResolutionsPutBack,
-    ResolvedBase, RestoredJoin, Settled,
+    AbsorbAnswer, BaseJoinAnswer, BaseJoinWith, ContinueLine, GitError, JoinAnswer, JoinError, JoinRunError,
+    MappedReplay, MarkedFile, MergeTreeOutcome, Oid, OverlapPair, PartnerMerge, PartnerSide, PausedJoin, ReleaseAnswer,
+    ResolutionsPutBack, ResolvedBase, RestoredJoin, Settled,
 };
 
 #[derive(Debug)]
@@ -19,6 +19,7 @@ pub enum JoinMemoryAnswer {
     Absorb(Result<AbsorbAnswer, JoinRunError>),
     CheckRestoreJoinState(Result<(), JoinRunError>),
     JoinOnBaseWithOrigin(Result<Settled<BaseJoinWith>, JoinRunError>),
+    JoinCheckout(Result<Settled<BaseJoinAnswer>, JoinRunError>),
     MakePartnerMerge(Result<Settled<PartnerMerge>, JoinError>),
     Overlap(Result<Vec<OverlapPair>, JoinError>),
     OverlapFor(Result<Vec<OverlapPair>, JoinError>),

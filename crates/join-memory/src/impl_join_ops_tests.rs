@@ -164,6 +164,11 @@ fn no_answer_left_panics_naming_the_method() {
             expected: "JoinMemory: no answer set for write_conflicted_files",
             call: &|| drop(join.write_conflicted_files(f, &tip, vec![])),
         },
+        Row {
+            name: "join_checkout",
+            expected: "JoinMemory: no answer set for join_checkout",
+            call: &|| drop(join.join_checkout(f, "refs/heads/parent", "refs/heads/checkout", &tip, "bob", &r)),
+        },
     ];
     for Row { name, expected, call } in rows {
         assert_eq!(panic_message(call), expected, "{name}");
@@ -241,6 +246,33 @@ fn join_on_base_with_origin() {
         expected.push(JoinCall::JoinOnBaseWithOrigin {
             folder: "folder".into(), zone: "join".into(), request_ref: "refs/heads/request".into(), base: base_on("land"),
             origin_tip: Some(oid("3")), names: vec![name("land")], actor: "bob".into(),
+        });
+        assert_eq!(join.calls(), expected, "{label}");
+    }
+}
+
+#[test]
+fn join_checkout() {
+    let (git, r) = (test_git(), Receipts(&none));
+    let join = JoinMemory::new(&git);
+    let rows = [
+        ("rebased", BaseJoinAnswer::Rebased {
+            request_ref: "refs/heads/checkout".into(), from: oid("4"), to: oid("5"),
+            base: RequestBase { base: oid("6"), partners: vec![] },
+        }),
+        ("nothing-to-join", BaseJoinAnswer::NothingToJoin { base: RequestBase { base: oid("1"), partners: vec![] } }),
+    ];
+    let mut expected = Vec::new();
+    for (label, answer) in rows {
+        let joined = Settled { answer, settled: vec![PathBuf::from("s.txt")] };
+        join.set_answer(Answer::JoinCheckout(Ok(joined.clone())));
+        let answered = join
+            .join_checkout(Path::new("folder"), "refs/heads/parent", "refs/heads/checkout", &oid("1"), "bob", &r)
+            .unwrap();
+        assert_eq!(answered, joined, "{label}");
+        expected.push(JoinCall::JoinCheckout {
+            folder: "folder".into(), parent_ref: "refs/heads/parent".into(), branch_ref: "refs/heads/checkout".into(),
+            base: oid("1"), actor: "bob".into(),
         });
         assert_eq!(join.calls(), expected, "{label}");
     }

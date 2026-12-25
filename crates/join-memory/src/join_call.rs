@@ -23,6 +23,7 @@ pub enum JoinCall {
         names: Vec<PartnerName>,
         actor: String,
     },
+    JoinCheckout { folder: PathBuf, parent_ref: String, branch_ref: String, base: Oid, actor: String },
     MakePartnerMerge { zone_tip: Oid, partners: Vec<Partner> },
     Overlap { requests: Vec<OpenRequest> },
     OverlapFor { requests: Vec<OpenRequest>, name: String },
