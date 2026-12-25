@@ -192,6 +192,8 @@ fn checkpoint_remote_is_optional_and_must_be_a_string() {
         ("null", Ok(None)),
         (r#"null,"checkpoint_remote":"cloud""#, Ok(Some("cloud".to_string()))),
         (r#"null,"checkpoint_remote":7"#, Err("checkpoint_remote is not a string".to_string())),
+        (r#"null,"checkpoint_remote":"""#, Err("checkpoint_remote is empty; it must name something".to_string())),
+        (r#"null,"checkpoint_remote":"-x""#, Err("checkpoint_remote \"-x\" starts with -; it must name a remote".to_string())),
     ];
     for (formatter, expected) in rows {
         let answer = decode_config(&with("formatter", formatter)).map(|config| config.checkpoint_remote).map_err(|error| error.reason);

@@ -58,7 +58,12 @@ fn config(text: &str) -> Result<Config, String> {
         join_wait_seconds: wait.map(|n| take_number(Some(n), "join_wait_seconds")).transpose()?,
         checkpoint_remote: match checkpoint_remote {
             None => None,
-            slot => Some(take_name(slot, "checkpoint_remote")?),
+            slot => match take_name(slot, "checkpoint_remote")? {
+                name if name.starts_with('-') => {
+                    return Err(format!("checkpoint_remote {name:?} starts with -; it must name a remote"))
+                }
+                name => Some(name),
+            },
         },
         merge: super::decode_merge::decode_merge(merge)?,
         moot: match moot {
