@@ -26,15 +26,15 @@ use wuji_types::{Exclude, FolderMoveOutcome, GitError, HookedCommitOutcome, Inde
 
 impl GitFolder for Git {
     fn head(&self, folder: &Path) -> Result<(Option<String>, Option<Oid>), GitError> {
-        git_head(self, folder)
+        git_head(folder)
     }
 
     fn put_on_branch(&self, folder: &Path, full_ref: &str, label: Option<&OperationLabel>) -> Result<(), GitError> {
-        git_put_on_branch(self, folder, full_ref, label)
+        git_put_on_branch(folder, full_ref, label)
     }
 
     fn status_paths(&self, folder: &Path) -> Result<StatusPaths, GitError> {
-        git_status_paths(self, folder)
+        git_status_paths(folder)
     }
 
     fn path_kind(&self, tree: &Oid, path: &Path) -> Result<Option<PathKind>, GitError> {
@@ -42,11 +42,11 @@ impl GitFolder for Git {
     }
 
     fn index_tree(&self, folder: &Path) -> Result<Oid, IndexTreeError> {
-        git_index_tree(self, folder)
+        git_index_tree(folder)
     }
 
     fn set_index(&self, folder: &Path, tree: &Oid) -> Result<(), GitError> {
-        git_set_index(self, folder, tree)
+        git_set_index(folder, tree)
     }
 
     fn folder_move_with_receipts(
@@ -56,7 +56,7 @@ impl GitFolder for Git {
     }
 
     fn write_blob_paths(&self, folder: &Path, tree: &Oid, paths: &[PathBuf]) -> Result<(), GitError> {
-        git_write_blob_paths(self, folder, tree, paths)
+        git_write_blob_paths(folder, tree, paths)
     }
 
     fn snapshot_tree_excluding(&self, base: &Oid, excludes: &[Exclude]) -> Result<Oid, GitError> {
@@ -70,27 +70,27 @@ impl GitFolder for Git {
     }
 
     fn is_sparse(&self, folder: &Path) -> Result<bool, GitError> {
-        git_is_sparse(self, folder)
+        git_is_sparse(folder)
     }
 
     fn sparse_add(&self, folder: &Path, paths: &[String]) -> Result<(), GitError> {
-        git_sparse_add(self, folder, paths)
+        git_sparse_add(folder, paths)
     }
 
     fn sparse_list(&self, folder: &Path) -> Result<Vec<PathBuf>, GitError> {
-        git_sparse_list(self, folder)
+        git_sparse_list(folder)
     }
 
     fn sparse_off(&self, folder: &Path) -> Result<(), GitError> {
-        git_sparse_off(self, folder)
+        git_sparse_off(folder)
     }
 
     fn sparse_set(&self, folder: &Path, paths: &[String]) -> Result<(), GitError> {
-        git_sparse_set(self, folder, paths)
+        git_sparse_set(folder, paths)
     }
 
     fn nested_pins(&self, folder: &Path) -> Result<Vec<NestedPin>, GitError> {
-        git_nested_pins(self, folder)
+        git_nested_pins(folder)
     }
 
     fn worktree_add(&self, path: &Path, commit: &Oid, branch: Option<&str>) -> Result<(), GitError> {
@@ -106,7 +106,7 @@ impl GitFolder for Git {
     }
 
     fn worktree_fill(&self, folder: &Path) -> Result<(), GitError> {
-        git_worktree_fill(self, folder)
+        git_worktree_fill(folder)
     }
 
     fn maintenance(&self) -> Result<(), GitError> {
