@@ -13,8 +13,7 @@ impl World {
         files.push(("root.txt".to_string(), "root\n".to_string()));
         self.repository(work, &files)?;
         for args in [&["branch", "grand", "main"][..], &["switch", "--detach"]] {
-            let ran = self.git(work, args);
-            if ran.code != Some(0) { return Err(format!("git {}: {}", args.join(" "), ran.seen())); }
+            self.git_ok(work, args)?;
         }
         Ok(())
     }

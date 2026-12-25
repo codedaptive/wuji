@@ -54,20 +54,19 @@ pub fn flow_publish(world: &World, checks: &mut Checks, state: &mut FlowState) -
     published
 }
 
-/// The second clone writes other.txt, commits it and pushes it to origin's `main`: what it saw, and its commit
-/// ("" when it made none).
 fn someone_else_pushes(world: &World) -> (String, String) {
-    if let Err(error) = stage_edit(&world.other, "other.txt", "someone else\n") {
+    let other = world.other();
+    if let Err(error) = stage_edit(&other, "other.txt", "someone else\n") {
         return (format!("other.txt not written: {error}"), String::new());
     }
     let steps: [&[&str]; 3] =
         [&["add", "other.txt"], &["commit", "-q", "-m", "someone else"], &["push", "-q", "origin", "HEAD:main"]];
     for args in steps {
-        let ran = world.git(&world.other, args);
+        let ran = world.git(&other, args);
         if ran.code != Some(0) {
             return (format!("git {}: {}", args.join(" "), ran.seen()), String::new());
         }
     }
-    let commit = git_out(world, &world.other, &["rev-parse", "HEAD"]);
+    let commit = git_out(world, &other, &["rev-parse", "HEAD"]);
     (format!("pushed {commit}"), commit)
 }
