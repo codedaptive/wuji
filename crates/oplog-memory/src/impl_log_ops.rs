@@ -9,8 +9,8 @@ use std::{path::PathBuf, time::Duration};
 use wuji_api::{GitHistory, GitRefs, LogOps, PidProbe};
 use wuji_types::{
     ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, IntentClose, LockError, LockName, LockRecord,
-    MarkedLog, MarkedRecord, Oid, Op, OpCaller, OpLog, OpRecord, OplogError, ProtectedRef, RefMove,
-    RemoteIntentOutcome, RenameError, ValuedLog, ValuedOutcome,
+    MarkedLog, MarkedRecord, Oid, Op, OpCaller, OpLog, OpRecord, OplogError, ProtectedRef,
+    RecoverStopped, RefMove, RemoteIntentOutcome, RenameError, ValuedLog, ValuedOutcome,
 };
 
 impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
@@ -43,7 +43,7 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
         apply_core(self, "apply_protected_with_step", op, protected, values, step)
     }
 
-    fn recover(&self) -> Result<Vec<OpRecord>, OplogError> {
+    fn recover(&self) -> Result<Vec<OpRecord>, RecoverStopped> {
         recover(self, None)
     }
 

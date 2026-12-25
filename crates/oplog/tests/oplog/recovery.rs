@@ -2,7 +2,7 @@
 use crate::seeded::{line, movement, record};
 use crate::support::StandIns;
 use oplog::read_marked_log_in;
-use wuji_types::{encode_marked_record, open_marked_intents, IntentClose, OpPhase::*, OpResult, OplogError};
+use wuji_types::{encode_marked_record, open_marked_intents, IntentClose, OpPhase::*, OpResult, OplogError, RecoverStopped};
 
 const A: &str = "refs/wuji/a";
 const B: &str = "refs/wuji/b";
@@ -22,7 +22,9 @@ fn recover_in() {
         + "\n" + &line("a", Intent, &missing);
     let malformed = format!("{log}{{}}\n");
     f.memory.set_log_bytes(malformed.as_bytes());
-    assert!(matches!(oplog::recover_in(&f.git, store), Err(OplogError::Malformed { line: Some(5), .. })));
+    let Err(RecoverStopped { closed, error: OplogError::Malformed { line: Some(5), .. } }) = oplog::recover_in(&f.git, store)
+    else { panic!("expected malformed line 5") };
+    assert!(closed.is_empty());
     assert_eq!(f.memory.log_bytes(), Some(malformed.into_bytes()));
     f.memory.set_log_bytes(log.as_bytes());
     let closed = oplog::recover_in(&f.git, store).unwrap();
@@ -48,12 +50,16 @@ fn a_true_mix_of_changing_moves_is_refused_with_every_actual_value() {
     let log = line("first", Intent, &moves) + &line("second", Intent, &moves) + &line("last", Intent, &moves[..1]);
     f.memory.set_log_bytes(log.as_bytes());
     let store = f.memory.store();
-    let Err(OplogError::Mixed { op_id, refs, .. }) = oplog::recover_in(&f.git, store) else { panic!("expected mixed") };
+    let Err(RecoverStopped { closed, error: OplogError::Mixed { op_id, refs, .. } }) = oplog::recover_in(&f.git, store)
+    else { panic!("expected mixed") };
+    assert_eq!(closed.len(), 1);
+    assert_eq!((closed[0].op_id.as_str(), closed[0].phase), ("last", Done));
     assert_eq!(op_id, "first");
     assert_eq!(refs, [(moves[0].clone(), Some(new)), (moves[1].clone(), None)]);
     let records = read_marked_log_in(store).unwrap().records;
     assert_eq!(records.len(), 4);
     assert_eq!((records[3].record.op_id.as_str(), records[3].record.phase), ("last", Done));
+    assert_eq!(closed[0], records[3].record);
     assert_eq!(open_marked_intents(&records), [&records[0], &records[1]]);
 }
 

@@ -2,7 +2,9 @@ use crate::{test_git::test_git, LogMemory};
 use wuji_api::LogOps;
 use crate::test_op::test_op;
 use wuji_api::GitRefs;
-use wuji_types::{OpPhase, OpResult, OplogError, RefMove, RefUpdate, RemoteIntentOutcome};
+use wuji_types::{
+    OpPhase, OpResult, OplogError, RecoverStopped, RefMove, RefUpdate, RemoteIntentOutcome,
+};
 
 #[test]
 fn recover_mixed() {
@@ -24,8 +26,19 @@ fn recover_mixed() {
             failed.moves[0].refname = "refs/heads/third".into();
             log.set_open_intent(&failed, &[]);
         }
-        for _ in 0..2 {
-            let Err(OplogError::Mixed { op_id, key, refs }) = log.recover() else { panic!("{row}") };
+        for first_pass in [true, false] {
+            let Err(RecoverStopped { closed, error: OplogError::Mixed { op_id, key, refs } }) =
+                log.recover() else { panic!("{row}") };
+            if beside_failed && first_pass {
+                assert_eq!(closed.len(), 1, "{row}");
+                assert_eq!(closed[0].op_id, "op-2", "{row}");
+                assert_eq!(closed[0].phase, OpPhase::Failed, "{row}");
+                assert_eq!(closed[0].result, Some(OpResult::NotMoved {
+                    refs: vec![("refs/heads/third".into(), None)],
+                }), "{row}");
+            } else {
+                assert!(closed.is_empty(), "{row}");
+            }
             assert_eq!(op_id, "op-1", "{row}");
             assert_eq!(key, "topic", "{row}");
             assert_eq!(refs, [(topic.clone(), Some(topic.new.clone())), (other.clone(), None)], "{row}");

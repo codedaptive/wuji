@@ -20,7 +20,10 @@ fn fail_once() {
             "apply_with_values" => log.apply_with_values(&op, &[]).map(drop),
             "apply_protected_with_values" => log.apply_protected_with_values(&op, &[], &[]).map(drop),
             "apply_protected_with_step" => log.apply_protected_with_step(&op, &[], &[], || Ok(())).map(drop),
-            "recover" => log.recover().map(drop),
+            "recover" => log.recover().map(drop).map_err(|stop| {
+                assert!(stop.closed.is_empty(), "recover");
+                stop.error
+            }),
             "open_intent" => log.open_intent("op-1").map(drop),
             "read_op_log" => log.read_op_log().map(drop),
             _ => log.read_valued_log().map(drop),
