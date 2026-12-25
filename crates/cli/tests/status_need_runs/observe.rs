@@ -31,9 +31,9 @@ pub fn status_at(f: &Fixture, folder: &Path, outcome: &str) -> Report {
 
 pub fn peer(f: &Fixture, name: &str, paths: &[String]) -> PathBuf {
     let folder = f.root.join(name);
-    let files = oplog_files::Files::at(&f.common);
-    let log = oplog::Log::new(&f.git, files.store());
-    log.recover().unwrap();
-    folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "core", name, paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    with_op_log(&f.git, &f.common, |log| {
+        log.recover().unwrap();
+        folders::make_request_folder_waiting(&setup(&f.git, &folder), log, "core", name, paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    });
     folder
 }

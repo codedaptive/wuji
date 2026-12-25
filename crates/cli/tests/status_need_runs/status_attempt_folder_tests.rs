@@ -10,7 +10,7 @@
 
 use crate::json::check;
 use crate::observe::{before, status_at};
-use crate::support::{raw, setup, write, Fixture, ZONE};
+use crate::support::{raw, setup, with_op_log, write, Fixture, ZONE};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use wuji_api::{GitRefs, LogOps};
@@ -20,10 +20,10 @@ const TRY_2: &str = "refs/heads/try/core/task/2";
 
 fn attempts(f: &Fixture) -> (PathBuf, PathBuf) {
     let dir = f.root.join("attempts");
-    let files = oplog_files::Files::at(&f.common);
-    let log = oplog::Log::new(&f.git, files.store());
-    log.recover().unwrap();
-    folders::make_attempts_waiting(&setup(&f.git, &dir), &log, "core", "task", &["src".into()], 2, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    with_op_log(&f.git, &f.common, |log| {
+        log.recover().unwrap();
+        folders::make_attempts_waiting(&setup(&f.git, &dir), log, "core", "task", &["src".into()], 2, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    });
     (dir.join("try-1"), dir.join("try-2"))
 }
 

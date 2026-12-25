@@ -1,5 +1,5 @@
 // codechi:test rit
-use crate::support::{raw, Fixture, REQUEST};
+use crate::support::{raw, with_store, Fixture, REQUEST};
 use std::fs;
 #[cfg(unix)]
 use wuji_api::GitObjects;
@@ -31,24 +31,25 @@ fn status_reads_a_killed_rebases_open_intent_as_stalled_without_writing_then_joi
     let intents: Vec<_> = records.iter().filter(|r| r.kind == "join-rebase").collect();
     assert_eq!(intents.len(), 1); let intent = intents[0]; assert_eq!(intent.phase, OpPhase::Intent);
     assert_eq!(intent.moves, vec![RefMove { refname: REQUEST.into(), old: Some(old.clone()), new: new.clone() }]);
-    let files = oplog_files::Files::at(&f.common);
-    assert_eq!(oplog::open_intent_in(files.store(), &intent.op_id).unwrap(), Some(intent.moves.clone()));
-    assert!(!f.request.join("src/upstream").exists());
-    let index = f.git.git_dir(&f.request).unwrap().join("index");
-    let before_index = fs::read(&index).unwrap(); let before = f.observe();
-    let report = f.report(&["--json", "status"], "status", 0, "stalled");
-    assert_eq!(report.text("stalled_from"), old.as_str()); assert_eq!(report.text("stalled_to"), new.as_str());
-    assert_eq!(report.text("next"), "ccwuji join");
-    assert_eq!(f.observe(), before); assert_eq!(fs::read(&index).unwrap(), before_index);
-    assert_eq!(fs::read(f.lock_path()).unwrap(), holder_bytes, "read-only status must not take over the dead lock");
-    assert_eq!(oplog::open_intent_in(files.store(), &intent.op_id).unwrap(), Some(intent.moves.clone()));
-    let finished = f.report(&["--json", "join"], "join", 0, "joined");
-    assert_eq!(finished.text("finished_move_from"), old.as_str());
-    assert_eq!(finished.text("finished_move_to"), new.as_str());
-    assert_eq!(f.head(), new); assert_eq!(fs::read(f.request.join("src/upstream")).unwrap(), b"upstream work\n");
-    assert_eq!(f.records().iter().filter(|r| r.kind == "join-rebase" && r.phase == OpPhase::Done).count(), 1);
-    assert_eq!(oplog::open_intent_in(files.store(), &intent.op_id).unwrap(), None); assert!(!f.lock_path().exists());
-    let before = f.observe(); f.report(&["--json", "join"], "join", 0, "joined"); assert_eq!(f.observe(), before);
+    with_store(&f.common, |store| {
+        assert_eq!(oplog::open_intent_in(store, &intent.op_id).unwrap(), Some(intent.moves.clone()));
+        assert!(!f.request.join("src/upstream").exists());
+        let index = f.git.git_dir(&f.request).unwrap().join("index");
+        let before_index = fs::read(&index).unwrap(); let before = f.observe();
+        let report = f.report(&["--json", "status"], "status", 0, "stalled");
+        assert_eq!(report.text("stalled_from"), old.as_str()); assert_eq!(report.text("stalled_to"), new.as_str());
+        assert_eq!(report.text("next"), "ccwuji join");
+        assert_eq!(f.observe(), before); assert_eq!(fs::read(&index).unwrap(), before_index);
+        assert_eq!(fs::read(f.lock_path()).unwrap(), holder_bytes, "read-only status must not take over the dead lock");
+        assert_eq!(oplog::open_intent_in(store, &intent.op_id).unwrap(), Some(intent.moves.clone()));
+        let finished = f.report(&["--json", "join"], "join", 0, "joined");
+        assert_eq!(finished.text("finished_move_from"), old.as_str());
+        assert_eq!(finished.text("finished_move_to"), new.as_str());
+        assert_eq!(f.head(), new); assert_eq!(fs::read(f.request.join("src/upstream")).unwrap(), b"upstream work\n");
+        assert_eq!(f.records().iter().filter(|r| r.kind == "join-rebase" && r.phase == OpPhase::Done).count(), 1);
+        assert_eq!(oplog::open_intent_in(store, &intent.op_id).unwrap(), None); assert!(!f.lock_path().exists());
+        let before = f.observe(); f.report(&["--json", "join"], "join", 0, "joined"); assert_eq!(f.observe(), before);
+    });
 }
 
 #[test]
@@ -67,19 +68,20 @@ fn status_leaves_a_true_mixed_recovery_intent_open_without_inventing_a_stalled_m
             RefMove { refname: OTHER.into(), old: Some(old.clone()), new: new.clone() },
         ],
     };
-    let files = oplog_files::Files::at(&f.common);
-    oplog::append_valued_record_in(files.store(), &intent, &[]).unwrap();
-    assert_eq!(f.git.read_ref(REQUEST).unwrap(), Some(new)); assert_eq!(f.git.read_ref(OTHER).unwrap(), Some(old));
-    let before = f.observe();
-    let index = f.git.git_dir(&f.request).unwrap().join("index"); let before_index = fs::read(&index).unwrap();
-    let report = f.report(&["--json", "status"], "status", 0, "unsaved");
-    assert!(report.is_null("stalled_from")); assert!(report.is_null("stalled_to"));
-    assert_eq!(report.text("next"), "ccwuji save \"<sentence>\"");
-    assert_eq!(f.observe(), before); assert_eq!(fs::read(&index).unwrap(), before_index);
-    assert_eq!(oplog::open_intent_in(files.store(), &intent.op_id).unwrap(), Some(intent.moves.clone()));
-    assert!(matches!(
-        crate::support::with_op_log(&f.git, &f.common, |log| log.recover()),
-        Err(wuji_types::RecoverStopped { error: wuji_types::OplogError::Mixed { .. }, .. }),
-    ));
-    assert_eq!(f.observe(), before); assert!(!f.lock_path().exists());
+    with_store(&f.common, |store| {
+        oplog::append_valued_record_in(store, &intent, &[]).unwrap();
+        assert_eq!(f.git.read_ref(REQUEST).unwrap(), Some(new)); assert_eq!(f.git.read_ref(OTHER).unwrap(), Some(old));
+        let before = f.observe();
+        let index = f.git.git_dir(&f.request).unwrap().join("index"); let before_index = fs::read(&index).unwrap();
+        let report = f.report(&["--json", "status"], "status", 0, "unsaved");
+        assert!(report.is_null("stalled_from")); assert!(report.is_null("stalled_to"));
+        assert_eq!(report.text("next"), "ccwuji save \"<sentence>\"");
+        assert_eq!(f.observe(), before); assert_eq!(fs::read(&index).unwrap(), before_index);
+        assert_eq!(oplog::open_intent_in(store, &intent.op_id).unwrap(), Some(intent.moves.clone()));
+        assert!(matches!(
+            crate::support::with_op_log(&f.git, &f.common, |log| log.recover()),
+            Err(wuji_types::RecoverStopped { error: wuji_types::OplogError::Mixed { .. }, .. }),
+        ));
+        assert_eq!(f.observe(), before); assert!(!f.lock_path().exists());
+    });
 }

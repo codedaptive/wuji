@@ -15,8 +15,7 @@ fn need_obeys_folders_wait_bound_on_child_binary() {
             pid: std::process::id(), host: oplog_files::host_name().unwrap(),
             key: "held-for-need-wait".into(), since: 1700000000,
         };
-        let files = oplog_files::Files::at(&n.f.common);
-        let held = oplog::acquire_lock_in(files.store(), &LockName::Folders, &holder).unwrap();
+        let held = crate::support::with_store(&n.f.common, |store| oplog::acquire_lock_in(store, &LockName::Folders, &holder)).unwrap();
         let mut command = n.f.command(&n.folder, &["--json", "need", "sub"]);
         command.env("WUJI_FOLDERS_WAIT_SECS", bound);
         let output = if exit == 4 {
