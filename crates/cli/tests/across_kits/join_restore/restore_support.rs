@@ -168,7 +168,7 @@ impl Scenario {
     }
 
     pub fn done(&self) -> ValuedRecord {
-        let log = with_store(&self.common(), |store| oplog::read_valued_log_in(store)).unwrap();
+        let log = with_store(&self.common(), oplog::read_valued_log_in).unwrap();
         let mut records = log
             .records
             .into_iter()
