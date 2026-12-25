@@ -2,11 +2,20 @@
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;
 use wuji_api::{GitObjects, GitRefs, GitRemote, LogOps};
-use wuji_types::{Oid, Op, PushLease, PushOutcome, PushRef, RefMove, RefUpdate, RemoteIntentOutcome, UpdateRefsOutcome};
+use wuji_types::{Oid, Op, PushLease, PushOutcome, PushPlan, PushRef, RefMove, RefUpdate, RemoteIntentOutcome, UpdateRefsOutcome};
 
 pub const ACTOR: &str = "zit@checkpoint";
 pub const REFNAME: &str = "refs/heads/req/land/r1";
 pub const REMOTE: &str = "origin";
+
+pub fn save_push(tip: &Oid) -> PushPlan {
+    PushPlan { kind: "save-push".into(), refname: REFNAME.into(), tip: tip.clone(),
+        kept: Some("refs/wuji/checkpoints/land/r1/".into()) }
+}
+
+pub fn push_plan(refname: &str, tip: &Oid) -> PushPlan {
+    PushPlan { kind: "push".into(), refname: refname.into(), tip: tip.clone(), kept: None }
+}
 
 pub fn work_and_remote() -> (GitMemory, GitMemory) {
     let work = GitMemory::new("/work");
