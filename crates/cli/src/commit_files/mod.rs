@@ -2,10 +2,12 @@
 //! folder's run, its reports and refusals in the cli's own words, and its runners for a zone folder and the
 //! integration folder.
 
+mod apply_zone_commit;
 mod commit_files_error_report;
 mod commit_files_folder_refusal;
 mod commit_files_report;
 mod commit_paths_error_report;
+mod commit_paths_step;
 mod default_commit_message;
 mod moved_since_read_refusal;
 mod on_merge_refusal;
@@ -27,6 +29,8 @@ mod zone_commit_op;
 mod zone_off_tip_refusal;
 
 #[cfg(test)]
+mod apply_zone_commit_tests;
+#[cfg(test)]
 mod commit_files_error_report_tests;
 #[cfg(test)]
 mod commit_files_folder_refusal_tests;
@@ -34,6 +38,8 @@ mod commit_files_folder_refusal_tests;
 mod commit_files_report_tests;
 #[cfg(test)]
 mod commit_paths_error_report_tests;
+#[cfg(test)]
+mod commit_paths_step_tests;
 #[cfg(test)]
 mod default_commit_message_tests;
 #[cfg(test)]
