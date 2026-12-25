@@ -2,7 +2,7 @@
 //! boundary.
 use crate::{json::{check, Report}, support::{raw, set_identity, with_land_log, Fixture, ZONE}};
 use gitio::Git;
-use oplog::KillPidProbe;
+use wuji_api::LogOps;
 use std::{fs, path::{Path, PathBuf}, process::Command};
 use wuji_api::{GitObjects, GitRepo};
 use wuji_system::System;
@@ -43,8 +43,8 @@ impl Harness {
     pub fn remote_refs(&self) -> Vec<u8> { raw(&self.git_at(&self.bare), &["for-each-ref", "--format=%(refname) %(objectname)"]) }
     pub fn refs(&self) -> LandRefs { LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() } }
     pub fn locked<T>(&self, act: impl FnOnce() -> T) -> T {
-        oplog::with_lock(&self.f.git, &self.f.common, &LockName::Land, "bisect-backup-setup", &KillPidProbe, || {
-            oplog::recover(&self.f.git, &self.f.common).unwrap(); Ok::<T, std::io::Error>(act())
+        oplog::Log::new(&self.f.git, oplog_files::Files::at(&self.f.common).store()).with_lock(&LockName::Land, "bisect-backup-setup", || {
+            crate::support::with_op_log(&self.f.git, &self.f.common, |log| log.recover()).unwrap(); Ok::<T, std::io::Error>(act())
         }).unwrap()
     }
     pub fn squash(&self, zone_tip: &Oid) -> Squash {
@@ -101,7 +101,7 @@ impl Harness {
         }
         let common_entries: Vec<_> = fs::read_dir(&self.f.common).unwrap().map(|e| e.unwrap().file_name()).collect();
         assert!(!common_entries.iter().any(|n| n.to_string_lossy().starts_with("BISECT")), "left Git bisect state");
-        assert!(!oplog::lock_path(&self.f.common, &wuji_types::LockName::Land).unwrap().exists());
+        assert!(!oplog::lock_path_in(oplog_files::Files::at(&self.f.common).store(), &wuji_types::LockName::Land).unwrap().exists());
     }
     pub fn clone_store(&self) -> (PathBuf, Git) {
         let path = self.f.root.join("fresh-clone");

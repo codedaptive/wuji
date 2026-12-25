@@ -3,7 +3,8 @@ use super::fixture::{assert_one_undo, done, index_at, observe, ours, World};
 use crate::{json::Report, support::{raw, REQUEST, ZONE}};
 use wuji_api::{GitObjects, GitRepo};
 use wuji_types::{JoinAnswer, JsonValue, LockName, Oid, OpPhase, ValuedRecord};
-use oplog::KillPidProbe;
+use oplog_files::KillPidProbe;
+use wuji_api::LogOps;
 use std::{fs, path::{Path, PathBuf}};
 use wuji_system::System;
 
@@ -65,7 +66,7 @@ fn without_resolution(values: &[(String, String)]) -> Vec<(String, String)> {
 fn state(w: &World) -> PathBuf { w.s.f.local().git_dir(&w.s.f.request).unwrap().join("wuji-join.json") }
 fn index_bytes(w: &World) -> Vec<u8> { fs::read(w.s.f.local().git_dir(&w.s.f.request).unwrap().join("index")).unwrap() }
 fn resolve_records(w: &World) -> Vec<ValuedRecord> {
-    oplog::read_valued_log(&w.s.f.common).unwrap().records.into_iter()
+    oplog::read_valued_log_in(oplog_files::Files::at(&w.s.f.common).store()).unwrap().records.into_iter()
         .filter(|v| v.record.kind == "join-rebase" && v.record.phase == OpPhase::Done && v.record.actor == "core/task").collect()
 }
 
@@ -95,9 +96,9 @@ fn binary_undo_precheck_keeps_another_real_paused_join_before_snapshot_ref_or_in
     let s = Resolved::new(); let other_ref = "refs/heads/req/core/other";
     let other = s.w.s.f.commit(&s.w.s.f.base, &[("src/file", b"other request\n")], "other request\n");
     raw(&s.w.s.f.git, &["update-ref", other_ref, other.as_str()]);
-    let answer = oplog::with_lock(&s.w.s.f.git, &s.w.s.f.common, &LockName::Join("core".into()), "other-pause", &KillPidProbe, || {
-        oplog::recover(&s.w.s.f.git, &s.w.s.f.common).unwrap();
-        let files = oplog::Files::at(&s.w.s.f.common);
+    let answer = oplog::Log::new(&s.w.s.f.git, oplog_files::Files::at(&s.w.s.f.common).store()).with_lock(&LockName::Join("core".into()), "other-pause", || {
+        crate::support::with_op_log(&s.w.s.f.git, &s.w.s.f.common, |log| log.recover()).unwrap();
+        let files = oplog_files::Files::at(&s.w.s.f.common);
         let log = oplog::Log::new(&s.w.s.f.git, files.store());
         join::join_settling(
             &s.w.s.f.git,
@@ -137,7 +138,7 @@ fn binary_undo_precheck_keeps_corrupt_state_and_refuses_before_snapshot_or_any_u
 }
 
 fn corrupt_recorded_value(s: &Resolved, name: &str) {
-    let mut log = oplog::read_marked_log(&s.w.s.f.common).unwrap(); let mut changed = 0;
+    let mut log = oplog::read_marked_log_in(oplog_files::Files::at(&s.w.s.f.common).store()).unwrap(); let mut changed = 0;
     for line in &mut log.records {
         if line.record.op_id == s.target.record.op_id {
             for (key, value) in &mut line.values {
@@ -147,7 +148,7 @@ fn corrupt_recorded_value(s: &Resolved, name: &str) {
     }
     assert_eq!(changed, 2);
     let text: String = log.records.iter().map(|m| format!("{}\n", wuji_types::encode_marked_record(&m.record, &m.values, m.remote.as_deref()))).collect();
-    fs::write(oplog::oplog_path(&s.w.s.f.common), text).unwrap();
+    fs::write(oplog_files::oplog_path(&s.w.s.f.common), text).unwrap();
 }
 
 #[test]
@@ -183,7 +184,7 @@ fn binary_repeat_undo_refuses_an_undecodable_recorded_resolution_after_the_undo_
 
 #[test]
 fn binary_undo_refuses_a_real_resolve_record_in_the_legacy_format_without_recorded_join_state() {
-    let s = Resolved::new(); let mut log = oplog::read_marked_log(&s.w.s.f.common).unwrap(); let mut removed = 0;
+    let s = Resolved::new(); let mut log = oplog::read_marked_log_in(oplog_files::Files::at(&s.w.s.f.common).store()).unwrap(); let mut removed = 0;
     for line in &mut log.records {
         if line.record.op_id == s.target.record.op_id {
             let n = line.values.len(); line.values.retain(|(name, _)| name != "join_state"); removed += n - line.values.len();
@@ -192,7 +193,7 @@ fn binary_undo_refuses_a_real_resolve_record_in_the_legacy_format_without_record
     assert_eq!(removed, 2, "one value removed from the genuine resolve's intent and done, retaining all other fields");
     // Public Oplog encoding makes an actual persisted legacy input; no regex or private Join codec.
     let text: String = log.records.iter().map(|m| format!("{}\n", wuji_types::encode_marked_record(&m.record, &m.values, m.remote.as_deref()))).collect();
-    fs::write(oplog::oplog_path(&s.w.s.f.common), text).unwrap();
+    fs::write(oplog_files::oplog_path(&s.w.s.f.common), text).unwrap();
     // Exactly folder_tree and the two bases, which are unchanged.
     let [before, after] = bases(&s.w, &s.zone);
     assert_eq!(without_resolution(&resolve_records(&s.w)[0].values), vec![("folder_tree".into(), s.folder_tree.to_string()), before, after]);
@@ -255,7 +256,7 @@ exec "$real_git" "$@"
 "#).unwrap();
     let files = s.w.folder_state(&s.w.s.f.request).1; let index = index_bytes(&s.w);
     let mut command = s.w.s.f.command(&s.w.s.f.request, &["--json", "undo"]);
-    command.env("PATH", path_with_first(&dir)).env("WUJI_VALIDATION_LOG", oplog::oplog_path(&s.w.s.f.common))
+    command.env("PATH", path_with_first(&dir)).env("WUJI_VALIDATION_LOG", oplog_files::oplog_path(&s.w.s.f.common))
         .env("WUJI_VALIDATION_STATE", state(&s.w)).env("WUJI_VALIDATION_MARKER", &marker);
     pass_testkit_real_git(&mut command);
     let r = crate::json::check(command.output().unwrap(), "undo", 3, "refused");
@@ -278,7 +279,7 @@ exec "$real_git" "$@"
 #[test]
 fn a_cli_killed_after_its_actual_undo_transaction_recovers_and_repeats_the_restore_once() {
     use crate::support::pass_testkit_real_git;
-    use oplog::PidProbe;
+    use wuji_api::PidProbe;
     use std::os::unix::process::ExitStatusExt;
     use testkit::{path_with_first, run_with_kill_gate, write_git_path_kill_shim, KillPoint};
     let s = Resolved::new(); let dir = s.w.s.f.common.join("restore-undo-kill-bin"); fs::create_dir(&dir).unwrap();
@@ -295,7 +296,7 @@ fn a_cli_killed_after_its_actual_undo_transaction_recovers_and_repeats_the_resto
     assert_eq!(undone[0].moves, vec![wuji_types::RefMove { refname: REQUEST.into(), old: Some(s.new.clone()), new: s.old.clone() }]);
     let repeat = ours(&s.w, &["undo"], 0, "already-done"); s.assert_report(&repeat);
     assert_eq!(s.w.folder_state(&s.w.s.f.request).1, files);
-    assert_eq!(oplog::open_intent(&s.w.s.f.common, &undone[0].op_id).unwrap(), None);
+    assert_eq!(oplog::open_intent_in(oplog_files::Files::at(&s.w.s.f.common).store(), &undone[0].op_id).unwrap(), None);
     let before = observe(&s.w); s.assert_report(&ours(&s.w, &["undo"], 0, "already-done")); assert_eq!(observe(&s.w), before);
 }
 

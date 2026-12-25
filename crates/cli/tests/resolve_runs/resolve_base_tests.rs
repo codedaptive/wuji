@@ -23,7 +23,7 @@ fn resolve_base_recovers_kill_before_record_rewrite() {
     let r = Paused::new(false); r.first(); let f = &r.f;
     f.write("src/file", b"chosen resolution\n");
     let dir = f.common.join("resolve-base-shim"); fs::create_dir(&dir).unwrap();
-    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&f.common),
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog_files::oplog_path(&f.common),
         r#""kind":"join-rebase".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut cmd = f.command(&f.request, &["--json", "resolve"]);
     cmd.env("PATH", testkit::path_with_first(&dir));
@@ -53,16 +53,17 @@ fn resolve_recovers_after_rebase_ref_update_once() {
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
     let new = f.head(); assert_ne!(new, r.old);
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![r.zone.clone()]);
-    let log = oplog::read_valued_log(&f.common).unwrap();
+    let files = oplog_files::Files::at(&f.common);
+    let log = oplog::read_valued_log_in(files.store()).unwrap();
     let records: Vec<_> = log.records.iter().filter(|v| v.record.kind == "join-rebase").collect();
     assert_eq!(records.len(), 1);
     assert_eq!(records[0].record.phase, wuji_types::OpPhase::Intent);
-    assert!(oplog::open_intent(&f.common, &records[0].record.op_id).unwrap().is_some());
+    assert!(oplog::open_intent_in(files.store(), &records[0].record.op_id).unwrap().is_some());
     f.report(&["--json", "resolve"], "resolve", 0, "rebased");
     assert_eq!(f.head(), new);
-    let log = oplog::read_valued_log(&f.common).unwrap();
+    let log = oplog::read_valued_log_in(files.store()).unwrap();
     assert_eq!(log.records.iter().filter(|v| v.record.kind == "join-rebase" && v.record.phase == wuji_types::OpPhase::Done).count(), 1);
-    assert_eq!(oplog::open_intent(&f.common, &records[0].record.op_id).unwrap(), None);
+    assert_eq!(oplog::open_intent_in(files.store(), &records[0].record.op_id).unwrap(), None);
 }
 
 #[cfg(unix)]
@@ -96,7 +97,8 @@ fi
     assert_eq!(f.git.commit_info(&saved).unwrap().parents, vec![r.zone.clone()]);
     f.report(&["--json", "resolve"], "resolve", 0, "rebased");
     assert_eq!(f.head(), saved);
-    let log = oplog::read_valued_log(&f.common).unwrap();
+    let files = oplog_files::Files::at(&f.common);
+    let log = oplog::read_valued_log_in(files.store()).unwrap();
     assert_eq!(log.records.iter().filter(|v| v.record.kind == "join-rebase" && v.record.phase == wuji_types::OpPhase::Done).count(), 1);
     assert_eq!(log.records.iter().filter(|v| v.record.kind == "join-rebase" && v.record.phase == wuji_types::OpPhase::Intent).count(), 1);
 }

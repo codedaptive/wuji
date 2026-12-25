@@ -29,7 +29,6 @@ struct Restore<'a> {
     context: &'a ShellContext,
     config: &'a Config,
     git: Git,
-    common: &'a Path,
     key: String,
     op_id: &'a str,
     refs: &'a [String],
@@ -56,7 +55,7 @@ pub fn run_restore(context: &ShellContext, cwd: &Path) -> Report {
     };
     let key = restore_key(args.key.as_deref(), &common, op_id, refs);
     let settings = snapshot_settings_for(config);
-    let run = Restore { context, config, git, common: &common, key, op_id, refs, settings };
+    let run = Restore { context, config, git, key, op_id, refs, settings };
     with_op_log(&run.git, &common, |log| {
         note_recovered(locked_act_waiting(log, &lock, &run.key, context.join_wait(), &wait_notice, VERB, None, || {
             act(&run, log)
@@ -66,14 +65,14 @@ pub fn run_restore(context: &ShellContext, cwd: &Path) -> Report {
 }
 
 fn act<L: wuji_api::LogOps>(run: &Restore, log: &L) -> Result<Report, Report> {
-    let (git, common, actor) = (&run.git, run.common, &run.context.actor);
+    let (git, actor) = (&run.git, &run.context.actor);
     let folders = Folders::new(git, log, &System);
     for zone in run.refs.iter().filter_map(|refname| refname.strip_prefix("refs/heads/zone/")) {
         refuse_if_paused(git, &folders, &System, VERB, zone, "nothing was restored")?;
     }
     let oplog_refusal = |error: wuji_types::OplogError| restore_error_report(&error, &error.to_string());
     let found = folders_on_refs(git, run.refs).map_err(|what| failure_report(VERB, &what))?;
-    let (moves, repeated) = restore_moves(git, common, &run.key, run.op_id, run.refs).map_err(oplog_refusal)?;
+    let (moves, repeated) = restore_moves(git, log, &run.key, run.op_id, run.refs).map_err(oplog_refusal)?;
     let (needing, in_place, unsaved, mut left_alone) =
         folders_to_move(git, &found, &moves, repeated, &run.settings, actor)?;
     if let Some(refusal) = restore_refusal(&found, &unsaved, &moves) {
@@ -81,8 +80,7 @@ fn act<L: wuji_api::LogOps>(run: &Restore, log: &L) -> Result<Report, Report> {
     }
     let caller =
         OpCaller { key: run.key.clone(), actor: actor.clone(), reason: format!("ccwuji restore {}", run.op_id) };
-    let outcome = oplog::restore(git, common, run.op_id, run.refs, &caller, &run.context.protected)
-        .map_err(oplog_refusal)?;
+    let outcome = log.restore(run.op_id, run.refs, &caller, &run.context.protected).map_err(oplog_refusal)?;
     let (moved, zone_folders) = match &outcome {
         ApplyOutcome::Done(record) | ApplyOutcome::Repeated(record) => {
             let repeated = matches!(outcome, ApplyOutcome::Repeated(_));

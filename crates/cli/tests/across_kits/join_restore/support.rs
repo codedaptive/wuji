@@ -1,6 +1,6 @@
 use super::oid::oid;
 use gitio::Git;
-use oplog::{with_lock, KillPidProbe};
+use wuji_api::LogOps;
 use std::{
     ffi::OsString,
     fs,
@@ -67,7 +67,7 @@ impl Fixture {
             run(&["rev-parse", "HEAD"]),
             fs::read(self.repo.path.join(".git/index")).unwrap(),
             fs::read(self.repo.path.join(".git/wuji-join.json")).unwrap(),
-            fs::read(oplog::oplog_path(&self.repo.path.join(".git"))).unwrap_or_default(),
+            fs::read(oplog_files::oplog_path(&self.repo.path.join(".git"))).unwrap_or_default(),
         ];
         result.extend(
             FILES
@@ -134,16 +134,10 @@ fn dated_commit(repo: &Path, tree: &Oid, parent: Option<&Oid>, message: &str) ->
 
 fn resolve(git: &Git, repo: &Path, tree: &Oid) -> Result<JoinAnswer, JoinRunError> {
     let common = repo.join(".git");
-    let files = oplog::Files::at(&common);
+    let files = oplog_files::Files::at(&common);
     let log = oplog::Log::new(git, files.store());
-    match with_lock(
-        git,
-        &common,
-        &LockName::Join("rit".into()),
-        "join-rit",
-        &KillPidProbe,
-        || {
-            oplog::recover(git, &common).map_err(JoinRunError::Oplog)?;
+    match log.with_lock(&LockName::Join("rit".into()), "join-rit", || {
+            log.recover().map_err(JoinRunError::Oplog)?;
             join::resolve_on_base_settling(
                 git,
                 &log,

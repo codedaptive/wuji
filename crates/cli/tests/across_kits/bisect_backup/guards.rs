@@ -1,7 +1,6 @@
 // codechi:test rit
 //! CLI shell/locked_act joined to real Oplog land locks and config loading for bisect, backup and restore-backup.
 use super::fixture::Harness;
-use oplog::KillPidProbe;
 use std::fs;
 use wuji_types::{LockName, LockRecord};
 
@@ -17,8 +16,8 @@ fn words<'a>(s: &'a Harness, verb: &'a str) -> Vec<&'a str> {
 #[test]
 fn all_three_verbs_refuse_a_real_live_land_lock_and_name_its_holder_without_running_the_act() {
     let s = Harness::new();
-    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "bisect-backup-live-land".into(), since: 1700000000 };
-    let lock = oplog::acquire_lock(&s.f.common, &LockName::Land, &holder, &KillPidProbe).unwrap();
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "bisect-backup-live-land".into(), since: 1700000000 };
+    let lock = oplog::acquire_lock_in(oplog_files::Files::at(&s.f.common).store(), &LockName::Land, &holder).unwrap();
     let before = s.observe();
     for verb in ["bisect", "backup", "restore-backup"] {
         let r = s.app(&words(&s, verb), 4, "busy");
@@ -27,7 +26,7 @@ fn all_three_verbs_refuse_a_real_live_land_lock_and_name_its_holder_without_runn
         assert_eq!(r.text("owner"), format!("pid {} on {}", holder.pid, holder.host));
         assert_eq!(r.text("next"), "repeat the same command later"); assert_eq!(s.observe(), before);
     }
-    oplog::release_lock(&lock).unwrap(); assert!(!lock.path.exists()); s.assert_no_probes_left();
+    oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap(); assert!(!lock.path.exists()); s.assert_no_probes_left();
 }
 
 #[test]

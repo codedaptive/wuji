@@ -7,7 +7,7 @@ use verbs::lock::{locked_act, locked_zone};
 use verbs::opkey::op_key;
 use verbs::report::{failure_report, Report};
 use verbs::zone_folder_move::{bring_or_leave, FollowedFolder, ZoneFolderOutcome};
-use wuji_api::GitRepo;
+use wuji_api::{GitRepo, LogOps};
 use wuji_system::System;
 use wuji_types::{LockName, OpRecord, Settled, ZoneRequests};
 
@@ -56,7 +56,7 @@ pub fn run_after_publish(context: &ShellContext, cwd: &Path) -> Report {
                 let free: Vec<_> = zones
                     .iter()
                     .filter(|zone| {
-                        oplog::lock_path(&common, &LockName::Join((*zone).clone())).is_ok_and(|path| !path.exists())
+                        log.lock_path(&LockName::Join((*zone).clone())).is_ok_and(|path| !path.exists())
                     })
                     .cloned()
                     .collect();

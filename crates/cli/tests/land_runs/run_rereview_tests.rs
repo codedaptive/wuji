@@ -8,10 +8,9 @@ use std::process::{Command, Output, Stdio};
 use crate::support::{Config, ZoneConfig, write_fixture_config, with_land_log, CHILD_ENV};
 use gitio::Git;
 use crate::json::check;
-use oplog::KillPidProbe;
 use wuji_types::{LandRefs, LockName, Squash, SquashAnswer, DEFAULT_SIZE_CAP};
 use testkit::{raw_git, RawGitOpts, TestRepo};
-use wuji_api::GitRepo;
+use wuji_api::{GitRepo, LogOps};
 use wuji_system::System;
 
 const USAGE: &str = "ccwuji rereview <reviewed commit> <new commit> --actor <name> [--key <operation key>] [--json]";
@@ -68,12 +67,12 @@ pub(super) fn squash_in_setup(root: &Path, zone: &str) -> Squash {
     let git = Git::new(root);
     let common = git.common_dir().unwrap();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-    let answer = oplog::with_lock(&git, &common, &LockName::Land, "rereview-setup", &KillPidProbe, || {
-        oplog::recover(&git, &common).unwrap();
+    let answer = crate::support::with_op_log(&git, &common, |log| log.with_lock(&LockName::Land, "rereview-setup", || {
+        log.recover().unwrap();
         Ok::<_, std::io::Error>(with_land_log(&git, |log| {
             land::squash_with_commit_hooks_settling(&git, log, &join::Join::new(&git, log, &System), &refs, zone, "rereview-setup", None, &wuji_types::Receipts(&|_: &Path| false))
         }).unwrap().answer)
-    }).unwrap();
+    })).unwrap();
     match answer {
         SquashAnswer::Made(squash) => squash,
         other => panic!("setup squash of {zone}: {other:?}"),

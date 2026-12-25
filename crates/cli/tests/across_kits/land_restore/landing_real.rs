@@ -6,7 +6,6 @@ use crate::support::with_land_log;
 use gitio::Git;
 use join::Join;
 use land::{land_batch_checked_settling, land_batch_checked_with_resolution};
-use oplog::read_op_log;
 use wuji_api::GitObjects;
 use wuji_system::System;
 use wuji_types::{BatchLandAnswer, ChangeId, LandError, Oid, Squash};
@@ -113,7 +112,7 @@ fn non_blob_resolution_at_conflicted_path_is_refused_without_state() {
         );
         assert_eq!(world.integration(), origin, "attempt {attempt}");
         assert!(!world.fx.common().join("wuji").join("landing.json").exists(), "attempt {attempt}");
-        assert!(read_op_log(&world.fx.common()).unwrap().records.is_empty(), "attempt {attempt}");
+        assert!(oplog::read_op_log_in(oplog_files::Files::at(&world.fx.common()).store()).unwrap().records.is_empty(), "attempt {attempt}");
         assert_eq!(world.fx.observe(), before, "attempt {attempt}");
     }
 }

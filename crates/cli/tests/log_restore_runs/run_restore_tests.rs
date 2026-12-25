@@ -11,7 +11,7 @@ use std::process::{Command, Output, Stdio};
 
 use gitio::Git;
 use testkit::{raw_git, RawGitOpts, TestRepo};
-use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo};
+use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
 use wuji_types::{Op, RefMove};
 
 use crate::json::check;
@@ -114,9 +114,11 @@ fn a_ref_name_git_refuses_is_oplogs_bad_move_with_nothing_written() {
         "--floor-bytes", "0",
     ]);
     assert!(init.status.success(), "init: {init:?}");
-    oplog::recover(&git, &common).unwrap();
+    let files = oplog_files::Files::at(&common);
+    let log = oplog::Log::new(&git, files.store());
+    log.recover().unwrap();
     let op = Op {
-        op_id: oplog::new_op_id(),
+        op_id: log.new_op_id(),
         key: "fixture-task".to_string(),
         kind: "fixture".to_string(),
         actor: "fixture".to_string(),
@@ -124,8 +126,8 @@ fn a_ref_name_git_refuses_is_oplogs_bad_move_with_nothing_written() {
         at: 1,
         moves: vec![RefMove { refname: "refs/heads/req/core/task".to_string(), old: None, new: base }],
     };
-    oplog::apply(&git, &common, &op).unwrap();
-    let before = oplog::read_op_log(&common).unwrap().records.len();
+    log.apply(&op).unwrap();
+    let before = log.read_op_log().unwrap().records.len();
 
     let output =
         ccwuji(&repo.path, &["--json", "--actor", "harness-1", "restore", &op.op_id, "refs/heads/req/core/a..b"]);
@@ -139,5 +141,5 @@ fn a_ref_name_git_refuses_is_oplogs_bad_move_with_nothing_written() {
     assert_eq!(report.text("next"), "name \"refs/heads/req/core/a..b\" by its full, valid ref name, then repeat");
     assert!(!report.text("next").contains("ccwuji log --ref"), "{}", report.text("next"));
     assert_eq!(git.read_ref("refs/heads/req/core/a..b").unwrap(), None);
-    assert_eq!(oplog::read_op_log(&common).unwrap().records.len(), before);
+    assert_eq!(log.read_op_log().unwrap().records.len(), before);
 }

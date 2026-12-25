@@ -1,6 +1,6 @@
 use super::restore_support::{ACTOR, ZONE};
 use gitio::Git;
-use oplog::{with_lock, KillPidProbe};
+use wuji_api::LogOps;
 use wuji_api::GitRepo;
 use wuji_types::{HeldLockError, JoinRunError, LockName};
 
@@ -11,16 +11,10 @@ pub(super) fn caller<T>(
 ) -> Result<T, JoinRunError> {
     let common = git.common_dir().unwrap();
     assert_eq!(git.git_dir(folder).unwrap(), common);
-    let files = oplog::Files::at(&common);
+    let files = oplog_files::Files::at(&common);
     let log = oplog::Log::new(git, files.store());
-    match with_lock(
-        git,
-        &common,
-        &LockName::Join(ZONE.into()),
-        ACTOR,
-        &KillPidProbe,
-        || {
-            oplog::recover(git, &common).map_err(JoinRunError::Oplog)?;
+    match log.with_lock(&LockName::Join(ZONE.into()), ACTOR, || {
+            log.recover().map_err(JoinRunError::Oplog)?;
             work(&log)
         },
     ) {

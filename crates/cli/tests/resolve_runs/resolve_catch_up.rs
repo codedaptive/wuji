@@ -1,6 +1,7 @@
 // codechi:test rit
 use crate::{objects::{assert_one_rebase, tree}, paused::Paused, support::*};
-use oplog::{KillPidProbe, PidProbe};
+use oplog_files::KillPidProbe;
+use wuji_api::PidProbe;
 use std::{fs, os::unix::process::ExitStatusExt};
 use testkit::KillPoint;
 use wuji_api::{GitObjects, GitRefs};
@@ -15,7 +16,7 @@ fn killed_resolve_after_final_done_op_and_removed_state_is_finished_from_folder_
     let state_before = fs::read_to_string(&r.state).unwrap();
     let state_before = state_before.strip_suffix('\n').expect("state file's trailing newline").to_string();
     let dir = f.common.join("resolve-git-shim"); fs::create_dir(&dir).unwrap();
-    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&f.common),
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog_files::oplog_path(&f.common),
         r#""kind":"join-rebase".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut command = f.command(&f.request, &["--json", "resolve"]);
     command.env("PATH", testkit::path_with_first(&dir));
@@ -30,14 +31,15 @@ fn killed_resolve_after_final_done_op_and_removed_state_is_finished_from_folder_
     assert!(!f.request.join("src/upstream").exists());
     assert_eq!(raw(&f.local(), &["ls-files", "--stage", "-z"]), index_before);
     assert_one_rebase(f, &r.old, &new);
-    let valued = oplog::read_valued_log(&f.common).unwrap();
+    let files = oplog_files::Files::at(&f.common);
+    let valued = oplog::read_valued_log_in(files.store()).unwrap();
     let done = valued.records.iter().find(|v| v.record.kind == "join-rebase" && v.record.phase == OpPhase::Done).unwrap();
     let folder_value = ("folder_tree".to_string(), expected_tree.as_str().to_string());
     let base = |oid: &wuji_types::Oid| format!("{{\"base\":\"{oid}\",\"partners\":[]}}");
     let values: Vec<_> = done.values.iter().filter(|(key, _)| !key.starts_with("resolution ")).cloned().collect();
     assert_eq!(values, vec![folder_value, ("join_state".to_string(), state_before),
         ("base_before".to_string(), base(&f.base)), ("base_after".to_string(), base(&r.zone))]);
-    assert_eq!(oplog::open_intent(&f.common, &done.record.op_id).unwrap(), None);
+    assert_eq!(oplog::open_intent_in(files.store(), &done.record.op_id).unwrap(), None);
     let snap = f.git.read_ref(SNAP).unwrap().unwrap();
     assert_eq!(f.blob(&snap, "src/file"), b"chosen resolution\n");
     let before_read = f.observe(); let pending = f.last_move();

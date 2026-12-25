@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 use crate::json::{check, Report};
 use crate::support::{raw, write, Fixture, ZoneConfig, ZONE};
 use gitio::Git;
-use oplog::KillPidProbe;
 use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo};
 use wuji_types::{LockName, LockRecord, Oid};
 
@@ -233,9 +232,9 @@ fn refresh_with_the_join_lock_held_by_a_live_pid_is_busy_and_changes_nothing() {
     let s = Refresh::new();
     s.join(&[("src/joined", b"joined work\n")]);
     s.widen();
-    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "refresh-live-holder".into(), since: 456 };
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "refresh-live-holder".into(), since: 456 };
     crate::support::join_wait(&s.f.common, 0);
-    let held = oplog::acquire_lock(&s.f.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
+    let held = oplog::acquire_lock_in(oplog_files::Files::at(&s.f.common).store(), &LockName::Join("core".into()), &holder).unwrap();
     let before = s.state(&s.zone);
     let r = s.refresh(s.f.git.repo(), s.zone.to_str().unwrap(), 4, "busy");
     assert_eq!(r.number("holder_pid"), u64::from(holder.pid));
@@ -243,5 +242,5 @@ fn refresh_with_the_join_lock_held_by_a_live_pid_is_busy_and_changes_nothing() {
     assert!(!s.zone.join("sub/keep").exists());
     assert!(!s.zone.join("src/joined").exists());
     assert_eq!(s.state(&s.zone), before);
-    oplog::release_lock(&held).unwrap();
+    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
 }

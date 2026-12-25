@@ -1,8 +1,8 @@
 use gitio::Git;
 use ::join::paused_join;
-use oplog::{read_marked_log, unix_now};
+use oplog_files::unix_now;
 use wuji_api::read_ref_value;
-use wuji_api::{GitFolder, GitObjects, GitRefs};
+use wuji_api::{GitFolder, GitObjects, GitRefs, LogOps};
 use wuji_system::System;
 use wuji_types::{
     decide_recovery, recovery_close_valued, IndexTreeError, MarkedRecord, OplogError, ValuedRecord,
@@ -11,6 +11,7 @@ use wuji_types::{
 use super::{move_stalled, recovered_records};
 use verbs::context::FolderContext;
 use crate::join::{find_pending_move, finished_by_paused_join, PendingMove};
+use crate::with_op_log;
 use verbs::report::{failure_report, Report};
 
 pub fn read_stalled_move(
@@ -20,7 +21,7 @@ pub fn read_stalled_move(
     verb: &str,
 ) -> Result<Option<PendingMove>, Report> {
     let fail = |error: &dyn std::fmt::Display| failure_report(verb, &error.to_string());
-    let log = read_marked_log(&folder.common).map_err(|error| fail(&error))?;
+    let log = with_op_log(git, &folder.common, |log| log.read_marked_log()).map_err(|error| fail(&error))?;
     let view = recovered_records(&log.records, |intent| close_in_memory(git, intent)).map_err(|error| fail(&error))?;
     let branch_at = git.read_ref(request_ref).map_err(|error| fail(&error))?;
     let Some(pending) = find_pending_move(&view, request_ref, branch_at.as_ref()) else {

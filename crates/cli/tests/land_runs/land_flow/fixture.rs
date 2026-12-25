@@ -1,9 +1,8 @@
 //! Real-object setup shared by the land_flow tests; never used against an existing repository.
 use crate::{json::{check, Report}, require_none_rule::require_none_rule, support::{raw, with_land_log, write, write_fixture_rule, Fixture, ZONE}};
 use gitio::Git;
-use oplog::KillPidProbe;
 use std::{fs, path::{Path, PathBuf}, process::{Command, Output}};
-use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo};
+use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
 use wuji_system::System;
 use wuji_types::{BatchLandAnswer, EvidenceChecked, LandRefs, LockName, Oid, Squash, SquashAnswer};
 
@@ -161,8 +160,8 @@ impl Landing {
 /// The receipt matcher the setup passes: it matches nothing, so nothing settles.
 fn none(_: &Path) -> bool { false }
 fn locked<T>(f: &Fixture, act: impl FnOnce() -> T) -> T {
-    oplog::with_lock(&f.git, &f.common, &LockName::Land, "land-flow-setup", &KillPidProbe, || {
-        oplog::recover(&f.git, &f.common).unwrap();
+    crate::support::with_op_log(&f.git, &f.common, |log| log.with_lock(&LockName::Land, "land-flow-setup", || {
+        log.recover().unwrap();
         Ok::<T, std::io::Error>(act())
-    }).unwrap()
+    })).unwrap()
 }

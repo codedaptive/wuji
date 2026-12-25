@@ -7,7 +7,7 @@ use wuji_api::{GitFolder, GitRepo};
 use wuji_types::IndexTreeError;
 // A signal: only the test that SIGKILLs ccwuji at testkit's #!/bin/sh git shim uses these.
 #[cfg(unix)]
-use {oplog::{KillPidProbe, PidProbe}, std::{fs, os::unix::process::ExitStatusExt}, testkit::KillPoint, wuji_types::OpPhase};
+use {oplog_files::KillPidProbe, wuji_api::PidProbe, std::{fs, os::unix::process::ExitStatusExt}, testkit::KillPoint, wuji_types::OpPhase};
 
 #[cfg(unix)]
 #[test]
@@ -16,7 +16,7 @@ fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the
     let old_index = raw(&f.local(), &["ls-files", "--stage", "-z"]);
     let old_tree = f.git.commit_info(&old).unwrap().tree;
     let dir = f.common.join("status-kill-git"); fs::create_dir(&dir).unwrap();
-    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&f.common),
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog_files::oplog_path(&f.common),
         r#""kind":"join-rebase".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut command = f.command(&f.request, &["--json", "join"]);
     command.env("PATH", testkit::path_with_first(&dir));

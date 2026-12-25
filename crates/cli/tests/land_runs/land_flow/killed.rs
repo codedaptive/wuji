@@ -29,7 +29,7 @@ fn killed_verb_is_finished_once_by_the_plain_repeat(verb: &str) {
     // Killed at the first git call, of any verb, once the run's `kind` Done line is in the op log: the log holds none
     // of that kind before the run (back-out's and publish's setup land logs only a `land` op).
     let gate = format!(r#""kind":"{kind}".*"phase":"done""#);
-    write_git_path_first_call_kill_shim(&shim, &oplog::oplog_path(&s.f.common), &gate, KillPoint::Before).unwrap();
+    write_git_path_first_call_kill_shim(&shim, &oplog_files::oplog_path(&s.f.common), &gate, KillPoint::Before).unwrap();
     let word = (verb == "land").then_some(s.squash.commit.as_str());
     let mut command = s.command(verb, word);
     command.env("PATH", path_with_first(&shim));

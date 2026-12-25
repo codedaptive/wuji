@@ -1,6 +1,7 @@
 // codechi:test rit
 use super::restore_support::{Scenario, REQUEST};
-use oplog::{KillPidProbe, PidProbe};
+use oplog_files::KillPidProbe;
+use wuji_api::PidProbe;
 use std::{fs, os::unix::process::ExitStatusExt};
 use testkit::{
     path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint,
@@ -33,7 +34,7 @@ fn precheck_of_a_killed_resolves_own_finished_state_is_ok_then_undo_and_restore_
     let text = std::str::from_utf8(&leftover).unwrap();
     assert!(text.contains(&format!("\"rebased_to\":\"{to}\"")));
     assert!(text.contains(&format!("\"folder_tree\":\"{}\"", r.folder_tree)));
-    let log = oplog::read_valued_log(&r.common()).unwrap();
+    let log = oplog::read_valued_log_in(oplog_files::Files::at(&r.common()).store()).unwrap();
     assert_eq!(log.records.len(), 1);
     assert_eq!(log.records[0].record.phase, OpPhase::Intent);
     r.call(|_log| Ok(())).unwrap();

@@ -38,7 +38,7 @@ fn assert_ops_by_actor(records: &[OpRecord], out: &str) {
 }
 
 fn assert_folderless_keep_recorded(fx: &Fixture) {
-    let records = oplog::read_valued_log(&fx.common).unwrap().records;
+    let records = oplog::read_valued_log_in(oplog_files::Files::at(&fx.common).store()).unwrap().records;
     let done: Vec<_> = records.iter().filter(|r|
         r.record.kind == "folder-keep" && r.record.phase == wuji_types::OpPhase::Done).collect();
     assert_eq!(done.len(), 1);
@@ -169,11 +169,11 @@ fn keep_remake_busy_reports_remade_before_nothing_set_aside() {
     }
     let admin = fx.git.git_dir(&fx.try_folder(2)).unwrap();
     let id = admin.file_name().unwrap().to_str().unwrap();
-    let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "test-held".into(), since: 1 };
-    let lock = oplog::acquire_lock(&fx.common, &wuji_types::LockName::Folder(id.into()), &holder, &oplog::KillPidProbe).unwrap();
+    let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "test-held".into(), since: 1 };
+    let lock = oplog::acquire_lock_in(oplog_files::Files::at(&fx.common).store(), &wuji_types::LockName::Folder(id.into()), &holder).unwrap();
     let out = crate::keep_fixture::command(&fx.repo.path, &fx.tmp.0, &fx.request)
         .env("WUJI_FOLDERS_WAIT_SECS", "0").args(["--actor", ACTOR, "--json", "folder", "keep", "2"]).output().unwrap();
-    oplog::release_lock(&lock).unwrap();
+    oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap();
     let report = crate::json::check(out, "folder", 4, "busy");
     let lines = report.strings("lines");
     assert_eq!(lines.first().unwrap(), &format!("re-made the orphan attempt folder {}", fx.try_folder(1).display()));

@@ -69,7 +69,7 @@ impl Batch {
     }
     pub fn observe(&self) -> (Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>) {
         (git_out(self.f.git.repo(), &["for-each-ref", "--format=%(refname) %(objectname)"], None),
-            fs::read(oplog::oplog_path(&self.f.common)).ok(), fs::read(&self.path).ok())
+            fs::read(oplog_files::oplog_path(&self.f.common)).ok(), fs::read(&self.path).ok())
     }
     pub fn pending(&self, member: usize) -> Oid {
         let tree = self.f.git.commit_info(&self.landed[member]).unwrap().tree;

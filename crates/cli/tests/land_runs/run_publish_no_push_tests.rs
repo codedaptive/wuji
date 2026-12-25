@@ -20,8 +20,7 @@ use crate::json::{check, Report};
 use crate::support::{raw, with_land_log, Fixture, ZONE, CHILD_ENV};
 use gitio::Git;
 use crate::require_none_rule::require_none_rule;
-use oplog::KillPidProbe;
-use wuji_api::{GitRefs, GitRepo};
+use wuji_api::{GitRefs, GitRepo, LogOps};
 use wuji_system::System;
 use wuji_types::{
     BatchLandAnswer, EvidenceChecked, IntentClose, LandRefs, LockName, Oid, Op, RefMove, RemoteIntentOutcome, Squash,
@@ -46,10 +45,10 @@ fn none(_: &Path) -> bool {
 
 /// `act` under the land lock after recover, as the cli runs its landing verbs.
 fn locked<T>(f: &Fixture, act: impl FnOnce() -> T) -> T {
-    oplog::with_lock(&f.git, &f.common, &LockName::Land, SETUP_ACTOR, &KillPidProbe, || {
-        oplog::recover(&f.git, &f.common).unwrap();
+    crate::support::with_op_log(&f.git, &f.common, |log| log.with_lock(&LockName::Land, SETUP_ACTOR, || {
+        log.recover().unwrap();
         Ok::<T, std::io::Error>(act())
-    })
+    }))
     .unwrap()
 }
 
@@ -126,7 +125,7 @@ fn open_push_intent(f: &Fixture, squash: &Squash) {
         at: 1_700_000_000,
         moves: vec![RefMove { refname: MAIN.into(), old: Some(f.base.clone()), new: squash.commit.clone() }],
     };
-    let outcome = oplog::open_remote_intent(&f.git, &f.common, &op, "origin").unwrap();
+    let outcome = crate::support::with_op_log(&f.git, &f.common, |log| log.open_remote_intent(&op, "origin")).unwrap();
     assert!(matches!(outcome, RemoteIntentOutcome::Opened(_)), "{outcome:?}");
 }
 
@@ -190,7 +189,7 @@ fn no_push_after_a_push_on_run_pushed_and_closed_its_intent_done_reports_pushed(
     let (f, squash) = landed();
     raw(&f.git, &["push", "-q", "origin", &format!("{}:refs/heads/main", squash.commit)]);
     open_push_intent(&f, &squash);
-    oplog::close_intent(&f.common, OPEN_PUSH_OP_ID, IntentClose::Done).unwrap();
+    oplog::close_intent_in(oplog_files::Files::at(&f.common).store(), OPEN_PUSH_OP_ID, IntentClose::Done).unwrap();
     assert_eq!(local(&f, MAIN), Some(f.base.clone()));
     let report = no_push(&f, 0, "published");
     assert!(report.flag("pushed"));

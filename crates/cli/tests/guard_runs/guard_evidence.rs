@@ -22,7 +22,7 @@ fn open_intent(g: &Guard, op_id: &str, new: &Oid) {
         reason: "an origin move opened by the test".into(), at: 1_700_000_000,
         moves: vec![RefMove { refname: MAIN.into(), old: Some(g.f.base.clone()), new: new.clone() }],
     };
-    oplog::append_op_record(&g.f.common, &oplog::intent_record(&op)).unwrap();
+    oplog::append_op_record_in(oplog_files::Files::at(&g.f.common).store(), &oplog::intent_record(&op)).unwrap();
 }
 
 #[test]

@@ -9,6 +9,7 @@ rust-version.workspace = true
 toml_edit = { workspace = true }
 gitio = { path = "../gitio" }
 oplog = { path = "../oplog" }
+oplog-files = { path = "../oplog-files" }
 folders = { path = "../folders" }
 snapshot = { path = "../snapshot" }
 join = { path = "../join" }

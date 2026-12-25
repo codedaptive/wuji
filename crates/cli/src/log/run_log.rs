@@ -16,8 +16,7 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::read_marked_log;
-use wuji_api::GitRepo;
+use wuji_api::{GitRepo, LogOps};
 use wuji_types::OpRecord;
 
 use super::{encoded_records, log_filters, log_report, matching_records};
@@ -25,22 +24,20 @@ use verbs::args::{usage_report, UsageError};
 use verbs::context::{repository_error, repository_report};
 use verbs::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
-/// Reads the filters first (log_filters: a bad line is log's usage, exit 2, before any read); then the repository's
-/// common dir from `cwd` (no repository: repository_report) and its op log (unreadable: failure_report), and
-/// reports the records every filter keeps (matching_records) through log_report, with --json each record's own log
-/// line, values and remote mark included (encoded_records). No lock, no op, writes nothing.
 pub fn run_log(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let filters = match log_filters(&args.rest, args.key.as_deref(), args.actor.as_deref()) {
         Ok(filters) => filters,
         Err(reason) => return usage_report(&UsageError { verb: Some("log".to_string()), reason, json: args.json }),
     };
-    let common = match Git::new(cwd).common_dir() {
+    let git = Git::new(cwd);
+    let common = match git.common_dir() {
         Ok(common) => common,
         Err(error) => return repository_report("log", &repository_error(cwd, error)),
     };
-    match read_marked_log(&common) {
+    match with_op_log(&git, &common, |log| log.read_marked_log()) {
         Ok(log) => {
             let marked = matching_records(&log.records, &filters);
             let records: Vec<&OpRecord> = marked.iter().map(|m| &m.record).collect();
