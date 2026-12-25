@@ -1,6 +1,6 @@
 // codechi:test zut
-use super::{error_checkpoint, Checkpoint::*};
-use wuji_types::GitError;
+use super::error_checkpoint;
+use wuji_types::{BranchPush::*, GitError};
 
 #[test]
 fn follows_the_git_error_readings() {

@@ -1,17 +1,16 @@
-use super::Checkpoint;
-use wuji_types::{OpPhase, OpRecord};
+use wuji_types::{BranchPush, OpPhase, OpRecord};
 
-pub(crate) fn refused_checkpoint(refname: &str, found: Option<&OpRecord>) -> Checkpoint {
+pub(crate) fn refused_checkpoint(kind: &str, refname: &str, found: Option<&OpRecord>) -> BranchPush {
     let reason = match found {
-        None => format!("{refname} is not a request branch"),
+        None => format!("{refname} is not a branch"),
         Some(record) => {
             let state = match record.phase {
                 OpPhase::Intent => "open",
                 OpPhase::Done => "done",
                 OpPhase::Failed => "failed",
             };
-            format!("the op log already holds save-push {} for {refname}, {state}; nothing was pushed", record.op_id)
+            format!("the op log already holds {kind} {} for {refname}, {state}; nothing was pushed", record.op_id)
         }
     };
-    Checkpoint::Failed { reason }
+    BranchPush::Failed { reason }
 }

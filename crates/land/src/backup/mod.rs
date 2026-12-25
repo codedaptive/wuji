@@ -70,15 +70,13 @@ mod push_ref_moves_tests;
 pub(crate) use intent_close::intent_close;
 pub(crate) use push_ref_moves::push_ref_moves;
 
-mod checkpoint;
 mod checkpoint_answer;
 mod checkpoint_intent_closes;
 mod checkpoint_op;
 mod decide_checkpoint;
 mod error_checkpoint;
-mod kept_ref;
 mod last_verified_checkpoint;
-mod push_checkpoint;
+mod push_branch;
 mod refused_checkpoint;
 #[cfg(test)]
 mod checkpoint_answer_tests;
@@ -91,19 +89,15 @@ mod decide_checkpoint_tests;
 #[cfg(test)]
 mod error_checkpoint_tests;
 #[cfg(test)]
-mod kept_ref_tests;
-#[cfg(test)]
 mod last_verified_checkpoint_tests;
 #[cfg(test)]
 mod refused_checkpoint_tests;
 
-pub use checkpoint::Checkpoint;
-pub use push_checkpoint::push_checkpoint;
+pub use push_branch::push_branch;
 pub(crate) use checkpoint_answer::checkpoint_answer;
 pub(crate) use checkpoint_intent_closes::checkpoint_intent_closes;
 pub(crate) use checkpoint_op::checkpoint_op;
 pub(crate) use decide_checkpoint::decide_checkpoint;
 pub(crate) use error_checkpoint::error_checkpoint;
-pub(crate) use kept_ref::kept_ref;
 pub(crate) use last_verified_checkpoint::last_verified_checkpoint;
 pub(crate) use refused_checkpoint::refused_checkpoint;

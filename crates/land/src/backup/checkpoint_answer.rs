@@ -1,15 +1,14 @@
-use super::Checkpoint;
 use crate::landing::push_refusal;
-use wuji_types::{Oid, PushOutcome, PushRef, PushRefusal};
+use wuji_types::{BranchPush, Oid, PushOutcome, PushRef, PushRefusal};
 
 pub(crate) fn checkpoint_answer(
     tip: &Oid,
     pushes: &[PushRef],
     outcomes: Vec<PushOutcome>,
     listed: &[(Oid, String)],
-) -> Checkpoint {
+) -> BranchPush {
     if outcomes.len() != pushes.len() {
-        return Checkpoint::Failed { reason: "expected one outcome per pushed ref".into() };
+        return BranchPush::Failed { reason: "expected one outcome per pushed ref".into() };
     }
     let held = |push: &PushRef| listed.iter().find(|(_, name)| *name == push.refname).map(|(id, _)| id);
     let remote_id = pushes.first().and_then(held).cloned();
@@ -18,12 +17,12 @@ pub(crate) fn checkpoint_answer(
         _ => None,
     });
     match moved.or_else(|| push_refusal(pushes, outcomes).map(|(_, refusal)| refusal)) {
-        Some(PushRefusal::StaleLease | PushRefusal::NonFastForward) => Checkpoint::Diverged { remote_id, missing_here: false },
-        Some(PushRefusal::Hook) => Checkpoint::RemoteRefused { why: "a hook on the remote refused it".into() },
-        Some(PushRefusal::Other(why)) => Checkpoint::RemoteRefused { why },
-        None if pushes.iter().all(|push| held(push) == push.new.as_ref()) => Checkpoint::Pushed {
+        Some(PushRefusal::StaleLease | PushRefusal::NonFastForward) => BranchPush::Diverged { remote_id, missing_here: false },
+        Some(PushRefusal::Hook) => BranchPush::RemoteRefused { why: "a hook on the remote refused it".into() },
+        Some(PushRefusal::Other(why)) => BranchPush::RemoteRefused { why },
+        None if pushes.iter().all(|push| held(push) == push.new.as_ref()) => BranchPush::Pushed {
             id: tip.clone(), kept: pushes.get(1).map(|push| push.refname.clone()),
         },
-        None => Checkpoint::NotVerified { remote_id },
+        None => BranchPush::NotVerified { remote_id },
     }
 }

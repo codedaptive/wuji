@@ -4,11 +4,12 @@ use wuji_types::Oid;
 use wuji_types::{IntentClose, MarkedRecord, OpPhase, OpRecord, OpResult, RefMove};
 
 #[test]
-fn settles_only_open_matching_save_pushes_in_log_order() {
+fn settles_only_open_matching_pushes_of_the_kind_in_log_order() {
     let id = Oid::parse(&"a".repeat(40)).unwrap();
     let records: Vec<_> = [
         ("first", "save-push", Some("peer"), vec!["kept", "branch"], OpPhase::Intent),
         ("other", "save-push", Some("peer"), vec!["other"], OpPhase::Intent),
+        ("push", "push", Some("peer"), vec!["branch"], OpPhase::Intent),
         ("backup", "land-backup", Some("peer"), vec!["branch"], OpPhase::Intent),
         ("local", "save-push", None, vec!["branch"], OpPhase::Intent),
         ("remote", "save-push", Some("else"), vec!["branch"], OpPhase::Intent),
@@ -23,8 +24,14 @@ fn settles_only_open_matching_save_pushes_in_log_order() {
             result: (phase == OpPhase::Done).then_some(OpResult::Moved), phase,
         },
     }).collect();
-    assert_eq!(checkpoint_intent_closes(&records, "peer", "branch", &[(id, "branch".into())]), vec![
-        ("first".into(), IntentClose::Failed { refs: vec![("kept".into(), None)] }),
-        ("last".into(), IntentClose::Done),
-    ]);
+    let listed = [(id, "branch".into())];
+    for (kind, expected) in [
+        ("save-push", vec![
+            ("first".to_string(), IntentClose::Failed { refs: vec![("kept".into(), None)] }),
+            ("last".into(), IntentClose::Done),
+        ]),
+        ("push", vec![("push".into(), IntentClose::Done)]),
+    ] {
+        assert_eq!(checkpoint_intent_closes(&records, kind, "peer", "branch", &listed), expected, "{kind}");
+    }
 }
