@@ -59,7 +59,7 @@ to a first landed change.
      ccwuji status                     # next: make your change, then ccwuji save
      echo "my first Wuji request" > wuji-trial.txt
      ccwuji save "try Wuji"            # next: ccwuji join
-     ccwuji join                       # next: wait for the zone's tests
+     ccwuji join                       # next: nothing to do: the request is on the zone
      cd ../wuji-trial
      ccwuji squash trial --actor you   # prints the squash commit
      ccwuji would-merge <commit> --actor you

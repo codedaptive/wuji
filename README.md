@@ -157,9 +157,10 @@ then needs only the seven verbs, which the skill file tells it.
    Several agents run at once this way, each in its own folder. None can touch another's tree, and the only
    shared branch an agent moves is its zone's, `zone/<zone>`, when `ccwuji join` joins its work there; `ccwuji join`
    refuses what does not fit and says why.
-3. **When the agents are done,** the harness runs the zone's tests in the zone folder, then
-   `ccwuji squash`, `ccwuji would-merge`, `ccwuji land`, your integration tests, and `ccwuji publish`, as in
-   [step 2](#2-first-success-in-five-minutes-on-your-own-repository).
+3. **When the agents are done,** the harness takes the zone's work up with `ccwuji squash`,
+   `ccwuji would-merge`, `ccwuji land` and `ccwuji publish`, as in
+   [step 2](#2-first-success-in-five-minutes-on-your-own-repository). What it checks between those steps is its
+   own decision; Wuji reports what moved.
 
 The agent's commands, their output and `next:` are the same whichever harness starts it. `ccwuji uninstall` takes
 the skill files out again.
@@ -328,7 +329,7 @@ next: ccwuji join
 $ ccwuji join
 no unsaved work
 joined: refs/heads/zone/trial moved forward from a11382b93e8b27b2487ff804801abf5b97a30b41 to 92c37dc02f704a7887fe57e51a815dbeedc02f41
-next: wait for the zone's tests
+next: nothing to do: the request is on the zone
 ```
 
 Now be the harness that lands the zone's work: one squash, checked, landed on `integration`, published to `main`.
@@ -353,7 +354,7 @@ $ ccwuji land ba61b079efa037781fba6186c0bbdd673e4e96b5 --actor you
 landed change plzpkxkyxquxrstlpyzspvonyyopqlur (commit ba61b079efa037781fba6186c0bbdd673e4e96b5): integration is at ba61b079efa037781fba6186c0bbdd673e4e96b5
 no integration folder to move
 no evidence required by this repository's rule
-next: run the integration tests on integration, then ccwuji publish --actor <name> when they pass, or ccwuji back-out --actor <name> when they fail
+next: ccwuji publish --actor <name>, or ccwuji back-out --actor <name>
 
 $ ccwuji publish --actor you
 published ba61b079efa037781fba6186c0bbdd673e4e96b5: origin's main and the local main are at it
