@@ -45,6 +45,7 @@ fn guard_refuses_direct_updates_and_unknown_op_tokens_on_both_protected_refs() {
 #[test]
 fn guard_refuses_actual_commit_against_a_protected_branch() {
     let g = Guard::new();
+    let attach = g.output(&["symbolic-ref", "HEAD", "refs/heads/main"]); assert!(attach.status.success(), "{attach:?}");
     fs::write(g.f.git.repo().join("src/file"), b"unauthorized staged commit\n").unwrap();
     assert!(g.output(&["add", "src/file"]).status.success());
     let before = g.branches();

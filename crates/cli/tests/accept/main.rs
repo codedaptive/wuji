@@ -1,9 +1,3 @@
-//! The acceptance drive (`make accept`): a black-box drive of the built binary, run as `ccwuji`, through its Done list,
-//! on throwaway repositories only, writing a plain-text report. The acceptance steps are ignored, so no unit, zone or
-//! repo integration run picks them up; `make accept` runs them. The unit tests of the drive's own pure pieces (no
-//! process, file, environment variable, clock or repository) are not ignored, so the cli-zone check (`--test accept`
-//! in jin.toml) runs them.
-
 mod agent;
 mod disk;
 mod flow;
@@ -12,6 +6,7 @@ mod json;
 mod kill;
 mod report;
 mod stage;
+mod standalone;
 mod steps;
 mod world;
 
@@ -22,4 +17,12 @@ mod world;
 fn done_list() {
     let (path, passed) = steps::run_drive();
     assert!(passed, "the acceptance drive did not pass; the report is at {}", path.display());
+}
+
+#[test]
+#[ignore = "acceptance: make accept"]
+fn standalone_drive() {
+    let block = steps::run_step(&steps::STANDALONE, &|name| std::env::var_os(name));
+    println!("{}", report::format_report("standalone", std::slice::from_ref(&block)));
+    assert_eq!(block.verdict, report::Verdict::Pass);
 }

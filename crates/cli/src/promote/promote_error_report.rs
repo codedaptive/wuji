@@ -1,7 +1,7 @@
 use wuji_types::{GuardFile, OplogError, PromoteError};
 
 use super::VERB;
-use crate::landing::{landing_refusal, oplog_failure_report, push_refusal_words};
+use crate::landing::{checked_out_report, landing_refusal, oplog_failure_report, push_refusal_words};
 use verbs::lock::busy_lock_report;
 use verbs::report::{failure_report, next_word, ExitCode, OutValue, Report};
 
@@ -31,6 +31,7 @@ pub(super) fn promote_error_report(
                 next,
             )
         },
+        PromoteError::CheckedOut { branch, paths } => checked_out_report(VERB, branch, paths),
         PromoteError::NoCommit { commit } => Report {
             verb: VERB.into(),
             exit: ExitCode::Refused,

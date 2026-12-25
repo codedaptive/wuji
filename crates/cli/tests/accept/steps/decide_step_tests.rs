@@ -10,7 +10,15 @@ fn body(_: &World, _: &mut Checks) {}
 const AGENT_GATE: Gate = Gate::Env { var: "ACCEPT_AGENT", meaning: "an agent command" };
 
 fn spec(gate: Gate, written: bool) -> StepSpec {
-    StepSpec { number: 4, title: "the agent test", order: "ACCEPT-4", gate, body: written.then_some(body as fn(&World, &mut Checks)) }
+    StepSpec {
+        number: 4,
+        title: "the agent test",
+        order: "ACCEPT-4",
+        gate,
+        body: written.then_some(body as fn(&World, &mut Checks)),
+        world: World::new,
+        fixture_failed: None,
+    }
 }
 
 fn reason(decision: Decision) -> Option<String> {

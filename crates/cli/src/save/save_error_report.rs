@@ -102,13 +102,11 @@ fn busy(lines: Vec<String>) -> Report {
     }
 }
 
-/// That `what` moved while save ran: the failed record's Stale result names the ref that moved; a step refusal says
-/// `what` did not move and why; any other record names none. The caller adds what this save left: a branch apply
-/// refuses after save's snapshot step, which may already have moved the snapshot ref.
 fn moved_line(what: &str, record: &OpRecord) -> String {
     match &record.result {
         Some(OpResult::Stale { refname, .. }) => format!("{what} {refname} moved while save ran"),
-        Some(OpResult::StepRefused { why }) => format!("{what} did not move, refused by its step: {why}"),
-        Some(OpResult::Moved) | Some(OpResult::NotMoved { .. }) | None => format!("{what} moved while save ran"),
+        Some(OpResult::Moved) | Some(OpResult::NotMoved { .. }) | Some(OpResult::StepRefused { .. }) | None => {
+            format!("{what} moved while save ran")
+        }
     }
 }
