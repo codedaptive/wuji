@@ -39,3 +39,15 @@ fn keeps_save_trailers_is_true_only_for_exactly_the_wanted_pairs_in_order() {
         assert_eq!(keeps_save_trailers(&given, &wanted), expected, "{case}");
     }
 }
+
+#[test]
+fn keeps_save_trailers_with_nothing_wanted_is_true() {
+    let rows = [
+        ("no pairs", pairs(&[])),
+        ("only a Signed-off-by", pairs(&[("Signed-off-by", "A <a@x>")])),
+        ("unrelated trailers", pairs(&[("Reviewed-by", "B <b@x>"), ("Topic", "one")])),
+    ];
+    for (case, given) in rows {
+        assert!(keeps_save_trailers(&given, &[]), "{case}");
+    }
+}

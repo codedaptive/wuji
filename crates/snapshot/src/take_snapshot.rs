@@ -7,6 +7,7 @@ use crate::snapshot_from_apply::snapshot_from_apply;
 use crate::snapshot_op::snapshot_op;
 use crate::snapshot_parents::snapshot_parents;
 use crate::snapshot_trailers::snapshot_trailers;
+use crate::target_actor::target_actor;
 use wuji_types::{FormatterRun, SnapshotError, SnapshotOutcome, SnapshotTarget};
 
 pub(crate) fn take_snapshot<G, L>(
@@ -35,6 +36,6 @@ where
     let commit = git
         .commit_tree(&tree, &snapshot_parents(&head, previous_commit), &message, None, None)
         .map_err(SnapshotError::Git)?;
-    let op = snapshot_op(&refname, previous_commit, &commit, &target.actor, log.new_op_id(), log.unix_now());
+    let op = snapshot_op(&refname, previous_commit, &commit, target_actor(target), log.new_op_id(), log.unix_now());
     snapshot_from_apply(log.apply(&op).map_err(SnapshotError::Oplog)?, commit, tree, refused, formatted)
 }

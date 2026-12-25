@@ -1,5 +1,5 @@
 // codechi:test zit
-use crate::support::{blob, move_branch, op_records, read_file, read_ref, set_ref, tree_names, write, Fixture};
+use crate::support::{blob, move_branch, op_records, read_file, read_ref, request_target, set_ref, tree_names, write, Fixture};
 use snapshot::{save, snapshot_folder};
 use std::path::PathBuf;
 use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo};
@@ -265,9 +265,9 @@ fn a_target_tree_or_publication_error_of_the_snapshot_step_is_forwarded_as_a_sna
     for row in ["target", "tree", "publication"] {
         let f = Fixture::new(&[]);
         write(&f, "root.txt", b"work\n");
-        let mut target = f.target.clone();
+        let target = if row == "target" { request_target("snap/shot", None) } else { f.target.clone() };
         match row {
-            "target" => target.zone = "snap/shot".into(),
+            "target" => {}
             "tree" => f.git.fail_once("snapshot_tree_excluding", GitError::refusal(vec![], "tree failed")),
             _ => f.log.fail_once("apply", OplogError::UnknownOp { op_id: "missing".into() }),
         }

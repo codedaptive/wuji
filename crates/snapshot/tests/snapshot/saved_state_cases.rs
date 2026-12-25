@@ -1,5 +1,5 @@
 // codechi:test zit
-use crate::support::{formatter, op_records, read_file, read_ref, tree_names, write, Fixture};
+use crate::support::{formatter, op_records, read_file, read_ref, request_target, tree_names, write, Fixture};
 use snapshot::{folder_saved_state, snapshot_folder, snapshot_folder_formatted};
 use std::path::PathBuf;
 use system_memory::Answer;
@@ -41,8 +41,7 @@ fn saved_state_tracks_the_snapshot_ref_and_lists_the_refused_new_file_without_mo
 #[test]
 fn attempt_zero_is_bad_target_for_snapshot_and_saved_state_before_any_ref_log_or_file_write() {
     let f = Fixture::new(&[]);
-    let mut target = f.target.clone();
-    target.attempt = Some(0);
+    let target = request_target("snapshot-zone", Some(0));
     match snapshot_folder(f.git, &f.log, &*f.files, &target, &[], CAP) {
         Err(SnapshotError::BadTarget { reason }) => assert_eq!(reason, "attempt 0 is not 1 or more"),
         other => panic!("snapshot_folder: expected BadTarget, got {other:?}"),
@@ -66,7 +65,7 @@ fn a_zone_or_request_that_is_empty_or_holds_a_slash_is_bad_target_before_any_git
         ("request with a slash", "snapshot-zone", "r/1", "request \"r/1\" is empty or holds '/'"),
     ] {
         let f = Fixture::new(&[]);
-        let target = SnapshotTarget {
+        let target = SnapshotTarget::Request {
             zone: zone.into(),
             request: request.into(),
             attempt: None,
