@@ -42,7 +42,7 @@ fn save_push_hook_and_verification_outcomes() {
 #[test]
 fn save_push_checkpoints_and_retries() {
     let mut failures = Vec::new();
-    for case in ["first", "saved-repeat", "unsaved", "retry", "diverged", "rebased", "no-remote", "path-alone", "attempt"] {
+    for case in ["first", "saved-repeat", "unsaved", "retry", "diverged", "rebased", "no-remote", "path-alone", "attempt", "undo"] {
         let result = std::panic::catch_unwind(|| {
             if case == "no-remote" || case == "path-alone" {
                 let f = Fixture::new();
@@ -87,6 +87,17 @@ fn save_push_checkpoints_and_retries() {
                 let retried = f.report(&["--json", "save-push"], "save-push", 0, "pushed");
                 assert_eq!(retried.text("commit"), saved.as_str());
                 assert_eq!(f.head(), saved);
+                assert_eq!(bare.read_ref(REQUEST).unwrap(), Some(saved));
+                return;
+            }
+            if case == "undo" {
+                f.write("src/file", b"undo content\n");
+                f.report(&["--json", "save", "save to undo"], "save", 0, "saved");
+                let saved = f.head();
+                assert_ne!(saved, before);
+                f.report(&["--json", "save-push"], "save-push", 0, "pushed");
+                f.report(&["--json", "undo"], "undo", 0, "undone");
+                assert_eq!(f.head(), before);
                 assert_eq!(bare.read_ref(REQUEST).unwrap(), Some(saved));
                 return;
             }
