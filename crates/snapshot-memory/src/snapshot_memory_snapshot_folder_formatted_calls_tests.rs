@@ -1,23 +1,9 @@
 // codechi:test zut
+use crate::test_support::{snapshot_outcome, target};
 use crate::{SnapshotFolderFormattedCall, SnapshotMemory};
 use std::time::Duration;
 use wuji_api::SnapshotOps;
-use wuji_types::{Formatter, Oid, SnapshotOutcome, SnapshotTarget};
-
-const COMMIT: &str = "2222222222222222222222222222222222222222";
-const TREE: &str = "3333333333333333333333333333333333333333";
-
-fn oid(text: &str) -> Oid {
-    Oid::parse(text).unwrap()
-}
-
-fn target(request: &str) -> SnapshotTarget {
-    SnapshotTarget { zone: "docs".into(), request: request.into(), attempt: Some(2), actor: "lead".into() }
-}
-
-fn snapshot_outcome(written: bool) -> SnapshotOutcome {
-    SnapshotOutcome { commit: oid(COMMIT), tree: oid(TREE), written, refused: vec![], formatted: None }
-}
+use wuji_types::Formatter;
 
 #[test]
 fn snapshot_folder_formatted_calls() {

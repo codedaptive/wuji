@@ -54,6 +54,8 @@ mod snapshot_memory_saved_paths_calls_tests;
 mod snapshot_memory_snapshot_folder_calls_tests;
 #[cfg(test)]
 mod snapshot_memory_snapshot_folder_formatted_calls_tests;
+#[cfg(test)]
+mod test_support;
 
 pub use commit_paths_call::CommitPathsCall;
 pub use folder_saved_state_call::FolderSavedStateCall;

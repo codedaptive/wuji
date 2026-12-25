@@ -1,37 +1,8 @@
 // codechi:test zut
+use crate::test_support::{bad_target, refusing, save_outcome, target};
 use crate::SnapshotMemory;
 use wuji_api::SnapshotOps;
-use wuji_types::{Oid, SaveError, SaveOutcome, SaveRule, SnapshotError, SnapshotTarget};
-
-const COMMIT: &str = "2222222222222222222222222222222222222222";
-const TREE: &str = "3333333333333333333333333333333333333333";
-
-fn oid(text: &str) -> Oid {
-    Oid::parse(text).unwrap()
-}
-
-fn target(request: &str) -> SnapshotTarget {
-    SnapshotTarget { zone: "docs".into(), request: request.into(), attempt: Some(2), actor: "lead".into() }
-}
-
-fn refusing(pattern: &str) -> SaveRule {
-    SaveRule { allowed: vec!["src".into()], named: vec![], refuse: vec![pattern.into()] }
-}
-
-fn save_outcome() -> SaveOutcome {
-    SaveOutcome {
-        commit: oid(COMMIT),
-        tree: oid(TREE),
-        written: true,
-        change_id: None,
-        refused: vec![],
-        saved: vec![],
-    }
-}
-
-fn bad_target(reason: &str) -> SnapshotError {
-    SnapshotError::BadTarget { reason: reason.into() }
-}
+use wuji_types::SaveError;
 
 #[test]
 fn answer_save() {
