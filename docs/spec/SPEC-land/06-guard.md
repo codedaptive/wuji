@@ -38,7 +38,8 @@ calling the binary; the decision is a pure function in land.
     (the main one, which git lists first) is bare, and git_dir is the common dir (the same folder, compared by
     realpath_forgiving). Otherwise the toplevel failure stands, and so it does when worktree_list, git_dir or
     common_dir fails while the rule reads it. A failure to read the top is never taken as bare
-    on its own, so a linked worktree of a bare store whose top cannot be read is a Git failure. Any other failure to read the top, or the git dir, is a Git failure (exit 5). Git would run a file that
+    on its own. The toplevel failure that stands, in a linked worktree of a bare store as anywhere else, is a Git
+    failure (exit 5); a worktree_list, git_dir or common_dir failure is never answered in its place. Git would run a file that
     is a regular file, or a symlink to one, with an exec bit; on Windows any such file. The chain is the hooks dir
     itself when their canonical paths are equal. A chain `pre-push` or `reference-transaction` needs no hook of its
     own: Wuji's runs it after allowing.
