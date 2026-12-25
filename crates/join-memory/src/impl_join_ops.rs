@@ -5,8 +5,8 @@ use crate::{JoinCall, JoinMemory};
 use std::path::{Path, PathBuf};
 use wuji_api::{GitRefs, JoinOps};
 use wuji_types::{
-    onto_found, tip_found, AbsorbAnswer, BaseJoinWith, ContinueLine, GitError, JoinAnswer, JoinError, JoinRunError,
-    Joining, MarkedFile, MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge,
+    onto_found, tip_found, AbsorbAnswer, BaseJoinAnswer, BaseJoinWith, ContinueLine, GitError, JoinAnswer, JoinError,
+    JoinRunError, Joining, MarkedFile, MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge,
     PartnerName, PartnerSide, PausedJoin, Receipts, ReleaseAnswer, RequestBase, ResolutionsPutBack, ResolvedBase,
     RestoredJoin, Settled, ValuedRecord,
 };
@@ -91,6 +91,12 @@ impl<G: ?Sized + GitRefs> JoinOps for JoinMemory<'_, G> {
         record_then_take!(self, "join_on_base_with_origin", JoinOnBaseWithOrigin {
             folder, zone, request_ref, base, origin_tip: origin_tip.cloned(), names, actor,
         })
+    }
+
+    fn join_checkout(
+        &self, folder: &Path, parent_ref: &str, branch_ref: &str, base: &Oid, actor: &str, _: &Receipts,
+    ) -> Result<Settled<BaseJoinAnswer>, JoinRunError> {
+        record_then_take!(self, "join_checkout", JoinCheckout { folder, parent_ref, branch_ref, base, actor })
     }
 
     fn make_partner_merge(

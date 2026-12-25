@@ -90,6 +90,12 @@ Setter and reader names: set_answer, calls.
 - Record the call, receipts excepted, and answer the next answer set for join_on_base_with_origin — src/impl_join_ops_tests.rs::join_on_base_with_origin["partners-conflicted"]
 - Record the call and return the NothingToJoin answer with its base — src/impl_join_ops_tests.rs::join_on_base_with_origin["nothing-to-join"]
 
+## JoinOps::join_checkout (JoinMemory)
+
+- Record the call, receipts excepted, and answer the next answer set for join_checkout — src/impl_join_ops_tests.rs::join_checkout["rebased"]
+- Record the call and return the NothingToJoin answer with its base — src/impl_join_ops_tests.rs::join_checkout["nothing-to-join"]
+- Panic naming join_checkout when none is left — src/impl_join_ops_tests.rs::no_answer_left_panics_naming_the_method["join_checkout"]
+
 ## JoinOps::make_partner_merge (JoinMemory)
 
 - Record the call, receipts excepted, and answer the next answer set for make_partner_merge, with or without partners — src/impl_join_ops_tests.rs::make_partner_merge
