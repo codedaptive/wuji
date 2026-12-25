@@ -77,6 +77,15 @@
 - Return zero bytes and no time when all entries are skipped — src/measure_nodes_tests.rs::measure_tree_top_level_only["only skipped entries"]
 - Return zero bytes and no time for an empty folder — src/measure_nodes_tests.rs::measure_tree_top_level_only["empty folder"]
 - Return zero bytes and no time for an absent path — src/measure_nodes_tests.rs::measure_tree_top_level_only["missing"]
+- Answer a failure marked on the walked folder with its kind and text prefixed by the walked path — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["folder root"]
+- Answer a failure marked on a file at the walked path with its kind and text prefixed by the walked path — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["file root"]
+- Answer a failure marked on a file below with its kind and text prefixed by that file's path — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["file below"]
+- Answer a failure marked on a folder below with its kind and text prefixed by that folder's path — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["folder below"]
+- Name the path the walk reached for a failure below a walk through a parent link — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["parent link"]
+- Do not consult a failure under a skipped top-level name — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["skipped subtree"]
+- Do not consult a failure under an entry that vanishes after listing — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["vanished subtree"]
+- Consume no vanish_after_list mark on a failed walk — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["error preserves vanish"]
+- Answer a fail_once on MeasureTree with its error unprefixed — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["whole call error"]
 
 ## free_bytes
 
@@ -147,7 +156,8 @@
 
 - Fail every Entry call for exactly the given path with the given kind, not only the first — src/fail_entry_at_tests.rs::fail_entry_at
 - Leave Entry on other paths, including paths under it, unaffected — src/fail_entry_at_tests.rs::fail_entry_at
-- Leave other methods on the path unaffected — src/fail_entry_at_tests.rs::fail_entry_at
+- Leave other methods on the path, except measure_tree, unaffected — src/fail_entry_at_tests.rs::fail_entry_at
+- Fail measure_tree on the path, or on an entry it walks, with the given kind — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes
 
 ## set_mtime
 
