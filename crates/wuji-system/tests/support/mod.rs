@@ -9,6 +9,8 @@ use wuji_system::System;
 pub struct Owner {
     pub root: PathBuf,
     pub system: System,
+    #[cfg(unix)]
+    unreadable: std::cell::RefCell<Vec<(PathBuf, fs::Permissions)>>,
     #[cfg(windows)]
     detached: std::cell::Cell<bool>,
 }
@@ -22,6 +24,8 @@ impl Owner {
         Self {
             root,
             system: System,
+            #[cfg(unix)]
+            unreadable: std::cell::RefCell::default(),
             #[cfg(windows)]
             detached: std::cell::Cell::new(false),
         }
@@ -30,6 +34,10 @@ impl Owner {
 
 impl Drop for Owner {
     fn drop(&mut self) {
+        #[cfg(unix)]
+        for (path, permissions) in self.unreadable.get_mut().drain(..).rev() {
+            fs::set_permissions(path, permissions).unwrap();
+        }
         #[cfg(windows)]
         if self.detached.get() {
             for _ in 0..100 {
@@ -74,6 +82,25 @@ impl FileSystemOwner for Owner {
             .unwrap()
             .set_modified(UNIX_EPOCH + Duration::from_secs(secs))
             .unwrap();
+    }
+
+    #[cfg(unix)]
+    fn make_unreadable(&self, path: &Path) -> bool {
+        use std::os::unix::fs::PermissionsExt;
+
+        let permissions = fs::metadata(path).unwrap().permissions();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o000)).unwrap();
+        if fs::read_dir(path).is_ok() {
+            fs::set_permissions(path, permissions).unwrap();
+            return false;
+        }
+        self.unreadable.borrow_mut().push((path.to_owned(), permissions));
+        true
+    }
+
+    #[cfg(windows)]
+    fn make_unreadable(&self, _path: &Path) -> bool {
+        false
     }
 }
 
