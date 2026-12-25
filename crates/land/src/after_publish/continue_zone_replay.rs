@@ -9,9 +9,10 @@ pub(crate) fn continue_zone_replay<G: ?Sized + GitRefs + GitObjects, J: ?Sized +
     state: ZoneReplayState,
     tree: &Oid,
     receipts: &Receipts,
-) -> Result<Settled<ZoneReplayState>, ZoneResolveError> {
+) -> Result<Settled<(ZoneReplayState, Vec<Oid>)>, ZoneResolveError> {
     let pause = state.pause;
     let resolved_tree = git.tree_with_paths_answered(&pause.tree, tree, &pause.files).map_err(ZoneResolveError::Tree)?;
+    let line = join.continue_line(&pause.commit, &pause.remaining, &pause.tip).map_err(ZoneResolveError::Join)?;
     let resolved_commit =
         join.resolved_commit_of(&pause.commit, &pause.replayed_tip, &resolved_tree).map_err(ZoneResolveError::Join)?;
     let continued = join
@@ -20,7 +21,7 @@ pub(crate) fn continue_zone_replay<G: ?Sized + GitRefs + GitObjects, J: ?Sized +
             &pause.commit,
             &resolved_commit,
             &pause.replayed_tip,
-            &pause.remaining,
+            &line.replay,
             receipts,
         )
         .map_err(ZoneResolveError::Join)?;
@@ -49,7 +50,7 @@ pub(crate) fn continue_zone_replay<G: ?Sized + GitRefs + GitObjects, J: ?Sized +
             ZoneReplayState { pause, files_written: false, new_tip: None, folder_tree: None }
         }
     };
-    Ok(Settled { answer: next, settled: continued.settled })
+    Ok(Settled { answer: (next, line.not_replayed), settled: continued.settled })
 }
 
 fn clean<G: ?Sized + GitObjects>(
