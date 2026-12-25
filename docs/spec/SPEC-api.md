@@ -129,7 +129,8 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     partner commits.
   - `JoinError::PausedOffLine { paused: Oid, tip: Oid }`. Its Display is `<short id of paused> is a partner's
     commit a bridge merge keeps, so its resolution is not replayed`. Wherever it arrives, cli answers it exit 3,
-    outcome `refused`, nothing moved, with the state and the folder's files kept, and next `report this line`.
+    outcome `refused`, nothing moved, with the state and the folder's files kept, and the fresh-replay next SPEC-join
+    gives ("Its way out is a fresh replay from the same tip"). `tip` is the tip that next names.
     It arrives as JoinRunError::Replay in a request's resolve and as ZoneResolveError::Join in a zone's resolve.
     No other error type gains a variant for it.
   - **The not-replayed commits are carried in the answers.** JoinAnswer's `Rebased` and `Conflicted` each gain

@@ -124,7 +124,11 @@
   merge keeps it as a partner's commit` (JSON `not_replayed`, the full ids, present only when not empty). The same
   holds in a zone folder, from ZoneResolved's Paused or Moved. JoinError::PausedOffLine, from a request's or a zone's
   resolve, is exit 3, outcome `refused`, its Display as the line, nothing moved, the state and the folder's files
-  kept, owner the request (in a zone folder, the zone's coordinator), next `report this line`.
+  kept, owner the request (in a zone folder, the zone's coordinator). Its next is the fresh replay SPEC-join gives
+  ("Its way out is a fresh replay from the same tip"): `put <files> back as <short tip> has them (remove those it
+  lacks), remove <state> by hand, then ccwuji join`, and in a zone folder the same ending `then ccwuji
+  after-publish --move <zone>`. The files are the pause's `files` and `resolved` (every path a first run wrote),
+  sorted, comma-separated; `<state>` is the state file's path. JSON `fresh_replay` {tip, files, state}.
 - Rebased from a resolve carries `folder_tree`: the cli calls folders move_folder_with_receipts(old, new, saved = true
   from the snapshot just taken, index_tree = folder_tree, receipts = the config's, 01). After a kill, item 3's detector reads folder_tree from
   the join op's `values` and passes it the same way.

@@ -10,8 +10,9 @@
     replay read). The other saved commits are a bridge's partner commits: not replayed, named one line each, and
     given no replay record.
   - A paused commit off that line (not the tip, and not the first parent of that list's oldest commit) is refused
-    before any resolved commit is made: exit 3, nothing moved, the state and the folder's files kept, next
-    `report this line`.
+    before any resolved commit is made: exit 3, nothing moved, the state and the folder's files kept. Its next
+    is a fresh replay from the same tip: put the files the first run wrote back, remove the state by hand, then
+    `ccwuji join` (a request) or `ccwuji after-publish --move <zone>` (a zone).
   - The merge refusal covers the line the replay walks. A merge reached only through a bridge's other parents is
     never walked, so never refused.
 
@@ -33,6 +34,13 @@
   line. Dropping it would discard the resolution staged in the folder, and folder_tree would still take that
   round's paths from the folder. Refusing keeps everything as it is and decides nothing that cannot be undone.
   Bob decides whether such a pause should instead drop the commit and continue.
+- **The way out is a fresh replay, from the same tip** (creator #25000). Creator confirmed Ting's live pause,
+  f389c54a6, is an ancestor of its recorded tip 0fd068096 but not on its first-parent line: the case this refusal
+  covers. Creator asked to keep the refusal and to have a supported fresh replay from the original tip. The branch
+  a pause stands on never moves while it is paused, so dropping the pause and replaying again under ADR 0154's walk
+  loses nothing and never reaches the partner's commit. The steps are those StateStale's next already gives a
+  zone (put the files back, remove the state by hand, after-publish --move), so no new verb is added. The
+  resolution staged in the files was the partner commit's, which the bridge keeps as it is.
 - **The refusal's scope is wording.** ADR 0154 already walks only the first-parent line, so a merge seen only
   through a partner is never met. The spec now says the refusal covers the walked line.
 
@@ -57,4 +65,9 @@
   test set. Test cases: a remaining list holding a bridge's partner commits, and a paused commit off the line.
 - land: continue_zone_replay calls continue_line before resolved_commit_of, passes `replay` on, saves the
   leftovers in a new pause, writes no record for a dropped commit, and answers not_replayed.
-- cli: the not-replayed lines and the exit 3 answer for PausedOffLine (SPEC-cli 03).
+- cli: the not-replayed lines and the exit 3 answer for PausedOffLine with the fresh-replay next (SPEC-cli 03).
+- A fixture for Ting's shape, in a throwaway repository: a zone line with a bridge merge whose partner commit
+  conflicts, a pause written as a build before ADR 0154 wrote it (the state stopped on the partner commit, its
+  remaining list from rev_list), then resolve refused with PausedOffLine, then the next's steps, after which
+  after-publish --move replays the zone from the same tip onto origin. Its result is checked against `git
+  merge-tree` of that tip and origin. The pause has to be written by the test, since no current build writes one.

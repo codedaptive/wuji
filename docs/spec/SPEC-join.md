@@ -102,8 +102,18 @@ still come through the caller. Join stops after a rebase.
     not, the pause stopped on a partner's commit, and resolving it would copy that commit into the line. The
     continue then refuses before any resolved commit is made: exit 3, nothing moved, the state and the folder's
     files kept, the line `<short id> is a partner's commit a bridge merge keeps, so its resolution is not replayed`.
-    Next: `report this line`, as for a bad lock name (SPEC-cli 01). The resolution already staged in the folder is
-    kept.
+  - **Its way out is a fresh replay from the same tip** (ADR 0155). The refused pause's branch never moved: a
+    request's ref is still at its tip, and a zone's `zone/<z>` stays at the tip the pause read (SPEC-land 05). So
+    starting the replay again loses nothing, and the fresh replay walks first_parent_list (above), so it never
+    reaches the partner's commit. A conflict on a line commit pauses again as any replay does. The answer's next
+    names the files the first run wrote and that tip:
+    - a request: `put <files> back as <short tip> has them (remove those it lacks), remove <state> by hand, then
+      ccwuji join`;
+    - a zone: the same, ending `then ccwuji after-publish --move <zone>`, as StateStale's next already ends
+      (SPEC-cli 03).
+
+    The resolution staged in those files was the partner commit's, so it goes with them. The partner's commit
+    itself is untouched, as the bridge keeps it. No verb removes the state: the next says it, as StateStale's does.
   - **One rule, in join: `continue_line(git, commit, remaining, tip) -> Result<ContinueLine, JoinError>`**
     (SPEC-api, ADR 0155). It reads first_parent_list(commit, tip) and, when that list is not empty, the oldest
     commit's parents (commit_info). It answers ContinueLine {replay, not_replayed} as above, or
