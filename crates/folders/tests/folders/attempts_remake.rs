@@ -1,7 +1,8 @@
 // codechi:test zit
 use super::attempt_support::{trysnap_ref, try_ref, Attempts, REQ_REF};
 use super::maintenance_support::{records, ACTOR};
-use crate::support::{commit, set_ref, write};
+use crate::support::{commit, commit_paths, folder_log, set_ref, setup, write};
+use crate::FOLDERS_WAIT;
 use wuji_types::{FolderError, Oid, OpPhase, OpResult, Person, RefMove, RemakeStopped};
 use std::{collections::BTreeMap, path::PathBuf};
 use system_memory::Node;
@@ -41,7 +42,9 @@ fn an_orphan_with_a_trysnap_is_remade_at_a_new_commit_with_its_tree_and_its_pare
     let a = Attempts::with(1);
     let message = format!("attempt work\n\nWuji-Change-Id: {CHANGE_ID}\nWuji-Request: one\nWuji-Zone: red");
     let parent = commit_with(&a, 1, &message);
+    let earlier = a.trysnap(1, false);
     let snap = a.trysnap(1, true);
+    assert_eq!(a.f.git.commit_info(&snap).unwrap().parents, [parent.clone(), earlier]);
     a.orphan(1);
     let tree = a.f.git.tree_of(&snap).unwrap();
     assert_ne!(tree, a.f.git.tree_of(&parent).unwrap());
@@ -158,4 +161,25 @@ fn no_orphans_returns_empty_with_nothing_changed() {
     let before = a.state();
     assert_eq!(a.remake().unwrap(), Vec::<PathBuf>::new());
     assert_eq!(a.state(), before);
+}
+
+#[test]
+fn the_cone_is_judged_by_the_snapshot_tree_and_not_by_the_orphans_index() {
+    for (case, in_index, in_snapshot, cone) in [
+        ("file in the index, folder in the snapshot", "late/item", "late/item/part", "late/item"),
+        ("absent from the index, file in the snapshot", "late/other", "late/item", "late"),
+    ] {
+        let a = Attempts::new();
+        folders::make_attempts_waiting(&setup(&a.f, &a.dir), folder_log!(a.f), "red", "one", &["late/item".into()], 1, FOLDERS_WAIT).unwrap();
+        let folder = a.folder(1);
+        assert_eq!(a.f.git.sparse_list(&folder).unwrap(), [PathBuf::from("late/item")], "{case}");
+        let indexed = commit_paths(a.f.git, &a.f.head, &[(in_index, Some(b"indexed\n"))], "indexed");
+        a.f.git.set_index(&folder, &a.f.git.tree_of(&indexed).unwrap()).unwrap();
+        let snap = commit_paths(a.f.git, &a.f.head, &[(in_snapshot, Some(b"saved\n"))], "snapshot");
+        set_ref(a.f.git, &trysnap_ref(1), None, &snap);
+        a.orphan(1);
+        assert_eq!(a.remake().unwrap(), vec![folder.clone()], "{case}");
+        assert_eq!(a.f.git.sparse_list(&folder).unwrap(), [PathBuf::from(cone)], "{case}");
+        assert_eq!(a.f.git.index_tree(&folder).unwrap(), a.f.git.tree_of(&snap).unwrap(), "{case}");
+    }
 }
