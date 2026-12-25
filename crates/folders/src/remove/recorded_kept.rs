@@ -1,8 +1,6 @@
-use wuji_types::RefMove;
+use wuji_types::{ContentOn, FolderError, Kept, RefMove};
 
 use super::kept_on::KEPT_ON;
-use super::{ContentOn, Kept};
-use crate::make::FolderError;
 
 pub(crate) fn recorded_kept(
     op_id: &str,

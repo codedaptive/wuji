@@ -1,11 +1,9 @@
 // codechi:test zut
 
-use wuji_types::{Oid, RefMove, Worktree};
+use wuji_types::{FolderError, FolderKind, FolderRecord, Oid, RefMove, RestartZone, UnsavedCounts, Worktree};
 
 use super::restart_zone_waiting::{restart_plan, standing_folder};
-use super::RestartZone;
 use crate::test_ref_pairs::oid;
-use crate::{FolderError, FolderKind, FolderRecord, UnsavedCounts};
 
 fn old() -> Oid {
     oid(&"a".repeat(40))

@@ -1,9 +1,8 @@
 use wuji_api::{GitFolder, GitRefs, GitRepo, LogOps};
 
-use super::{plan_attempts, AttemptsStopped};
-use crate::make::{checkout_made, make_or_refill, with_folders_lock, FolderError, FolderSetup, LockWait};
-use crate::plan::{attempt_path, request_branch, sparse_paths};
-use crate::record::FolderRecord;
+use super::plan_attempts;
+use wuji_types::{AttemptsStopped, FolderError, FolderRecord, LockWait, attempt_path, request_branch, sparse_paths};
+use crate::make::{checkout_made, make_or_refill, with_folders_lock, FolderSetup};
 
 pub fn make_attempts_waiting<G: GitRepo + GitRefs + GitFolder + ?Sized, L: LogOps>(
     setup: &FolderSetup<'_, G>,

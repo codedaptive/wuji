@@ -1,9 +1,9 @@
 use wuji_api::FileSystem;
-use wuji_types::Worktree;
+use wuji_types::{FolderError, Presence, Worktree};
 
 use super::Teardown;
-use crate::make::{not_a_folder, FolderError};
-use crate::presence::{folder_presence, Presence};
+use crate::make::not_a_folder;
+use crate::presence::folder_presence;
 
 pub(crate) fn teardown_for<G: ?Sized>(git: &G, fs: &dyn FileSystem, worktree: &Worktree) -> Result<Teardown, FolderError> {
     let gone = match folder_presence(git, fs, worktree)? {

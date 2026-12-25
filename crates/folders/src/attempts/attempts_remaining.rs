@@ -1,9 +1,6 @@
-//! What of a request's attempts is left: its attempt branches and attempt folders, as remove_set_aside reads them.
-
-use wuji_types::{Oid, Worktree};
+use wuji_types::{Oid, Worktree, attempt_number};
 
 use super::orphan_attempts;
-use crate::plan::attempt_number;
 
 /// What counts as an attempt here (attempt_number and orphan_attempts decide), as remove_set_aside names it: the full names of
 /// the refs in `refs` (list_refs' shape: id, then full refname) named exactly `refs/heads/try/<zone>/<request>/<k>`

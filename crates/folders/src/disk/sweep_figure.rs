@@ -1,9 +1,6 @@
-//! What a sweep would free, from the disk report's folders and the bytes of the refs a ref sweep deletes.
-
 use std::path::PathBuf;
 
-use super::FolderDisk;
-use crate::plan::SweepEstimate;
+use wuji_types::{FolderDisk, SweepEstimate};
 
 /// bytes: the build_bytes of the folders whose path is in `idle`, plus `refs_bytes`, the objects reachable only
 /// from the `swept_refs` refs a ref sweep deletes (both sums saturating). An upper bound, as refs_bytes is,

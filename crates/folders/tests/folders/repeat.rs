@@ -4,11 +4,11 @@ use crate::support::{assert_ordinary, folder_log, set_ref, setup, write, Fixture
 use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
-use folders::{make_request_folder_waiting, make_zone_folder_waiting, FolderError};
+use folders::{make_request_folder_waiting, make_zone_folder_waiting};
+use wuji_types::{FolderError, GitError, IndexTreeError, LockName};
 use std::path::PathBuf;
 use std::time::Duration;
 use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo, LogOps};
-use wuji_types::{GitError, IndexTreeError, LockName};
 
 #[test]
 fn repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops() {

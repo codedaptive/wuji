@@ -1,5 +1,5 @@
 use super::kept_on::KEPT_ON;
-use super::ContentOn;
+use wuji_types::ContentOn;
 
 pub(crate) fn kept_on_values(on: Option<ContentOn>) -> Vec<(String, String)> {
     let value = match on {

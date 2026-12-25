@@ -1,7 +1,3 @@
-//! Teardown: removing folders, present or gone, in one journalled op whose step takes each lock file off, sets a
-//! named present folder aside, and has git remove the worktree; then deleting the folders set aside once no lock is
-//! held (SPEC-folders WO-folders-8 "The teardown's order", "Set aside").
-
 mod apply_teardown;
 mod apply_teardown_set_aside;
 mod apply_teardown_with;
@@ -12,10 +8,8 @@ mod finish_set_aside;
 mod folder_locks;
 mod name_set_aside;
 mod read_set_aside_record;
-mod set_aside;
 mod set_aside_file;
 mod set_aside_folder;
-mod set_aside_left;
 mod set_aside_path;
 mod set_aside_unchecked;
 mod set_aside_record;
@@ -49,10 +43,8 @@ pub use finish_set_aside::finish_set_aside;
 pub(crate) use folder_locks::FolderLocks;
 pub(crate) use name_set_aside::name_set_aside;
 pub(crate) use read_set_aside_record::read_set_aside_record;
-pub use set_aside::SetAside;
 pub(crate) use set_aside_file::set_aside_file;
 pub(crate) use set_aside_folder::set_aside_folder;
-pub use set_aside_left::SetAsideLeft;
 pub(crate) use set_aside_path::set_aside_path;
 pub(crate) use set_aside_unchecked::set_aside_unchecked;
 pub(crate) use set_aside_record::SetAsideRecord;

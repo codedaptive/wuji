@@ -1,10 +1,10 @@
 use std::path::Path;
 
 use wuji_api::{FileSystem, LogOps};
-use wuji_types::{Op, ProtectedRef, ValuedOutcome};
+use wuji_types::{FolderError, LockWait, Op, ProtectedRef, SetAside, ValuedOutcome};
 
-use super::{step_why, teardown_values, SetAside, Teardown};
-use crate::make::{folder_id, with_folder_locks, FolderError, LockWait};
+use super::{step_why, teardown_values, Teardown};
+use crate::make::{folder_id, with_folder_locks};
 
 type TearStep<'a, G> = &'a dyn Fn(&G, &dyn FileSystem, &Path, &str, &str, &[Teardown]) -> Result<Vec<SetAside>, FolderError>;
 

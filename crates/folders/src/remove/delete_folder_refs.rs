@@ -1,14 +1,13 @@
 use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitRefs, GitRepo, LogOps};
-use wuji_types::ApplyOutcome;
+use wuji_types::{ApplyOutcome, FolderError, Kept, LockWait, SetAside};
 
 use super::kept_on_values::kept_on_values;
 use super::repeat_step_for::repeat_step_for;
-use super::{branch_moved, recorded_kept, refs_left, remove_op, FolderRefs, Kept, RepeatStep};
-use crate::make::{FolderError, LockWait};
+use super::{branch_moved, recorded_kept, refs_left, remove_op, FolderRefs, RepeatStep};
 use crate::plan::dropped_ref;
-use crate::teardown::{apply_teardown_set_aside, SetAside, Teardown};
+use crate::teardown::{apply_teardown_set_aside, Teardown};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn delete_folder_refs<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Sized, L: LogOps>(

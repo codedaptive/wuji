@@ -1,8 +1,4 @@
-//! What a Failed op's record says the refusal was: a ref that had moved, or the op's step refusing.
-
-use wuji_types::{OpRecord, OpResult};
-
-use super::FolderError;
+use wuji_types::{FolderError, OpRecord, OpResult};
 
 /// Some(RefMoved) naming the stale ref and what it held (None: absent) when `record`'s result is Stale;
 /// Some(StepRefused) with the step's why when it is StepRefused; None for any other result, or none.

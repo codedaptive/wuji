@@ -1,15 +1,10 @@
 // codechi:test rit
-//! sweep_figure: the build bytes of the idle folders plus the ref sweep's bytes, an upper bound, and the reason
-//! naming both parts with their counts.
 
 use std::path::PathBuf;
 
-use wuji_types::Oid;
+use wuji_types::{FolderDisk, FolderKind, FolderRecord, Oid, SweepEstimate};
 
 use super::sweep_figure::sweep_figure;
-use super::FolderDisk;
-use crate::plan::SweepEstimate;
-use crate::record::{FolderKind, FolderRecord};
 
 fn folder(path: &str, files_bytes: u64, build_bytes: u64) -> FolderDisk {
     FolderDisk {

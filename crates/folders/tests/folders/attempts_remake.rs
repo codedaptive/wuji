@@ -2,11 +2,10 @@
 use super::attempt_support::{trysnap_ref, try_ref, Attempts, REQ_REF};
 use super::maintenance_support::{records, ACTOR};
 use crate::support::{commit, set_ref, write};
-use folders::{FolderError, RemakeStopped};
+use wuji_types::{FolderError, Oid, OpPhase, OpResult, Person, RefMove, RemakeStopped};
 use std::{collections::BTreeMap, path::PathBuf};
 use system_memory::Node;
 use wuji_api::{GitFolder, GitObjects, GitRefs};
-use wuji_types::{Oid, OpPhase, OpResult, Person, RefMove};
 
 const CHANGE_ID: &str = "kkkkllllmmmmnnnnooooppppqqqqrrrr";
 

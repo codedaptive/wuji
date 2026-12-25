@@ -1,9 +1,8 @@
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitRefs, GitRepo, LogOps};
-use wuji_types::Oid;
+use wuji_types::{FolderError, LockWait, Oid, SetAside};
 
 use super::keep_with::keep_with;
-use crate::make::{FolderError, LockWait};
-use crate::teardown::{FolderLocks, SetAside};
+use crate::teardown::FolderLocks;
 
 #[allow(clippy::too_many_arguments)]
 pub fn keep_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Sized, L: LogOps>(

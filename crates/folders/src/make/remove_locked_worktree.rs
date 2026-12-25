@@ -2,7 +2,7 @@ use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder};
 
-use super::FolderError;
+use wuji_types::FolderError;
 
 pub(crate) fn remove_locked_worktree<G: GitFolder + ?Sized>(
     git: &G,

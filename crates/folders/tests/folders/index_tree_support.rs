@@ -2,11 +2,11 @@ use super::maintenance_support::records;
 use super::move_support::{caller_move, BRANCH};
 use crate::support::{commit_paths, folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
-use folders::{make_request_folder_waiting, FolderError};
+use folders::make_request_folder_waiting;
+use wuji_types::{FolderError, HeldLockError, Oid, OpRecord, StatusPaths};
 use git_memory::GitMemory;
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
-use wuji_types::{HeldLockError, Oid, OpRecord, StatusPaths};
 
 pub const ZONE: &str = "kit/zone/file";
 pub const RESOLVED: &str = "kit/zone/conflict";

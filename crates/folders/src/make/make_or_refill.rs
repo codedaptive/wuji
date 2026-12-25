@@ -1,11 +1,10 @@
 use wuji_api::{GitFolder, GitRefs, GitRepo, LogOps};
-use wuji_types::Oid;
+use wuji_types::{FolderError, FolderRecord, Oid, RequestPartner};
 
 use super::attach_head::attach_head;
 use super::check_before_make::check_before_make;
 use super::make_branch::make_branch;
-use super::{record_new_folder, FolderError, FolderSetup, MadeFolder};
-use crate::record::{FolderRecord, RequestPartner};
+use super::{record_new_folder, FolderSetup, MadeFolder};
 
 pub(crate) fn make_or_refill<G: GitRepo + GitRefs + GitFolder + ?Sized, L: LogOps + ?Sized>(
     setup: &FolderSetup<'_, G>,

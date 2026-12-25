@@ -1,6 +1,4 @@
-use wuji_types::Oid;
-
-use super::ContentOn;
+use wuji_types::{ContentOn, Oid};
 
 pub(crate) struct FolderRefs<'a> {
     pub(crate) branch: &'a str,

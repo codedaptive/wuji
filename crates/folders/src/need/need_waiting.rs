@@ -2,10 +2,10 @@ use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder, GitRepo, LogOps};
 
-use super::{add_needed, append_need_line, need_paths, need_record_for, read_need_log, Needed};
+use super::{add_needed, append_need_line, need_paths, need_record_for, read_need_log};
+use wuji_types::{FolderError, LockWait, Needed};
 use crate::make::{
     git_cone, not_a_folder, read_record_and_partners, with_folder_record, with_folders_lock, write_folder_record,
-    FolderError, LockWait,
 };
 use crate::record::RecordRead;
 

@@ -1,13 +1,8 @@
-//! hold_differing: which gone, joined folders a ref sweep tears down and which it holds.
-//! No unit test: it runs git; tests/folders/sweeps.rs covers it.
-
 use wuji_api::GitObjects;
-use wuji_types::Oid;
+use wuji_types::{FolderError, HeldFolder, Oid, SNAPSHOT_DIFFERS};
 
-use super::snapshot_differs::SNAPSHOT_DIFFERS;
-use super::{snapshot_of, HeldFolder, Leftover};
+use super::{snapshot_of, Leftover};
 use crate::drop_request::gone_snapshot_differs;
-use crate::make::FolderError;
 use crate::teardown::Teardown;
 
 pub(crate) fn hold_differing<G: GitObjects + ?Sized>(

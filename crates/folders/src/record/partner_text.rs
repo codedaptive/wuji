@@ -1,6 +1,4 @@
-//! A partner as the item text a record holds.
-
-use super::RequestPartner;
+use wuji_types::RequestPartner;
 
 /// `"<zone>:<tip>"` for a zone partner, `"<zone>/<request>:<tip>"` for a request partner; partner_item reads it back.
 pub(crate) fn partner_text(p: &RequestPartner) -> String {

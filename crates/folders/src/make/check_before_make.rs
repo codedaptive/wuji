@@ -1,8 +1,8 @@
 use wuji_api::{GitFolder, GitRepo};
 
-use super::{branch_holder, existing_folder, free_disk_at, repeat_decision, FolderError, FolderSetup, Repeat};
+use super::{branch_holder, existing_folder, free_disk_at, repeat_decision, FolderSetup, Repeat};
+use wuji_types::{FolderError, FolderRecord};
 use crate::plan::floor_check;
-use crate::record::FolderRecord;
 
 pub(crate) fn check_before_make<G: GitRepo + GitFolder + ?Sized>(
     setup: &FolderSetup<'_, G>,

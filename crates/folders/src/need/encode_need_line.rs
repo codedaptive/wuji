@@ -1,9 +1,4 @@
-//! One widening as a line of needs.jsonl.
-//! Pure; encode_need_line_tests exercises it.
-
-use wuji_types::write_json_string;
-
-use super::NeedRecord;
+use wuji_types::{NeedRecord, write_json_string};
 
 /// `r` as one JSON object with no newline, keys in the order time, zone, request, path, gap, actor; `request`
 /// None is null.

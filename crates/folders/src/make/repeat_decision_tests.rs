@@ -1,10 +1,8 @@
 // codechi:test rit
-//! repeat_decision: Same when only the base or needed paths differ, Different when any other field does.
 
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid};
 
 use super::{repeat_decision, Repeat};
-use crate::record::{FolderKind, FolderRecord};
 
 fn record() -> FolderRecord {
     FolderRecord {

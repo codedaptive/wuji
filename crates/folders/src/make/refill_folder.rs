@@ -4,9 +4,9 @@ use wuji_api::GitFolder;
 
 use super::refill_cone::refill_cone;
 use super::skip_refill::skip_refill;
-use super::{git_cone, FolderError};
+use super::git_cone;
+use wuji_types::{FolderError, FolderRecord};
 use crate::plan::is_whole;
-use crate::record::FolderRecord;
 
 pub(crate) fn refill_folder<G: GitFolder + ?Sized>(
     git: &G, path: &Path, existing: FolderRecord,

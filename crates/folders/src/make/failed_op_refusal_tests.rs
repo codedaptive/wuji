@@ -1,11 +1,8 @@
 // codechi:test rit
-//! failed_op_refusal: a Stale result is RefMoved naming its ref and value; StepRefused is StepRefused with its why;
-//! any other result is None.
 
-use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove};
+use wuji_types::{FolderError, Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 use super::failed_op_refusal::failed_op_refusal;
-use super::FolderError;
 
 const TIP: &str = "0123456789abcdef0123456789abcdef01234567";
 const ZERO: &str = "0000000000000000000000000000000000000000";

@@ -1,6 +1,6 @@
 // codechi:test zut
 use super::measure_folder;
-use crate::make::FolderError;
+use wuji_types::FolderError;
 use std::io::{self, ErrorKind};
 use std::path::Path;
 use system_memory::{Memory, Method};

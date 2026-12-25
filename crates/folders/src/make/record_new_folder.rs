@@ -3,8 +3,9 @@ use std::path::{Path, PathBuf};
 use wuji_api::{FileSystem, GitRepo};
 
 use super::write_folder_lock::write_folder_lock;
-use super::{write_folder_record, FolderError};
-use crate::record::{FolderRecord, RecordRead, RequestPartner};
+use super::write_folder_record;
+use wuji_types::{FolderError, FolderRecord, RequestPartner};
+use crate::record::RecordRead;
 
 pub(crate) fn record_new_folder<G: GitRepo + ?Sized>(
     git: &G,

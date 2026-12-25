@@ -1,8 +1,8 @@
 // codechi:test zit
 use super::move_support::{MoveFixture, ACTOR};
 use crate::support::folder_log;
-use folders::{move_folder_with_receipts, FolderError};
-use wuji_types::{LockError, LockName, LockRecord, OplogError};
+use folders::move_folder_with_receipts;
+use wuji_types::{FolderError, LockError, LockName, LockRecord, OplogError};
 
 #[test]
 fn held_oplog_refuses_before_folder_move_and_leaves_state_unchanged() {

@@ -5,10 +5,9 @@ use super::maintenance_support::{caller, edit_volume, records, refs, ACTOR, SNAP
 use super::set_aside::{gone, is_folder};
 use super::set_aside_support::{set_aside_files, siblings};
 use crate::support::{folder_log, set_ref, write};
-use folders::{FolderError, Removed, SetAside};
+use wuji_types::{FolderError, Op, OpPhase, OpResult, Removed, SetAside};
 use std::{collections::BTreeSet, path::PathBuf};
 use wuji_api::{FileSystem, GitFolder, GitRepo, LogOps};
-use wuji_types::{Op, OpPhase, OpResult};
 
 const KILLED: &str = "killed-worker";
 

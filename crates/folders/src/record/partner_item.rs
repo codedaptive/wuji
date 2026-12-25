@@ -1,10 +1,4 @@
-//! A record's partner item text back to the partner.
-
-use wuji_types::Oid;
-
-use crate::plan::check_name;
-
-use super::RequestPartner;
+use wuji_types::{Oid, RequestPartner, check_name};
 
 /// The partner `item` names: the text before the first ':' is `<zone>` or `<zone>/<request>`, each name passing
 /// check_name, and the text after it a git object id. Anything else is refused, naming the item.

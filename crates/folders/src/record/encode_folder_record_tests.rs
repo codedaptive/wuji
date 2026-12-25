@@ -1,9 +1,8 @@
 // codechi:test rit
-//! encode_folder_record: literal lines written by hand for each kind, escapes, and no newline.
 
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid};
 
-use super::{encode_folder_record, FolderKind, FolderRecord};
+use super::encode_folder_record;
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

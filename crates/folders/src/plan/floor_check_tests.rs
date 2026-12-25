@@ -1,7 +1,7 @@
 // codechi:test zit
-//! The floor at below, equal, above, and a floor of 0.
 
-use super::{floor_check, BelowFloor, SweepEstimate};
+use super::floor_check;
+use wuji_types::{BelowFloor, SweepEstimate};
 
 fn sweep() -> SweepEstimate {
     SweepEstimate {

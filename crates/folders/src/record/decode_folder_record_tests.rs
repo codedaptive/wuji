@@ -1,11 +1,8 @@
 // codechi:test rit
-//! decode_folder_record: the round trip over many records, attempt numbers across their range, free key order
-//! and whitespace, "volume", "partners" and "merge" accepted and dropped from the answer, and each refusal with
-//! the key or value it names.
 
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid, RecordError};
 
-use super::{decode_folder_record, encode_folder_record, FolderKind, FolderRecord, RecordError};
+use super::{decode_folder_record, encode_folder_record};
 
 const BASE: &str = "0123456789abcdef0123456789abcdef01234567";
 

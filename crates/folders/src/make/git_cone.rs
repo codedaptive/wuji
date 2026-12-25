@@ -1,10 +1,10 @@
 use std::path::Path;
 
 use wuji_api::GitFolder;
-use wuji_types::{IndexTreeError, Oid};
+use wuji_types::{FolderError, IndexTreeError, Oid, PlanError};
 
-use super::{cone_kind, FolderError};
-use crate::plan::{cone_folders, is_whole, PlanError};
+use super::cone_kind;
+use crate::plan::{cone_folders, is_whole};
 
 pub(crate) fn git_cone<G: GitFolder + ?Sized>(
     git: &G, folder: &Path, fallback: &Oid, cone: &[String],

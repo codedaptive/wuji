@@ -1,7 +1,7 @@
 // codechi:test rit
-use wuji_types::Oid;
+use wuji_types::{FolderKind, Oid, RecordedBase, RequestPartner};
 use super::record_merge::record_merge;
-use super::{parse_record_json, FolderKind, RecordJsonValue, RecordedBase, RequestPartner};
+use super::{parse_record_json, RecordJsonValue};
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";

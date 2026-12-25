@@ -1,6 +1,4 @@
 mod attach_head;
-mod attempt_refs_left_text;
-mod attempts_remain_text;
 mod branch_holder;
 mod branch_step;
 mod branch_step_after;
@@ -10,16 +8,11 @@ mod cone_kind;
 mod existing_folder;
 mod failed_op_refusal;
 mod fill_folder;
-mod folder_error;
-mod folder_error_display;
-mod folder_error_source;
 mod folder_id;
 mod folder_setup;
-mod folder_text;
 mod free_disk_at;
 mod git_cone;
 mod git_cone_at;
-mod lock_wait;
 mod made_folder;
 mod make_branch;
 mod make_or_refill;
@@ -27,8 +20,6 @@ mod make_request_folder_on_waiting;
 mod make_request_folder_waiting;
 mod make_zone_folder_waiting;
 mod not_a_folder;
-mod not_removed_unsaved_text;
-mod orphan_error_text;
 mod other_base_refusal;
 mod read_folder_record;
 mod read_record_and_partners;
@@ -60,31 +51,17 @@ mod zone_start_for;
 #[cfg(test)]
 mod other_base_refusal_tests;
 #[cfg(test)]
-mod attempt_refs_left_text_tests;
-#[cfg(test)]
-mod attempts_remain_text_tests;
-#[cfg(test)]
 mod branch_holder_tests;
 #[cfg(test)]
 mod branch_step_after_tests;
 #[cfg(test)]
 mod cone_kind_tests;
 #[cfg(test)]
-mod folder_error_display_tests;
-#[cfg(test)]
-mod folder_error_source_tests;
-#[cfg(test)]
 mod folder_id_tests;
-#[cfg(test)]
-mod folder_text_tests;
 #[cfg(test)]
 mod free_disk_at_tests;
 #[cfg(test)]
-mod orphan_error_text_tests;
-#[cfg(test)]
 mod not_a_folder_tests;
-#[cfg(test)]
-mod not_removed_unsaved_text_tests;
 #[cfg(test)]
 mod failed_op_refusal_tests;
 #[cfg(test)]
@@ -105,10 +82,8 @@ pub(crate) use branch_step::BranchStep;
 pub(crate) use checkout_made::checkout_made;
 pub(crate) use cone_kind::cone_kind;
 pub(crate) use existing_folder::existing_folder;
-pub use folder_error::FolderError;
 pub(crate) use folder_id::folder_id;
 pub use folder_setup::FolderSetup;
-pub use lock_wait::LockWait;
 pub(crate) use free_disk_at::free_disk_at;
 pub(crate) use git_cone::git_cone;
 pub(crate) use git_cone_at::git_cone_at;

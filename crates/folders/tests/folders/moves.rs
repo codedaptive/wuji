@@ -2,10 +2,9 @@
 use super::move_support::{assert_move_op, assert_step_refused, MoveFixture, ACTOR, BRANCH};
 use crate::support::{set_ref, write};
 use folders::record::record_path;
-use folders::FolderError;
+use wuji_types::{FolderError, FolderMoveOutcome, HeldLockError, Op, OpPhase, OpResult, RefMove};
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs};
-use wuji_types::{FolderMoveOutcome, HeldLockError, Op, OpPhase, OpResult, RefMove};
 
 fn stage(m: &MoveFixture, path: &str, bytes: &[u8]) {
     let git = m.f.git;

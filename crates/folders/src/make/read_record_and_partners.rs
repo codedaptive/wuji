@@ -2,7 +2,7 @@ use std::path::Path;
 
 use wuji_api::FileSystem;
 
-use super::FolderError;
+use wuji_types::FolderError;
 use crate::record::{decode_record_and_partners, record_path, utf8_text, RecordRead};
 
 pub(crate) fn read_record_and_partners(

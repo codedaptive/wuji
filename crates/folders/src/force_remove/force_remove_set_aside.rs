@@ -1,15 +1,16 @@
 use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
-use wuji_types::ApplyOutcome;
+use wuji_types::{
+    ApplyOutcome, Dropped, FolderError, FolderKind, FolderRecord, LockWait, PlanError, SetAside, TRYSNAP_REF_PREFIX,
+    attempt_branch, request_branch, snap_ref, zone_branch,
+};
 
 use super::{force_kept, force_op};
-use crate::drop_request::{apply_drop, locate_folder, tear_down_dropped, DropRefs, Dropped};
-use crate::make::{not_a_folder, read_folder_record, FolderError, LockWait};
-use crate::plan::{attempt_branch, request_branch, snap_ref, zone_branch, PlanError, TRYSNAP_REF_PREFIX};
-use crate::record::{FolderKind, FolderRecord};
+use crate::drop_request::{apply_drop, locate_folder, tear_down_dropped, DropRefs};
+use crate::make::{not_a_folder, read_folder_record};
 use crate::remove::{branch_moved, refs_left};
-use crate::teardown::{FolderLocks, apply_teardown_with, name_set_aside, SetAside, Teardown};
+use crate::teardown::{FolderLocks, apply_teardown_with, name_set_aside, Teardown};
 
 #[allow(clippy::too_many_arguments)]
 pub fn force_remove_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + ?Sized, L: LogOps>(
@@ -17,7 +18,6 @@ pub fn force_remove_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + Gi
     log: &L,
     fs: &dyn FileSystem,
     folder: &Path,
-    _saved: bool,
     actor: &str,
     wait: LockWait<'_>,
 ) -> Result<(Dropped, Vec<SetAside>), FolderError> {

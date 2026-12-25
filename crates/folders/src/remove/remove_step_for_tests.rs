@@ -1,12 +1,9 @@
 // codechi:test rit
-//! remove_step_for: a zone folder is ZoneFolder whatever else; HEAD on another branch is OffBranch; a merge base
-//! at the tip is Go; another merge base, or none, is NotJoined.
 
-use wuji_types::Oid;
+use wuji_types::{FolderKind, Oid};
 
 use super::remove_step_for::remove_step_for;
 use super::RemoveStep;
-use crate::record::FolderKind;
 
 const TIP: &str = "0123456789abcdef0123456789abcdef01234567";
 const OTHER: &str = "fedcba9876543210fedcba9876543210fedcba98";

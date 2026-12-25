@@ -1,6 +1,7 @@
 // codechi:test zit
 use super::maintenance_support::{Removal, BRANCH};
-use folders::{folder_presence, FolderError};
+use folders::folder_presence;
+use wuji_types::FolderError;
 use wuji_api::{FileSystem, GitFolder};
 
 #[test]

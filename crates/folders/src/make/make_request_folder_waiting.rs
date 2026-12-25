@@ -2,9 +2,8 @@ use wuji_api::{GitFolder, GitRefs, GitRepo, LogOps};
 
 use super::make_or_refill::make_or_refill;
 use super::with_folders_lock::with_folders_lock;
-use super::{checkout_made, FolderError, FolderSetup, LockWait};
-use crate::plan::{request_branch, sparse_paths, zone_branch};
-use crate::record::{FolderKind, FolderRecord};
+use super::{checkout_made, FolderSetup};
+use wuji_types::{FolderError, FolderKind, FolderRecord, LockWait, request_branch, sparse_paths, zone_branch};
 
 pub fn make_request_folder_waiting<G: GitRepo + GitRefs + GitFolder + ?Sized, L: LogOps>(
     setup: &FolderSetup<'_, G>,

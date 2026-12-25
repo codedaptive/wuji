@@ -2,8 +2,8 @@ use std::path::Path;
 
 use wuji_api::FileSystem;
 
-use super::{needs_path, parse_need_log, NeedLog};
-use crate::make::FolderError;
+use super::{needs_path, parse_need_log};
+use wuji_types::{FolderError, NeedLog};
 
 pub(crate) fn read_need_log(fs: &dyn FileSystem, common: &Path) -> Result<NeedLog, FolderError> {
     let path = needs_path(common);

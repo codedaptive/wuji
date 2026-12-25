@@ -4,8 +4,8 @@ use wuji_api::{FileSystem, GitFolder, LogOps};
 
 use super::fill_folder::fill_folder;
 use super::refill_folder::refill_folder;
-use super::{with_folder_record, FolderError, LockWait, MadeFolder};
-use crate::record::FolderRecord;
+use super::{with_folder_record, MadeFolder};
+use wuji_types::{FolderError, FolderRecord, LockWait};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn checkout_made<G: GitFolder + ?Sized, L: LogOps>(

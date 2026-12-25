@@ -1,12 +1,11 @@
 use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitRefs, GitRepo, LogOps};
-use wuji_types::ApplyOutcome;
+use wuji_types::{ApplyOutcome, FolderError, SetAside};
 
 use super::{drop_op, tear_down_dropped, DropRefs};
-use crate::make::FolderError;
 use crate::remove::{branch_moved, refs_left};
-use crate::teardown::{FolderLocks, apply_teardown_with, SetAside, Teardown};
+use crate::teardown::{FolderLocks, apply_teardown_with, Teardown};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn apply_drop<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Sized, L: LogOps>(

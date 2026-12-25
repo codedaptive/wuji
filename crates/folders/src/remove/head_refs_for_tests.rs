@@ -1,10 +1,8 @@
 // codechi:test zut
 
-use wuji_types::Oid;
+use wuji_types::{FolderError, FolderKind, FolderRecord, Oid};
 
 use super::{head_refs_for, HeadRefs};
-use crate::make::FolderError;
-use crate::record::{FolderKind, FolderRecord};
 
 #[test]
 fn head_refs_for_zone_request_and_refused_name() {

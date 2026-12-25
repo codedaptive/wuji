@@ -1,14 +1,13 @@
 use wuji_api::{GitFolder, GitRefs, GitRepo, LogOps};
-use wuji_types::Oid;
+use wuji_types::{FolderError, FolderKind, FolderRecord, LockWait, Oid, zone_branch};
 
 use super::attach_head::attach_head;
 use super::check_before_make::check_before_make;
 use super::make_branch::make_branch;
 use super::with_folders_lock::with_folders_lock;
 use super::zone_start_for::zone_start_for;
-use super::{checkout_made, record_new_folder, FolderError, FolderSetup, LockWait, MadeFolder, ZoneStart};
-use crate::plan::{zone_branch, zone_sparse_paths};
-use crate::record::{FolderKind, FolderRecord};
+use super::{checkout_made, record_new_folder, FolderSetup, MadeFolder, ZoneStart};
+use crate::plan::zone_sparse_paths;
 
 pub fn make_zone_folder_waiting<G: GitRepo + GitRefs + GitFolder + ?Sized, L: LogOps>(
     setup: &FolderSetup<'_, G>,

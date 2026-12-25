@@ -1,5 +1,6 @@
 use super::Fixture;
-use folders::{FolderSetup, SweepEstimate};
+use folders::FolderSetup;
+use wuji_types::SweepEstimate;
 use git_memory::GitMemory;
 use std::path::Path;
 

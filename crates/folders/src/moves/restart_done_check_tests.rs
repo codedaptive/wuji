@@ -1,11 +1,9 @@
 // codechi:test zut
 
-use wuji_types::{OpPhase, OpRecord, RefMove};
+use wuji_types::{FolderError, OpPhase, OpRecord, RefMove, Restarted};
 
 use super::restart_done_check::restart_done_check;
-use super::Restarted;
 use crate::test_ref_pairs::oid;
-use crate::FolderError;
 
 #[test]
 fn restart_done_check_requires_the_matching_moves_and_preserved_tip() {

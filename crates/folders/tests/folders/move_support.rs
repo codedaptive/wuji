@@ -1,11 +1,11 @@
 use super::maintenance_support::{observe_folder, records, refs, Observed};
 use crate::support::{commit_paths, folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
-use folders::{make_request_folder_waiting, move_folder_with_receipts, FolderError};
+use folders::{make_request_folder_waiting, move_folder_with_receipts};
+use wuji_types::{FolderError, HeldLockError, LockName, Oid, OpPhase, OpRecord, OpResult, RefMove};
 use git_memory::GitMemory;
 use std::{collections::BTreeMap, path::{Path, PathBuf}, time::Duration};
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
-use wuji_types::{HeldLockError, LockName, Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 pub const BRANCH: &str = "refs/heads/req/red/move";
 pub const ACTOR: &str = "folder-move-integration-caller";

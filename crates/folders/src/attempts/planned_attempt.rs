@@ -1,7 +1,4 @@
-//! One attempt folder make_attempts_waiting is to make.
-//! A bare type; plan_attempts_tests exercises it.
-
-use crate::record::FolderRecord;
+use wuji_types::FolderRecord;
 
 /// Attempt `k` (from 1), on `branch` (the short name, `try/<zone>/<request>/<k>`), with the record its folder gets.
 #[derive(Debug, Clone, PartialEq, Eq)]

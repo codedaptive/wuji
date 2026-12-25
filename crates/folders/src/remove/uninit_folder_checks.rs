@@ -1,13 +1,9 @@
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs};
-use wuji_types::Worktree;
+use wuji_types::{FolderError, FolderKind, FolderLeft, FolderRecord, Presence, TRYSNAP_REF_PREFIX, Worktree, snap_ref};
 
 use super::listed_wuji_folders::listed_wuji_folders;
-use super::FolderLeft;
 use crate::drop_request::gone_snapshot_differs;
-use crate::make::FolderError;
-use crate::plan::{snap_ref, TRYSNAP_REF_PREFIX};
-use crate::presence::{folder_presence, Presence};
-use crate::record::{FolderKind, FolderRecord};
+use crate::presence::folder_presence;
 
 pub fn uninit_folder_checks<G: GitRefs + GitFolder + GitObjects + ?Sized>(git: &G, fs: &dyn FileSystem) -> Result<Vec<FolderLeft>, FolderError> {
     let mut left = Vec::new();

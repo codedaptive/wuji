@@ -2,8 +2,9 @@ use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder};
 
-use super::{set_aside_file, set_aside_path, write_set_aside_record, SetAside, SetAsideRecord, Teardown};
-use crate::make::{remove_locked_worktree, FolderError};
+use super::{set_aside_file, set_aside_path, write_set_aside_record, SetAsideRecord, Teardown};
+use wuji_types::{FolderError, SetAside};
+use crate::make::remove_locked_worktree;
 
 pub(crate) fn set_aside_unchecked<G: GitFolder + ?Sized>(
     git: &G,

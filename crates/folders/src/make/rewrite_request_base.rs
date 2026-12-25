@@ -3,9 +3,10 @@ use std::path::Path;
 use wuji_api::{FileSystem, GitRepo};
 
 use super::read_record_and_partners::read_record_and_partners;
-use super::{not_a_folder, write_folder_record, FolderError};
+use super::{not_a_folder, write_folder_record};
+use wuji_types::{FolderError, FolderKind, FolderRecord, RecordedBase};
 use crate::plan::check_partner;
-use crate::record::{FolderKind, FolderRecord, RecordRead, RecordedBase};
+use crate::record::RecordRead;
 
 pub fn rewrite_request_base<G: GitRepo + ?Sized>(git: &G, fs: &dyn FileSystem, folder: &Path, base: &RecordedBase) -> Result<FolderRecord, FolderError> {
     for partner in &base.partners {

@@ -1,14 +1,13 @@
 use std::path::PathBuf;
 
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitRefs, GitRepo, LogOps};
-use wuji_types::ApplyOutcome;
+use wuji_types::{ApplyOutcome, FolderError, LockWait, Removed, SetAside};
 
 use super::listed_wuji_folders::listed_wuji_folders;
 use super::order_every_folder::order_every_folder;
 use super::remove_every_op::remove_every_op;
-use super::Removed;
-use crate::make::{failed_op_refusal, FolderError, LockWait};
-use crate::teardown::{apply_teardown_set_aside, name_set_aside, teardown_for, SetAside, Teardown};
+use crate::make::failed_op_refusal;
+use crate::teardown::{apply_teardown_set_aside, name_set_aside, teardown_for, Teardown};
 
 type EveryRemoved = (Vec<(PathBuf, Removed)>, Vec<SetAside>);
 

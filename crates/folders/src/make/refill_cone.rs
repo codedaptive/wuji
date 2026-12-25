@@ -1,8 +1,5 @@
-//! The cone a repeat fills an existing folder with, from its record.
-
-use super::FolderError;
-use crate::plan::{sparse_paths, zone_sparse_paths};
-use crate::record::{FolderKind, FolderRecord};
+use wuji_types::{sparse_paths, FolderError, FolderKind, FolderRecord};
+use crate::plan::zone_sparse_paths;
 
 /// The record's work-order and needed paths as one cone: their union, cleaned, sorted and deduplicated. A zone
 /// folder's record goes through zone_sparse_paths, so no paths is the empty cone (the top-level files only); a

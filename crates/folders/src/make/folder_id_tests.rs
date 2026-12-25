@@ -1,7 +1,8 @@
 // codechi:test zut
 use std::path::Path;
 
-use super::{folder_id, FolderError};
+use super::folder_id;
+use wuji_types::FolderError;
 
 #[test]
 fn folder_id_uses_the_admin_directory_name() {

@@ -62,6 +62,23 @@ impl RunnerOwner for Owner {
         self.memory.set_answer(&program, Answer::TimedOut { stderr: Vec::new() });
         (program, Vec::new())
     }
+
+    fn sleeps_then_marks(&self, _secs: u64, _marker: &Path) -> (PathBuf, Vec<OsString>) {
+        let program = self.root.join("sleeper");
+        self.memory.set_answer(&program, Answer::Exited { code: Some(0), stderr: Vec::new() });
+        (program, Vec::new())
+    }
+
+    fn exits_with_input(&self) -> (PathBuf, Vec<OsString>) {
+        self.exits_with(7, "")
+    }
+
+    #[cfg(unix)]
+    fn ends_by_signal(&self, signal: i32) -> (PathBuf, Vec<OsString>) {
+        let program = self.root.join(format!("signal-{signal}"));
+        self.memory.set_answer(&program, Answer::Signal(signal));
+        (program, Vec::new())
+    }
 }
 
 wuji_api::contract_cases!(file_system, fresh);

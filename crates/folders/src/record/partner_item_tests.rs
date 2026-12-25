@@ -1,7 +1,6 @@
 // codechi:test rit
-use wuji_types::Oid;
+use wuji_types::{Oid, RequestPartner};
 use super::partner_item::partner_item;
-use super::RequestPartner;
 
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 

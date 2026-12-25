@@ -1,10 +1,8 @@
-//! What keep_set_aside(k) removes and deletes, or why it refuses, before anything is touched.
-
 use std::path::PathBuf;
 
-use crate::make::FolderError;
+use wuji_types::{Attempt, FolderError};
 
-use super::{unsaved_attempts, Attempt, Kept};
+use super::{unsaved_attempts, Kept};
 
 /// Plans keeping attempt `k` of `attempts` and dropping every other attempt. Refuses AttemptMissing (naming
 /// `kept_branch`) when no attempt is numbered k, which covers an orphan k, as it has no branch; then OrphanAttempt

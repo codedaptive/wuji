@@ -1,10 +1,8 @@
 // codechi:test rit
-//! add_needed: a new path joins needed_paths in sorted order; a path already needed answers None.
 
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid};
 
 use super::add_needed::add_needed;
-use crate::record::{FolderKind, FolderRecord};
 
 fn record(work_order_paths: &[&str], needed_paths: &[&str]) -> FolderRecord {
     FolderRecord {

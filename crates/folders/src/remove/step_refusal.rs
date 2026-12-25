@@ -1,9 +1,8 @@
-//! The refusal remove_set_aside answers for each step but Go.
-
 use std::path::Path;
 
 use super::RemoveStep;
-use crate::make::{not_a_folder, FolderError};
+use crate::make::not_a_folder;
+use wuji_types::FolderError;
 
 /// None for Go. ZoneFolder names `zone`; OffBranch is NotAFolder naming `head` and `expected`; NotJoined names
 /// `head` and `zone_ref`. All three name `folder`.
