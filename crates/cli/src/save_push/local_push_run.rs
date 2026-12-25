@@ -43,5 +43,6 @@ pub(crate) fn local_push_run(
             return Ok(Err(read_failure_report(local.as_ref(), finished.as_ref(), Some(&tip), remote, refname, &why)));
         }
     };
-    Ok(Ok(PushRun { local, finished, remote: remote.to_string(), refname: refname.clone(), tip, unsaved: unsaved_paths(&paths) }))
+    let unsaved = unsaved_paths(&paths, &run.settings.excludes);
+    Ok(Ok(PushRun { local, finished, remote: remote.to_string(), refname: refname.clone(), tip, unsaved }))
 }
