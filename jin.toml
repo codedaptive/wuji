@@ -74,3 +74,11 @@ paths = ["crates/join-memory"]
 [[zone]]
 name = "snapshot-memory"
 paths = ["crates/snapshot-memory"]
+
+[[zone]]
+name = "folders-memory"
+paths = ["crates/folders-memory"]
+
+[[zone]]
+name = "land-memory"
+paths = ["crates/land-memory"]
