@@ -50,8 +50,7 @@ fn stale_text(record: &OpRecord) -> String {
             let held = actual.as_ref().map_or_else(|| "absent".to_string(), ToString::to_string);
             format!("{refname} was not at the value read (it holds {held})")
         }
-        Some(OpResult::StepRefused { why }) => format!("did not move, refused by its step: {why}"),
-        Some(OpResult::Moved) | Some(OpResult::NotMoved { .. }) | None => {
+        Some(OpResult::Moved) | Some(OpResult::NotMoved { .. }) | Some(OpResult::StepRefused { .. }) | None => {
             format!("was not at the value read (op {})", record.op_id)
         }
     }
