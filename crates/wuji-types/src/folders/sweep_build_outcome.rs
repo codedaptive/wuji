@@ -4,4 +4,5 @@ use std::path::PathBuf;
 pub struct SweepBuildOutcome {
     pub removed: Vec<PathBuf>,
     pub freed_bytes: u64,
+    pub unreadable: Vec<(PathBuf, String)>,
 }
