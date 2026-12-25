@@ -43,10 +43,7 @@ pub(crate) fn publish_with_gate<
         }
     }
     if step != PublishStep::Nothing {
-        let paths = crate::attached_checkouts(git, &refs.origin_branch).map_err(PublishError::Git)?;
-        if !paths.is_empty() {
-            return Err(PublishError::CheckedOut { branch: refs.origin_branch.clone(), paths }.into());
-        }
+        crate::checkout::refuse_checked_out(git, &refs.origin_branch)?;
     }
     let origin_moved = || -> Result<Result<PublishAnswer, R>, PublishError> {
         match fetch_origin(git, log, refs, &local, &state.newest.change_id, actor, &gate)? {

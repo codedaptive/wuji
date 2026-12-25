@@ -78,10 +78,7 @@ fn publish<
             return Ok(checked(CheckedPublish::EvidenceMissing { commit: hotfix.clone(), names }))
         }
     };
-    let paths = crate::attached_checkouts(git, &refs.origin_branch).map_err(PublishError::Git)?;
-    if !paths.is_empty() {
-        return Err(PublishError::CheckedOut { branch: refs.origin_branch.clone(), paths }.into());
-    }
+    crate::checkout::refuse_checked_out(git, &refs.origin_branch)?;
     if repeat {
         return Ok(checked(repeated(log, refs, hotfix, &info.parents, &integration)?));
     }

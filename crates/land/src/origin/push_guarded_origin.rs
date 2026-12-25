@@ -80,10 +80,7 @@ fn push_locked<
         }
         .into());
     }
-    let paths = crate::attached_checkouts(origin_git, &push.refs.origin_branch).map_err(PublishError::Git)?;
-    if !paths.is_empty() {
-        return Err(PublishError::CheckedOut { branch: push.refs.origin_branch.clone(), paths }.into());
-    }
+    crate::checkout::refuse_checked_out(origin_git, &push.refs.origin_branch)?;
     let op = publish_push_op(push.refs, lease, push.new, push.change_id, log.new_op_id(), push.actor, log.unix_now());
     match log.open_remote_intent(&op, &push.refs.remote).map_err(PublishError::Oplog)? {
         RemoteIntentOutcome::Opened(_) => {}
