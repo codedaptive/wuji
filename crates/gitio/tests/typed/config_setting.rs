@@ -1,4 +1,5 @@
 // codechi:test zit
+use wuji_api::GitRepo;
 use crate::fixture::repo;
 use crate::support::raw_opts;
 use std::panic::catch_unwind;
@@ -43,8 +44,8 @@ fn worker() {
         other => panic!("unknown case {other}"),
     };
     match expected {
-        Some(value) => { raw_git(&r.git.repo, &["config", "--local", key, value], &raw_opts()); }
-        None => { raw_git(&r.git.repo, &["config", "--local", "--unset", key], &raw_opts()); }
+        Some(value) => { raw_git(&r.git.repo(), &["config", "--local", key, value], &raw_opts()); }
+        None => { raw_git(&r.git.repo(), &["config", "--local", "--unset", key], &raw_opts()); }
     }
     let actual = r.git.config_setting(key).unwrap();
     match expected {

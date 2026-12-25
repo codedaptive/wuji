@@ -1,6 +1,8 @@
 // codechi:test zit
+use wuji_api::{GitHistory, GitObjects, GitRepo};
 use crate::fixture::{commit, repo, tree};
-use gitio::{Git, MergeRules};
+use gitio::Git;
+use wuji_types::MergeRules;
 use std::path::{Path, PathBuf};
 use wuji_types::MergeTreeOutcome;
 
@@ -31,7 +33,7 @@ fn merge_tree_union() {
         assert!(matches!(&original, MergeTreeOutcome::Conflicted { files, .. } if files == &expected));
         let mut rules = MergeRules::default();
         rules.union_tables.insert("jin.toml".into(), "check".into());
-        let git = Git::new(&r.git.repo).with_merge_rules(rules.clone());
+        let git = Git::new(&r.git.repo()).with_merge_rules(rules.clone());
         let result = git.merge_tree(&base, merge_base, &ours, &theirs).unwrap();
         if explicit {
             assert_eq!(result, original);

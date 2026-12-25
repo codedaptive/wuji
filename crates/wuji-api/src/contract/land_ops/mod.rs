@@ -1,0 +1,4 @@
+mod record_evidence_checks_the_name_before_the_detail;
+pub use record_evidence_checks_the_name_before_the_detail::record_evidence_checks_the_name_before_the_detail;
+mod record_evidence_refuses_a_bad_name;
+pub use record_evidence_refuses_a_bad_name::record_evidence_refuses_a_bad_name;

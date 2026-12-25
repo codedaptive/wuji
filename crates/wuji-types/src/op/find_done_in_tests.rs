@@ -19,6 +19,19 @@ fn find_done_in_cases() {
         ("done for key", vec![done.clone()], Some(done.clone())),
         ("intent only", vec![marked("intent", "target", Intent)], None),
         ("another key", vec![marked("other", "other", Done)], None),
+        ("no records", vec![], None),
+        ("failed only", vec![marked("failed", "target", Failed)], None),
+        ("longer key", vec![marked("longer", "target-longer", Done)], None),
+        (
+            "done after unmatched",
+            vec![
+                marked("intent", "target", Intent),
+                marked("failed", "target", Failed),
+                marked("longer", "target-longer", Done),
+                done.clone(),
+            ],
+            Some(done.clone()),
+        ),
         ("first done", vec![done.clone(), marked("later", "target", Done)], Some(done)),
     ] {
         assert_eq!(find_done_in(&records, "target", |m| &m.record).cloned(), expected, "{name}");

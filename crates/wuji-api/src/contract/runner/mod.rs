@@ -2,3 +2,11 @@ mod exit_code_and_output_come_back;
 pub use exit_code_and_output_come_back::exit_code_and_output_come_back;
 mod past_its_limit_is_ended_as_a_timeout;
 pub use past_its_limit_is_ended_as_a_timeout::past_its_limit_is_ended_as_a_timeout;
+mod start_detached_returns_before_the_program_ends;
+pub use start_detached_returns_before_the_program_ends::start_detached_returns_before_the_program_ends;
+mod run_attached_passes_input_and_returns_the_code;
+pub use run_attached_passes_input_and_returns_the_code::run_attached_passes_input_and_returns_the_code;
+#[cfg(unix)]
+mod run_attached_returns_the_signal;
+#[cfg(unix)]
+pub use run_attached_returns_the_signal::run_attached_returns_the_signal;

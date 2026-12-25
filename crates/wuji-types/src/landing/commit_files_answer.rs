@@ -1,0 +1,7 @@
+use crate::Oid;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CommitFilesAnswer {
+    Committed { commit: Oid },
+    Same,
+}

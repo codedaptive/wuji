@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 use wuji_types::{
-    GitError, JoinError, JoinRunError, MappedReplay, MarkedFile, MergeTreeOutcome, Oid, Receipts, Settled,
+    AbsorbAnswer, BaseJoinWith, GitError, JoinAnswer, JoinError, JoinRunError, Joining, MappedReplay, MarkedFile,
+    MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge, PartnerName, PartnerSide, PausedJoin,
+    Receipts, ReleaseAnswer, RequestBase, ResolutionsPutBack, ResolvedBase, RestoredJoin, Settled, ValuedRecord,
 };
 
 pub trait JoinOps {
@@ -25,4 +27,29 @@ pub trait JoinOps {
     fn write_conflicted_files(
         &self, folder: &Path, tree: &Oid, files: Vec<PathBuf>,
     ) -> Result<(Vec<PathBuf>, Vec<PathBuf>, Vec<PathBuf>), JoinRunError>;
+    fn absorb(
+        &self, zone: &str, request_ref: &str, base: &Oid, tree: &Oid, paths: &[String], actor: &str,
+    ) -> Result<AbsorbAnswer, JoinRunError>;
+    fn check_restore_join_state(&self, folder: &Path, op: &ValuedRecord) -> Result<(), JoinRunError>;
+    #[allow(clippy::too_many_arguments)]
+    fn join_on_base_with_origin(
+        &self, folder: &Path, zone: &str, request_ref: &str, base: &RequestBase, origin_tip: Option<&Oid>,
+        names: &[PartnerName], actor: &str, receipts: &Receipts,
+    ) -> Result<Settled<BaseJoinWith>, JoinRunError>;
+    fn make_partner_merge(
+        &self, zone_tip: &Oid, partners: &[Partner], receipts: &Receipts,
+    ) -> Result<Settled<PartnerMerge>, JoinError>;
+    fn overlap(&self, requests: &[OpenRequest]) -> Result<Vec<OverlapPair>, JoinError>;
+    fn overlap_for(&self, requests: &[OpenRequest], name: &str) -> Result<Vec<OverlapPair>, JoinError>;
+    fn cut_partner_side(&self, name: &PartnerName, pin: Option<&str>) -> Result<Option<PartnerSide>, JoinRunError>;
+    fn partner_side(&self, partner: &PartnerName, joining: Option<&Joining>) -> Result<PartnerSide, JoinRunError>;
+    fn paused_join(&self, git_dir: &Path) -> Result<Option<PausedJoin>, JoinRunError>;
+    fn put_back_resolutions(&self, op: &ValuedRecord) -> Result<ResolutionsPutBack, JoinRunError>;
+    fn release_partners(
+        &self, request_ref: &str, base: &RequestBase, actor: &str, receipts: &Receipts,
+    ) -> Result<Settled<ReleaseAnswer>, JoinRunError>;
+    fn resolve_on_base(
+        &self, folder: &Path, tree: &Oid, actor: &str, receipts: &Receipts,
+    ) -> Result<Settled<(JoinAnswer, Option<ResolvedBase>)>, JoinRunError>;
+    fn restore_join_state(&self, folder: &Path, op: &ValuedRecord) -> Result<RestoredJoin, JoinRunError>;
 }

@@ -1,0 +1,40 @@
+mod decode_marked_line;
+mod decode_marked_log;
+mod decode_marked_segment;
+mod decode_op_result;
+mod decode_op_values;
+mod decode_ref_actual;
+mod decode_ref_move;
+mod decode_valued_log;
+mod encode_marked_record;
+mod encode_op_record;
+mod encode_valued_record;
+mod line_error;
+mod object_fields;
+mod plain_log;
+mod take_oid;
+mod take_optional_oid;
+mod take_string;
+mod unmarked_log;
+
+pub use decode_marked_line::decode_marked_line;
+pub use decode_marked_log::decode_marked_log;
+pub use decode_marked_segment::decode_marked_segment;
+pub use decode_op_result::decode_op_result;
+pub use decode_op_values::decode_op_values;
+pub use decode_ref_actual::decode_ref_actual;
+pub use decode_ref_move::decode_ref_move;
+pub use decode_valued_log::decode_valued_log;
+pub use encode_marked_record::encode_marked_record;
+pub use encode_op_record::encode_op_record;
+pub use encode_valued_record::encode_valued_record;
+pub use line_error::LineError;
+pub use object_fields::object_fields;
+pub use plain_log::plain_log;
+pub use take_oid::take_oid;
+pub use take_optional_oid::take_optional_oid;
+pub use take_string::take_string;
+pub use unmarked_log::unmarked_log;
+
+#[cfg(test)]
+mod encode_marked_record_tests;

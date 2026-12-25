@@ -1,4 +1,5 @@
 // codechi:test zit
+use wuji_api::GitHistory;
 use crate::fixture::{commit, repo, tree};
 
 #[test]

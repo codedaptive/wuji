@@ -1,4 +1,5 @@
 // codechi:test zit
+use wuji_api::GitObjects;
 use crate::fixture::repo;
 use wuji_types::Oid;
 

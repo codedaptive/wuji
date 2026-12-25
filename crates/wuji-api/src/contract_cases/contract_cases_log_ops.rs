@@ -17,6 +17,14 @@ macro_rules! contract_cases_log_ops {
             with_lock_names_the_holder($hold),
             remote_intent_is_open_then_closed_then_repeated($git),
             host_name_is_not_empty,
+            undo_puts_the_moved_ref_back($git),
+            restore_puts_refs_back_to_an_ops_values($git),
+            restore_ref_names_must_be_full,
+            ref_value_is_its_id_or_none($git),
+            no_old_refs_moves_nothing($git),
+            lock_path_names_the_lock_file,
+            no_locks_clear_to_an_empty_list,
+            live_lock_is_not_cleared($hold),
         );
     };
 }

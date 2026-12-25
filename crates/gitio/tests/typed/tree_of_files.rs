@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::{GitObjects, GitRepo};
 use crate::fixture::{repo, tree};
 use crate::support::raw_opts;
 use std::{fs, panic::catch_unwind, path::Path};
@@ -13,8 +14,8 @@ fn tree_of_files_writes_exactly_the_files() {
         let result = catch_unwind(|| {
             let r = repo();
             let checked_out = tree(&r.git, &[("file", b"x\n")]);
-            raw_git(&r.git.repo, &["read-tree", checked_out.as_str()], &raw_opts());
-            let index = r.git.repo.join(".git/index");
+            raw_git(&r.git.repo(), &["read-tree", checked_out.as_str()], &raw_opts());
+            let index = r.git.repo().join(".git/index");
             let before = fs::read(&index).unwrap();
             match name {
                 "evidence_and_attachment" => {
@@ -27,7 +28,7 @@ fn tree_of_files_writes_exactly_the_files() {
                     let written = r.git.tree_of_files(&files).unwrap();
                     assert_eq!(r.git.tree_entry(&written, Path::new("evidence.json")).unwrap(), Some(evidence.clone()));
                     assert_eq!(r.git.tree_entry(&written, Path::new("logs/run/attachment")).unwrap(), Some(attachment.clone()));
-                    let listed = raw_git(&r.git.repo, &["ls-tree", "-r", written.as_str()], &raw_opts());
+                    let listed = raw_git(&r.git.repo(), &["ls-tree", "-r", written.as_str()], &raw_opts());
                     assert_eq!(
                         String::from_utf8(listed.stdout).unwrap(),
                         format!("100644 blob {evidence}\tevidence.json\n100644 blob {attachment}\tlogs/run/attachment\n")

@@ -16,7 +16,7 @@ impl Store {
                 detached: branch.is_none(),
                 branch,
                 bare: false,
-                prunable: files.is_some_and(|files| matches!(files.entry(path), Ok(None))),
+                prunable: files.is_some_and(|files| matches!(files.entry(path), Ok(None) | Err(_))),
                 admin_dir: self.admin_dir(top, path),
             })
         }).collect()

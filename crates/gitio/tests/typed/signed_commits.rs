@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::{GitFolder, GitObjects, GitRepo};
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
 use std::{fs, io::ErrorKind, panic::catch_unwind, process::Command};
@@ -54,7 +55,7 @@ fn worker() {
     let contents = tree(&r.git, &[("file", b"contents\n")]);
     let parent = commit(&r.git, &contents, &[], "parent\n");
     set_ref(&r.git, "refs/heads/main", &parent);
-    raw_git(&r.git.repo, &["symbolic-ref", "HEAD", "refs/heads/main"], &raw_opts());
+    raw_git(&r.git.repo(), &["symbolic-ref", "HEAD", "refs/heads/main"], &raw_opts());
 
     let key = r.path.join("key");
     let generated = Command::new("ssh-keygen")
@@ -63,19 +64,19 @@ fn worker() {
     let allowed = r.path.join("allowed_signers");
     let public_key = fs::read_to_string(key.with_extension("pub")).unwrap();
     fs::write(&allowed, format!("test@example.invalid {public_key}")).unwrap();
-    raw_git(&r.git.repo, &["config", "gpg.format", "ssh"], &raw_opts());
+    raw_git(&r.git.repo(), &["config", "gpg.format", "ssh"], &raw_opts());
     for (setting, value) in [
         ("user.signingKey", if name == "missing-key" { r.path.join("absent") } else { key }),
         ("gpg.ssh.allowedSignersFile", allowed),
     ] {
-        raw_git(&r.git.repo, &["config", setting, value.to_str().unwrap()], &raw_opts());
+        raw_git(&r.git.repo(), &["config", setting, value.to_str().unwrap()], &raw_opts());
     }
     if name != "unset" {
-        raw_git(&r.git.repo, &["config", "commit.gpgSign", "true"], &raw_opts());
+        raw_git(&r.git.repo(), &["config", "commit.gpgSign", "true"], &raw_opts());
     }
-    let head = raw_git(&r.git.repo, &["rev-parse", "HEAD"], &raw_opts()).stdout;
-    let refs = raw_git(&r.git.repo, &["for-each-ref"], &raw_opts()).stdout;
-    let reachable = raw_git(&r.git.repo, &["rev-list", "--all"], &raw_opts()).stdout;
+    let head = raw_git(&r.git.repo(), &["rev-parse", "HEAD"], &raw_opts()).stdout;
+    let refs = raw_git(&r.git.repo(), &["for-each-ref"], &raw_opts()).stdout;
+    let reachable = raw_git(&r.git.repo(), &["rev-list", "--all"], &raw_opts()).stdout;
     let answer = if form == "tree" {
         r.git.commit_tree(&contents, std::slice::from_ref(&parent), "signed test\n", None, None)
     } else {
@@ -90,16 +91,16 @@ fn worker() {
         let _: SigningFailed = error.signing_failed().expect("expected signing failure");
         assert!(error.args.is_empty(), "{:?}", error.args);
         assert_eq!(error.code, None);
-        assert_eq!(raw_git(&r.git.repo, &["rev-parse", "HEAD"], &raw_opts()).stdout, head);
-        assert_eq!(raw_git(&r.git.repo, &["for-each-ref"], &raw_opts()).stdout, refs);
-        assert_eq!(raw_git(&r.git.repo, &["rev-list", "--all"], &raw_opts()).stdout, reachable);
+        assert_eq!(raw_git(&r.git.repo(), &["rev-parse", "HEAD"], &raw_opts()).stdout, head);
+        assert_eq!(raw_git(&r.git.repo(), &["for-each-ref"], &raw_opts()).stdout, refs);
+        assert_eq!(raw_git(&r.git.repo(), &["rev-list", "--all"], &raw_opts()).stdout, reachable);
         return;
     }
     let id = answer.unwrap();
     if name == "signed" {
-        raw_git(&r.git.repo, &["verify-commit", id.as_str()], &raw_opts());
+        raw_git(&r.git.repo(), &["verify-commit", id.as_str()], &raw_opts());
     } else {
-        let commit = raw_git(&r.git.repo, &["cat-file", "commit", id.as_str()], &raw_opts());
+        let commit = raw_git(&r.git.repo(), &["cat-file", "commit", id.as_str()], &raw_opts());
         assert!(!String::from_utf8(commit.stdout).unwrap().lines().any(|line| line.starts_with("gpgsig ")));
     }
 }

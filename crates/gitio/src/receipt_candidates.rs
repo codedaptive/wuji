@@ -1,3 +1,5 @@
+use crate::git_changed_files::git_changed_files;
+use crate::git_tree_entry_kind::git_tree_entry_kind;
 use crate::same_tree_entry::same_tree_entry;
 use crate::Git;
 use std::path::{Path, PathBuf};
@@ -12,17 +14,17 @@ pub(crate) fn receipt_candidates(
     receipts: &dyn Fn(&Path) -> bool,
 ) -> Result<Vec<PathBuf>, GitError> {
     let mut candidates = Vec::new();
-    for path in git.changed_files(old, files)?.into_iter().filter(|path| receipts(path)) {
-        if git.tree_entry_kind(old, &path)?.is_none()
-            && git.tree_entry_kind(index, &path)?.is_none()
-            && is_blob(git.tree_entry_kind(new, &path)?)
-            && is_blob(git.tree_entry_kind(files, &path)?)
+    for path in git_changed_files(git, old, files)?.into_iter().filter(|path| receipts(path)) {
+        if git_tree_entry_kind(git, old, &path)?.is_none()
+            && git_tree_entry_kind(git, index, &path)?.is_none()
+            && is_blob(git_tree_entry_kind(git, new, &path)?)
+            && is_blob(git_tree_entry_kind(git, files, &path)?)
             && !same_tree_entry(git, files, new, &path)?
         {
             candidates.push(path);
         }
     }
-    for path in git.changed_files(old, new)?.into_iter().filter(|path| receipts(path)) {
+    for path in git_changed_files(git, old, new)?.into_iter().filter(|path| receipts(path)) {
         if removed_by_move(git, old, index, files, new, &path)? {
             candidates.push(path);
         }
@@ -38,10 +40,10 @@ fn removed_by_move(
     new: &Oid,
     path: &Path,
 ) -> Result<bool, GitError> {
-    Ok(git.tree_entry_kind(new, path)?.is_none()
-        && git.tree_entry_kind(old, path)?.is_some()
-        && git.tree_entry_kind(index, path)?.is_none()
-        && is_blob(git.tree_entry_kind(files, path)?))
+    Ok(git_tree_entry_kind(git, new, path)?.is_none()
+        && git_tree_entry_kind(git, old, path)?.is_some()
+        && git_tree_entry_kind(git, index, path)?.is_none()
+        && is_blob(git_tree_entry_kind(git, files, path)?))
 }
 
 fn is_blob(kind: Option<TreeEntryKind>) -> bool {

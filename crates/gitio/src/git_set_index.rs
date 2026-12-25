@@ -1,7 +1,3 @@
-//! Git::set_index: set a folder's own index to a tree, leaving its files and HEAD untouched, and keep a sparse
-//! folder's skip-worktree bits. It peels the id to its tree (ccvcslib's question 59, `tree_with_paths`, with no
-//! paths, read by peeled_tree) and asks ccvcslib's question 61 (`set_index`) in the folder.
-
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::in_folder::in_folder;
 use crate::peeled_tree::peeled_tree;
@@ -10,19 +6,11 @@ use ccvcslib::{GitVcs, Revision, Vcs};
 use std::path::Path;
 use wuji_types::{GitError, Oid};
 
-impl Git {
-    /// Replaces the index of `folder`, a worktree of this repository, with `tree`; files and HEAD are not touched, and
-    /// the same tree again changes nothing. `tree` may be any tree-ish git's read-tree takes (a commit, an annotated
-    /// tag, a tree), and its tree is used; an id that names none is git's read-tree failure, before anything is
-    /// written. ccvcslib runs `read-tree --reset`, so local edits to the
-    /// files never stop it, and an unmerged index is set to `tree` too. A sparse folder (core.sparseCheckout true)
-    /// keeps every tracked path outside its cone skip-worktree.
-    pub fn set_index(&self, folder: &Path, tree: &Oid) -> Result<(), GitError> {
-        in_folder(folder, || -> Result<(), GitError> {
-            let vcs = GitVcs::default();
-            let id = Revision(tree.as_str().to_string());
-            vcs.set_index(folder, &peeled_tree(vcs.tree_with_paths(folder, &id, &id, &[]))?)
-                .map_err(git_error_from_vcs_error)
-        })
-    }
+pub(crate) fn git_set_index(git: &Git, folder: &Path, tree: &Oid) -> Result<(), GitError> {
+    in_folder(folder, || -> Result<(), GitError> {
+        let vcs = GitVcs::default();
+        let id = Revision(tree.as_str().to_string());
+        vcs.set_index(folder, &peeled_tree(vcs.tree_with_paths(folder, &id, &id, &[]))?)
+            .map_err(git_error_from_vcs_error)
+    })
 }

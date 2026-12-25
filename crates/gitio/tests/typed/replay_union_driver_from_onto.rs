@@ -1,4 +1,5 @@
 // codechi:test zit
+use wuji_api::{GitHistory, GitObjects};
 use crate::fixture::{commit, repo, set_ref, tree};
 use std::{fs, path::Path};
 use wuji_types::ReplayOutcome;

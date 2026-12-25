@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::{GitFolder, GitRepo};
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
 use std::{fs, panic::catch_unwind};
@@ -20,28 +21,26 @@ fn commit_with_hooks_refusal() {
             let contents = tree(&r.git, &[("file", b"contents\n")]);
             let parent = commit(&r.git, &contents, &[], "parent\n");
             set_ref(&r.git, "refs/heads/main", &parent);
-            raw_git(&r.git.repo, &["symbolic-ref", "HEAD", "refs/heads/main"], &raw_opts());
+            raw_git(&r.git.repo(), &["symbolic-ref", "HEAD", "refs/heads/main"], &raw_opts());
 
             let hooks = r.path.join(".git/hooks");
             fs::create_dir_all(&hooks).unwrap();
             let hook = hooks.join(name);
             fs::write(&hook, script).unwrap();
-            // Unix only: an exec bit; git for Windows runs a #!/bin/sh hook with its own sh without one.
             #[cfg(unix)]
             fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
             if name == "pre-commit" {
                 let hook = hooks.join("commit-msg");
                 fs::write(&hook, "#!/bin/sh\ntouch .git/commit-msg-ran\n").unwrap();
-                // Unix only: an exec bit; git for Windows runs a #!/bin/sh hook with its own sh without one.
                 #[cfg(unix)]
                 fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
             }
 
-            let head = raw_git(&r.git.repo, &["rev-parse", "HEAD"], &raw_opts()).stdout;
-            let refs = raw_git(&r.git.repo, &["for-each-ref"], &raw_opts()).stdout;
+            let head = raw_git(&r.git.repo(), &["rev-parse", "HEAD"], &raw_opts()).stdout;
+            let refs = raw_git(&r.git.repo(), &["for-each-ref"], &raw_opts()).stdout;
             let answer = r.git.commit_with_hooks(&contents, std::slice::from_ref(&parent), "hooked\n", None, None);
-            assert_eq!(raw_git(&r.git.repo, &["rev-parse", "HEAD"], &raw_opts()).stdout, head, "{name}");
-            assert_eq!(raw_git(&r.git.repo, &["for-each-ref"], &raw_opts()).stdout, refs, "{name}");
+            assert_eq!(raw_git(&r.git.repo(), &["rev-parse", "HEAD"], &raw_opts()).stdout, head, "{name}");
+            assert_eq!(raw_git(&r.git.repo(), &["for-each-ref"], &raw_opts()).stdout, refs, "{name}");
             if name == "pre-commit" {
                 assert!(!r.path.join(".git/commit-msg-ran").exists(), "commit-msg ran after pre-commit refused");
             }

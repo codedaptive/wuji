@@ -1,4 +1,5 @@
 // codechi:test zit
+use wuji_api::GitRepo;
 use gitio::Git;
 use std::fs;
 use std::io::Write;
@@ -66,14 +67,14 @@ fn typed_tree(g: &Git, entries: &[(&str, TreeEntryKind, &[u8])]) -> Oid {
             TreeEntryKind::Link => "120000",
             TreeEntryKind::NestedRepository | TreeEntryKind::Folder => panic!("{path}: {kind:?} holds no blob"),
         };
-        let blob = git_id(&g.repo, &["hash-object", "-w", "--stdin"], bytes.to_vec());
+        let blob = git_id(&g.repo(), &["hash-object", "-w", "--stdin"], bytes.to_vec());
         lines.push_str(&format!("{mode} blob {}\t{path}\n", blob.as_str()));
     }
     for (folder, entries) in folders {
         let tree = typed_tree(g, &entries);
         lines.push_str(&format!("040000 tree {}\t{folder}\n", tree.as_str()));
     }
-    git_id(&g.repo, &["mktree"], lines.into_bytes())
+    git_id(&g.repo(), &["mktree"], lines.into_bytes())
 }
 
 wuji_api::contract_cases!(repo, fresh);

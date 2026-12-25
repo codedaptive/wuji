@@ -17,12 +17,20 @@ mod file_system;
 mod runner;
 mod join_ops;
 mod snapshot_ops;
+mod folders_ops;
+mod land_ops;
+mod read_ref_value;
+mod check_restore_ref_names;
 
 pub use log_ops::LogOps;
 pub use file_system::FileSystem;
 pub use runner::Runner;
 pub use join_ops::JoinOps;
 pub use snapshot_ops::SnapshotOps;
+pub use folders_ops::FoldersOps;
+pub use land_ops::LandOps;
+pub use read_ref_value::read_ref_value;
+pub use check_restore_ref_names::check_restore_ref_names;
 
 pub use clock::Clock;
 pub use entropy::Entropy;
@@ -44,3 +52,10 @@ pub use git_repo::GitRepo;
 pub mod contract;
 #[cfg(feature = "contract")]
 mod contract_cases;
+
+#[cfg(test)]
+mod refs_stand_in_tests;
+#[cfg(test)]
+mod read_ref_value_tests;
+#[cfg(test)]
+mod check_restore_ref_names_tests;

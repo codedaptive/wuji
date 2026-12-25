@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::{GitFolder, GitObjects, GitRepo};
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
 use gitio::Git;
@@ -7,15 +8,15 @@ use testkit::{raw_git, RawGitOpts};
 use wuji_types::{FolderMoveOutcome, HookedCommitOutcome, Oid};
 
 fn annotated_tag(git: &Git, name: &str, commit: &Oid) -> Oid {
-    raw_git(&git.repo, &["tag", "-a", "-m", "t", name, commit.as_str()], &raw_opts());
-    let output = raw_git(&git.repo, &["rev-parse", name], &raw_opts());
+    raw_git(&git.repo(), &["tag", "-a", "-m", "t", name, commit.as_str()], &raw_opts());
+    let output = raw_git(&git.repo(), &["rev-parse", name], &raw_opts());
     Oid::parse(String::from_utf8(output.stdout).unwrap().trim_end()).unwrap()
 }
 
 fn non_utf8_commit(git: &Git, tree: &Oid) -> Oid {
     let mut object = format!("tree {}\nauthor ", tree.as_str()).into_bytes();
     object.extend_from_slice(b"Author\xff <author@example.com> 1234567890 +0000\ncommitter Committer <committer@example.com> 1234567890 +0000\n\nmessage\xff\n");
-    let output = raw_git(&git.repo, &["hash-object", "-t", "commit", "-w", "--stdin"], &RawGitOpts {
+    let output = raw_git(&git.repo(), &["hash-object", "-t", "commit", "-w", "--stdin"], &RawGitOpts {
         stdin: Some(object), ..raw_opts()
     });
     Oid::parse(String::from_utf8(output.stdout).unwrap().trim_end()).unwrap()
@@ -49,7 +50,7 @@ fn tree_ish_writes_accept_commits_and_trees() {
             let old_commit = commit(&r.git, &old_tree, &[], "old\n");
             let new_commit = commit(&r.git, &new_tree, std::slice::from_ref(&old_commit), "new\n");
             set_ref(&r.git, "refs/heads/main", &old_commit);
-            raw_git(&r.git.repo, &["checkout", "--force", "main"], &raw_opts());
+            raw_git(&r.git.repo(), &["checkout", "--force", "main"], &raw_opts());
             let (old, new) = match input {
                 "tree" => (old_tree.clone(), new_tree.clone()),
                 "commit" => (old_commit.clone(), new_commit.clone()),
@@ -64,13 +65,13 @@ fn tree_ish_writes_accept_commits_and_trees() {
                     let answer = r.git.folder_move_with_receipts(&r.path, &old, &new, &|_| false);
                     assert!(matches!(answer, Ok(FolderMoveOutcome::Moved)), "{name}: {answer:?}");
                     assert_eq!(fs::read(r.path.join("file")).unwrap(), b"new\n", "{name}");
-                    let head = raw_git(&r.git.repo, &["rev-parse", "HEAD"], &raw_opts());
+                    let head = raw_git(&r.git.repo(), &["rev-parse", "HEAD"], &raw_opts());
                     assert_eq!(std::str::from_utf8(&head.stdout).unwrap().trim(), old_commit.as_str(), "{name}");
                 }
                 "set_index" => {
                     let answer = r.git.set_index(&r.path, &new);
                     assert!(answer.is_ok(), "{name}: {answer:?}");
-                    let index = raw_git(&r.git.repo, &["write-tree"], &raw_opts());
+                    let index = raw_git(&r.git.repo(), &["write-tree"], &raw_opts());
                     assert_eq!(std::str::from_utf8(&index.stdout).unwrap().trim(), new_tree.as_str(), "{name}");
                 }
                 "write_blob_paths" => {
@@ -112,7 +113,7 @@ fn tree_ish_writes_commit_with_hooks() {
             let answer = r.git.commit_with_hooks(&input, &[], "hooked\n", None, None);
             assert!(matches!(&answer, Ok(HookedCommitOutcome::Committed { .. })), "{name}: {answer:?}");
             if let Ok(HookedCommitOutcome::Committed { commit, .. }) = answer {
-                let output = raw_git(&r.git.repo, &["rev-parse", &format!("{}^{{tree}}", commit.as_str())], &raw_opts());
+                let output = raw_git(&r.git.repo(), &["rev-parse", &format!("{}^{{tree}}", commit.as_str())], &raw_opts());
                 assert_eq!(std::str::from_utf8(&output.stdout).unwrap().trim(), contents.as_str(), "{name}");
             }
         });

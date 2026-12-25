@@ -350,7 +350,8 @@
 
 ## GitFolder::worktree_list
 
-- Mark a linked worktree whose folder is gone as prunable and keep its entry; a present folder is not prunable — wuji-api contract::folder::worktree_list_marks_a_gone_folder_prunable
+- Mark a linked worktree whose folder is gone, or whose parent is a plain file, as prunable and keep its entry; a present folder is not prunable — wuji-api contract::folder::worktree_list_marks_a_gone_folder_prunable
+- Judge prunable on the root with links followed: a worktree added through a symlinked parent, and a removed folder replaced by a link that resolves, are not prunable (unix) — wuji-api contract::folder::worktree_list_judges_prunable_through_links
 - List the linked folder with its branch and HEAD after creation and only the original after removal — wuji-api contract::folder::worktree_add_list_remove
 
 ## GitFolder::worktree_remove
@@ -456,8 +457,8 @@
 
 ## contract_cases!(log_ops, factory, git, hold)
 
-- `git` gives the repository whose refs the log moves — wuji-api contract::log_ops::{apply_moves_its_refs_and_reads_back_done, same_key_again_answers_repeated, stale_old_value_moves_nothing, values_read_back_with_their_record, protected_ref_moved_backward_is_refused, remote_intent_is_open_then_closed_then_repeated}
-- `hold` holds the named lock as another holder with the given key — wuji-api contract::log_ops::{held_lock_answers_its_holder, with_lock_names_the_holder}
+- `git` gives the repository whose refs the log moves — wuji-api contract::log_ops::{apply_moves_its_refs_and_reads_back_done, same_key_again_answers_repeated, stale_old_value_moves_nothing, values_read_back_with_their_record, protected_ref_moved_backward_is_refused, remote_intent_is_open_then_closed_then_repeated, undo_puts_the_moved_ref_back, restore_puts_refs_back_to_an_ops_values, ref_value_is_its_id_or_none, no_old_refs_moves_nothing}
+- `hold` holds the named lock as another holder with the given key — wuji-api contract::log_ops::{held_lock_answers_its_holder, with_lock_names_the_holder, live_lock_is_not_cleared}
 
 ## LogOps::apply
 
@@ -543,6 +544,35 @@
 ## LogOps::host_name
 
 - Answer a host name that is not empty — wuji-api contract::log_ops::host_name_is_not_empty
+
+## LogOps::undo
+
+- Put the ref the last operation moved back to its old value, and record a Done `undo` operation with the caller's key, actor and reason — wuji-api contract::log_ops::undo_puts_the_moved_ref_back
+
+## LogOps::restore
+
+- Put each named ref back to its value as of the given operation, removing one that did not exist then, and record a Done `restore` operation — wuji-api contract::log_ops::restore_puts_refs_back_to_an_ops_values
+
+## LogOps::check_restore_ref_names
+
+- Accept a full ref name, and answer BadMove naming the first name that does not start with `refs/` — wuji-api contract::log_ops::restore_ref_names_must_be_full
+
+## LogOps::read_ref_value
+
+- Answer the ref's id, and None for an absent ref — wuji-api contract::log_ops::ref_value_is_its_id_or_none
+
+## LogOps::move_old_refs
+
+- Answer None, move no ref and record nothing when there are no old refs — wuji-api contract::log_ops::no_old_refs_moves_nothing
+
+## LogOps::lock_path
+
+- Answer a path whose file name is the lock's file name, and BadName for an invalid lock name — wuji-api contract::log_ops::lock_path_names_the_lock_file
+
+## LogOps::clear_dead_locks
+
+- Answer an empty list when no lock is held — wuji-api contract::log_ops::no_locks_clear_to_an_empty_list
+- Answer Held naming a live holder and leave its lock held, and skip a lock the caller names as held — wuji-api contract::log_ops::live_lock_is_not_cleared
 
 ## FileSystemOwner::file_system
 
@@ -657,6 +687,33 @@
 - Keep a missing tail — wuji-api contract::file_system::realpath_forgiving_follows_a_link_and_keeps_a_missing_tail
 - Resolve `..` in the existing prefix through the file system — wuji-api contract::file_system::realpath_forgiving_follows_a_link_and_keeps_a_missing_tail
 
+## FileSystem::write_new
+
+- Write the given bytes at a new path — wuji-api contract::file_system::write_new_creates_once_and_keeps_the_first_bytes
+- Answer AlreadyExists at an existing path and keep the first bytes — wuji-api contract::file_system::write_new_creates_once_and_keeps_the_first_bytes
+
+## FileSystem::write_whole_synced
+
+- Make missing parents and write the given bytes — wuji-api contract::file_system::write_whole_synced_replaces_the_whole_file
+- Replace the whole file on a second write — wuji-api contract::file_system::write_whole_synced_replaces_the_whole_file
+
+## FileSystem::create_dir
+
+- Make one folder level — wuji-api contract::file_system::create_dir_makes_one_new_level
+- Answer NotFound when the parent is missing — wuji-api contract::file_system::create_dir_makes_one_new_level
+- Answer AlreadyExists when the path is taken — wuji-api contract::file_system::create_dir_makes_one_new_level
+
+## FileSystem::remove_dir
+
+- Refuse a non-empty folder and keep its contents — wuji-api contract::file_system::remove_dir_removes_only_an_empty_folder
+- Remove an empty folder and leave its parent — wuji-api contract::file_system::remove_dir_removes_only_an_empty_folder
+- Refuse a missing folder — wuji-api contract::file_system::remove_dir_removes_only_an_empty_folder
+
+## FileSystem::canonicalize
+
+- Resolve a link to the canonical path of its target — wuji-api contract::file_system::canonicalize_resolves_a_link_and_refuses_a_missing_part
+- Answer NotFound when a path component is missing — wuji-api contract::file_system::canonicalize_resolves_a_link_and_refuses_a_missing_part
+
 ## RunnerOwner::runner
 
 - Give the case's program runner — wuji-api contract::runner (every case)
@@ -677,6 +734,27 @@
 
 - Return the program's exit code and stderr — wuji-api contract::runner::exit_code_and_output_come_back
 - End an over-limit program and answer TimedOut with the limit — wuji-api contract::runner::past_its_limit_is_ended_as_a_timeout
+
+## RunnerOwner::sleeps_then_marks
+
+- Give a program and arguments that sleep for the requested seconds before creating the marker — wuji-api contract::runner::start_detached_returns_before_the_program_ends
+
+## RunnerOwner::exits_with_input
+
+- Give a program and arguments that take the exit code from the first line of stdin — wuji-api contract::runner::run_attached_passes_input_and_returns_the_code
+
+## RunnerOwner::ends_by_signal
+
+- On Unix give a program and arguments that end the program by the requested signal — wuji-api contract::runner::run_attached_returns_the_signal
+
+## Runner::start_detached
+
+- Return success before the sleeping program creates its marker — wuji-api contract::runner::start_detached_returns_before_the_program_ends
+
+## Runner::run_attached
+
+- Pass the given bytes to stdin and return the program's exit code — wuji-api contract::runner::run_attached_passes_input_and_returns_the_code
+- On Unix return the signal that ended the program — wuji-api contract::runner::run_attached_returns_the_signal
 
 ## JoinOwner::join
 
@@ -735,3 +813,43 @@
 - Refuse an absolute path with Paths(Absolute) naming it, before reading the parent — wuji-api contract::snapshot_ops::absolute_path_is_refused_before_reading
 - Refuse a path with a `..` part with Paths(ParentPart) naming it, before reading the parent — wuji-api contract::snapshot_ops::parent_part_is_refused_before_reading
 - Answer Same for no paths — wuji-api contract::snapshot_ops::no_paths_are_the_same
+
+## FoldersOwner::folders
+
+- Give one FoldersOps bound to a fresh repository — wuji-api contract::folders_ops (every case)
+
+## FoldersOps::drop_attempts_set_aside
+
+- Refuse a bad zone name with Plan naming it, before reading the repository — wuji-api contract::folders_ops::drop_attempts_refuses_a_bad_zone_name
+
+## FoldersOps::keep_set_aside
+
+- Refuse a bad request name with Plan naming it, before reading the repository — wuji-api contract::folders_ops::keep_refuses_a_bad_request_name
+- Refuse attempt number 0 with Plan, before reading the repository — wuji-api contract::folders_ops::keep_refuses_attempt_zero
+
+## FoldersOps::widen_waiting
+
+- Refuse a path with a `..` part with Plan naming it, before reading the folder — wuji-api contract::folders_ops::widen_refuses_a_path_outside_the_folder
+
+## LandOwner::land
+
+- Give one LandOps bound to a fresh repository — wuji-api contract::land_ops (every case)
+
+## LandOps::record_evidence
+
+- Refuse a name that is empty, over 40 characters, or holds a character other than a lowercase ASCII letter, a digit or `-`, with BadName naming it, before reading the commit — wuji-api contract::land_ops::record_evidence_refuses_a_bad_name
+- Check the name before the detail — wuji-api contract::land_ops::record_evidence_checks_the_name_before_the_detail
+
+## read_ref_value
+
+- Answer the id of a held name — src/read_ref_value_tests.rs::read_ref_value["held name"]
+- Answer None for an absent name — src/read_ref_value_tests.rs::read_ref_value["absent name"]
+- Preserve a read error in OplogError::Git — src/read_ref_value_tests.rs::read_ref_value["read error"]
+
+## check_restore_ref_names
+
+- Accept a full name whose format check passes — src/check_restore_ref_names_tests.rs::check_restore_ref_names["full name"]
+- Report BadMove naming a short name before checking any formats — src/check_restore_ref_names_tests.rs::check_restore_ref_names["short name"]
+- Report BadMove for a name containing NUL before checking its format — src/check_restore_ref_names_tests.rs::check_restore_ref_names["NUL in name"]
+- Report BadMove when the format check returns false — src/check_restore_ref_names_tests.rs::check_restore_ref_names["format refused"]
+- Preserve a format check error in OplogError::Git — src/check_restore_ref_names_tests.rs::check_restore_ref_names["format error"]

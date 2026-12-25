@@ -1,0 +1,1 @@
+pub const DEFAULT_FLOOR_BYTES: u64 = 10_000_000_000;

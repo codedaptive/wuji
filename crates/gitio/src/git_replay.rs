@@ -1,24 +1,15 @@
-//! Git::replay: replay a branch's commits onto a new base, moving no ref. It asks ccvcslib's question 56
-//! (`replay_onto`) in the repository and converts the answer (replay_outcome_from_vcs).
-
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::replay_outcome_from_vcs::replay_outcome_from_vcs;
 use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
 use wuji_types::{GitError, Oid, ReplayOutcome};
 
-impl Git {
-    /// Replays the commits of `base..tip_ref` onto `onto`, reading merge attributes from `attr_source`, and returns the
-    /// ref moves that would finish it (pass them to `update_refs`), or Conflicted. `tip_ref` must be a full ref name
-    /// such as `refs/heads/topic`: any other is an error before git runs, as is a git with no replay command. Writes
-    /// commits; moves no ref.
-    pub fn replay(&self, attr_source: &Oid, onto: &Oid, base: &Oid, tip_ref: &str) -> Result<ReplayOutcome, GitError> {
-        replay_outcome_from_vcs(GitVcs::default().replay_onto(
-            &self.repo,
-            &Revision(base.as_str().to_string()),
-            tip_ref,
-            &Revision(onto.as_str().to_string()),
-            &Revision(attr_source.as_str().to_string()),
-        ).map_err(git_error_from_vcs_error)?)
-    }
+pub(crate) fn git_replay(git: &Git, attr_source: &Oid, onto: &Oid, base: &Oid, tip_ref: &str) -> Result<ReplayOutcome, GitError> {
+    replay_outcome_from_vcs(GitVcs::default().replay_onto(
+        &git.repo,
+        &Revision(base.as_str().to_string()),
+        tip_ref,
+        &Revision(onto.as_str().to_string()),
+        &Revision(attr_source.as_str().to_string()),
+    ).map_err(git_error_from_vcs_error)?)
 }

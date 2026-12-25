@@ -1,0 +1,44 @@
+// codechi:test zut
+use std::io;
+use std::path::PathBuf;
+
+use crate::GitError;
+
+use super::GuardError;
+
+fn git_error() -> GitError {
+    GitError { args: vec!["read-tree".into(), "HEAD".into()], code: Some(128), stderr: "fatal: no tree\n".into() }
+}
+
+#[test]
+fn git_text_is_git_failed_then_gitios_command_exit_code_and_stderr() {
+    assert_eq!(GuardError::Git(git_error()).to_string(), "git failed: git read-tree HEAD: exit code 128: fatal: no tree");
+}
+
+#[test]
+fn io_text_is_the_path_then_the_io_error_text() {
+    let err = GuardError::Io { path: PathBuf::from("/r/.git/hooks/pre-push"), error: io::Error::other("disk") };
+    assert_eq!(err.to_string(), "/r/.git/hooks/pre-push: disk");
+}
+
+#[test]
+fn foreign_hook_text_is_the_file_why_never_overwritten_then_what_to_do() {
+    let err = GuardError::ForeignHook { path: PathBuf::from("/r/.git/hooks/pre-push") };
+    assert_eq!(
+        err.to_string(),
+        "/r/.git/hooks/pre-push is a hook Wuji did not write, and Wuji never overwrites one: move it aside or fold \
+         it in by hand, then install the guard again"
+    );
+}
+
+#[test]
+fn bad_config_text_is_the_file_not_a_guard_config_then_why() {
+    let err = GuardError::BadConfig {
+        path: PathBuf::from("/r/.git/wuji/guard.json"),
+        why: "key \"remote\" appears twice".to_string(),
+    };
+    assert_eq!(
+        err.to_string(),
+        "/r/.git/wuji/guard.json is not a Wuji guard config: key \"remote\" appears twice"
+    );
+}

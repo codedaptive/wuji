@@ -25,6 +25,7 @@ macro_rules! contract_cases_folder {
             nested_pins_none_is_empty, worktree_add_list_remove,
             worktree_add_leaves_the_folder_empty, worktree_fill_writes_the_whole_tree,
             worktree_list_marks_a_gone_folder_prunable($gone),
+            #[cfg(unix)] worktree_list_judges_prunable_through_links($gone, $link),
             worktree_remove_of_a_gone_folder_drops_its_entry($gone),
             git_dir_of_a_linked_worktree_is_its_admin_dir, maintenance_succeeds,
             conflicted_index_is_reported_and_refused($unmerge),

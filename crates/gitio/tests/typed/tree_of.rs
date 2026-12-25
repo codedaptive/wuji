@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::{GitObjects, GitRepo};
 use crate::fixture::{commit, repo, tree};
 use crate::support::raw_opts;
 use gitio::Git;
@@ -7,15 +8,15 @@ use testkit::{raw_git, RawGitOpts};
 use wuji_types::Oid;
 
 fn annotated_tag(git: &Git, name: &str, commit: &Oid) -> Oid {
-    raw_git(&git.repo, &["tag", "-a", "-m", "t", name, commit.as_str()], &raw_opts());
-    let output = raw_git(&git.repo, &["rev-parse", name], &raw_opts());
+    raw_git(&git.repo(), &["tag", "-a", "-m", "t", name, commit.as_str()], &raw_opts());
+    let output = raw_git(&git.repo(), &["rev-parse", name], &raw_opts());
     Oid::parse(String::from_utf8(output.stdout).unwrap().trim_end()).unwrap()
 }
 
 fn non_utf8_commit(git: &Git, tree: &Oid) -> Oid {
     let mut object = format!("tree {}\nauthor ", tree.as_str()).into_bytes();
     object.extend_from_slice(b"Author\xff <author@example.com> 1234567890 +0000\ncommitter Committer <committer@example.com> 1234567890 +0000\n\nmessage\xff\n");
-    let output = raw_git(&git.repo, &["hash-object", "-t", "commit", "-w", "--stdin"], &RawGitOpts {
+    let output = raw_git(&git.repo(), &["hash-object", "-t", "commit", "-w", "--stdin"], &RawGitOpts {
         stdin: Some(object), ..raw_opts()
     });
     Oid::parse(String::from_utf8(output.stdout).unwrap().trim_end()).unwrap()
@@ -42,7 +43,7 @@ fn tree_of_peels_to_the_tree() {
             let expected = if name == "tree id" {
                 contents
             } else {
-                let output = raw_git(&r.git.repo, &["rev-parse", &format!("{}^{{tree}}", input.as_str())], &raw_opts());
+                let output = raw_git(&r.git.repo(), &["rev-parse", &format!("{}^{{tree}}", input.as_str())], &raw_opts());
                 Oid::parse(String::from_utf8(output.stdout).unwrap().trim_end()).unwrap()
             };
             assert_eq!(r.git.tree_of(&input), Ok(expected));

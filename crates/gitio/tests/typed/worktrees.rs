@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::{GitFolder, GitRepo};
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
 use gitio::Git;
@@ -18,8 +19,6 @@ fn common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_st
     assert_eq!(r.git.common_dir().unwrap(), wuji_types::git_path(&r.path.join(".git").canonicalize().unwrap()));
 }
 
-/// The relative-gitdir case runs only on git 2.48 or newer, the first with worktree.useRelativePaths; the floor is
-/// 2.46, so on an older git the rest of the test runs without it.
 #[test]
 fn worktree_list_reads_moved_away_folders_relative_gitdirs_and_admin_dirs() {
     let r = repo();
@@ -29,10 +28,9 @@ fn worktree_list_reads_moved_away_folders_relative_gitdirs_and_admin_dirs() {
     r.git.worktree_add(&topic, &base, Some("topic")).unwrap();
     r.git.worktree_add(&detached, &base, None).unwrap();
     r.git.worktree_add(&vanished, &base, None).unwrap();
-    // A worktree recorded with a relative gitdir (`../../../relative/.git` from its admin folder).
     let relative = has_relative_paths(&r.git).then(|| {
         let relative = r.path.join("relative");
-        raw_git(&r.git.repo, &["config", "worktree.useRelativePaths", "true"], &raw_opts());
+        raw_git(&r.git.repo(), &["config", "worktree.useRelativePaths", "true"], &raw_opts());
         r.git.worktree_add(&relative, &base, None).unwrap();
         let gitdir = fs::read_to_string(r.path.join(".git/worktrees/relative/gitdir")).unwrap();
         assert!(gitdir.starts_with(".."), "the fixture must record a relative gitdir: {gitdir:?}");

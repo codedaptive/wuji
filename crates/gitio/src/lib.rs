@@ -91,10 +91,7 @@ mod index_tree_from_outcome;
 mod into_git_error;
 mod label_for_vcs;
 mod listing_from_query;
-mod merge_rules;
 mod merge_rules_apply;
-mod merge_rules_diagnostics;
-mod merge_rules_note;
 mod merge_store;
 mod merge_tree_outcome_from_merge;
 mod nested_pins_from_vcs;
@@ -128,7 +125,6 @@ mod with_backslashes;
 mod worktrees_from_siblings;
 
 pub use git::Git;
-pub use merge_rules::MergeRules;
 
 #[cfg(test)]
 mod admin_dir_of_tests;
@@ -164,10 +160,6 @@ mod into_git_error_tests;
 mod label_for_vcs_tests;
 #[cfg(test)]
 mod listing_from_query_tests;
-#[cfg(test)]
-mod merge_rules_diagnostics_tests;
-#[cfg(test)]
-mod merge_rules_note_tests;
 #[cfg(test)]
 mod merge_tree_outcome_from_merge_tests;
 #[cfg(test)]

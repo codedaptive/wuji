@@ -282,14 +282,16 @@
 ## GitFolder::worktree_list
 
 - List a worktree with an all-zero HEAD as detached with no branch or commit — src/git_memory_zero_head_tests.rs::zero_head
-- Mark a linked worktree whose folder is gone as prunable and keep its entry; a present folder is not prunable — wuji-api contract::folder::worktree_list_marks_a_gone_folder_prunable
+- Mark a linked worktree whose folder is gone, or whose parent is a plain file, as prunable and keep its entry; a present folder is not prunable — wuji-api contract::folder::worktree_list_marks_a_gone_folder_prunable
+- Judge prunable on the root with links followed: a worktree added through a symlinked parent, and a removed folder replaced by a link that resolves, are not prunable (unix) — wuji-api contract::folder::worktree_list_judges_prunable_through_links
+- List a worktree added through a symlinked parent at its real path, not prunable — src/git_memory_folder_key_tests.rs::folder_through_symlink
 - List the top worktree first on refs/heads/main with no commit or separate admin directory — src/store_worktree_list_tests.rs::worktree_list
 - List linked worktrees in path order with their commit and either a full branch ref or detached status — src/store_worktree_list_tests.rs::worktree_list
 - Locate each linked admin directory under the top worktree's .git/worktrees by its admin name: the base name, or the base name plus a number when that name is taken, recorded at worktree_add — src/store_worktree_list_tests.rs::worktree_list
 - Two linked folders with one base name get Git's numbered admin names — src/store_admin_dir_tests.rs::admin_dir
 - Mark neither the top nor linked worktrees as bare — src/store_worktree_list_tests.rs::worktree_list
 - Answer each record with prunable false when no file system is attached — src/store_worktree_list_tests.rs::worktree_list_without_files
-- Mark a worktree not prunable when the file system cannot answer for its folder — src/store_worktree_list_tests.rs::worktree_list
+- Mark a worktree prunable when the file system answers an error for its folder — src/store_worktree_list_tests.rs::worktree_list
 
 ## GitFolder::worktree_remove
 
@@ -747,3 +749,32 @@
 ## TestFiles::remove_tree
 
 - Drop the executable marks under the folder, so a file appended later there is not runnable on unix — src/test_files/runnable_tests.rs::runnable
+
+## TestFiles::write_new
+
+- Create a file exclusively, preserving the first bytes on a repeat — wuji-api contract::file_system::write_new_creates_once_and_keeps_the_first_bytes
+- Ignore mode, refuse a file, folder or dangling link with AlreadyExists and a missing parent with NotFound — src/test_files/write_new_tests.rs::write_new
+
+## TestFiles::write_whole_synced
+
+- Make missing parents and replace all bytes as write_whole does — wuji-api contract::file_system::write_whole_synced_replaces_the_whole_file
+- Clear an executable mark and allow an empty replacement — src/test_files/write_whole_synced_tests.rs::write_whole_synced
+
+## TestFiles::create_dir
+
+- Create one folder level, refusing a missing parent with NotFound and a second creation with AlreadyExists — wuji-api contract::file_system::create_dir_makes_one_new_level
+- Refuse a file or dangling link with AlreadyExists — src/test_files/create_dir_tests.rs::create_dir
+
+## Guards::new_path
+
+- Resolve links in the parent, not the final name, and require the resolved parent to exist — src/test_files/new_path_tests.rs::new_path
+
+## TestFiles::remove_dir
+
+- Remove only an empty folder, keeping a non-empty folder and its contents — wuji-api contract::file_system::remove_dir_removes_only_an_empty_folder
+- Refuse a file or link with NotADirectory, a non-empty folder with DirectoryNotEmpty and a missing folder with NotFound — src/test_files/remove_dir_tests.rs::remove_dir
+
+## TestFiles::canonicalize
+
+- Resolve a link and refuse a missing tail with NotFound — wuji-api contract::file_system::canonicalize_resolves_a_link_and_refuses_a_missing_part
+- Resolve links before .. and answer NotFound for a missing part before .. or an empty path — src/test_files/canonicalize_tests.rs::canonicalize

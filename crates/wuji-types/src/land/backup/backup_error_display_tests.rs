@@ -1,0 +1,132 @@
+// codechi:test zut
+use super::BackupError;
+use crate::{GitError, PushRefusal};
+use crate::{LockError, OpPhase, OpRecord, OpResult, OplogError};
+
+fn git_error() -> GitError {
+    GitError { args: vec!["read-tree".into(), "HEAD".into()], code: Some(128), stderr: "fatal: no tree\n".into() }
+}
+
+fn record(phase: OpPhase) -> OpRecord {
+    OpRecord {
+        op_id: "op-7".to_string(),
+        key: "land-restore-backup:h1:op-7".to_string(),
+        kind: "land-restore-backup".to_string(),
+        actor: "42@host".to_string(),
+        reason: "r".to_string(),
+        at: 9,
+        phase,
+        moves: Vec::new(),
+        result: Some(OpResult::Moved),
+    }
+}
+
+fn refused(refusal: PushRefusal) -> String {
+    BackupError::Refused { refname: "refs/wuji-backup/h1/heads/zone/a".to_string(), refusal }.to_string()
+}
+
+#[test]
+fn bad_host_text_is_the_host_why_no_backup_namespace_then_nothing_pushed_and_nothing_restored() {
+    let text = BackupError::BadHost("a/b".to_string()).to_string();
+    assert_eq!(
+        text,
+        "host name \"a/b\" is empty or holds '/', so it cannot name a backup namespace; nothing was pushed or \
+         restored"
+    );
+}
+
+#[test]
+fn refused_text_is_the_remote_refused_the_ref_each_refusals_why_what_moved_then_what_to_do() {
+    let cases = [
+        (
+            PushRefusal::StaleLease,
+            "the remote refused to move backup ref refs/wuji-backup/h1/heads/zone/a: it moved on the remote since \
+             it was read (stale lease); it was not moved, other backup refs in the same push may have been; run \
+             backup again to compare afresh",
+        ),
+        (
+            PushRefusal::NonFastForward,
+            "the remote refused to move backup ref refs/wuji-backup/h1/heads/zone/a: the move is not a \
+             fast-forward; it was not moved, other backup refs in the same push may have been; run backup again to \
+             compare afresh",
+        ),
+        (
+            PushRefusal::Hook,
+            "the remote refused to move backup ref refs/wuji-backup/h1/heads/zone/a: a hook on the remote \
+             declined it; it was not moved, other backup refs in the same push may have been; run backup again to \
+             compare afresh",
+        ),
+        (
+            PushRefusal::Other("[rejected] (fetch first)".to_string()),
+            "the remote refused to move backup ref refs/wuji-backup/h1/heads/zone/a: git said [rejected] (fetch \
+             first); it was not moved, other backup refs in the same push may have been; run backup again to \
+             compare afresh",
+        ),
+    ];
+    for (refusal, expected) in cases {
+        assert_eq!(refused(refusal), expected);
+    }
+}
+
+#[test]
+fn op_failed_text_is_the_op_its_key_failed_why_nothing_restored_then_what_to_do() {
+    assert_eq!(
+        BackupError::OpFailed(record(OpPhase::Failed)).to_string(),
+        "op op-7 (key land-restore-backup:h1:op-7) failed: a local ref was not at its expected value, so nothing was \
+         restored; run restore again to read the refs afresh"
+    );
+}
+
+fn backup_record(phase: OpPhase) -> OpRecord {
+    OpRecord { key: "land-backup:h1:op-7".to_string(), kind: "land-backup".to_string(), ..record(phase) }
+}
+
+#[test]
+fn op_repeated_text_is_the_key_already_done_in_the_op_log_nothing_moved_then_what_to_do() {
+    let rows = [
+        (
+            record(OpPhase::Done),
+            "op key land-restore-backup:h1:op-7 is already done in the op log, so this restore moved nothing; run \
+             restore again",
+        ),
+        (
+            backup_record(OpPhase::Done),
+            "op key land-backup:h1:op-7 is already done in the op log, so this backup pushed nothing; run backup again",
+        ),
+    ];
+    for (done, expected) in rows {
+        assert_eq!(BackupError::OpRepeated(done).to_string(), expected);
+    }
+}
+
+#[test]
+fn intent_open_text_is_the_op_its_key_already_open_nothing_pushed_then_what_to_do() {
+    assert_eq!(
+        BackupError::IntentOpen(backup_record(OpPhase::Intent)).to_string(),
+        "op op-7 (key land-backup:h1:op-7) already has an open backup intent in the op log, so nothing was pushed; run \
+         backup again, which settles it from the remote first"
+    );
+}
+
+#[test]
+fn host_text_is_the_backup_prefix_then_oplogs_own_text_then_nothing_pushed_or_restored() {
+    let unknown = || LockError::HostUnknown("hostname failed".into());
+    assert_eq!(
+        BackupError::Host(unknown()).to_string(),
+        format!("backup host name: {}; nothing was pushed or restored", unknown())
+    );
+}
+
+#[test]
+fn git_text_is_the_backup_prefix_then_gitios_command_exit_code_and_stderr() {
+    assert_eq!(
+        BackupError::Git(git_error()).to_string(),
+        "backup git: git read-tree HEAD: exit code 128: fatal: no tree"
+    );
+}
+
+#[test]
+fn oplog_text_is_the_backup_prefix_then_oplogs_own_text() {
+    let unknown = || OplogError::UnknownOp { op_id: "op-404".into() };
+    assert_eq!(BackupError::Oplog(unknown()).to_string(), format!("backup op log: {}", unknown()));
+}

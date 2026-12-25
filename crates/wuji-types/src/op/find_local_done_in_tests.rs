@@ -15,6 +15,8 @@ fn marked(id: &str, key: &str, phase: OpPhase, remote: Option<&str>) -> MarkedRe
 fn find_local_done_in_cases() {
     use OpPhase::*;
     for (name, records, expected) in [
+        ("empty log", vec![], None),
+        ("remote done only", vec![marked("remote", "target", Done, Some("origin"))], None),
         (
             "remote done before local done",
             vec![marked("remote", "target", Done, Some("origin")), marked("local", "target", Done, None)],
@@ -26,7 +28,9 @@ fn find_local_done_in_cases() {
             Some(marked("first", "target", Done, None)),
         ),
         ("local intent is skipped", vec![marked("intent", "target", Intent, None)], None),
+        ("local failure is skipped", vec![marked("failed", "target", Failed, None)], None),
         ("another key", vec![marked("other", "other", Done, None)], None),
+        ("longer key with matching prefix", vec![marked("other", "target-longer", Done, None)], None),
     ] {
         assert_eq!(find_local_done_in(&records, "target").cloned(), expected, "{name}");
     }
