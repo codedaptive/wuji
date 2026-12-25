@@ -139,6 +139,9 @@ fn variants_wrapping_nothing_have_no_source() {
         FolderError::ParentMissing {
             parent: "main".to_string(),
         },
+        FolderError::CheckoutFolder {
+            path: PathBuf::from("/wt/fix-a"),
+        },
         FolderError::NotSaved {
             path: PathBuf::from("/wt/a"),
         },

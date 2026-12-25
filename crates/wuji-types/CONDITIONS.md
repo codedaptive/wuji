@@ -1163,6 +1163,12 @@
 - Hold the branch, parent, base, paths and actor it was made with, through a clone — src/folders/checkout_record_tests.rs::checkout_record_holds_branch_parent_base_paths_and_actor
 - Compare equal only when branch, parent, base, paths and actor all match — src/folders/checkout_record_tests.rs::checkout_record_is_equal_only_when_every_field_is
 
+## ListedRecord
+
+- Hold a folder record or a checkout record with every field it was made with — src/folders/listed_record_tests.rs::listed_record_holds_a_folder_or_a_checkout_record
+- Compare equal only when the variant and the record both match — src/folders/listed_record_tests.rs::listed_record_is_equal_only_when_variant_and_record_match
+- Be the record of both FolderDisk and SkippedFolder, for a folder and for a checkout — src/folders/listed_record_tests.rs::folder_disk_and_skipped_folder_hold_a_listed_record
+
 ## Display for FolderError
 
 - Display Plan as the underlying plan refusal — src/folders/folder_error_display_tests.rs::plan_reads_as_the_plan_refusal
@@ -1187,6 +1193,7 @@
 - Name the existing branch and explain why the folder was not made — src/folders/folder_error_display_tests.rs::branch_exists_names_the_branch
 - Name the missing zone branch — src/folders/folder_error_display_tests.rs::zone_branch_missing_names_the_branch
 - Name the missing parent branch as typed — src/folders/folder_error_display_tests.rs::parent_missing_names_the_parent_branch
+- Name the checkout's path and say a checkout has no zone, request or attempt — src/folders/folder_error_display_tests.rs::checkout_folder_names_the_path_and_the_kind
 - Name the missing request branch and advise making its folder first — src/folders/folder_error_display_tests.rs::request_branch_missing_names_the_branch_and_the_next_step
 - Name the missing attempt branch and explain what a prior keep leaves — src/folders/folder_error_display_tests.rs::attempt_missing_names_the_branch_and_what_keep_leaves
 - List every unsaved attempt and say nothing changed — src/folders/folder_error_display_tests.rs::attempts_unsaved_names_every_folder_and_nothing_changed

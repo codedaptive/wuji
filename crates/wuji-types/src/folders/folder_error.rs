@@ -20,6 +20,7 @@ pub enum FolderError {
     BranchExists { branch: String },
     ZoneBranchMissing { branch: String },
     ParentMissing { parent: String },
+    CheckoutFolder { path: PathBuf },
     RequestBranchMissing { branch: String },
     AttemptMissing { branch: String },
     AttemptsUnsaved { paths: Vec<PathBuf> },
