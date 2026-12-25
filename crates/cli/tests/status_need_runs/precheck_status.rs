@@ -79,7 +79,7 @@ fn status_leaves_a_true_mixed_recovery_intent_open_without_inventing_a_stalled_m
     assert_eq!(oplog::open_intent_in(files.store(), &intent.op_id).unwrap(), Some(intent.moves.clone()));
     assert!(matches!(
         crate::support::with_op_log(&f.git, &f.common, |log| log.recover()),
-        Err(wuji_types::OplogError::Mixed { .. }),
+        Err(wuji_types::RecoverStopped { error: wuji_types::OplogError::Mixed { .. }, .. }),
     ));
     assert_eq!(f.observe(), before); assert!(!f.lock_path().exists());
 }

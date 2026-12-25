@@ -150,7 +150,7 @@ impl Fixture {
     pub fn pending_rebase(&self) -> (Oid, Oid, Oid) {
         let old = self.save_topic(); let zone = self.advance_zone(false);
         let answer = with_op_log(&self.git, &self.common, |log| log.with_lock(&LockName::Join("core".into()), "validation-setup-rebase", || {
-            log.recover().map_err(wuji_types::JoinRunError::Oplog)?;
+            log.recover().map_err(|stop| wuji_types::JoinRunError::Oplog(stop.error))?;
             join::join_settling(
                 &self.git,
                 log,
