@@ -1,14 +1,16 @@
 use crate::{state::State, Node};
-use std::io;
+use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use wuji_types::{measure_entry, measure_entry_error, FsEntryKind, TreeSize};
 
 pub(crate) fn measure_nodes(state: &mut State, path: &Path, skip: &[&str]) -> io::Result<TreeSize> {
     let root = state.resolve(path, false)?;
-    if let Some(kind) = state.entry_failures.get(path).or_else(|| state.entry_failures.get(&root)) {
-        return Err(measure_entry_error(path, io::Error::from(*kind)));
-    }
     let empty = TreeSize { bytes: 0, newest: None };
+    match state.entry_failures.get(path).or_else(|| state.entry_failures.get(&root)) {
+        Some(ErrorKind::NotFound) => return Ok(empty),
+        Some(kind) => return Err(measure_entry_error(path, io::Error::from(*kind))),
+        None => {}
+    }
     match state.tree.get(&root) {
         None => return Ok(empty),
         Some(Node::Folder(_)) => {}
@@ -30,20 +32,27 @@ fn walk(
     mut size: TreeSize,
 ) -> io::Result<(TreeSize, Vec<PathBuf>)> {
     let mut vanished: Vec<PathBuf> = Vec::new();
+    let mut gone: Option<&Path> = None;
     let entries = state.tree.range(root.to_owned()..);
     for (key, rest, node) in entries.map_while(|(key, node)| Some((key, key.strip_prefix(root).ok()?, node))) {
         let top = rest.iter().next();
-        if vanished.last().is_some_and(|gone| key.starts_with(gone))
+        if gone.is_some_and(|gone| key.starts_with(gone))
             || top.is_some_and(|name| skip.iter().any(|s| name == *s))
         {
             continue;
         }
         if state.vanish_after_list.contains(key) {
             vanished.push(key.clone());
+            gone = Some(key);
             continue;
         }
-        if let Some(kind) = state.entry_failures.get(key) {
-            return Err(measure_entry_error(&path.join(rest), io::Error::from(*kind)));
+        match state.entry_failures.get(key) {
+            Some(ErrorKind::NotFound) => {
+                gone = Some(key);
+                continue;
+            }
+            Some(kind) => return Err(measure_entry_error(&path.join(rest), io::Error::from(*kind))),
+            None => {}
         }
         if top.is_some() {
             size = add(size, node);
