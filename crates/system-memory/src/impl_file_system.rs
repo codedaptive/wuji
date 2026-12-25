@@ -66,6 +66,10 @@ impl FileSystem for Memory {
         crate::write_whole_executable::write_whole_executable(self, path, bytes)
     }
 
+    fn write_link(&self, path: &Path, target: &[u8]) -> io::Result<()> {
+        crate::write_link::write_link(self, path, target)
+    }
+
     fn runnable(&self, path: &Path) -> bool {
         crate::runnable::runnable(self, path)
     }

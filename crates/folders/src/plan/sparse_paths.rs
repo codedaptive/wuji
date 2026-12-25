@@ -1,14 +1,5 @@
-//! The cone set for a folder: the work order's paths and the paths it needs, as one clean list.
-
 use super::PlanError;
 
-/// The union of both lists, each path with its trailing '/' removed, sorted and deduplicated. A lone "."
-/// (with any trailing '/') is the entry ".", the whole tree (SPEC-folders, "`.` is the whole tree").
-/// Refuses an empty union and, naming the path, an empty path, an absolute path, a path holding NUL,
-/// and any other path with a ".", ".." or empty component ("a/./b", "./a", "a/."): each would reach outside
-/// the repository or name no folder. Also refuses a path holding a line break ('\n'; a '\r' is kept): git writes it raw into the
-/// sparse-checkout file, so gitio refuses it at sparse_set, after make has written branch, worktree and
-/// record; refusing here keeps every refusal before any write.
 pub fn sparse_paths(work_order_paths: &[String], needed_paths: &[String]) -> Result<Vec<String>, PlanError> {
     let mut cone = work_order_paths
         .iter()
@@ -47,6 +38,9 @@ fn clean_path(path: &str) -> Result<String, PlanError> {
     }
     if trimmed.split('/').any(|part| part.is_empty() || part == "." || part == "..") {
         return Err(refuse("has a \".\", \"..\" or empty component"));
+    }
+    if trimmed.starts_with('!') || trimmed.contains(['*', '?', '[', ']']) {
+        return Err(refuse("is a git pattern"));
     }
     Ok(trimmed.to_string())
 }

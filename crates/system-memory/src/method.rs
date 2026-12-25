@@ -3,6 +3,7 @@ pub enum Method {
     Read,
     WriteWhole,
     WriteWholeExecutable,
+    WriteLink,
     AppendLine,
     RemoveFile,
     Rename,
