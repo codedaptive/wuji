@@ -1,7 +1,8 @@
 // codechi:test zit
 use super::attempt_support::{trysnap_ref, try_ref, worktrees, Attempts, REQ_REF};
-use super::maintenance_support::{child, records, ACTOR};
+use super::maintenance_support::{child, edit_volume, gone_values, records, values_from, worktree, ACTOR};
 use crate::support::{set_ref, write};
+use folders::record::record_path;
 use wuji_types::{FolderError, Oid, OpPhase, OpResult, RefMove};
 use wuji_api::{FileSystem, GitRefs};
 
@@ -160,4 +161,37 @@ fn after_remake_orphans_keep_of_another_attempt_with_every_dropped_one_saved_fin
     a.remove_request_set_aside().unwrap();
     assert!(a.f.files.entry(&a.request).unwrap().is_none());
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), None);
+}
+
+#[test]
+fn a_gone_dropped_attempt_is_torn_down_with_its_absence_evidence_in_the_op() {
+    let a = Attempts::with(2);
+    let folder = a.folder(1);
+    a.f.files.set_volume(&a.f.top, 42);
+    for k in 1..=2 {
+        edit_volume(&a.f, &record_path(&worktree(a.f.git, &try_ref(k)).admin_dir.unwrap()), 0, Some(42));
+    }
+    a.f.files.remove_tree(&folder).unwrap();
+    let start = records(&a.f).len();
+    let head = a.f.head.clone();
+    assert_eq!(a.keep_set_aside(a.f.git, 2, &[(1, true)]).unwrap(), (head.clone(), head));
+    assert_attempts_gone(&a);
+    let values = values_from(&a.f, start);
+    assert_eq!(values.len(), 2);
+    for written in values { assert_eq!(written[..5], gone_values(&folder, 42)); }
+}
+
+#[test]
+fn keeping_the_same_tip_again_after_new_attempts_runs_under_a_key_with_its_own_op_id() {
+    let a = Attempts::with(2);
+    let head = a.f.head.clone();
+    a.keep_set_aside(a.f.git, 2, &[(1, true)]).unwrap();
+    a.make(2).unwrap();
+    let start = records(&a.f).len();
+    assert_eq!(a.keep_set_aside(a.f.git, 2, &[(1, true)]).unwrap(), (head.clone(), head.clone()));
+    assert_attempts_gone(&a);
+    let ops = records(&a.f);
+    let ops = &ops[start..];
+    assert_eq!(ops.iter().map(|op| op.phase).collect::<Vec<_>>(), [OpPhase::Intent, OpPhase::Done]);
+    for op in ops { assert_eq!(op.key, format!("folders:keep:{REQ_REF}@{head}:{}", op.op_id)); }
 }
