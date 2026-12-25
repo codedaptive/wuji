@@ -340,11 +340,14 @@
 - Name a missing partner zone — src/partner_side_tests.rs::partner_side_names_a_missing_zone
 - Propagate a Git error reading trailers rather than treating it as a malformed change ID — src/partner_side_tests.rs::partner_side_propagates_a_trailer_read_failure
 
-## paused_join
+## join_state_path
 
 - Look for wuji-join.json inside the absolute git directory — src/join_state_path_tests.rs::absolute_git_dir_gets_wuji_join_json_inside_it
 - Preserve a relative git directory — src/join_state_path_tests.rs::relative_git_dir_stays_relative
 - Use the linked worktree’s own state file — src/join_state_path_tests.rs::linked_worktree_git_dir_gets_its_own_file
+
+## paused_join
+
 - Return None for a missing state file — tests/paused_join.rs::no_state_file_answers_none
 - Return the paused commit and current round’s files — tests/paused_join.rs::a_valid_state_answers_its_commit_and_this_rounds_files
 - Report StateCorrupt and keep malformed state — tests/paused_join.rs::a_corrupt_state_is_state_corrupt_and_kept
@@ -619,8 +622,10 @@
 - Rewrite an already empty source as a commit — src/replay_commit_tests.rs::a_commit_already_empty_at_its_source_is_kept_as_a_new_commit
 - Compare emptiness to the running tip rather than onto — src/replay_commit_tests.rs::emptiness_is_judged_against_the_running_tips_tree_not_ontos
 - Return conflict tree and paths without writing when no key matches — src/replay_commit_tests.rs::conflicted_with_no_remembered_key_gives_tree_and_files_and_writes_no_commit
-- Reject a root before merging — src/replay_commit_tests.rs::root_commit_is_refused_before_any_merge
+- Reject a root before merging or writing — src/replay_commit_tests.rs::root_commit_is_refused_before_any_merge
 - Re-make a bridge merge with its ancestry and metadata, without merging or settling — src/replay_commit_tests.rs::bridge_merge_keeps_ancestry_and_metadata_without_merging_or_settling
+- Re-make a bridge on the running tip's tree with its other parents in order and its message and author, without merging — src/remake_bridge_tests.rs::remake_bridge_keeps_running_tree_ordered_partners_and_source_metadata_without_merging
+- Take the single parent or a bridge's first parent; refuse a root or a non-bridge merge — src/replay_parent_tests.rs::replay_parent_accepts_single_parents_and_only_first_tree_preserving_merges
 - Reject a non-bridge merge before merging or writing — src/replay_commit_tests.rs::merge_commit_is_refused_before_any_merge
 - Reject an empty author date before merge or commit — src/replay_commit_tests.rs::empty_author_date_is_refused_before_any_merge_and_writes_no_commit
 - Use the running receipt even with remembering off — src/replay_commit_tests.rs::receipt_paths_settle_to_the_running_tip_before_remembered_resolutions[Remembering::Off]
@@ -1105,9 +1110,6 @@ These rows name tests of partner_side and of the helpers it calls; none runs thr
 
 These rows name tests of paused_join and of the helpers it calls; none runs through Join::paused_join, which is listed under Conditions no test checks.
 
-- Look for wuji-join.json inside the absolute git directory — src/join_state_path_tests.rs::absolute_git_dir_gets_wuji_join_json_inside_it
-- Preserve a relative git directory — src/join_state_path_tests.rs::relative_git_dir_stays_relative
-- Use the linked worktree’s own state file — src/join_state_path_tests.rs::linked_worktree_git_dir_gets_its_own_file
 - Return None for a missing state file — tests/paused_join.rs::no_state_file_answers_none
 - Return the paused commit and current round’s files — tests/paused_join.rs::a_valid_state_answers_its_commit_and_this_rounds_files
 - Report StateCorrupt and keep malformed state — tests/paused_join.rs::a_corrupt_state_is_state_corrupt_and_kept
