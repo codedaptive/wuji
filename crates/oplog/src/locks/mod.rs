@@ -1,10 +1,8 @@
-mod acquire_lock;
 mod acquire_lock_in;
 mod acquire_waiting;
 mod acquired_lock;
 mod claim_clear_guard;
 mod classify_lock_file;
-mod clear_dead_locks;
 mod clear_dead_locks_in;
 mod current_lock_record;
 mod decide_lock_wait;
@@ -16,7 +14,6 @@ mod judge_lock;
 mod judged_lock;
 mod lock_file_kind;
 mod lock_member_kind;
-mod lock_path;
 mod lock_path_in;
 mod lock_wait;
 mod next_ticket_order;
@@ -25,7 +22,6 @@ mod orders;
 mod predecessor;
 mod read_lock_file;
 mod reap_guard_path;
-mod release_lock;
 mod release_lock_in;
 mod remove_stale_lock;
 mod same_lock_file;
@@ -66,15 +62,11 @@ mod same_lock_file_tests;
 #[cfg(test)]
 mod ticket_order_tests;
 
-pub use acquire_lock::acquire_lock;
 pub use acquire_lock_in::acquire_lock_in;
 pub use acquired_lock::AcquiredLock;
-pub use clear_dead_locks::clear_dead_locks;
 pub use clear_dead_locks_in::clear_dead_locks_in;
 pub use decode_lock_record::decode_lock_record;
-pub use lock_path::lock_path;
 pub use lock_path_in::lock_path_in;
-pub use release_lock::release_lock;
 pub use release_lock_in::release_lock_in;
 
 pub(crate) use acquire_waiting::acquire_waiting;
@@ -83,6 +75,3 @@ pub(crate) use decide_lock_wait::decide_lock_wait;
 pub(crate) use encode_lock_record::encode_lock_record;
 pub(crate) use lock_wait::LockWait;
 pub(crate) use takeover_guard_path::takeover_guard_path;
-
-pub use oplog_files::{host_name, KillPidProbe};
-pub use wuji_api::PidProbe;

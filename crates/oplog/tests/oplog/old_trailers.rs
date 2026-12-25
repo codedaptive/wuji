@@ -1,27 +1,9 @@
 // codechi:test zut
 use git_memory::GitMemory;
-use wuji_types::{ChangeId, ChangeIdError, GitError, WujiTrailerError, WujiTrailers};
+use wuji_types::{ChangeId, GitError, WujiTrailers};
 
 fn failure() -> GitError {
     GitError { args: vec!["interpret-trailers".into()], code: Some(1), stderr: "failed".into() }
-}
-
-#[test]
-fn read_wuji_trailers() {
-    let git = GitMemory::new("repo");
-    for fields in [
-        "Mortar-Change-Id: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\nMortar-Zone: z\nMortar-Request: r",
-        "Wuji-Change-Id: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\nMortar-Change-Id: abc\nWuji-Zone: z\nMortar-Zone: old\nWuji-Request: r\nMortar-Request: old",
-    ] {
-        let actual = oplog::read_wuji_trailers(&git, &format!("subject\n\n{fields}\n")).unwrap();
-        assert_eq!(actual.change_id.unwrap().as_str(), "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk");
-        assert_eq!(actual.zone.as_deref(), Some("z"));
-        assert_eq!(actual.request.as_deref(), Some("r"));
-    }
-    assert!(matches!(oplog::read_wuji_trailers(&git, "subject\n\nMortar-Change-Id: abc\n"),
-        Err(WujiTrailerError::ChangeId(ChangeIdError::Malformed { text, .. })) if text == "abc"));
-    git.fail_once("trailers", failure());
-    assert!(matches!(oplog::read_wuji_trailers(&git, "subject"), Err(WujiTrailerError::Git(e)) if e == failure()));
 }
 
 #[test]

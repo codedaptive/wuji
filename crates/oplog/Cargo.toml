@@ -8,7 +8,6 @@ rust-version.workspace = true
 [dependencies]
 wuji-types = { path = "../wuji-types" }
 wuji-api = { path = "../wuji-api" }
-oplog-files = { path = "../oplog-files" }
 
 [dev-dependencies]
 wuji-api = { path = "../wuji-api", features = ["contract"] }

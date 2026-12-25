@@ -11,31 +11,23 @@ pub mod trailers;
 pub mod undo;
 
 pub use apply::{
-    append_op_record, append_op_record_in, append_valued_record, append_valued_record_in, apply,
-    apply_in, apply_with_values, apply_with_values_in, new_op_id, new_op_id_in,
-    open_remote_intent, open_remote_intent_in, takeover_op, with_lock, with_lock_in,
-    with_lock_notifying, with_lock_notifying_in, with_lock_waiting, with_lock_waiting_in, LockRequest,
+    append_op_record_in, append_valued_record_in, apply_in, apply_with_values_in, new_op_id_in,
+    open_remote_intent_in, takeover_op, with_lock_in, with_lock_notifying_in, with_lock_waiting_in,
 };
-pub use change_id::{new_change_id, new_change_id_in};
-pub use history::{history, history_in};
+pub use change_id::new_change_id_in;
+pub use history::history_in;
 pub use locks::{
-    acquire_lock, acquire_lock_in, clear_dead_locks, clear_dead_locks_in, decode_lock_record, host_name,
-    lock_path, lock_path_in, release_lock,
-    release_lock_in, AcquiredLock, KillPidProbe, PidProbe,
+    acquire_lock_in, clear_dead_locks_in, decode_lock_record, lock_path_in, release_lock_in,
+    AcquiredLock,
 };
 pub use log::Log;
-pub use recover::{close_intent, close_intent_in, open_intent, open_intent_in, recover, recover_in};
-pub use rename::{move_old_refs, move_old_refs_in, move_store_folder, FolderMoved};
-pub use store::{
-    intent_record, oplog_path, read_marked_log, read_marked_log_in,
-    read_op_log, read_op_log_in, read_valued_log, read_valued_log_in, unix_now,
-};
-pub use trailers::{read_wuji_trailers, write_wuji_trailers};
+pub use recover::{close_intent_in, open_intent_in, recover_in};
+pub use rename::move_old_refs_in;
+pub use store::{intent_record, read_marked_log_in, read_op_log_in, read_valued_log_in};
+pub use trailers::write_wuji_trailers;
 pub use protect::{
-    apply_protected, apply_protected_in, apply_protected_with_step, apply_protected_with_step_in,
-    apply_protected_with_values, apply_protected_with_values_in,
+    apply_protected_in, apply_protected_with_step_in, apply_protected_with_values_in,
 };
 pub use undo::{
-    restore_in, restore, undo, undo_in, OpCaller,
+    restore_in, undo_in, OpCaller,
 };
-pub use oplog_files::Files;
