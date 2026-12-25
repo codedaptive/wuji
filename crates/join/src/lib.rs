@@ -9,6 +9,7 @@ mod base_values;
 mod check_restore_join_state;
 mod classify_conflicted;
 mod conflicted_entry;
+mod continue_line;
 mod continue_replay;
 mod count_empty;
 mod decide_base_join;
@@ -111,6 +112,7 @@ mod zone_request_op;
 
 pub use absorbing::absorb;
 pub use check_restore_join_state::check_restore_join_state;
+pub use continue_line::continue_line;
 pub use join::Join;
 pub use join_on_base_with_origin_settling::join_on_base_with_origin_settling;
 pub use join_settling::join_settling;

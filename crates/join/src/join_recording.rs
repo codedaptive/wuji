@@ -62,9 +62,15 @@ pub(crate) fn join_recording<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHis
                     let after = RequestBase { base: onto, partners: vec![] };
                     let values = before.map_or_else(Vec::new, |before| base_values(before, &after));
                     op_applied(log.apply_with_values(&op, &values).map(|valued| valued.outcome))?;
-                    JoinAnswer::Rebased { request_ref: request_ref.to_string(), from, to, folder_tree: None }
+                    JoinAnswer::Rebased {
+                        request_ref: request_ref.to_string(),
+                        from,
+                        to,
+                        folder_tree: None,
+                        not_replayed: vec![],
+                    }
                 }
-                AfterReplayStep::Pause(state) => pause(git, fs, folder, state)?,
+                AfterReplayStep::Pause(state) => pause(git, fs, folder, state, vec![])?,
             };
             Ok(Settled { answer, settled: replayed.settled })
         }

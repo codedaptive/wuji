@@ -774,9 +774,22 @@
 - Round-trip a Unicode path — tests/resolution/unusual_paths.rs::real_state_encoding_and_decoding_round_trip_escaped_unicode_and_control_paths_through_resolve
 - Keep comma and bracket characters inside the path — tests/resolution/unusual_paths.rs::real_state_encoding_and_decoding_round_trip_escaped_unicode_and_control_paths_through_resolve
 - Delete the absent version in a delete/modify conflict without reverting unrelated zone work — tests/resolution/unusual_paths.rs::delete_modify_conflict_with_absent_version_is_skipped_then_deleted_without_reverting_unrelated_zone_work
+- Replay only the line commits of a saved list that names a bridge's partner commits — tests/resolution/continue_line.rs::resolve_continues_a_legacy_bridge_pause
+- Answer the saved partner commits as not_replayed — tests/resolution/continue_line.rs::resolve_continues_a_legacy_bridge_pause
+- Remember no resolution for a partner commit — tests/resolution/continue_line.rs::resolve_continues_a_legacy_bridge_pause
+- Refuse a pause on a partner commit as PausedOffLine before making the resolved commit — tests/resolution/continue_line.rs::resolve_refuses_a_legacy_partner_pause_without_effects
+- Move no ref, log nothing and keep the state and the folder's files on that refusal — tests/resolution/continue_line.rs::resolve_refuses_a_legacy_partner_pause_without_effects
 - Report StateRemove on cleanup failure after moving the ref — src/resolve_on_base_settling_tests.rs::resolve_reports_ref_read_and_post_move_cleanup_failures["cleanup after move"]
 - Report StateWrite when replacing a resolution entry fails — src/resolve_on_base_settling_tests.rs::resolve_reports_resolution_entry_write_failure
 - Return Git on failure to read the request ref — src/resolve_on_base_settling_tests.rs::resolve_reports_ref_read_and_post_move_cleanup_failures["ref read"]
+
+## continue_line
+
+- Replay only the saved commits on the first-parent line and name a bridge's partner commits as not replayed, both in saved order — src/continue_line_tests.rs::continue_line_bridge_partners
+- Replay every saved commit when all lie on the line — src/continue_line_tests.rs::continue_line_only_line_commits
+- Accept a paused commit that is the tip and replay none of the saved commits — src/continue_line_tests.rs::continue_line_paused_at_tip
+- Refuse a paused partner commit as PausedOffLine naming it and the tip — src/continue_line_tests.rs::continue_line_paused_on_partner
+- Refuse a paused commit other than the tip when the first-parent range is empty — src/continue_line_tests.rs::continue_line_empty_first_parent_range
 
 ## resolved_commit_of
 
@@ -1242,6 +1255,7 @@ These rows name tests of restore_join_state and of the helpers it calls; none ru
 - write_conflicted_files: Reject a non-blob commit error naming a different path (owner gitio: git-memory NotABlob naming another path)
 - Join::replay_mapped_continued: Answer as replay_mapped_continued_settling (owner join: no join_ops case, SPEC-api wave 4 real only; replay_mapped_continued_settling's own tests)
 - Join::resolved_commit_of: Answer as resolved_commit_of (owner join: no join_ops case, SPEC-api wave 4 real only; resolved_commit_of's own tests)
+- Join::continue_line: Answer as continue_line (owner join: no join_ops case, SPEC-api wave 4 real only; continue_line's own tests)
 - Join::replay_range_start_with_origin: Answer as replay_range_start_with_origin (owner join: no join_ops case, SPEC-api wave 4 real only; replay_range_start_with_origin's own tests)
 - Join::read_marked_files: Answer as read_marked_files (owner join: no join_ops case, SPEC-api wave 4; read_marked_files' own tests)
 - Join::write_conflicted_files: Answer as write_conflicted_files (owner join: no join_ops case, SPEC-api wave 4 real only; write_conflicted_files' own tests)

@@ -23,6 +23,7 @@ pub(crate) fn record_and_finish<
     resolved_tree: &Oid,
     from: Oid,
     to: Oid,
+    not_replayed: Vec<Oid>,
     actor: &str,
     receipts: &Receipts,
 ) -> Result<Settled<(JoinAnswer, Option<ResolvedBase>)>, JoinRunError> {
@@ -33,6 +34,7 @@ pub(crate) fn record_and_finish<
     state.rebased_to = Some(final_to.clone());
     state.folder_tree = Some(folder_tree.clone());
     save_join_state(fs, git_dir, &state)?;
-    let answer = finish_resolve(log, fs, path, &state, from, final_to, Some(folder_tree), &resolved.base, actor)?;
+    let answer =
+        finish_resolve(log, fs, path, &state, from, final_to, Some(folder_tree), not_replayed, &resolved.base, actor)?;
     Ok(Settled { answer: (answer, Some(resolved)), settled: kept.settled })
 }

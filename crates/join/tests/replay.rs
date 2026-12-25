@@ -142,7 +142,7 @@ fn join_rebases_a_moved_zone_and_stops_with_only_the_request_ref_moved() {
     join_refs(&f, &zone, &topic);
     let before = f.state();
     let new = match f.join(REQUEST_REF, JOIN_ACTOR).unwrap() {
-        JoinAnswer::Rebased { request_ref, from, to, folder_tree: None } => {
+        JoinAnswer::Rebased { request_ref, from, to, folder_tree: None, .. } => {
             assert_eq!(request_ref, REQUEST_REF);
             assert_eq!(from, topic);
             to
@@ -185,7 +185,7 @@ fn join_conflict_lists_files_writes_exact_resolve_state_and_moves_no_ref() {
     let conflict_tree = f.tree(&[("conflict file.txt", b"zone\n")]);
     let before = f.state();
     let state = match f.join(REQUEST_REF, JOIN_ACTOR).unwrap() {
-        JoinAnswer::Conflicted { commit, files, state } => {
+        JoinAnswer::Conflicted { commit, files, state, .. } => {
             assert_eq!(commit, bad);
             assert_eq!(files, vec![PathBuf::from("conflict file.txt")]);
             state

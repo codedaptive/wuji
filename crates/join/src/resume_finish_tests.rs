@@ -81,6 +81,7 @@ fn resume_finish_answers_the_saved_tip_and_the_base_it_stands_on() {
         let base = if to_on_merge { merge } else { RequestBase { base: zone, partners: vec![] } };
         let rebased = JoinAnswer::Rebased {
             request_ref: REQUEST_REF.into(), from, to: to.clone(), folder_tree: Some(folder_tree),
+            not_replayed: vec![],
         };
         assert_eq!(answer, (rebased, Some(ResolvedBase { base, left_partners: vec![] })), "{case}");
         assert_eq!(fs.read(path).unwrap(), None, "{case}");

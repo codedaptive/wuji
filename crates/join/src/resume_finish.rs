@@ -23,6 +23,6 @@ pub(crate) fn resume_finish<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHist
         _ => ResolvedBase { base: state_base_after(&state), left_partners: Vec::new() },
     };
     remove_join_state(fs, path)?;
-    let answer = JoinAnswer::Rebased { request_ref: state.request_ref, from, to, folder_tree };
+    let answer = JoinAnswer::Rebased { request_ref: state.request_ref, from, to, folder_tree, not_replayed: vec![] };
     Ok(Settled { answer: (answer, Some(resolved)), settled: kept.settled })
 }

@@ -29,6 +29,6 @@ pub(crate) fn resume_rebase<
         state.rebased_to = Some(tip.clone());
         save_join_state(fs, git_dir, &state)?;
     }
-    let answer = finish_resolve(log, fs, path, &state, from, tip, folder_tree, &resolved.base, actor)?;
+    let answer = finish_resolve(log, fs, path, &state, from, tip, folder_tree, vec![], &resolved.base, actor)?;
     Ok(Settled { answer: (answer, Some(resolved)), settled: kept.settled })
 }

@@ -19,6 +19,7 @@ pub(crate) fn finish_resolve<L: ?Sized + LogOps>(
     from: Oid,
     to: Oid,
     folder_tree: Option<Oid>,
+    not_replayed: Vec<Oid>,
     after: &RequestBase,
     actor: &str,
 ) -> Result<JoinAnswer, JoinRunError> {
@@ -32,5 +33,5 @@ pub(crate) fn finish_resolve<L: ?Sized + LogOps>(
     let op = rebase_op(&state.request_ref, &from, &to, &state.onto, log.new_op_id(), actor, log.unix_now());
     op_applied(log.apply_with_values(&op, &values).map(|valued| valued.outcome))?;
     remove_join_state(fs, path)?;
-    Ok(JoinAnswer::Rebased { request_ref: state.request_ref.clone(), from, to, folder_tree })
+    Ok(JoinAnswer::Rebased { request_ref: state.request_ref.clone(), from, to, folder_tree, not_replayed })
 }

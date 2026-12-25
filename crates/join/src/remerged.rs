@@ -35,7 +35,7 @@ pub(crate) fn remerged<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory, 
     let settled = accumulate_paths(&merged.settled, &replayed.settled);
     let answer = match replayed.answer {
         AfterReplayStep::Rebase { from, to } => rebased(log, request_ref, from, to, base, new, actor)?,
-        AfterReplayStep::Pause(state) => BaseJoinAnswer::Plain(pause(git, fs, folder, state)?),
+        AfterReplayStep::Pause(state) => BaseJoinAnswer::Plain(pause(git, fs, folder, state, vec![])?),
     };
     Ok(Settled { answer, settled })
 }
