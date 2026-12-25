@@ -4,7 +4,9 @@
 use wuji_types::{Oid, RecordedBase};
 
 use verbs::report::{OutValue, Report};
-use verbs::request_base::{partners_json, partners_line};
+use verbs::request_base::partners_line;
+
+use crate::request_base::partners_json;
 
 /// `report` is refresh_report's; its lines after the first are kept after the ones added here, in this order:
 /// - `back_from`, given only once the folder is back at the tip and the record's merge removed: "brought back from

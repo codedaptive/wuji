@@ -5,7 +5,9 @@ use wuji_types::{BaseJoinAnswer, JoinAnswer, Oid};
 
 use super::{answer_part, rebased_onto_merge_line, then_moved, AnswerPart};
 use verbs::report::{ExitCode, OutValue};
-use verbs::request_base::{partners_json, recorded_base_of};
+use verbs::request_base::recorded_base_of;
+
+use crate::request_base::partners_json;
 
 pub(crate) fn base_answer_part(answer: &BaseJoinAnswer, request_ref: &str, moved: Option<&str>) -> Option<AnswerPart> {
     Some(match answer {

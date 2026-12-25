@@ -1,6 +1,6 @@
 use wuji_types::{write_json_string, RequestPartner};
 
-pub fn partners_json(partners: &[RequestPartner]) -> Vec<String> {
+pub(crate) fn partners_json(partners: &[RequestPartner]) -> Vec<String> {
     partners
         .iter()
         .map(|partner| {

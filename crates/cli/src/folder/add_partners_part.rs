@@ -2,7 +2,9 @@ use crate::args::CutPartner;
 use wuji_types::{AsZone, RequestPartner};
 
 use verbs::report::{OutValue, Report};
-use verbs::request_base::{as_zone_lines, partners_line, partners_json};
+use verbs::request_base::{as_zone_lines, partners_line};
+
+use crate::request_base::partners_json;
 
 pub(crate) fn add_partners_part(
     report: &mut Report,

@@ -3,7 +3,9 @@
 
 use super::BaseStatus;
 use verbs::report::{OutValue, Report};
-use verbs::request_base::{partners_json, partners_line};
+use verbs::request_base::partners_line;
+
+use crate::request_base::partners_json;
 
 /// `report` with ("base", its hex), ("partners", partners_json) and ("partner_moved", true when any partner moved)
 /// after its own fields, for every request folder. Its lines gain "base <base>", partners_line and, when a partner

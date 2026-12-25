@@ -40,6 +40,7 @@ mod publish_hotfix;
 mod read_local_op_log;
 mod read_local_valued_log;
 mod report;
+mod request_base;
 mod rereview;
 mod resolve;
 mod restore;

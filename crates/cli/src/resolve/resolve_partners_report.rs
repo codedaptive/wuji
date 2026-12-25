@@ -2,7 +2,9 @@ use wuji_types::ResolvedBase;
 
 use super::left_set_report;
 use verbs::report::{OutValue, Report};
-use verbs::request_base::{partners_json, recorded_base_of};
+use verbs::request_base::recorded_base_of;
+
+use crate::request_base::partners_json;
 
 pub(crate) fn resolve_partners_report(report: Report, resolved: &ResolvedBase) -> Report {
     if !resolved.left_partners.is_empty() {
