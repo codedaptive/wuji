@@ -24,7 +24,7 @@ impl Fixture {
         let published_tree = tree(&git, &[("a.txt", "base\n"), ("published.txt", "published\n")]);
         let source = git.commit_tree(&published_tree, std::slice::from_ref(&base), "published source\n", None, None).unwrap();
         let conflict_tree = tree(&git, &[("a.txt", "zone\n"), ("published.txt", "published\n")]);
-        let conflict = git.commit_tree(&conflict_tree, &[source.clone()], "conflicting zone work\n", None, None).unwrap();
+        let conflict = git.commit_tree(&conflict_tree, std::slice::from_ref(&source), "conflicting zone work\n", None, None).unwrap();
         let partner_tree = tree(&git, &[("a.txt", "base\n"), ("partner.txt", "partner only\n")]);
         let partner = git.commit_tree(&partner_tree, std::slice::from_ref(&base), "partner work\n", None, None).unwrap();
         let bridge = git.commit_tree(&conflict_tree, &[conflict.clone(), partner.clone()], "bridge\n", None, None).unwrap();
