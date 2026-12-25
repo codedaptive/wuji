@@ -1,5 +1,6 @@
 use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory};
 use crate::count_empty::count_empty;
+use crate::range_has_merge::range_has_merge;
 use crate::read_git_replay::read_git_replay;
 use crate::remembering::Remembering;
 use crate::replay_fallback::replay_fallback;
@@ -24,13 +25,4 @@ pub(crate) fn replay_in<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>
     }
     let replayed = replay_fallback(git, base, &tip_oid, onto, Remembering::On(fs), receipts)?;
     Ok(Settled { answer: replayed.answer.result, settled: replayed.settled })
-}
-
-fn range_has_merge<G: ?Sized + GitObjects + GitHistory>(git: &G, base: &Oid, tip: &Oid) -> Result<bool, JoinError> {
-    for commit in git.rev_list(base, tip)? {
-        if git.commit_info(&commit)?.parents.len() > 1 {
-            return Ok(true);
-        }
-    }
-    Ok(false)
 }

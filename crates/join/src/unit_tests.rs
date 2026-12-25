@@ -80,6 +80,8 @@ mod pair_overlaps_for_tests;
 mod partner_side_tests;
 #[path = "put_back_resolutions_tests.rs"]
 mod put_back_resolutions_tests;
+#[path = "range_has_merge_tests.rs"]
+mod range_has_merge_tests;
 #[path = "read_git_replay_tests.rs"]
 mod read_git_replay_tests;
 #[path = "read_marked_files_tests.rs"]
