@@ -1,3 +1,5 @@
+// codechi:test zut
+
 use std::path::PathBuf;
 
 use crate::{MappedCommit, Oid, RefMove};
@@ -69,13 +71,66 @@ fn decode_zone_replay_state_reads_saved_fields() {
         deletes: vec![RefMove { refname: "refs/x".into(), old: Some(oid('b')), new: oid('0') }],
         writes: vec![RefMove { refname: "refs/y".into(), old: None, new: oid('8') }],
     };
+    const EMPTY: &str = concat!(
+        r#"{"zone":"c","tip":"1111111111111111111111111111111111111111","origin":"2222222222222222222222222222222222222222""#,
+        r#","commit":"3333333333333333333333333333333333333333","replayed_tip":"4444444444444444444444444444444444444444","tree":"5555555555555555555555555555555555555555""#,
+        r#","files":[],"resolved":[],"remaining":[],"mapped":[],"deletes":[],"writes":[],"files_written":"#,
+    );
+    let empty = ZoneReplayPause {
+        zone: "c".into(),
+        tip: oid('1'),
+        origin: oid('2'),
+        commit: oid('3'),
+        replayed_tip: oid('4'),
+        tree: oid('5'),
+        files: Vec::new(),
+        resolved: Vec::new(),
+        remaining: Vec::new(),
+        mapped: Vec::new(),
+        deletes: Vec::new(),
+        writes: Vec::new(),
+    };
+    const SEVERAL: &str = concat!(
+        r#"{"zone":"c\"q\\z\n","tip":"1111111111111111111111111111111111111111","origin":"2222222222222222222222222222222222222222""#,
+        r#","commit":"3333333333333333333333333333333333333333","replayed_tip":"4444444444444444444444444444444444444444","tree":"5555555555555555555555555555555555555555""#,
+        r#","files":["a.txt","dir/tab\there \"q\" \\ é.txt"],"resolved":["r.txt","ünï/\u0001.txt"]"#,
+        r#","remaining":["6666666666666666666666666666666666666666","7777777777777777777777777777777777777777"]"#,
+        r#","mapped":[{"source":"8888888888888888888888888888888888888888","replayed":"9999999999999999999999999999999999999999"}"#,
+        r#",{"source":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","replayed":"4444444444444444444444444444444444444444"}]"#,
+        r#","deletes":[{"refname":"refs/wuji/replayed/land/x","old":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","new":"0000000000000000000000000000000000000000"}"#,
+        r#",{"refname":"refs/wuji/replayed/land/y","old":null,"new":"0000000000000000000000000000000000000000"}]"#,
+        r#","writes":[{"refname":"refs/wuji/replayed/c\"q/8","old":null,"new":"9999999999999999999999999999999999999999"}],"files_written":"#,
+    );
+    let several = ZoneReplayPause {
+        zone: "c\"q\\z\n".into(),
+        files: vec![PathBuf::from("a.txt"), PathBuf::from("dir/tab\there \"q\" \\ é.txt")],
+        resolved: vec![PathBuf::from("r.txt"), PathBuf::from("ünï/\u{1}.txt")],
+        remaining: vec![oid('6'), oid('7')],
+        mapped: vec![
+            MappedCommit { source: oid('8'), replayed: oid('9') },
+            MappedCommit { source: oid('a'), replayed: oid('4') },
+        ],
+        deletes: vec![
+            RefMove { refname: "refs/wuji/replayed/land/x".into(), old: Some(oid('b')), new: oid('0') },
+            RefMove { refname: "refs/wuji/replayed/land/y".into(), old: None, new: oid('0') },
+        ],
+        writes: vec![RefMove { refname: "refs/wuji/replayed/c\"q/8".into(), old: None, new: oid('9') }],
+        ..empty.clone()
+    };
     let rows = [
-        ("new pause", format!("{PAUSE}false}}\n"), false, None, None),
-        ("files written", format!("{PAUSE}true}}"), true, None, None),
-        ("clean run", format!("{PAUSE}true{CLEAN_TIPS}}}\n"), true, Some(oid('9')), Some(oid('a'))),
+        ("new pause", &pause, format!("{PAUSE}false}}"), false, None, None),
+        ("files written", &pause, format!("{PAUSE}true}}"), true, None, None),
+        ("clean run", &pause, format!("{PAUSE}true{CLEAN_TIPS}}}"), true, Some(oid('9')), Some(oid('a'))),
+        ("empty arrays, new pause", &empty, format!("{EMPTY}false}}"), false, None, None),
+        ("empty arrays, files written", &empty, format!("{EMPTY}true}}"), true, None, None),
+        ("empty arrays, clean run", &empty, format!("{EMPTY}true{CLEAN_TIPS}}}"), true, Some(oid('9')), Some(oid('a'))),
+        ("several items, new pause", &several, format!("{SEVERAL}false}}"), false, None, None),
+        ("several items, files written", &several, format!("{SEVERAL}true}}"), true, None, None),
+        ("several items, clean run", &several, format!("{SEVERAL}true{CLEAN_TIPS}}}"), true, Some(oid('9')), Some(oid('a'))),
     ];
-    for (label, text, files_written, new_tip, folder_tree) in rows {
+    for (label, pause, text, files_written, new_tip, folder_tree) in rows {
         let want = ZoneReplayState { pause: pause.clone(), files_written, new_tip, folder_tree };
-        assert_eq!(decode_zone_replay_state(&text), Ok(want), "{label}");
+        assert_eq!(decode_zone_replay_state(&text), Ok(want.clone()), "{label}: without the newline");
+        assert_eq!(decode_zone_replay_state(&format!("{text}\n")), Ok(want), "{label}: with the newline");
     }
 }
