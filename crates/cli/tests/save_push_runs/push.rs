@@ -50,6 +50,7 @@ fn push_a_local_branch() {
                     raw(&other, &["commit", "-qm", "another commit"]);
                     let remote_tip = other.read_ref(if case == "ahead" { "refs/heads/main" } else { "refs/heads/different" }).unwrap().unwrap();
                     raw(&other, &["push", "-q", "--force", "origin", "HEAD:refs/heads/main"]);
+                    if case == "ahead" { raw(&f.git, &["fetch", "-q", "cloud", "main"]); }
                     let answer = if case == "ahead" { push("main", true, 0, "remote-ahead") } else { push("main", true, 3, "remote-diverged") };
                     assert_eq!(answer.text("remote_commit"), remote_tip.as_str());
                     assert_eq!(bare.read_ref("refs/heads/main").unwrap(), Some(remote_tip));
