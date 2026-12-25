@@ -31,15 +31,14 @@ fn killed_resolve_after_final_done_op_and_removed_state_is_finished_from_folder_
     assert!(!f.request.join("src/upstream").exists());
     assert_eq!(raw(&f.local(), &["ls-files", "--stage", "-z"]), index_before);
     assert_one_rebase(f, &r.old, &new);
-    let files = oplog_files::Files::at(&f.common);
-    let valued = oplog::read_valued_log_in(files.store()).unwrap();
+    let valued = with_store(&f.common, |store| oplog::read_valued_log_in(store).unwrap());
     let done = valued.records.iter().find(|v| v.record.kind == "join-rebase" && v.record.phase == OpPhase::Done).unwrap();
     let folder_value = ("folder_tree".to_string(), expected_tree.as_str().to_string());
     let base = |oid: &wuji_types::Oid| format!("{{\"base\":\"{oid}\",\"partners\":[]}}");
     let values: Vec<_> = done.values.iter().filter(|(key, _)| !key.starts_with("resolution ")).cloned().collect();
     assert_eq!(values, vec![folder_value, ("join_state".to_string(), state_before),
         ("base_before".to_string(), base(&f.base)), ("base_after".to_string(), base(&r.zone))]);
-    assert_eq!(oplog::open_intent_in(files.store(), &done.record.op_id).unwrap(), None);
+    assert_eq!(with_store(&f.common, |store| oplog::open_intent_in(store, &done.record.op_id).unwrap()), None);
     let snap = f.git.read_ref(SNAP).unwrap().unwrap();
     assert_eq!(f.blob(&snap, "src/file"), b"chosen resolution\n");
     let before_read = f.observe(); let pending = f.last_move();

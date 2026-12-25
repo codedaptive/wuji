@@ -6,8 +6,7 @@ use wuji_api::GitRefs;
 #[test]
 fn plain_join_rebase_reads_no_folder_tree_without_mutation_before_and_after_its_move() {
     let f = Fixture::new(); let (old, new, _zone) = f.pending_rebase();
-    let files = oplog_files::Files::at(&f.common);
-    let records = oplog::read_valued_log_in(files.store()).unwrap().records;
+    let records = with_store(&f.common, |store| oplog::read_valued_log_in(store).unwrap().records);
     let rebase = records.iter().filter(|v| v.record.kind == "join-rebase").collect::<Vec<_>>();
     assert_eq!(rebase.len(), 2);
     assert!(rebase.iter().all(|v| v.values.is_empty()));

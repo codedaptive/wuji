@@ -1,6 +1,6 @@
 // codechi:test rit
 use wuji_system::System;
-use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, REQUEST, ZONE}};
+use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, with_store, REQUEST, ZONE}};
 #[cfg(unix)]
 use wuji_api::GitFolder;
 use wuji_api::{GitObjects, GitRefs, GitRepo};
@@ -126,8 +126,7 @@ fn join_with_unknown_zone_is_refused_with_nothing_moved() {
     let (request, zone) = (f.tip(REQUEST), f.zone());
     let common = f.git.common_dir().unwrap();
     let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "partner-join-holder".into(), since: 123 };
-    let files = oplog_files::Files::at(&common);
-    let held = oplog::acquire_lock_in(files.store(), &LockName::Join("core".into()), &holder).unwrap();
+    let held = with_store(&common, |store| oplog::acquire_lock_in(store, &LockName::Join("core".into()), &holder).unwrap());
     let lock = common.join("wuji/locks/join-core.lock");
     let lock_bytes = fs::read(&lock).unwrap();
     let report = json::check(f.command(&f.request, &["--json", "join", "--with", "nowhere"]), "join", 3, "refused");
@@ -178,10 +177,8 @@ fn partner_join_killed_before_folder_move_finishes_on_repeat() {
         .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(["--json", "join"]);
     let out = testkit::run_with_kill_gate(&mut ccwuji, &common).unwrap();
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
-    // The op log proves the kill point: join's op that moves both refs had finished before the folder move began.
-    let files = oplog_files::Files::at(&common);
-    assert_eq!(oplog::read_op_log_in(files.store()).unwrap().records.iter()
-        .filter(|r| r.kind == "join-zone-request" && r.phase == wuji_types::OpPhase::Done).count(), 1);
+    assert_eq!(with_store(&common, |store| oplog::read_op_log_in(store).unwrap().records.iter()
+        .filter(|r| r.kind == "join-zone-request" && r.phase == wuji_types::OpPhase::Done).count()), 1);
     let tip = f.zone();
     assert_ne!(tip, old); assert_eq!(f.tip(REQUEST), tip);
     assert_eq!(f.git.index_tree(&f.request).unwrap(), f.git.commit_info(&old).unwrap().tree);
