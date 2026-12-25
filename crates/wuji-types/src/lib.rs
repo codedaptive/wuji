@@ -31,6 +31,7 @@ mod commit_info;
 mod config_scope;
 mod config_scope_word;
 mod config_setting;
+mod decide_lock_staleness;
 mod drop_nested_paths;
 mod dropped_as_emptied;
 mod entry_kind;
@@ -56,12 +57,14 @@ mod index_tree_error;
 mod index_tree_error_display;
 mod line_diff;
 mod line_hunk;
+mod local_host_name;
 mod lock_error;
 mod lock_error_display;
 mod lock_error_removed_guards;
 mod lock_error_source;
 mod lock_error_with_removed_guards;
 mod lock_record;
+mod lock_staleness;
 mod merge_tree_outcome;
 mod nested_pin;
 mod oid;
@@ -119,6 +122,7 @@ pub use baseline_query::BaselineQuery;
 pub use commit_info::CommitInfo;
 pub use config_scope::ConfigScope;
 pub use config_setting::ConfigSetting;
+pub use decide_lock_staleness::decide_lock_staleness;
 pub use drop_nested_paths::drop_nested_paths;
 pub use dropped_as_emptied::dropped_as_emptied;
 pub use entry_kind::EntryKind;
@@ -134,6 +138,7 @@ pub use line_diff::line_diff;
 pub use line_hunk::LineHunk;
 pub use lock_error::LockError;
 pub use lock_record::LockRecord;
+pub use lock_staleness::LockStaleness;
 pub use merge_tree_outcome::MergeTreeOutcome;
 pub use nested_pin::NestedPin;
 pub use oid::Oid;
@@ -170,6 +175,8 @@ pub use worktree::Worktree;
 
 #[cfg(test)]
 mod config_scope_word_tests;
+#[cfg(test)]
+mod decide_lock_staleness_tests;
 #[cfg(test)]
 mod drop_nested_paths_tests;
 #[cfg(test)]
@@ -208,6 +215,8 @@ mod index_tree_error_display_tests;
 mod index_tree_error_tests;
 #[cfg(test)]
 mod line_diff_tests;
+#[cfg(test)]
+mod local_host_name_tests;
 #[cfg(test)]
 mod lock_error_display_tests;
 #[cfg(test)]

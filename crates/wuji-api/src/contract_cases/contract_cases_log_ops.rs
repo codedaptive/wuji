@@ -22,6 +22,7 @@ macro_rules! contract_cases_log_ops {
             restore_ref_names_must_be_full,
             ref_value_is_its_id_or_none($git),
             no_old_refs_moves_nothing($git),
+            move_old_refs_moves_its_refs($git),
             lock_path_names_the_lock_file,
             no_locks_clear_to_an_empty_list,
             live_lock_is_not_cleared($hold),

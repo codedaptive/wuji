@@ -36,6 +36,8 @@ mod ref_value_is_its_id_or_none;
 pub use ref_value_is_its_id_or_none::ref_value_is_its_id_or_none;
 mod no_old_refs_moves_nothing;
 pub use no_old_refs_moves_nothing::no_old_refs_moves_nothing;
+mod move_old_refs_moves_its_refs;
+pub use move_old_refs_moves_its_refs::move_old_refs_moves_its_refs;
 mod lock_path_names_the_lock_file;
 pub use lock_path_names_the_lock_file::lock_path_names_the_lock_file;
 mod no_locks_clear_to_an_empty_list;

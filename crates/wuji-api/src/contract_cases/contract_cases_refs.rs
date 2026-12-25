@@ -12,6 +12,7 @@ macro_rules! contract_cases_refs {
             update_refs_labelled_moves_as_update_refs,
             update_refs_labelled_same_id_guard_commits_both,
             update_refs_labelled_same_id_guard_stale_moves_nothing,
+            update_refs_labelled_same_id_guard_deleted_moves_nothing,
             update_refs_labelled_no_updates_moves_nothing,
         );
     };
