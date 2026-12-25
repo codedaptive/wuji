@@ -57,6 +57,8 @@ fn a_marked_next_word_prints_as_one_shell_word() {
         render_plain(&report(&["one", "skipped; next: cd \u{FDD0}/w/a b\u{FDD1}, then repeat"], None, "ccwuji init")),
         "one\nskipped; next: cd '/w/a b', then repeat\nnext: ccwuji init\n"
     );
+    let next = format!("cd {}", next_word("/w/a\u{FDD0}b\u{FDD1}c\u{FDD2}d"));
+    assert_eq!(render_plain(&report(&[], None, &next)), "next: cd '/w/a\u{FDD0}b\u{FDD1}c\u{FDD2}d'\n");
 }
 
 fn with_saved(mut report: Report) -> Report {
