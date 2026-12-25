@@ -136,6 +136,9 @@ fn variants_wrapping_nothing_have_no_source() {
         FolderError::ZoneBranchMissing {
             branch: "zone/folders".to_string(),
         },
+        FolderError::ParentMissing {
+            parent: "main".to_string(),
+        },
         FolderError::NotSaved {
             path: PathBuf::from("/wt/a"),
         },

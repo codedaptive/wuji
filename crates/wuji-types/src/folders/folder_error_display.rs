@@ -44,6 +44,7 @@ impl fmt::Display for FolderError {
                  the folder was not made"
             ),
             FolderError::ZoneBranchMissing { branch } => write!(f, "zone branch {branch} does not exist"),
+            FolderError::ParentMissing { parent } => write!(f, "{parent} does not exist"),
             FolderError::RequestBranchMissing { branch } => {
                 write!(f, "request branch {branch} does not exist; make the request folder first")
             }

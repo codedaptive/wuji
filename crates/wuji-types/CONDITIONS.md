@@ -1158,6 +1158,11 @@
 - Ignore numbers above u32::MAX — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["4294967296"]
 - Ignore nonnumeric suffixes — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["x"]
 
+## CheckoutRecord
+
+- Hold the branch, parent, base, paths and actor it was made with, through a clone — src/folders/checkout_record_tests.rs::checkout_record_holds_branch_parent_base_paths_and_actor
+- Compare equal only when branch, parent, base, paths and actor all match — src/folders/checkout_record_tests.rs::checkout_record_is_equal_only_when_every_field_is
+
 ## Display for FolderError
 
 - Display Plan as the underlying plan refusal — src/folders/folder_error_display_tests.rs::plan_reads_as_the_plan_refusal
@@ -1181,6 +1186,7 @@
 - Name the checked-out branch and holding worktree — src/folders/folder_error_display_tests.rs::branch_checked_out_names_branch_and_holder
 - Name the existing branch and explain why the folder was not made — src/folders/folder_error_display_tests.rs::branch_exists_names_the_branch
 - Name the missing zone branch — src/folders/folder_error_display_tests.rs::zone_branch_missing_names_the_branch
+- Name the missing parent branch as typed — src/folders/folder_error_display_tests.rs::parent_missing_names_the_parent_branch
 - Name the missing request branch and advise making its folder first — src/folders/folder_error_display_tests.rs::request_branch_missing_names_the_branch_and_the_next_step
 - Name the missing attempt branch and explain what a prior keep leaves — src/folders/folder_error_display_tests.rs::attempt_missing_names_the_branch_and_what_keep_leaves
 - List every unsaved attempt and say nothing changed — src/folders/folder_error_display_tests.rs::attempts_unsaved_names_every_folder_and_nothing_changed

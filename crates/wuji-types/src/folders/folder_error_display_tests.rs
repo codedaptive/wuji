@@ -172,6 +172,14 @@ fn zone_branch_missing_names_the_branch() {
 }
 
 #[test]
+fn parent_missing_names_the_parent_branch() {
+    let err = FolderError::ParentMissing {
+        parent: "main".to_string(),
+    };
+    assert_eq!(text(err), "main does not exist");
+}
+
+#[test]
 fn io_names_the_path_and_the_error() {
     let err = FolderError::Io {
         path: PathBuf::from("/g/x"),

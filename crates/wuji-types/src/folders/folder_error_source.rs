@@ -17,6 +17,7 @@ impl std::error::Error for FolderError {
             | FolderError::BranchCheckedOut { .. }
             | FolderError::BranchExists { .. }
             | FolderError::ZoneBranchMissing { .. }
+            | FolderError::ParentMissing { .. }
             | FolderError::RequestBranchMissing { .. }
             | FolderError::AttemptMissing { .. }
             | FolderError::AttemptsUnsaved { .. }
