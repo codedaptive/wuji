@@ -80,7 +80,7 @@
 - Answer a failure marked on the walked folder with its kind and text prefixed by the walked path — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["folder root"]
 - Answer a failure marked on a file at the walked path with its kind and text prefixed by the walked path — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["file root"]
 - Answer a failure marked on a file below with its kind and text prefixed by that file's path — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["file below"]
-- Answer a failure marked on a folder below with its kind and text prefixed by that folder's path — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["folder below"]
+- Answer a failure marked on a folder below with its kind and text prefixed by that folder's path — tests/contract.rs::file_system::measure_tree_names_an_unreadable_entry
 - Name the path the walk reached for a failure below a walk through a parent link — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["parent link"]
 - Do not consult a failure under a skipped top-level name — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["skipped subtree"]
 - Do not consult a failure under an entry that vanishes after listing — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["vanished subtree"]
