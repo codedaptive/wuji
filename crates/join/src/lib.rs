@@ -116,6 +116,7 @@ pub use continue_line::continue_line;
 pub use join::Join;
 pub use join_on_base_with_origin_settling::join_on_base_with_origin_settling;
 pub use join_settling::join_settling;
+pub use join_state_path::join_state_path;
 pub use make_partner_merge_settling::make_partner_merge_settling;
 pub use marked_lines::marked_lines;
 pub use overlap::overlap;
