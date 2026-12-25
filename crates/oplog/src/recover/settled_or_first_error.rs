@@ -1,5 +1,4 @@
-use wuji_types::OpRecord;
-use crate::store::OplogError;
+use wuji_types::{OpRecord, OplogError};
 
 /// All Ok: the records, in order. Any Err: the first Err in order, and the records are dropped.
 /// recover settles every intent before folding, so a refusal never stops the intents after it.

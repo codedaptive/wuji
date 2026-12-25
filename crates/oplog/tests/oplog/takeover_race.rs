@@ -1,6 +1,7 @@
 // codechi:test zit
 use super::locks::holder;
-use oplog::{acquire_lock_in, decode_lock_record, LockError, LockName, LockRecord, PidState};
+use oplog::{acquire_lock_in, decode_lock_record};
+use wuji_types::{LockError, LockName, LockRecord, PidState};
 use oplog_memory::Memory;
 use std::path::Path;
 use std::sync::{atomic::{AtomicUsize, Ordering}, Barrier};

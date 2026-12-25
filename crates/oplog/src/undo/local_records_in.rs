@@ -1,6 +1,6 @@
-use crate::store::{read_marked_log_in, OplogError};
+use crate::store::read_marked_log_in;
 use wuji_api::OplogStore;
-use wuji_types::{MarkedRecord, OpRecord};
+use wuji_types::{MarkedRecord, OpRecord, OplogError};
 
 pub(crate) fn local_records_in(store: OplogStore<'_>) -> Result<Vec<OpRecord>, OplogError> {
     Ok(read_marked_log_in(store)?

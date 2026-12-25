@@ -1,5 +1,5 @@
-use wuji_types::MarkedLog;
-use crate::store::{LineError, OplogError};
+use wuji_types::{MarkedLog, OplogError};
+use crate::store::LineError;
 
 use super::decode_marked_segment;
 

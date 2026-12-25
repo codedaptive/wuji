@@ -1,6 +1,7 @@
 // codechi:test zut
 use crate::{apply::{movement, NAME}, support::StandIns};
-use oplog::{open_remote_intent_in, read_marked_log_in, OpPhase, OplogError, RemoteIntentOutcome};
+use oplog::{open_remote_intent_in, read_marked_log_in};
+use wuji_types::{OpPhase, OplogError, RemoteIntentOutcome};
 use wuji_api::GitRefs;
 
 #[test]

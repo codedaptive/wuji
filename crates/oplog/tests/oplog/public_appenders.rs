@@ -1,6 +1,7 @@
 // codechi:test zut
 use crate::{oplog_lock::HELD, apply::test_op, support::StandIns, values::pairs};
-use oplog::{append_op_record_in, append_valued_record_in, intent_record, read_valued_log_in, LockError, OplogError};
+use oplog::{append_op_record_in, append_valued_record_in, intent_record, read_valued_log_in};
+use wuji_types::{LockError, OplogError};
 
 #[test]
 fn plain_lines() {

@@ -1,7 +1,8 @@
 // codechi:test zut
 use crate::seeded::{caller, line, movement};
 use crate::support::StandIns;
-use oplog::{check_restore_ref_names, restore_in, OpPhase, OplogError};
+use oplog::{check_restore_ref_names, restore_in};
+use wuji_types::{OpPhase, OplogError};
 use wuji_api::GitRefs;
 
 #[test]

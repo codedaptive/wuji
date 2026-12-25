@@ -4,7 +4,7 @@ use super::read_lock_file::read_lock_file;
 use super::same_lock_file::same_lock_file;
 use super::takeover_guard::TakeoverGuard;
 use super::write_new_lock_file::write_new_lock_file;
-use super::{LockError, LockRecord};
+use wuji_types::{LockError, LockRecord};
 use std::path::Path;
 use wuji_api::LockFiles;
 

@@ -1,6 +1,4 @@
-use wuji_types::RefUpdate;
-
-use crate::store::RefMove;
+use wuji_types::{RefMove, RefUpdate};
 
 pub(crate) fn ref_updates(moves: &[RefMove]) -> Vec<RefUpdate> {
     moves

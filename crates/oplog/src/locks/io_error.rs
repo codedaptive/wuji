@@ -1,7 +1,7 @@
 use std::io;
 use std::path::Path;
 
-use super::LockError;
+use wuji_types::LockError;
 
 pub(super) fn io_error(path: &Path, source: io::Error) -> LockError {
     LockError::Io {

@@ -1,7 +1,8 @@
 // codechi:test zut
 use crate::seeded::{line, movement};
 use crate::support::StandIns;
-use oplog::{open_intent_in, OpPhase::*, OplogError};
+use oplog::open_intent_in;
+use wuji_types::{OpPhase::*, OplogError};
 
 #[test]
 fn open_intent_tail_matches_whole_log() {

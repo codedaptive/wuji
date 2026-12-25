@@ -1,6 +1,6 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use super::LockRecord;
+use wuji_types::LockRecord;
 
 pub(super) fn reap_guard_path(guard_path: &Path, holder: &LockRecord) -> PathBuf {
     let mut reap = OsString::from(guard_path.as_os_str());

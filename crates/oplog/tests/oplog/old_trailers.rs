@@ -1,7 +1,6 @@
 // codechi:test zut
 use git_memory::GitMemory;
-use oplog::{ChangeId, ChangeIdError, WujiTrailerError, WujiTrailers};
-use wuji_types::GitError;
+use wuji_types::{ChangeId, ChangeIdError, GitError, WujiTrailerError, WujiTrailers};
 
 fn failure() -> GitError {
     GitError { args: vec!["interpret-trailers".into()], code: Some(1), stderr: "failed".into() }

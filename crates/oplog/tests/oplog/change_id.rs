@@ -1,5 +1,5 @@
 // codechi:test zut
-use oplog::ChangeIdError;
+use wuji_types::ChangeIdError;
 use oplog_memory::Memory;
 use std::path::Path;
 

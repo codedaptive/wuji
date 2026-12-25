@@ -1,5 +1,6 @@
 // codechi:test zut
-use super::{decode_lock_record, LockError, LockRecord};
+use wuji_types::{LockError, LockRecord};
+use super::decode_lock_record;
 
 #[test]
 fn decodes_literal() {

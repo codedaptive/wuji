@@ -1,8 +1,7 @@
 use wuji_types::Oid;
 
 use super::find_undo_target;
-use wuji_types::{OpPhase, OpRecord};
-use crate::store::RefMove;
+use wuji_types::{OpPhase, OpRecord, RefMove};
 
 fn rec(op_id: &str, kind: &str, phase: OpPhase, refs: &[&str]) -> OpRecord {
     OpRecord {

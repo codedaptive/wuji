@@ -4,9 +4,9 @@ use std::time::Duration;
 
 use super::log_moveless_op::log_moveless_op;
 use super::{guard_removal_op, new_op_id_in, takeover_op};
-use wuji_types::LockName;
+use wuji_types::{LockName, OplogError};
 use crate::locks::{acquire_waiting, current_lock_record, release_lock_in};
-use crate::store::{unix_seconds, OplogError};
+use crate::store::unix_seconds;
 
 pub(crate) fn hold_oplog<T>(
     store: OplogStore<'_>,

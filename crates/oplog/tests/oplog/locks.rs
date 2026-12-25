@@ -1,5 +1,6 @@
 // codechi:test zut
-use oplog::{acquire_lock_in, lock_path_in, release_lock_in, LockError, LockName, LockRecord, PidState};
+use oplog::{acquire_lock_in, lock_path_in, release_lock_in};
+use wuji_types::{LockError, LockName, LockRecord, PidState};
 use oplog_memory::Memory;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -115,7 +116,8 @@ impl PidProbe for ReplacingProbe<'_> {
 #[test]
 fn a_removed_guard_is_returned_and_can_be_logged_even_when_acquire_then_refuses() {
     use crate::support::StandIns;
-    use oplog::{decode_lock_record, read_op_log_in, with_lock_in, HeldLockError, OpPhase};
+    use oplog::{decode_lock_record, read_op_log_in, with_lock_in};
+    use wuji_types::{HeldLockError, OpPhase};
 
     for logging in [false, true] {
         let f = StandIns::new();

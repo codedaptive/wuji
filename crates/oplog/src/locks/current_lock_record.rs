@@ -1,4 +1,4 @@
-use super::{LockError, LockRecord, PidState};
+use wuji_types::{LockError, LockRecord, PidState};
 use crate::store::unix_seconds;
 use wuji_api::OplogStore;
 

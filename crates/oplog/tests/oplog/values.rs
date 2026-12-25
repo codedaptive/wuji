@@ -1,6 +1,7 @@
 // codechi:test zut
 use crate::{apply::{movement, NAME}, seeded::caller, support::StandIns};
-use oplog::{apply_with_values_in, read_valued_log_in, undo_in, ApplyOutcome, OpPhase};
+use oplog::{apply_with_values_in, read_valued_log_in, undo_in};
+use wuji_types::{ApplyOutcome, OpPhase};
 
 pub fn pairs() -> Vec<(String, String)> {
     [

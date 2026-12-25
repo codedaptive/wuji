@@ -1,4 +1,4 @@
-use super::LockRecord;
+use wuji_types::LockRecord;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

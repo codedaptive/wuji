@@ -1,8 +1,7 @@
 use wuji_types::Oid;
 
 use super::plan_restore;
-use wuji_types::{OpPhase, OpRecord};
-use crate::store::{OplogError, RefMove};
+use wuji_types::{OpPhase, OpRecord, OplogError, RefMove};
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";

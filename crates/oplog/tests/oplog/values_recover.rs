@@ -1,6 +1,7 @@
 // codechi:test zut
 use crate::{apply::{movement, NAME}, support::StandIns, values::pairs};
-use oplog::{append_valued_record_in, apply_with_values_in, intent_record, read_valued_log_in, recover_in, ApplyOutcome, OpPhase};
+use oplog::{append_valued_record_in, apply_with_values_in, intent_record, read_valued_log_in, recover_in};
+use wuji_types::{ApplyOutcome, OpPhase};
 
 #[test]
 fn recovered_repeat() {

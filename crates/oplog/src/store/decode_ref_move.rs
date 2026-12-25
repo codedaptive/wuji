@@ -1,5 +1,5 @@
-use wuji_types::JsonValue;
-use super::{object_fields, take_oid, take_optional_oid, take_string, RefMove};
+use wuji_types::{JsonValue, RefMove};
+use super::{object_fields, take_oid, take_optional_oid, take_string};
 
 /// Exactly the keys `ref`, `old` (object id or null) and `new` (object id), each once.
 pub(crate) fn decode_ref_move(value: JsonValue) -> Result<RefMove, String> {

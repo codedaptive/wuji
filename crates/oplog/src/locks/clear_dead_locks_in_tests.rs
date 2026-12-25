@@ -1,10 +1,10 @@
 // codechi:test zut
 use super::folding::Folding;
-use super::{clear_dead_locks_in, LockError, LockRecord, PidState};
+use super::clear_dead_locks_in;
 use oplog_memory::Memory;
 use std::path::{Path, PathBuf};
 use wuji_api::{LockFiles, OplogStore};
-use wuji_types::LockName;
+use wuji_types::{LockName, LockError, LockRecord, PidState};
 
 const DEAD: &str = "pid=7\nhost=here\nkey=work\nsince=1\n";
 const LIVE: &str = "pid=8\nhost=here\nkey=work\nsince=1\n";

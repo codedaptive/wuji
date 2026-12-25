@@ -1,6 +1,6 @@
 use std::path::Path;
-use wuji_types::{ApplyOutcome, ProtectedRef};
-use crate::{OplogError, OpCaller};
+use wuji_types::{ApplyOutcome, OplogError, ProtectedRef};
+use crate::OpCaller;
 
 pub fn restore<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(
     git: &G,

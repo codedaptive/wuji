@@ -1,6 +1,5 @@
-use wuji_types::Oid;
+use wuji_types::{Oid, OplogError, RefMove};
 
-use crate::store::{OplogError, RefMove};
 
 pub(crate) fn name_moves(refs: &[String]) -> Result<Vec<RefMove>, OplogError> {
     let zero = Oid::parse("0000000000000000000000000000000000000000").map_err(OplogError::Git)?;

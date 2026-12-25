@@ -1,4 +1,4 @@
-use super::LockError;
+use wuji_types::LockError;
 use oplog_memory::Memory;
 use std::path::PathBuf;
 use wuji_api::LockFiles;

@@ -4,8 +4,8 @@ use std::time::Duration;
 use super::ticket::Ticket;
 use super::try_lock::try_lock;
 use super::wait_for_lock::wait_for_lock;
-use wuji_types::{lock_name_is_queued, LockName};
-use super::{AcquiredLock, LockError, LockRecord};
+use wuji_types::{lock_name_is_queued, LockName, LockError, LockRecord};
+use super::AcquiredLock;
 
 pub(crate) fn acquire_waiting(
     store: OplogStore<'_>,

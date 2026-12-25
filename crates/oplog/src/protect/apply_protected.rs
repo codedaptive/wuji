@@ -1,6 +1,5 @@
 use std::path::Path;
-use wuji_types::{ApplyOutcome, Op, ProtectedRef};
-use crate::OplogError;
+use wuji_types::{ApplyOutcome, Op, OplogError, ProtectedRef};
 
 pub fn apply_protected<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(
     git: &G,
