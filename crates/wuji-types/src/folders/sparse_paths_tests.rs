@@ -22,6 +22,7 @@ fn unions_sorts_and_dedupes() {
 fn either_list_alone_is_enough() {
     assert_eq!(sparse_paths(&[], &list(&["docs/"])).unwrap(), list(&["docs"]));
     assert_eq!(sparse_paths(&list(&["src"]), &[]).unwrap(), list(&["src"]));
+    assert_eq!(sparse_paths(&list(&["a!b"]), &[]).unwrap(), list(&["a!b"]));
 }
 
 #[test]
@@ -72,6 +73,22 @@ fn refuses_dot_dotdot_and_empty_components() {
 fn a_refusal_in_the_needed_list_names_its_path() {
     let err = sparse_paths(&list(&["ok"]), &list(&["../up"])).unwrap_err();
     assert_eq!(err.reason, "sparse path \"../up\" has a \".\", \"..\" or empty component");
+
+    let rows = [
+        ("a*", "sparse path \"a*\" is a git pattern"),
+        ("a?", "sparse path \"a?\" is a git pattern"),
+        ("a[b]", "sparse path \"a[b]\" is a git pattern"),
+        ("a]", "sparse path \"a]\" is a git pattern"),
+        ("a[", "sparse path \"a[\" is a git pattern"),
+        ("*", "sparse path \"*\" is a git pattern"),
+        ("!a", "sparse path \"!a\" is a git pattern"),
+        ("a*/", "sparse path \"a*/\" is a git pattern"),
+        ("crates/*/src", "sparse path \"crates/*/src\" is a git pattern"),
+    ];
+    for (path, reason) in rows {
+        let err = sparse_paths(&list(&["ok"]), &list(&[path])).unwrap_err();
+        assert_eq!(err.reason, reason, "{path:?}");
+    }
 }
 
 #[test]

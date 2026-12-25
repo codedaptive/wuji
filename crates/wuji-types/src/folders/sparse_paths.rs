@@ -39,5 +39,8 @@ fn clean_path(path: &str) -> Result<String, PlanError> {
     if trimmed.split('/').any(|part| part.is_empty() || part == "." || part == "..") {
         return Err(refuse("has a \".\", \"..\" or empty component"));
     }
+    if trimmed.starts_with('!') || trimmed.contains(['*', '?', '[', ']']) {
+        return Err(refuse("is a git pattern"));
+    }
     Ok(trimmed.to_string())
 }
