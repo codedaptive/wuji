@@ -5,8 +5,8 @@ use super::Teardown;
 use crate::make::not_a_folder;
 use crate::presence::folder_presence;
 
-pub(crate) fn teardown_for<G: ?Sized>(git: &G, fs: &dyn FileSystem, worktree: &Worktree) -> Result<Teardown, FolderError> {
-    let gone = match folder_presence(git, fs, worktree)? {
+pub(crate) fn teardown_for(fs: &dyn FileSystem, worktree: &Worktree) -> Result<Teardown, FolderError> {
+    let gone = match folder_presence(fs, worktree)? {
         Presence::Present => None,
         Presence::Gone { evidence } => Some(evidence),
         Presence::Unreachable { why } => {

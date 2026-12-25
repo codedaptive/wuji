@@ -18,7 +18,7 @@ pub fn sweep_refs<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + ?
 ) -> Result<SweptRefs, FolderError> {
     let refs = git.list_refs("refs/").map_err(FolderError::Git)?;
     let worktrees = git.worktree_list().map_err(FolderError::Git)?;
-    let (checked_out, gone, unreachable) = sweep_folders(git, fs, worktrees)?;
+    let (checked_out, gone, unreachable) = sweep_folders(fs, worktrees)?;
     let candidates = leftover_branches(&refs, &checked_out)
         .into_iter()
         .map(|leftover| {

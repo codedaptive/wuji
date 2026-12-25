@@ -52,7 +52,7 @@ where
     }
 
     fn folder_presence(&self, worktree: &Worktree) -> Result<Presence, FolderError> {
-        presence::folder_presence(self.git, self.fs, worktree)
+        presence::folder_presence(self.fs, worktree)
     }
 
     fn folder_unsaved(&self, folder: &Path, volume: Option<u64>) -> Result<UnsavedOrSkipped, FolderError> {

@@ -1,11 +1,14 @@
 // codechi:test zit
-use super::maintenance_support::{records, refs, Removal, SNAP};
+use super::maintenance_support::{edit_volume, records, refs, Removal, SNAP};
 use crate::support::{folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::{disk, folder_unsaved, make_request_folder_waiting, make_zone_folder_waiting, sweep_build};
 use wuji_types::{FolderKind, FsEntryKind, UnsavedCounts, UnsavedOrSkipped};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use wuji_api::{FileSystem, GitFolder};
+use std::sync::Arc;
+use system_memory::{Memory, Method};
+use wuji_api::{FileSystem, GitFolder, GitRepo};
 
 const NOW: u64 = 1_500_000_000;
 
@@ -111,6 +114,74 @@ fn disk_sweep_figure_matches_exact_idle_build_deletion_while_recent_folder_main_
     let repeat = sweep_build(m.f.git, &*m.f.files, NOW, 1).unwrap();
     assert!(repeat.removed.is_empty());
     assert_eq!(repeat.freed_bytes, 0);
+}
+
+#[test]
+fn sweep_build_skips_gone_and_unreachable_folders_and_removes_live_idle_build() {
+    let m = Removal::new();
+    let unreachable = m.f.top.join("unreachable");
+    make_request_folder_waiting(&setup(&m.f, &unreachable), folder_log!(m.f), "red", "two", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+    let volume = m.f.files.volume_of(&unreachable).unwrap();
+    let record = folders::record::record_path(&m.f.git.git_dir(&unreachable).unwrap());
+    edit_volume(&m.f, &record, volume, Some(volume.checked_add(1).unwrap()));
+    let idle = m.f.top.join("idle-zone");
+    make_zone_folder_waiting(&setup(&m.f, &idle), folder_log!(m.f), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
+    write(&m.f, &idle, "target/build", b"1234567");
+    stamp_tree(&m.f, &idle, 1_000_000_000);
+    m.f.files.remove_tree(&m.folder).unwrap();
+    m.f.files.remove_tree(&unreachable).unwrap();
+    let before_refs = refs(m.f.git);
+    let before_log = records(&m.f);
+    let before_record = m.f.files.read(&record).unwrap();
+    let before_worktrees = m.f.git.worktree_list().unwrap();
+    let result = sweep_build(m.f.git, &*m.f.files, NOW, 1).unwrap();
+    assert_eq!(result.removed, vec![idle.join("target")]);
+    assert_eq!(result.freed_bytes, 7);
+    assert!(result.unreadable.is_empty());
+    assert!(m.f.files.entry(&idle.join("target")).unwrap().is_none());
+    assert_eq!(m.f.files.read(&record).unwrap(), before_record);
+    assert_eq!(m.f.git.worktree_list().unwrap(), before_worktrees);
+    assert_eq!(refs(m.f.git), before_refs);
+    assert_eq!(records(&m.f), before_log);
+
+    let m = Removal::new();
+    let unreachable = m.f.top.join("unreachable");
+    make_request_folder_waiting(&setup(&m.f, &unreachable), folder_log!(m.f), "red", "two", &["kit/zone".into()], FOLDERS_WAIT).unwrap();
+    let volume = m.f.files.volume_of(&unreachable).unwrap();
+    let record = folders::record::record_path(&m.f.git.git_dir(&unreachable).unwrap());
+    edit_volume(&m.f, &record, volume, Some(volume.checked_add(1).unwrap()));
+    m.f.files.remove_tree(&m.folder).unwrap();
+    m.f.files.remove_tree(&unreachable).unwrap();
+    let git_files = Arc::new(Memory::new());
+    git_files.create_dir_all(&m.folder).unwrap();
+    git_files.create_dir_all(&unreachable).unwrap();
+    let git = (*m.f.git).clone().with_files(git_files);
+    let worktrees = git.worktree_list().unwrap();
+    assert!(worktrees.iter().any(|w| w.path == m.folder && !w.prunable));
+    assert!(worktrees.iter().any(|w| w.path == unreachable && !w.prunable));
+    m.f.files.fail_once(Method::MeasureTree, ErrorKind::PermissionDenied.into());
+    let result = sweep_build(&git, &*m.f.files, NOW, 1).unwrap();
+    assert!(result.removed.is_empty());
+    assert_eq!(result.freed_bytes, 0);
+    assert!(result.unreadable.is_empty());
+}
+
+#[test]
+fn sweep_build_skips_a_present_folder_it_cannot_read_and_sweeps_the_rest() {
+    let m = Removal::new();
+    let zone = m.f.top.join("standing");
+    make_zone_folder_waiting(&setup(&m.f, &zone), folder_log!(m.f), "red", &["kit/zone".into()], None, FOLDERS_WAIT).unwrap();
+    write(&m.f, &m.folder, "target/build", b"12345");
+    write(&m.f, &zone, "target/build", b"1234567");
+    stamp_tree(&m.f, &m.folder, 1_000_000_000);
+    stamp_tree(&m.f, &zone, 1_000_000_000);
+    m.f.files.fail_once(Method::MeasureTree, ErrorKind::PermissionDenied.into());
+    let result = sweep_build(m.f.git, &*m.f.files, NOW, 1).unwrap();
+    assert_eq!(result.removed, vec![zone.join("target")]);
+    assert_eq!(result.freed_bytes, 7);
+    assert_eq!(result.unreadable, vec![(m.folder.clone(), "permission denied".to_string())]);
+    assert_eq!(contents(&m.f, &m.folder.join("target/build")), Some(b"12345".to_vec()));
+    assert!(m.f.files.entry(&zone.join("target")).unwrap().is_none());
 }
 
 #[test]

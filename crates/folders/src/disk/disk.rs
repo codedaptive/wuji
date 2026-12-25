@@ -51,7 +51,7 @@ pub fn disk<G: ?Sized + GitRepo + GitRefs + GitFolder + GitHistory + GitObjects>
         .map(|f| FolderAge { path: f.path.clone(), newest: f.newest })
         .collect();
     let idle = idle_folders(&ages, now, idle_days);
-    let (swept_refs, refs_bytes) = ref_sweep_bytes(git, &refs, zones, extra_refs, protected)?;
+    let (swept_refs, refs_bytes) = ref_sweep_bytes(git, fs, &refs, zones, extra_refs, protected)?;
     let sweep = sweep_figure(&folders, &idle, idle_days, swept_refs, refs_bytes);
     Ok(DiskReport {
         folders,
