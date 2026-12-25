@@ -4,7 +4,7 @@ use git_memory::GitMemory;
 use land::{publish_with_push_judged_recorded, record_evidence};
 use oplog_memory::LogMemory;
 use system_memory::Memory;
-use wuji_api::{FileSystem, GitObjects, GitRefs, GitRemote, GitRepo};
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRemote, GitRepo};
 use wuji_types::{CheckedPublish, EvidenceRule, LandRefs, PublishAnswer, PublishJudged, PublishOutcome, PushLease, PushRef, RecordEvidenceAnswer, RefUpdate};
 
 fn publish_checks_the_rule_and_evidence(present: Option<&str>, expected_missing: Option<&[&str]>) {
@@ -14,9 +14,10 @@ fn publish_checks_the_rule_and_evidence(present: Option<&str>, expected_missing:
         let tree = git.tree_of_files(&[]).unwrap();
         let base = git.commit_tree(&tree, &[], "base", None, None).unwrap();
         let new = git.commit_tree(&tree, &[base.clone()], "squash", None, None).unwrap();
-        let updates = [("refs/heads/main", &base), ("refs/heads/integration", &new), ("refs/wuji/squash/land", &new)]
+        let updates = [("refs/heads/main", &base), ("refs/heads/integration", &new), ("refs/wuji/squash/land", &new), ("refs/heads/wuji-top", &base)]
             .map(|(name, oid)| RefUpdate { refname: name.into(), new: oid.clone(), old: None });
         git.update_refs(&updates).unwrap();
+        git.put_on_branch(std::path::Path::new("/repo"), "refs/heads/wuji-top", None).unwrap();
         let path = git.common_dir().unwrap().join("wuji/landing.json");
         let state = format!("{{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"{new}\",\"origin_at_start\":\"{base}\",\"integration\":\"{new}\"}}\n");
         fs.write_whole(&path, state.as_bytes()).unwrap();
@@ -68,9 +69,10 @@ fn moved_origin_evidence(has_evidence: bool) {
     let new = git.commit_tree(&tree, &[base.clone()], "squash", None, None).unwrap();
     let moved = git.commit_tree(&tree, &[base.clone()], "other", None, None).unwrap();
     git.push_labelled("origin", &[PushRef { refname: "refs/heads/main".into(), new: Some(moved.clone()), lease: PushLease::Absent }], None, true).unwrap();
-    let updates = [("refs/heads/main", &base), ("refs/heads/integration", &new), ("refs/wuji/squash/land", &new)]
+    let updates = [("refs/heads/main", &base), ("refs/heads/integration", &new), ("refs/wuji/squash/land", &new), ("refs/heads/wuji-top", &base)]
         .map(|(name, oid)| RefUpdate { refname: name.into(), new: oid.clone(), old: None });
     git.update_refs(&updates).unwrap();
+    git.put_on_branch(std::path::Path::new("/repo"), "refs/heads/wuji-top", None).unwrap();
     let path = git.common_dir().unwrap().join("wuji/landing.json");
     let state = format!("{{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"{new}\",\"origin_at_start\":\"{base}\",\"integration\":\"{new}\"}}\n");
     fs.write_whole(&path, state.as_bytes()).unwrap();
