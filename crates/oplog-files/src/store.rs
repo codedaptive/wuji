@@ -10,6 +10,7 @@ impl Files {
             process: &self.process,
             clock: &self.clock,
             entropy: &self.entropy,
+            old_folder_left: self.old_folder.as_deref(),
         }
     }
 }

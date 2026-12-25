@@ -6,6 +6,7 @@ impl Files {
         let folder = lock_file.parent().unwrap_or(Path::new(""));
         Self {
             locks: LockFolder(folder.to_path_buf()),
+            old_folder: None,
             ..Self::at(folder.parent().and_then(Path::parent).unwrap_or(Path::new("")))
         }
     }

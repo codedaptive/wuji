@@ -4,7 +4,6 @@ mod find_undo_target;
 mod last_mover;
 mod local_records_in;
 mod name_moves;
-mod op_caller;
 mod plan_restore;
 mod plan_undo;
 mod refuse_evidence_moves;
@@ -24,12 +23,12 @@ mod plan_restore_tests;
 
 pub use check_restore_ref_names::check_restore_ref_names;
 pub use find_undo_target::find_undo_target;
-pub use op_caller::OpCaller;
 pub use plan_restore::plan_restore;
 pub use restore::restore;
 pub use restore_in::restore_in;
 pub use undo::undo;
 pub use undo_in::undo_in;
+pub use wuji_types::OpCaller;
 
 pub(crate) use caller_op::caller_op;
 pub(crate) use last_mover::last_mover;

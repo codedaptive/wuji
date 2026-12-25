@@ -1,10 +1,11 @@
 use super::Log;
+use std::path::PathBuf;
 use std::time::Duration;
 use wuji_api::{GitHistory, GitObjects, GitRefs, LogOps, PidProbe};
 use wuji_types::{
-    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, IntentClose, LockError, LockName,
-    LockRecord, MarkedLog, MarkedRecord, Op, OpLog, OpRecord, OplogError, ProtectedRef, RefMove,
-    RemoteIntentOutcome, ValuedLog, ValuedOutcome,
+    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, IntentClose, LockError, LockName, LockRecord,
+    MarkedLog, MarkedRecord, Oid, Op, OpCaller, OpLog, OpRecord, OplogError, ProtectedRef, RefMove,
+    RemoteIntentOutcome, RenameError, ValuedLog, ValuedOutcome,
 };
 
 impl<G: ?Sized + GitRefs + GitHistory + GitObjects> LogOps for Log<'_, G> {
@@ -111,5 +112,37 @@ impl<G: ?Sized + GitRefs + GitHistory + GitObjects> LogOps for Log<'_, G> {
 
     fn host_name(&self) -> Result<String, LockError> {
         self.store.process.host_name()
+    }
+
+    fn undo(
+        &self, scope: &[String], caller: &OpCaller, protected: &[ProtectedRef],
+    ) -> Result<ApplyOutcome, OplogError> {
+        crate::undo_in(self.git, self.store, scope, caller, protected)
+    }
+
+    fn restore(
+        &self, op_id: &str, refs: &[String], caller: &OpCaller, protected: &[ProtectedRef],
+    ) -> Result<ApplyOutcome, OplogError> {
+        crate::restore_in(self.git, self.store, op_id, refs, caller, protected)
+    }
+
+    fn check_restore_ref_names(&self, refs: &[String]) -> Result<(), OplogError> {
+        crate::check_restore_ref_names(self.git, refs)
+    }
+
+    fn read_ref_value(&self, refname: &str) -> Result<Option<Oid>, OplogError> {
+        crate::read_ref_value(self.git, refname)
+    }
+
+    fn move_old_refs(&self, actor: &str) -> Result<Option<ApplyOutcome>, RenameError> {
+        crate::move_old_refs_in(self.git, self.store, actor)
+    }
+
+    fn lock_path(&self, name: &LockName) -> Result<PathBuf, LockError> {
+        crate::lock_path_in(self.store, name)
+    }
+
+    fn clear_dead_locks(&self, held: &[LockName]) -> Result<Vec<String>, LockError> {
+        crate::clear_dead_locks_in(self.store, held)
     }
 }

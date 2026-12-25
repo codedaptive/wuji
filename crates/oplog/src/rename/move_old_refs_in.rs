@@ -12,13 +12,12 @@ pub fn move_old_refs_in<G: ?Sized + wuji_api::GitRefs>(
     git: &G,
     store: OplogStore<'_>,
     actor: &str,
-    old_folder_left: Option<std::path::PathBuf>,
 ) -> Result<Option<ApplyOutcome>, RenameError> {
     if list_old_refs(git).map_err(|e| RenameError::Oplog(OplogError::Git(e)))?.is_empty() {
         return Ok(None);
     }
-    if let Some(old) = old_folder_left {
-        return Err(RenameError::FolderNotMoved { old });
+    if let Some(old) = store.old_folder_left {
+        return Err(RenameError::FolderNotMoved { old: old.to_path_buf() });
     }
     with_lock_in(git, store, &LockName::Rename, "rename-refs", || {
         recover_kind(git, store, RENAME_REFS_KIND)?;
