@@ -3,7 +3,7 @@ use super::commit::commit;
 use super::git_out::git_out;
 use super::support::Fixture;
 use super::tree::tree;
-use oplog::OpCaller;
+use wuji_types::OpCaller;
 use wuji_api::LogOps;
 use std::{fs, path::PathBuf};
 use wuji_api::{GitObjects, GitRefs};
