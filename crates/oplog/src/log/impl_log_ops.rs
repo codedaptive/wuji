@@ -127,11 +127,11 @@ impl<G: ?Sized + GitRefs + GitHistory + GitObjects> LogOps for Log<'_, G> {
     }
 
     fn check_restore_ref_names(&self, refs: &[String]) -> Result<(), OplogError> {
-        crate::check_restore_ref_names(self.git, refs)
+        wuji_api::check_restore_ref_names(self.git, refs)
     }
 
     fn read_ref_value(&self, refname: &str) -> Result<Option<Oid>, OplogError> {
-        crate::read_ref_value(self.git, refname)
+        wuji_api::read_ref_value(self.git, refname)
     }
 
     fn move_old_refs(&self, actor: &str) -> Result<Option<ApplyOutcome>, RenameError> {

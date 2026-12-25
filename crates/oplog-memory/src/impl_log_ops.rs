@@ -1,6 +1,5 @@
 use crate::{
-    apply_core::apply_core, check_restore_ref_names::check_restore_ref_names,
-    clear_dead_locks::clear_dead_locks, close_intent::close_intent, live_pids::LivePids,
+    apply_core::apply_core, clear_dead_locks::clear_dead_locks, close_intent::close_intent,
     lock_notifying::lock_notifying, move_old_refs::move_old_refs, new_change_id::new_change_id,
     open_intent::open_intent, open_remote_intent::open_remote_intent, read_op_log::read_op_log,
     read_valued_log::read_valued_log, recover::recover, restore::restore, undo::undo, LogMemory,
@@ -44,7 +43,7 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
     }
 
     fn recover(&self) -> Result<Vec<OpRecord>, OplogError> {
-        recover(self)
+        recover(self, None)
     }
 
     fn with_lock_waiting<T, E, W>(
@@ -88,7 +87,7 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
     }
 
     fn pids(&self) -> &dyn PidProbe {
-        &LivePids
+        self
     }
 
     fn with_lock<T, E, W>(&self, name: &LockName, key: &str, work: W) -> Result<T, HeldLockError<E>>
@@ -126,15 +125,15 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
     }
 
     fn check_restore_ref_names(&self, refs: &[String]) -> Result<(), OplogError> {
-        check_restore_ref_names(self.git, refs)
+        wuji_api::check_restore_ref_names(self.git, refs)
     }
 
     fn read_ref_value(&self, refname: &str) -> Result<Option<Oid>, OplogError> {
-        self.git.read_ref(refname).map_err(OplogError::Git)
+        wuji_api::read_ref_value(self.git, refname)
     }
 
-    fn move_old_refs(&self, _: &str) -> Result<Option<ApplyOutcome>, RenameError> {
-        move_old_refs(self)
+    fn move_old_refs(&self, actor: &str) -> Result<Option<ApplyOutcome>, RenameError> {
+        move_old_refs(self, actor)
     }
 
     fn lock_path(&self, name: &LockName) -> Result<PathBuf, LockError> {

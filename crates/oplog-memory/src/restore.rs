@@ -1,8 +1,5 @@
-use crate::{
-    apply_core::apply_core, check_restore_ref_names::check_restore_ref_names,
-    local_records::local_records, LogMemory,
-};
-use wuji_api::{GitHistory, GitRefs, LogOps};
+use crate::{apply_core::apply_core, local_records::local_records, LogMemory};
+use wuji_api::{check_restore_ref_names, GitHistory, GitRefs, LogOps};
 use wuji_types::{
     caller_op, find_done_in, plan_restore, refuse_evidence_moves, ApplyOutcome, OpCaller,
     OplogError, ProtectedRef,

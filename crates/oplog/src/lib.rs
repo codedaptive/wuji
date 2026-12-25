@@ -28,7 +28,7 @@ pub use recover::{close_intent, close_intent_in, open_intent, open_intent_in, re
 pub use rename::{move_old_refs, move_old_refs_in, move_store_folder, FolderMoved};
 pub use store::{
     intent_record, oplog_path, read_marked_log, read_marked_log_in,
-    read_op_log, read_op_log_in, read_ref_value, read_valued_log, read_valued_log_in, unix_now,
+    read_op_log, read_op_log_in, read_valued_log, read_valued_log_in, unix_now,
 };
 pub use trailers::{read_wuji_trailers, write_wuji_trailers};
 pub use protect::{
@@ -36,6 +36,6 @@ pub use protect::{
     apply_protected_with_values, apply_protected_with_values_in,
 };
 pub use undo::{
-    check_restore_ref_names, restore_in, restore, undo, undo_in, OpCaller,
+    restore_in, restore, undo, undo_in, OpCaller,
 };
 pub use oplog_files::Files;

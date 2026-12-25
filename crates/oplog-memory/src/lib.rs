@@ -12,13 +12,11 @@ mod impl_op_log_file_tests;
 mod impl_pid_probe;
 mod impl_this_process;
 mod apply_core;
-mod check_restore_ref_names;
 mod clear_dead_locks;
 mod close_intent;
 mod held_oplog;
 mod impl_log_ops;
 mod intent;
-mod live_pids;
 mod local_records;
 mod lock_notifying;
 mod log_memory;
@@ -28,11 +26,13 @@ mod log_memory_fail_once;
 mod log_memory_fail_change_id_once;
 mod log_memory_fail_release_once;
 mod log_memory_hold_lock;
+mod log_memory_impl_pid_probe;
 mod log_memory_lock;
 mod log_memory_new;
 mod log_memory_set_host_name;
 mod log_memory_set_old_folder;
 mod log_memory_set_open_intent;
+mod log_memory_set_pid_state;
 mod log_memory_set_unix_now;
 mod log_state;
 mod move_old_refs;
@@ -68,8 +68,6 @@ mod log_memory_set_unix_now_tests;
 mod recover_tests;
 #[cfg(test)]
 mod intent_tests;
-#[cfg(test)]
-mod live_pids_tests;
 #[cfg(test)]
 mod log_memory_check_failure_tests;
 #[cfg(test)]

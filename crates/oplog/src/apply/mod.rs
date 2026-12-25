@@ -30,10 +30,6 @@ mod with_lock_waiting;
 mod with_lock_waiting_in;
 
 #[cfg(test)]
-mod find_done_record_tests;
-#[cfg(test)]
-mod find_local_done_tests;
-#[cfg(test)]
 mod takeover_op_tests;
 
 pub use append_op_record::append_op_record;
