@@ -586,9 +586,11 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
 - **uninit_folder_checks(git) -> Result<Vec<FolderLeft>, FolderError>** (ADR 0096). This is the read for SPEC-cli 09
   check 1 that no file can answer. It reads every folder with a Wuji record by its presence (WO-folders-8) and changes
   nothing. Two findings:
-  - `FolderLeft::GoneSnapshot { path, snapshot_ref, snapshot }`: a gone request or attempt folder whose snapshot
-    ref (`refs/wuji/snap/...` or `refs/wuji/trysnap/...`) holds a tree its branch tip lacks, read as remove reads
-    it (remove_folder's gone check, ADR 0072). Its last snapshot may hold work no branch keeps. cli then applies
+  - `FolderLeft::GoneSnapshot { path, snapshot_ref, snapshot }`: a gone request, attempt or checkout folder whose
+    snapshot ref (`refs/wuji/snap/...`, `refs/wuji/trysnap/...` or a checkout's `refs/wuji/checkout-snap/<branch
+    name>`) holds a tree its branch tip lacks, read as remove reads it (remove_folder's gone check, ADR 0072). For a
+    checkout the branch is its own, from its CheckoutRecord, never its parent: its saved commits are on its branch,
+    which uninit does not delete, and what uninit would lose is the snapshot ref (SPEC-checkouts). Its last snapshot may hold work no branch keeps. cli then applies
     SPEC-cli 09's "held elsewhere" to `snapshot`. A folder whose branch is gone (git lists its HEAD as all zeros)
     reads no tip, so any snapshot it has is named here.
   - `FolderLeft::Unreachable { path, why }`: a folder whose presence is Unreachable. Its files cannot be read, so

@@ -23,15 +23,16 @@ the installers do that.
 Every check runs. Each finding is named once, in the order below, sorted within a check, on one line each: exit 3,
 outcome `work-left`, no owner (each line names the folder or ref that holds the work), with nothing changed. The
 `next:` is that of the first finding. A repeat with nothing left to name goes on to the removal.
-1. **A folder with work not saved.** A Wuji folder (zone, request or attempt) whose files differ from its branch tip,
-   as remove reads saved (SPEC-folders WO-folders-5: folder_saved_state's tree against the tip's, and any file the
-   cap refused). Line: `<path> has work that is not saved`. next, for a request or attempt folder: `cd <path>,
-   then ccwuji save`; for a zone folder, whose branch only join and publish move: `git -C <path> stash push
+1. **A folder with work not saved.** A Wuji folder (zone, request, attempt or checkout) whose files differ from its
+   branch tip, as remove reads saved (SPEC-folders WO-folders-5: folder_saved_state's tree against the tip's, and any
+   file the cap refused; a checkout's with its Checkout target, SPEC-snapshot). Line: `<path> has work that is not
+   saved`. next, for a request, attempt or checkout folder: `cd <path>, then ccwuji save`; for a zone folder, whose branch only join and publish move: `git -C <path> stash push
    --include-untracked`, which keeps the changes in git's stash, outside Wuji's names.
    The folders a file read cannot answer come from folders `uninit_folder_checks` (SPEC-folders WO-folders-5):
    - a gone folder whose last snapshot holds a tree its branch tip lacks, unless that snapshot is held elsewhere
      (below). Line: `<path> is gone, and its last snapshot <ref> holds work its branch does not`. next: `git branch
-     <a name of yours> <ref>`.
+     <a name of yours> <ref>`. A gone checkout is one of these, its snapshot `refs/wuji/checkout-snap/<branch name>`
+     read against its own branch's tip, with the same line and next. The line names no parent and no zone.
    - an unreachable folder. Line: `<path> cannot be reached: <why>`. next: `make <path> reachable again (mount its
      volume), then ccwuji uninit again`.
 

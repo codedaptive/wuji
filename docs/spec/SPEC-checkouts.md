@@ -78,6 +78,10 @@ replace them.
     branch tip is kept at <ref>`, with `<parent>` short, and JSON `kept` is {ref, on: `parent`}. Neither: NotJoined,
     naming the branch and the parent. No zone appears in a checkout's construction or answer: ContentOn's `Zone`
     and `Origin` arms are a request folder's, and leave with request folders (SPEC-separation).
+  - **uninit** reads a checkout as it reads a request folder (SPEC-cli 09 check 1). A present checkout with unsaved
+    work is named. A gone one is named when its snapshot `refs/wuji/checkout-snap/<branch name>` holds a tree its
+    own branch's tip lacks and is not held elsewhere (SPEC-folders uninit_folder_checks). The checkout's branch is
+    outside Wuji's names, so uninit leaves it. The snapshot ref is what it would delete.
   - **Remove's locks.** cli holds `join-<parent>` and the checkout's own branch lock (below, "Locks"), then
     `folders`. folders' teardown takes the folder's own lock under `folders`, as for a request folder
     (SPEC-folders WO-folders-1 "The order"), so cli takes no folder lock of its own.
