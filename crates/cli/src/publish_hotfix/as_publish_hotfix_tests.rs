@@ -45,6 +45,14 @@ fn as_publish_hotfix_cases() {
             with_next("record it, then ccwuji publish --no-push --actor <name>"),
             format!("record it, then ccwuji publish-hotfix {HOTFIX} --no-push --actor <name>"),
         ),
+        (
+            "a checked-out branch keeps its next",
+            publish_error_report(
+                &PublishError::CheckedOut { branch: "main".to_string(), paths: vec!["/work/main".into()] },
+                &refs(),
+            ),
+            "git -C /work/main switch --detach, then repeat the same command".to_string(),
+        ),
         ("a next with no repeat", with_next("nothing to do"), "nothing to do".to_string()),
     ];
     for (name, given, next) in rows {
