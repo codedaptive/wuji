@@ -20,6 +20,13 @@ pub const OWN_MESSAGE: &str = "own\n\nWuji-Request: zit\nWuji-Zone: zit-zone\n";
 
 pub type Log<'a> = LogMemory<'a, GitMemory>;
 
+pub fn assert_nothing_moved(f: &Fixture, log: &Log<'_>, refs: Vec<(Oid, String)>, count: usize, snap: Oid, label: &str) {
+    assert_eq!(f.refs(), refs, "{label}");
+    assert_eq!(log.read_valued_log().unwrap().records.len(), count, "{label}");
+    assert!(!f.state_exists(), "{label}");
+    assert_eq!(f.git.read_ref("refs/wuji/snap/keep").unwrap(), Some(snap), "{label}");
+}
+
 pub fn top() -> &'static Path {
     Path::new(if cfg!(windows) { r"C:\repo" } else { "/repo" })
 }

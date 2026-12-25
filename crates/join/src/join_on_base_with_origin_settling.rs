@@ -50,17 +50,22 @@ pub fn join_on_base_with_origin_settling<G: ?Sized + GitRepo + GitRefs + GitObje
         Cow::Borrowed(names)
     };
     let (current, as_zone) = read_sides(git, &names, &zone_tip, joining.as_ref())?;
+    let request_tip = git
+        .read_ref(request_ref)
+        .map_err(JoinRunError::Git)?
+        .ok_or_else(|| JoinRunError::RequestMissing(request_ref.to_string()))?;
+    let request_in_zone = git.is_ancestor(&request_tip, &zone_tip).map_err(JoinRunError::Git)?;
+    if !request_in_zone && nothing_of_its_own(git, &base.base, &request_tip)? {
+        let answer = BaseJoinWith { answer: BaseJoinAnswer::NothingToJoin { base: base.clone() }, as_zone };
+        return Ok(Settled { answer, settled: Vec::new() });
+    }
     if base.partners.is_empty() && current.is_empty() {
         let joined = join_recording(git, log, fs, folder, zone, request_ref, actor, Some(base), origin_tip, receipts)?;
         let answer = BaseJoinWith { answer: BaseJoinAnswer::Plain(joined.answer), as_zone };
         return Ok(Settled { answer, settled: joined.settled });
     }
-    let request_tip = git
-        .read_ref(request_ref)
-        .map_err(JoinRunError::Git)?
-        .ok_or_else(|| JoinRunError::RequestMissing(request_ref.to_string()))?;
     let read = BaseJoinRead {
-        request_in_zone: git.is_ancestor(&request_tip, &zone_tip).map_err(JoinRunError::Git)?,
+        request_in_zone,
         zone_tip,
         base: base.base.clone(),
         base_parents: git.commit_info(&base.base).map_err(JoinRunError::Git)?.parents,
@@ -86,4 +91,10 @@ pub fn join_on_base_with_origin_settling<G: ?Sized + GitRepo + GitRefs + GitObje
         }
     };
     Ok(Settled { answer: BaseJoinWith { answer, as_zone }, settled })
+}
+
+fn nothing_of_its_own<G: ?Sized + GitObjects + GitHistory>(git: &G, base: &Oid, tip: &Oid) -> Result<bool, JoinRunError> {
+    let tip_tree = git.commit_info(tip).map_err(JoinRunError::Git)?.tree;
+    let base_tree = git.commit_info(base).map_err(JoinRunError::Git)?.tree;
+    Ok(tip_tree == base_tree && !git.rev_list(base, tip).map_err(JoinRunError::Git)?.is_empty())
 }
