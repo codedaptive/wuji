@@ -55,7 +55,7 @@ pub fn removed_finished(f: &Fixture, answer: Result<(wuji_types::Removed, Vec<wu
 
 pub fn caller<T>(f: &Fixture, work: impl FnOnce() -> Result<T, FolderError>) -> Result<T, FolderError> {
     match f.log.with_lock_waiting(&LockName::Folders, "maintenance-integration", Duration::ZERO, || {
-        f.log.recover().map_err(FolderError::Oplog)?;
+        f.log.recover().map_err(|stopped| FolderError::Oplog(stopped.error))?;
         work()
     }) {
         Ok(value) => Ok(value),

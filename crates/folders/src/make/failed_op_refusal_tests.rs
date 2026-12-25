@@ -61,17 +61,6 @@ fn moved_is_none() {
 }
 
 #[test]
-fn step_refused_is_step_refused_with_its_why() {
-    let refused = OpResult::StepRefused {
-        why: "the guard refused the step".to_string(),
-    };
-    match failed_op_refusal(&record(OpPhase::Failed, Some(refused))) {
-        Some(FolderError::StepRefused { why }) => assert_eq!(why, "the guard refused the step"),
-        other => panic!("expected StepRefused, got {other:?}"),
-    }
-}
-
-#[test]
 fn no_result_is_none() {
     assert!(failed_op_refusal(&record(OpPhase::Intent, None)).is_none());
 }

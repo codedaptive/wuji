@@ -137,6 +137,12 @@
 - Preserve the OS error for the next Entry only; other methods do not consume it — src/fail_once_tests.rs::fail_once_preserves_os_error_and_consumes_only_matching_method[Entry]
 - Preserve the OS error for the next WriteWhole only; other methods do not consume it — src/fail_once_tests.rs::fail_once_preserves_os_error_and_consumes_only_matching_method[WriteWhole]
 
+## fail_once_after
+
+- Fail the first call with the given error kind when skip is 0, then let later calls succeed — src/fail_once_after_tests.rs::fail_once_after_skips_then_fails_once["skip 0"]
+- Let one call through when skip is 1, fail the second with the given error kind, then let the third succeed — src/fail_once_after_tests.rs::fail_once_after_skips_then_fails_once["skip 1"]
+- Do not consume the skip on a call of another method — src/fail_once_after_tests.rs::fail_once_after_skips_then_fails_once["other method first"]
+
 ## fail_entry_at
 
 - Fail every Entry call for exactly the given path with the given kind, not only the first — src/fail_entry_at_tests.rs::fail_entry_at
