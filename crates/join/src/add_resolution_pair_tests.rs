@@ -1,7 +1,7 @@
 // codechi:test rit
 
 use crate::add_resolution_pair::add_resolution_pair;
-use crate::resolution::resolution_pair::ResolutionPair;
+use crate::resolution::ResolutionPair;
 use std::cell::Cell;
 use wuji_types::Oid;
 

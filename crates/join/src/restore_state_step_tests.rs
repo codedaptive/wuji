@@ -2,7 +2,7 @@
 
 use crate::join_state::JoinState;
 use crate::restore_state_step::restore_state_step;
-use crate::resolution::resolution_pair::ResolutionPair;
+use crate::resolution::ResolutionPair;
 use crate::restore_step::RestoreStep;
 use std::path::PathBuf;
 use wuji_types::Oid;

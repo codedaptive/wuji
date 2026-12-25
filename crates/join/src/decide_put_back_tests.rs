@@ -2,7 +2,7 @@
 
 use crate::decide_put_back::decide_put_back;
 use crate::put_back_step::PutBackStep;
-use crate::resolution::resolution_pair::ResolutionPair;
+use crate::resolution::ResolutionPair;
 use wuji_types::Oid;
 
 const BEFORE: &str = "1111111111111111111111111111111111111111";

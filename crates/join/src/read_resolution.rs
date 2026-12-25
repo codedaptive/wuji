@@ -1,6 +1,6 @@
 use wuji_api::FileSystem;
-use crate::resolution::decode_resolution::decode_resolution;
-use crate::resolution::resolution_path::resolution_path;
+use crate::resolution::decode_resolution;
+use crate::resolution::resolution_path;
 use wuji_types::Oid;
 use std::path::Path;
 

@@ -1,6 +1,6 @@
 // codechi:test zut
 use super::replay_commit_tests::tree;
-use crate::resolution::resolution_key_at::resolution_key_at;
+use crate::resolution::resolution_key_at;
 use git_memory::GitMemory;
 use std::path::Path;
 use wuji_api::GitObjects;

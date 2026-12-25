@@ -1,5 +1,5 @@
 use wuji_api::GitObjects;
-use crate::resolution::resolution_name::resolution_name;
+use crate::resolution::resolution_name;
 use wuji_types::{GitError, Oid, TreeEntryError};
 use std::path::Path;
 

@@ -109,6 +109,8 @@ fn root_commit_is_refused_before_any_merge() {
     let git = GitMemory::new("repo");
     let root = commit(&git, &[], "root", &[]);
     let onto = commit(&git, &[], "onto", &[]);
+    git.fail_once("commit_tree", GitError::refusal(vec![], "unexpected write"));
+    git.fail_once("merge_tree", GitError::refusal(vec![], "unexpected merge"));
     assert_eq!(step(&git, &onto, &onto, &root), Err(JoinError::RootCommit(root)));
 }
 

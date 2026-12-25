@@ -1,5 +1,5 @@
-use crate::resolution::resolution_pair::ResolutionPair;
-use crate::resolution::resolution_value_name::RESOLUTION_VALUE;
+use crate::resolution::ResolutionPair;
+use crate::resolution::RESOLUTION_VALUE;
 use wuji_types::Oid;
 
 /// None when `name` does not start with RESOLUTION_VALUE: the pair is another value. Else the pair, or a refusal

@@ -1,7 +1,7 @@
 // codechi:test rit
 
-use crate::resolution::decode_resolution::decode_resolution;
-use crate::resolution::encode_resolution::encode_resolution;
+use crate::resolution::decode_resolution;
+use crate::resolution::encode_resolution;
 use wuji_types::Oid;
 
 const SHA1: &str = "abcdef0123456789abcdef0123456789abcdef01";
