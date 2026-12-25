@@ -96,13 +96,11 @@ fn binary_undo_precheck_keeps_another_real_paused_join_before_snapshot_ref_or_in
     let s = Resolved::new(); let other_ref = "refs/heads/req/core/other";
     let other = s.w.s.f.commit(&s.w.s.f.base, &[("src/file", b"other request\n")], "other request\n");
     raw(&s.w.s.f.git, &["update-ref", other_ref, other.as_str()]);
-    let answer = oplog::Log::new(&s.w.s.f.git, oplog_files::Files::at(&s.w.s.f.common).store()).with_lock(&LockName::Join("core".into()), "other-pause", || {
-        crate::support::with_op_log(&s.w.s.f.git, &s.w.s.f.common, |log| log.recover()).unwrap();
-        let files = oplog_files::Files::at(&s.w.s.f.common);
-        let log = oplog::Log::new(&s.w.s.f.git, files.store());
+    let answer = crate::support::with_op_log(&s.w.s.f.git, &s.w.s.f.common, |log| log.with_lock(&LockName::Join("core".into()), "other-pause", || {
+        log.recover().unwrap();
         join::join_settling(
             &s.w.s.f.git,
-            &log,
+            log,
             &System,
             &s.w.s.f.request,
             "core",
@@ -111,7 +109,7 @@ fn binary_undo_precheck_keeps_another_real_paused_join_before_snapshot_ref_or_in
             &wuji_types::Receipts(&|_: &Path| false),
         )
         .map(|s| s.answer)
-    }).unwrap();
+    })).unwrap();
     assert!(matches!(answer, JoinAnswer::Conflicted { commit, files, .. }
         if commit == other && files == vec![PathBuf::from("src/file")]));
     let paused = fs::read(state(&s.w)).unwrap(); let before = observe(&s.w); let index = index_bytes(&s.w);
