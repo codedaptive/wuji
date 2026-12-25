@@ -16,6 +16,10 @@ impl FileSystem for FirstEntryHook {
         self.files.write_whole_executable(path, bytes)
     }
 
+    fn write_link(&self, path: &Path, target: &[u8]) -> io::Result<()> {
+        self.files.write_link(path, target)
+    }
+
     fn runnable(&self, path: &Path) -> bool {
         self.files.runnable(path)
     }
