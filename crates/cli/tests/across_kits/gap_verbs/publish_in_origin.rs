@@ -41,6 +41,7 @@ impl Batch {
         if advance {
             raw(&origin, &["commit", "--allow-empty", "-qm", "another publisher"]);
         }
+        raw(&origin, &["checkout", "-q", "--detach"]);
         write_fixture_rule(origin.repo(), &f.init_args, &["--require-publish", required]).unwrap();
         self.clone.h.run(origin.repo(), &["guard", "install"], 0, "installed");
         origin
@@ -90,6 +91,30 @@ fn missing_origin_name_leaves_both_repositories_unchanged() {
     assert_eq!(refused.text("refusal"), "the origin's rule lacks release");
     assert!(!refused.flag("pushed"));
     assert_eq!(snapshot(), before);
+}
+
+#[test]
+fn attached_worktree_of_the_guarded_origin_is_reported() {
+    let batch = Batch::landed();
+    let origin = batch.guarded_origin("ccjin-proven", false);
+    let worktree = batch.clone.h.f.root.join("receiver-main");
+    raw(&origin, &["worktree", "add", "-q", worktree.to_str().unwrap(), "main"]);
+    let log = oplog_files::oplog_path(&origin.common_dir().unwrap());
+    let landing = batch.clone.h.f.common.join("wuji/landing.json");
+    let snapshot = || (batch.clone.observe(), fs::read(&landing).unwrap(), raw(&origin, &["for-each-ref"]), fs::read(&log).ok());
+    let before = snapshot();
+    let refused = batch.clone.app(&["publish"], 3, "checked-out");
+    assert_eq!(snapshot(), before);
+    assert!(origin.list_refs(INCOMING).unwrap().is_empty());
+    assert_eq!(refused.text("branch"), "main");
+    let paths = refused.strings("checked_out");
+    assert_eq!(paths.len(), 1);
+    assert_eq!(fs::canonicalize(&paths[0]).unwrap(), fs::canonicalize(&worktree).unwrap());
+    assert!(!refused.flag("pushed"));
+    assert_eq!(refused.strings("lines"), &[
+        format!("main is checked out at {}, so moving it would leave that checkout's files behind the branch", paths[0]),
+        "nothing was pushed or moved".to_string(),
+    ]);
 }
 
 #[test]
