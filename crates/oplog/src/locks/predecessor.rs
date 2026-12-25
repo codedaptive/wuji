@@ -1,6 +1,6 @@
 use super::order::Order;
-use wuji_types::{LockError, LockRecord};
-use super::{decide_lock_staleness, LockStaleness, PidProbe};
+use wuji_types::{decide_lock_staleness, LockError, LockRecord, LockStaleness};
+use super::PidProbe;
 
 pub(super) fn predecessor(
     mine: Order,

@@ -8,8 +8,8 @@ use super::remove_stale_lock::remove_stale_lock;
 use super::takeover_guard::TakeoverGuard;
 use super::takeover_guard_path;
 use super::write_new_lock_file::write_new_lock_file;
-use wuji_types::{LockError, LockRecord};
-use super::{decide_lock_staleness, AcquiredLock, LockStaleness};
+use wuji_types::{decide_lock_staleness, LockError, LockRecord, LockStaleness};
+use super::AcquiredLock;
 
 pub(crate) fn take_over_stale_lock(
     store: OplogStore<'_>,

@@ -8,6 +8,6 @@ impl<G: ?Sized + GitRefs + GitHistory> PidProbe for LogMemory<'_, G> {
     }
 
     fn pid_state(&self, pid: u32) -> PidState {
-        self.lock().pids.get(&pid).copied().unwrap_or(PidState::Alive(None))
+        self.lock().pid_state(pid)
     }
 }

@@ -1,8 +1,9 @@
 use crate::{
     apply_core::apply_core, clear_dead_locks::clear_dead_locks, close_intent::close_intent,
-    lock_notifying::lock_notifying, move_old_refs::move_old_refs, new_change_id::new_change_id,
-    open_intent::open_intent, open_remote_intent::open_remote_intent, read_op_log::read_op_log,
-    read_valued_log::read_valued_log, recover::recover, restore::restore, undo::undo, LogMemory,
+    lock_notifying::lock_notifying, lock_path::lock_path, move_old_refs::move_old_refs,
+    new_change_id::new_change_id, open_intent::open_intent, open_remote_intent::open_remote_intent,
+    read_op_log::read_op_log, read_valued_log::read_valued_log, recover::recover, restore::restore,
+    undo::undo, LogMemory,
 };
 use std::{path::PathBuf, time::Duration};
 use wuji_api::{GitHistory, GitRefs, LogOps, PidProbe};
@@ -137,7 +138,7 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
     }
 
     fn lock_path(&self, name: &LockName) -> Result<PathBuf, LockError> {
-        Ok(PathBuf::from(wuji_types::lock_file_name(name)?))
+        lock_path(name)
     }
 
     fn clear_dead_locks(&self, held: &[LockName]) -> Result<Vec<String>, LockError> {
