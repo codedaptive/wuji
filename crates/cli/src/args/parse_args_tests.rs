@@ -164,7 +164,7 @@ fn folder_guard_or_zone_naming_none_of_its_sub_verbs_is_a_usage_error_and_a_know
         err(&["folder"]),
         usage(
             "folder",
-            "folder needs a sub-verb: zone, restart, request, remove, refresh, attempts, keep, drop, release, widen or narrow",
+            "folder needs a sub-verb: new, zone, restart, request, remove, refresh, attempts, keep, drop, release, widen or narrow",
             false
         )
     );

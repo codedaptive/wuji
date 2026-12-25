@@ -11,8 +11,7 @@ fn resolve_live_join_lock_is_exit_three_with_exact_holder_and_no_snapshot_or_sta
     let r = Paused::new(false); let f = &r.f; f.write("sub/keep", b"must not be snapshotted\n");
     let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "resolve-live-holder".into(), since: 321 };
     crate::support::join_wait(&f.common, 0);
-    let files = oplog_files::Files::at(&f.common);
-    let held = oplog::acquire_lock_in(files.store(), &LockName::Join("core".into()), &holder).unwrap();
+    let held = with_store(&f.common, |store| oplog::acquire_lock_in(store, &LockName::Join("core".into()), &holder).unwrap());
     let bytes = fs::read(f.lock_path()).unwrap(); let before = f.observe(); let state = r.state_bytes();
     let report = f.report(&["--json", "resolve"], "resolve", 4, "busy");
     assert_eq!(report.number("holder_pid"), u64::from(holder.pid)); assert_eq!(report.text("holder_host"), holder.host);
@@ -61,13 +60,13 @@ fn resolve_argument_is_exit_four_with_full_usage_and_no_lock_or_work() {
 #[test]
 fn real_attempt_folders_refuse_join_and_resolve_before_held_lock_recovery_or_snapshot() {
     let f = Fixture::new(); f.save_topic(); let attempts = f.root.join("attempts");
-    let files = oplog_files::Files::at(&f.common);
-    let log = oplog::Log::new(&f.git, files.store());
-    log.recover().unwrap();
-    folders::make_attempts_waiting(&setup(&f.git, &attempts), &log, "core", "task", &["src".into(), "sub".into()], 2,
-        wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    with_op_log(&f.git, &f.common, |log| {
+        log.recover().unwrap();
+        folders::make_attempts_waiting(&setup(&f.git, &attempts), log, "core", "task", &["src".into(), "sub".into()], 2,
+            wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    });
     let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "must-not-inspect-lock".into(), since: 456 };
-    let held = oplog::acquire_lock_in(files.store(), &LockName::Join("core".into()), &holder).unwrap();
+    let held = with_store(&f.common, |store| oplog::acquire_lock_in(store, &LockName::Join("core".into()), &holder).unwrap());
     let lock = fs::read(f.lock_path()).unwrap();
     for k in [1, 2] {
         let path = attempts.join(format!("try-{k}")); write(&path, "src/file", b"unsaved attempt work\n");

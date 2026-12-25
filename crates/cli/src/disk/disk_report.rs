@@ -1,26 +1,16 @@
-use wuji_types::DiskReport;
+use wuji_types::{DiskReport, FolderDisk, ListedRecord};
 
 use super::{holds_json, holds_line, skipped_entry, FolderHolds};
 use verbs::folder::folder_kind_text;
 use verbs::report::{ExitCode, OutValue, Report};
+use crate::upkeep::checkout_line;
 
 pub fn disk_report(report: &DiskReport, holds: &[FolderHolds]) -> Report {
     let mut lines: Vec<String> = report
         .folders
         .iter()
         .zip(holds)
-        .flat_map(|(folder, held)| {
-            [
-                format!(
-                    "{}: {}; files {} bytes, build {} bytes",
-                    folder.path.display(),
-                    folder_kind_text(&folder.record),
-                    folder.files_bytes,
-                    folder.build_bytes
-                ),
-                holds_line(&folder.path, &folder.record, held),
-            ]
-        })
+        .flat_map(|(folder, held)| folder_lines(folder, held))
         .collect();
     let mut skipped = Vec::new();
     for folder in &report.skipped {
@@ -63,5 +53,21 @@ pub fn disk_report(report: &DiskReport, holds: &[FolderHolds]) -> Report {
                 ),
             ),
         ],
+    }
+}
+
+fn folder_lines(folder: &FolderDisk, held: &FolderHolds) -> Vec<String> {
+    match &folder.record {
+        ListedRecord::Folder(record) => vec![
+            format!(
+                "{}: {}; files {} bytes, build {} bytes",
+                folder.path.display(),
+                folder_kind_text(record),
+                folder.files_bytes,
+                folder.build_bytes
+            ),
+            holds_line(&folder.path, record, held),
+        ],
+        ListedRecord::Checkout(checkout) => vec![checkout_line(&folder.path, checkout)],
     }
 }

@@ -1,7 +1,7 @@
 // codechi:test zut
 use std::path::PathBuf;
 
-use wuji_types::{DiskReport, FolderDisk, FolderKind, FolderRecord, GoneEvidence, Oid, SkipKind, SkippedFolder, SweepEstimate, UnsavedCounts};
+use wuji_types::{CheckoutRecord, DiskReport, FolderDisk, FolderKind, FolderRecord, GoneEvidence, ListedRecord, Oid, SkipKind, SkippedFolder, SweepEstimate, UnsavedCounts};
 
 use super::{disk_report, FolderHolds, JoinedAnswer};
 use verbs::report::{ExitCode, OutValue, Report};
@@ -12,7 +12,7 @@ const REASON: &str = "folders reason text 8812";
 fn folder(path: &str, kind: FolderKind, request: Option<&str>, files_bytes: u64, build_bytes: u64) -> FolderDisk {
     FolderDisk {
         path: PathBuf::from(path),
-        record: FolderRecord {
+        record: ListedRecord::Folder(FolderRecord {
             kind,
             zone: "core".to_string(),
             request: request.map(str::to_string),
@@ -20,7 +20,7 @@ fn folder(path: &str, kind: FolderKind, request: Option<&str>, files_bytes: u64,
             work_order_paths: Vec::new(),
             needed_paths: Vec::new(),
             parent: None,
-        },
+        }),
         volume: None,
         files_bytes,
         build_bytes,
@@ -129,6 +129,32 @@ fn an_attempt_folder_is_named_with_its_number() {
     assert_eq!(
         disk_report(&report, &HOLDS[1..]).lines[0],
         "/w/tries/try-2: attempt folder 2 of request fix-1 in zone core; files 10 bytes, build 20 bytes"
+    );
+}
+
+#[test]
+fn a_checkout_is_listed_on_one_line_with_its_parent_and_branch() {
+    let mut report = disk(0);
+    report.folders = vec![FolderDisk {
+        record: ListedRecord::Checkout(CheckoutRecord {
+            branch: "refs/heads/work-a".to_string(),
+            parent: "refs/heads/main".to_string(),
+            base: Oid::parse(BASE).expect("a valid oid"),
+            paths: vec!["src".to_string()],
+            actor: "work-a".to_string(),
+        }),
+        ..folder("/w/a", FolderKind::Request, None, 10, 20)
+    }];
+    let held = [FolderHolds {
+        unsaved: UnsavedCounts { tracked: 1, untracked: 2 },
+        joined: JoinedAnswer::Unknown("a checkout".to_string()),
+    }];
+    assert_eq!(
+        disk_report(&report, &held).lines[..2],
+        [
+            "/w/a is a checkout of main on work-a",
+            "object store: 50000 bytes, counted once",
+        ]
     );
 }
 

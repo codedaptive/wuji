@@ -7,15 +7,15 @@ use verbs::context::FolderContext;
 use verbs::lock::{lock_name_for, locked_act_waiting};
 use verbs::opkey::op_key;
 use verbs::report::{failure_report, Report};
-use wuji_types::gaps;
+use wuji_types::{gaps, ListedRecord};
 
-use super::{need_error_report, need_report, need_with_next, read_need_paths};
+use super::{need_error_report, need_report, need_with_next, read_need_paths, run_checkout_need};
 use crate::join::attempt_refusal;
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::status::{read_branch_tips, read_progress};
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 pub fn run_need(context: &ShellContext) -> Report {
     act(context).unwrap_or_else(|report| report)
@@ -27,20 +27,24 @@ fn act(context: &ShellContext) -> Result<Report, Report> {
         let reason = "need takes one or more paths".to_string();
         return Err(usage_report(&UsageError { verb: Some("need".to_string()), reason, json: args.json }));
     }
-    if let Some(refusal) = context.folder.as_ref().and_then(|folder| attempt_refusal("need", &folder.record)) {
+    if let Some(folder @ FolderContext { record: ListedRecord::Checkout(record), .. }) = &context.folder {
+        return Ok(run_checkout_need(context, folder, record));
+    }
+    let record = context.folder.as_ref().map(|folder| record_for_verb("need", folder)).transpose()?;
+    if let Some(refusal) = record.and_then(|record| attempt_refusal("need", record)) {
         return Err(refusal);
     }
-    let (Some(folder), Some(config)) = (&context.folder, &context.config) else {
+    let (Some(folder), Some(record), Some(config)) = (&context.folder, record, &context.config) else {
         let what = "need runs with its folder and the Wuji config, and the shell gave it neither";
         return Err(failure_report("need", what));
     };
     let git = Git::new(&folder.toplevel);
     let clean = read_need_paths(&git, &folder.toplevel, &args.rest)?;
-    let Some(request) = folder.record.request.as_deref() else {
+    let Some(request) = record.request.as_deref() else {
         return Err(failure_report("need", "this folder's record names no request"));
     };
-    read_branch_tips(&git, &folder.record.zone, request, "need")?;
-    let Some(lock) = lock_name_for(args.verb.lock, &folder.record.zone) else {
+    read_branch_tips(&git, &record.zone, request, "need")?;
+    let Some(lock) = lock_name_for(args.verb.lock, &record.zone) else {
         return Err(failure_report("need", "the verb table gives need no lock; need runs under join-<zone>"));
     };
     with_op_log(&git, &folder.common, |log| {
@@ -59,7 +63,7 @@ fn act(context: &ShellContext) -> Result<Report, Report> {
         ))?;
         let report = need_report(&clean, &needed.added, &gaps(&needed.record), String::new());
         let progress = read_progress(
-            &FolderContext { record: needed.record, ..folder.clone() },
+            &FolderContext { record: ListedRecord::Folder(needed.record), ..folder.clone() },
             &snapshot_settings_for(config),
             &context.actor,
             "need",

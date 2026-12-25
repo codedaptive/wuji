@@ -15,7 +15,7 @@ fn move_zone(p: &Prepared) {
     assert_eq!(p.f.git.read_ref(ZONE).unwrap(), Some(p.new.clone()));
 }
 fn records(p: &Prepared) -> Vec<OpRecord> {
-    oplog::read_op_log_in(oplog_files::Files::at(&p.f.common).store()).unwrap().records.into_iter().filter(|r| r.kind == "after-publish").collect()
+    crate::support::with_store(&p.f.common, oplog::read_op_log_in).unwrap().records.into_iter().filter(|r| r.kind == "after-publish").collect()
 }
 fn assert_pair(p: &Prepared, pair: &[OpRecord], before: u64, after: u64) {
     assert_eq!(pair.len(), 2); assert!(!pair[0].op_id.is_empty());
@@ -32,7 +32,7 @@ fn assert_pair(p: &Prepared, pair: &[OpRecord], before: u64, after: u64) {
 fn rit_after_publish_key_reason_and_metadata_name_the_actual_zone_move() {
     let p = Prepared::new(); assert_eq!(p.publish(&p.f.git), PublishAnswer::Published { origin: p.new.clone() });
     let before = now(); move_zone(&p); let after = now(); assert_pair(&p, &records(&p), before, after);
-    let marked = oplog::read_marked_log_in(oplog_files::Files::at(&p.f.common).store()).unwrap().records;
+    let marked = crate::support::with_store(&p.f.common, oplog::read_marked_log_in).unwrap().records;
     assert!(marked.iter().filter(|m| m.record.kind == "after-publish").all(|m| m.remote.is_none() && m.values.is_empty()));
 }
 #[test]

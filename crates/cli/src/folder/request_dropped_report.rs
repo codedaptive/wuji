@@ -1,12 +1,13 @@
 use std::path::Path;
 
-use super::dropped_object;
+use wuji_types::ListedRecord;
+
+use super::{dropped_object, record_fields, record_name};
 use verbs::report::{ExitCode, OutValue, Report};
 
 pub fn request_dropped_report(
     path: &Path,
-    zone: &str,
-    request: &str,
+    record: &ListedRecord,
     present: bool,
     branch: Option<&str>,
     snapshot: Option<&str>,
@@ -16,20 +17,26 @@ pub fn request_dropped_report(
         .into_iter()
         .filter_map(|(leaf, name)| name.map(|_| leaf))
         .collect();
+    let what = match record {
+        ListedRecord::Folder(_) => "request",
+        ListedRecord::Checkout(_) => "checkout",
+    };
+    let [first, second] = record_fields(record);
     Report {
         verb: "folder".to_string(),
         exit: ExitCode::Done,
         outcome: "dropped".to_string(),
         lines: vec![format!(
-            "dropped {zone}/{request}: its folder is removed and its work kept at {root}/ ({})",
+            "dropped {}: its folder is removed and its work kept at {root}/ ({})",
+            record_name(record),
             leaves.join(", ")
         )],
         owner: None,
-        next: "nothing more for this request; its kept refs go only by ccwuji sweep --ref <full ref name>".to_string(),
+        next: format!("nothing more for this {what}; its kept refs go only by ccwuji sweep --ref <full ref name>"),
         fields: vec![
             ("path".to_string(), OutValue::Text(path.display().to_string())),
-            ("zone".to_string(), OutValue::Text(zone.to_string())),
-            ("request".to_string(), OutValue::Text(request.to_string())),
+            first,
+            second,
             ("presence".to_string(), OutValue::Text(if present { "present" } else { "gone" }.to_string())),
             ("dropped".to_string(), dropped),
         ],

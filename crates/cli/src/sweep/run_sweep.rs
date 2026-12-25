@@ -11,11 +11,12 @@ use wuji_types::LockName;
 
 use super::{
     parse_sweep_args, sweep_build_failure_report, sweep_report, sweep_set_aside_failure_report, sweep_unreleased_report,
+    with_listed_checkouts,
 };
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
-use crate::upkeep::{config_zones, folders_error_report, no_zones_report};
+use crate::upkeep::{config_zones, folders_error_report, no_zones_report, read_checkouts};
 use crate::with_op_log;
 
 const VERB: &str = "sweep";
@@ -51,6 +52,7 @@ pub fn run_sweep(context: &ShellContext, cwd: &Path) -> Report {
             VERB,
             None,
             || {
+                let checkouts = read_checkouts(&git).map_err(|error| folders_error_report(VERB, &error))?;
                 let swept = folders::sweep_refs(
                     &git,
                     log,
@@ -69,16 +71,22 @@ pub fn run_sweep(context: &ShellContext, cwd: &Path) -> Report {
                     ),
                     None => None,
                 };
-                done = Some((swept.clone(), build.clone()));
-                Ok((swept, build))
+                let found = (swept, build, checkouts);
+                done = Some(found.clone());
+                Ok(found)
             },
         ));
         match (locked, done) {
-            (Ok((swept, build)), _) => match folders::sweep_set_aside(&git, log, &System) {
-                Ok(aside) => sweep_report(&swept, build.as_ref(), &aside),
-                Err(error) => sweep_set_aside_failure_report(&swept, build.as_ref(), &error),
-            },
-            (Err(release), Some((swept, build))) => sweep_unreleased_report(&swept, build.as_ref(), release),
+            (Ok((swept, build, checkouts)), _) => {
+                let report = match folders::sweep_set_aside(&git, log, &System) {
+                    Ok(aside) => sweep_report(&swept, build.as_ref(), &aside),
+                    Err(error) => sweep_set_aside_failure_report(&swept, build.as_ref(), &error),
+                };
+                with_listed_checkouts(report, &checkouts)
+            }
+            (Err(release), Some((swept, build, checkouts))) => {
+                with_listed_checkouts(sweep_unreleased_report(&swept, build.as_ref(), release), &checkouts)
+            }
             (Err(report), None) => report,
         }
     })

@@ -43,13 +43,12 @@ fn killed_cli_after_actual_rebase_transaction_recovers_then_moves_folder_before_
     assert!(!f.request.join("src/upstream").exists(), "the app has not moved the folder yet");
     let records = f.records();
     let intent = records.iter().find(|r| r.kind == "join-rebase" && r.phase == wuji_types::OpPhase::Intent).unwrap();
-    let files = oplog_files::Files::at(&f.common);
-    assert_eq!(oplog::open_intent_in(files.store(), &intent.op_id).unwrap(), Some(intent.moves.clone()));
+    assert_eq!(with_store(&f.common, |store| oplog::open_intent_in(store, &intent.op_id).unwrap()), Some(intent.moves.clone()));
     let report = f.report(&["--json", "join"], "join", 0, "joined");
     assert_eq!(report.text("finished_move_from"), old.as_str()); assert_eq!(report.text("finished_move_to"), new.as_str());
     assert!(!report.flag("saved_written"), "folder catch-up must happen BEFORE saving, not save the old folder as new work");
     assert_eq!(f.head(), new); assert_eq!(fs::read(f.request.join("src/upstream")).unwrap(), b"upstream work\n");
     assert_eq!(f.records().iter().filter(|r| r.kind == "join-rebase" && r.phase == wuji_types::OpPhase::Done).count(), 1);
-    assert_eq!(oplog::open_intent_in(files.store(), &intent.op_id).unwrap(), None); assert!(!f.lock_path().exists());
+    assert_eq!(with_store(&f.common, |store| oplog::open_intent_in(store, &intent.op_id).unwrap()), None); assert!(!f.lock_path().exists());
     let before = f.observe(); f.report(&["--json", "join"], "join", 0, "joined"); assert_eq!(f.observe(), before);
 }

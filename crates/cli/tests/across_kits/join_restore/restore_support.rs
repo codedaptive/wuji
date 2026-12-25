@@ -3,6 +3,7 @@ use super::commit::commit;
 use super::git_out::git_out;
 use super::support::Fixture;
 use super::tree::tree;
+use crate::support::{with_op_log, with_store};
 use wuji_types::OpCaller;
 use wuji_api::LogOps;
 use std::{fs, path::PathBuf};
@@ -144,7 +145,7 @@ impl Scenario {
         };
         let outcome = self
             .call(|_log| {
-                oplog::Log::new(&self.f.git, oplog_files::Files::at(&self.common()).store()).undo(&[REQUEST.into()], &caller, &[])
+                with_op_log(&self.f.git, &self.common(), |log| log.undo(&[REQUEST.into()], &caller, &[]))
                     .map_err(JoinRunError::Oplog)
             })
             .unwrap();
@@ -167,7 +168,7 @@ impl Scenario {
     }
 
     pub fn done(&self) -> ValuedRecord {
-        let log = oplog::read_valued_log_in(oplog_files::Files::at(&self.common()).store()).unwrap();
+        let log = with_store(&self.common(), oplog::read_valued_log_in).unwrap();
         let mut records = log
             .records
             .into_iter()

@@ -1,13 +1,9 @@
-//! `ccwuji join`: the pending folder move detector (a rebase's, a joined partner request's, an undo's, an absorb's or
-//! a folder keep's), the base its
-//! folder record must hold and its finish, the folder record's rewrite, the `--with` partners and the partners a join
-//! merges with, the run's setup, the save's inputs, the reports and their parts, and the runner.
-
 mod answer_part;
 mod answer_part_value;
 mod attempt_next;
 mod attempt_refusal;
 mod base_answer_part;
+mod checkout;
 mod find_pending_move;
 mod finish_pending_move;
 mod finished_by_paused_join;
@@ -35,6 +31,7 @@ mod partners_conflicted_report;
 mod partners_to_join;
 mod pending_base;
 mod pending_move;
+mod read_base_of;
 mod read_pending_move;
 mod rebased_onto_merge_line;
 mod request_run;
@@ -44,6 +41,7 @@ mod request_run_for;
 mod run_join;
 mod save_from_formatted;
 mod save_part;
+mod save_work;
 mod then_moved;
 
 #[cfg(test)]
@@ -112,6 +110,10 @@ pub(crate) use answer_part_value::AnswerPart;
 pub(crate) use attempt_next::attempt_next;
 pub(crate) use attempt_refusal::attempt_refusal;
 pub(crate) use base_answer_part::base_answer_part;
+pub(crate) use checkout::{
+    checkout_answer_part, checkout_join_refusal_report, checkout_join_run, checkout_move_refusal_report,
+    run_checkout_join,
+};
 pub(crate) use find_pending_move::find_pending_move;
 pub(crate) use finish_pending_move::finish_pending_move;
 pub(crate) use finished_by_paused_join::finished_by_paused_join;
@@ -138,6 +140,7 @@ pub(crate) use partners_conflicted_report::partners_conflicted_report;
 pub(crate) use partners_to_join::partners_to_join;
 pub(crate) use pending_base::pending_base;
 pub(crate) use pending_move::PendingMove;
+pub(crate) use read_base_of::read_base_of;
 pub(crate) use read_pending_move::read_pending_move;
 pub(crate) use rebased_onto_merge_line::rebased_onto_merge_line;
 pub(crate) use request_run::RequestRun;
@@ -147,4 +150,5 @@ pub(crate) use rewrite_refusal::rewrite_refusal;
 pub(crate) use run_join::run_join;
 pub(crate) use save_from_formatted::save_from_formatted;
 pub(crate) use save_part::save_part;
+pub(crate) use save_work::save_work;
 pub(crate) use then_moved::then_moved;

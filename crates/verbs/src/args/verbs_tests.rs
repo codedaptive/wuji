@@ -261,7 +261,8 @@ fn folder_is_a_harness_verb_under_the_join_lock_that_needs_the_config() {
     assert!(folder.needs_config);
     assert_eq!(
         folder.usage,
-        "ccwuji folder (zone <zone> <path> [--start <commit>] | restart <zone> --start <commit> | request <zone> \
+        "ccwuji folder (new <path> --parent <branch> --branch <branch> --paths <path>... | \
+         zone <zone> <path> [--start <commit>] | restart <zone> --start <commit> | request <zone> \
          <request> <path> --paths <path>... [--with <zone>|<zone>/<request>|<zone>@<commit>]... | remove <path> \
          [--drop | --force] | attempts <n> <dir> | keep <k> | drop | refresh <zone folder path> [--with <zone>]... | \
          release <request folder path> | widen <folder path> <path>... | narrow <folder path>) --actor <name> [--key \

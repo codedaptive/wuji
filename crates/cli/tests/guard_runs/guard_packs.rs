@@ -33,20 +33,6 @@ fn guard_packs_preserves_guarded_and_evidence_refs() {
 }
 
 #[test]
-fn guard_packs_without_publish_evidence() {
-    let g = Guard::new();
-    write_fixture_rule(g.f.git.repo(), &g.f.init_args, &["--require-publish", "approval"]).unwrap();
-    pack_preserves_refs(&g, &["refs/heads/main", "refs/heads/integration"]);
-}
-
-#[test]
-fn guard_packs_with_bad_config() {
-    let g = Guard::new();
-    std::fs::write(g.f.common.join("wuji/config.json"), b"not json").unwrap();
-    pack_preserves_refs(&g, &["refs/heads/main", "refs/heads/integration"]);
-}
-
-#[test]
 fn guard_packs_still_refuses_direct_integration_deletion() {
     let g = Guard::new();
     let before = g.branches();

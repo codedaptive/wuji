@@ -4,13 +4,14 @@ use verbs::request_base::recorded_base_of;
 use verbs::zone_folder_move::{follow_zone_folder, followed_folder_note, FollowedFolder};
 use wuji_api::LogOps;
 use wuji_system::System;
-use wuji_types::{BaseJoinAnswer, JoinAnswer, Oid, RecordedBase};
+use wuji_types::{BaseJoinAnswer, JoinAnswer, Oid, RecordedBase, SnapshotTarget};
 
 use super::{
     move_refusal_report, nothing_to_join_report, partners_conflicted_report, read_pending_move, rewrite_record_to,
     RequestRun,
 };
 use crate::folder::move_folder_with_config;
+use crate::save::request_of_target;
 
 const VERB: &str = "join";
 
@@ -20,8 +21,9 @@ pub(super) fn follow_answer<L: LogOps>(
     answer: &BaseJoinAnswer,
     moved: Option<&str>,
 ) -> Result<Option<Result<FollowedFolder, String>>, Report> {
+    let (own_zone, request, _) = request_of_target(&run.target, &run.folder.toplevel, VERB)?;
     let folders = Folders::new(&run.git, log, &System);
-    let follow_zone = || follow_zone_folder(&run.git, log, &folders, &System, run.config, &run.target.zone);
+    let follow_zone = || follow_zone_folder(&run.git, log, &folders, &System, run.config, own_zone);
     let request_ref = &run.request_ref;
     match answer {
         BaseJoinAnswer::Plain(JoinAnswer::Rebased { from, to, .. }) => {
@@ -40,7 +42,7 @@ pub(super) fn follow_answer<L: LogOps>(
                 (Ok(()), true) => Ok(None),
                 (Ok(()), false) => Ok(follow_zone()),
                 (Err(report), true) => Err(report),
-                (Err(report), false) => Err(with_followed(report, &run.target.zone, follow_zone())),
+                (Err(report), false) => Err(with_followed(report, own_zone, follow_zone())),
             }
         }
         BaseJoinAnswer::Rebased { from, to, base, .. } => {
@@ -50,10 +52,10 @@ pub(super) fn follow_answer<L: LogOps>(
             rewrite_then_move(run, log, Ok(Some(recorded_base_of(base))), (from, to), done, moved).map(|()| None)
         }
         BaseJoinAnswer::PartnersConflicted { zone, files } => {
-            Err(partners_conflicted_report(&run.target.zone, zone, files, moved))
+            Err(partners_conflicted_report(own_zone, zone, files, moved))
         }
         BaseJoinAnswer::NothingToJoin { base } => {
-            Err(nothing_to_join_report(&run.target.zone, &run.target.request, base, moved))
+            Err(nothing_to_join_report(own_zone, request, base, moved))
         }
         BaseJoinAnswer::Plain(JoinAnswer::FastForwarded { .. }) => Ok(follow_zone()),
         BaseJoinAnswer::Plain(_) => Ok(None),
@@ -69,7 +71,8 @@ fn rewrite_then_move<L: LogOps>(
     moved: Option<&str>,
 ) -> Result<(), Report> {
     rewrite_record_to(run, VERB, base, Some(&done), moved)?;
-    let (git, folder, actor) = (&run.git, &run.folder.toplevel, &run.target.actor);
+    let (SnapshotTarget::Request { actor, .. } | SnapshotTarget::Checkout { actor, .. }) = &run.target;
+    let (git, folder) = (&run.git, &run.folder.toplevel);
     move_folder_with_config(git, log, run.config, folder, from, to, None, actor, run.folders_wait)
         .map_err(|error| move_refusal_report(&error, vec![done], moved))
 }

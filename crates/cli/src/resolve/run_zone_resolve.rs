@@ -21,7 +21,7 @@ use crate::folder::cone_verb_error;
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "resolve";
 
@@ -34,7 +34,11 @@ pub fn run_zone_resolve(context: &ShellContext) -> Report {
         let what = format!("{VERB} runs with its folder and the Wuji config, and the shell gave it neither");
         return failure_report(VERB, &what);
     };
-    let Some(lock) = lock_name_for(args.verb.lock, &folder.record.zone) else {
+    let record = match record_for_verb(VERB, folder) {
+        Ok(record) => record,
+        Err(refusal) => return refusal,
+    };
+    let Some(lock) = lock_name_for(args.verb.lock, &record.zone) else {
         return failure_report(VERB, &format!("{VERB}'s verb entry names no lock"));
     };
     let git = Git::new(&folder.toplevel).with_merge_rules(config.merge_rules());
@@ -49,7 +53,8 @@ pub fn run_zone_resolve(context: &ShellContext) -> Report {
 }
 
 fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: &FolderContext, config: &Config) -> Result<Report, Report> {
-    let zone = folder.record.zone.as_str();
+    let record = record_for_verb(VERB, folder)?;
+    let zone = record.zone.as_str();
     let state = folder.git_dir.join(ZONE_PAUSE_FILE);
     let unread = |error: ZoneResolveError| {
         Err(with_settled(zone_resolve_error_report(error, zone, &[], &[], &state), &[], "zone"))
@@ -66,12 +71,12 @@ fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: 
         widen_conflicted(context, git, log, folder, &paused.files).map_err(|error| match error {
             Widen::Git(error) => refusal(ZoneResolveError::Git(error)),
             Widen::Folder(error) => {
-                Report { verb: VERB.to_string(), ..cone_verb_error("widen", &error, &folder.record.kind) }
+                Report { verb: VERB.to_string(), ..cone_verb_error("widen", &error, &record.kind) }
             }
         })?;
     }
     let settings = snapshot_settings_for(config);
-    let target = SnapshotTarget {
+    let target = SnapshotTarget::Request {
         zone: zone.to_string(),
         request: "zone-folder".to_string(),
         attempt: None,

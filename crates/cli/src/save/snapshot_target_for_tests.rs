@@ -20,7 +20,7 @@ fn record(kind: FolderKind, request: Option<&str>) -> FolderRecord {
 
 #[test]
 fn a_request_folder_targets_the_request_with_no_attempt() {
-    let expected = SnapshotTarget {
+    let expected = SnapshotTarget::Request {
         zone: "a".to_string(),
         request: "r1".to_string(),
         attempt: None,
@@ -34,7 +34,7 @@ fn a_request_folder_targets_the_request_with_no_attempt() {
 
 #[test]
 fn attempt_folder_three_targets_attempt_three() {
-    let expected = SnapshotTarget {
+    let expected = SnapshotTarget::Request {
         zone: "a".to_string(),
         request: "r1".to_string(),
         attempt: Some(3),

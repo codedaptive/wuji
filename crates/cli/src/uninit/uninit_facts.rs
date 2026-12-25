@@ -8,5 +8,6 @@ pub struct UninitFacts {
     pub attempts: Vec<BranchFact>,
     pub zones: Vec<BranchFact>,
     pub dropped: Vec<BranchFact>,
+    pub kept_checkouts: Vec<BranchFact>,
     pub unfinished: Vec<Unfinished>,
 }

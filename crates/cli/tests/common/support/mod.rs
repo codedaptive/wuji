@@ -47,6 +47,9 @@ pub use with_land_log::with_land_log;
 mod with_op_log;
 #[allow(unused_imports)]
 pub use with_op_log::with_op_log;
+mod with_store;
+#[allow(unused_imports)]
+pub use with_store::with_store;
 mod write_fixture_config;
 mod write_fixture_rule;
 pub use fixture_config::FixtureConfig as Config;
@@ -90,12 +93,12 @@ impl Fixture {
     pub(crate) fn fresh() -> Self {
         let (owned, git, base) = main_repo(); let root = owned.0.clone(); let common = git.common_dir().unwrap();
         let request = root.join("request"); let zone = root.join("zone"); let paths = zone_paths();
-        let files = oplog_files::Files::at(&common);
-        let log = oplog::Log::new(&git, files.store());
-        log.recover().unwrap();
-        folders::make_zone_folder_waiting(&setup(&git, &zone), &log, "core", &paths, Some(&base), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
-        log.recover().unwrap();
-        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        with_op_log(&git, &common, |log| {
+            log.recover().unwrap();
+            folders::make_zone_folder_waiting(&setup(&git, &zone), log, "core", &paths, Some(&base), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+            log.recover().unwrap();
+            folders::make_request_folder_waiting(&setup(&git, &request), log, "core", "task", &paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        });
         let init_args = configure_main(&git);
         Self { root, git, common, request, zone, base, init_args, _owned: owned, tmp: OwnDir::new() }
     }
@@ -113,16 +116,14 @@ impl Fixture {
     /// Read the binary's status; each caller pins the relevant public fields and keeps its raw-state oracle.
     pub fn status(&self) -> Report { crate::json::read(self.app(&["--json", "status"]), "status", 0) }
     pub fn last_move(&self) -> wuji_types::ValuedRecord {
-        let files = oplog_files::Files::at(&self.common);
-        oplog::read_valued_log_in(files.store()).unwrap().records.into_iter().rev().find(|r| {
+        with_store(&self.common, |store| oplog::read_valued_log_in(store).unwrap().records.into_iter().rev().find(|r| {
             r.record.phase == wuji_types::OpPhase::Done && r.record.moves.iter().any(|m| m.refname == REQUEST)
-        }).expect("a real request move in this fixture")
+        }).expect("a real request move in this fixture"))
     }
     pub fn local(&self) -> Git { Git::new(self.request.clone()) }
     pub fn head(&self) -> Oid { self.git.read_ref(REQUEST).unwrap().unwrap() }
     pub fn records(&self) -> Vec<wuji_types::OpRecord> {
-        let files = oplog_files::Files::at(&self.common);
-        oplog::read_op_log_in(files.store()).unwrap().records
+        with_store(&self.common, |store| oplog::read_op_log_in(store).unwrap().records)
     }
     pub fn log(&self) -> Option<Vec<u8>> { fs::read(oplog_files::oplog_path(&self.common)).ok() }
     pub fn lock_path(&self) -> PathBuf { self.common.join("wuji/locks/join-core.lock") }

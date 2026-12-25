@@ -1,19 +1,20 @@
 use std::path::Path;
 
-use wuji_types::FolderRecord;
+use wuji_types::ListedRecord;
 
-use super::dropped_object;
+use super::{dropped_object, record_fields};
 use verbs::report::{ExitCode, OutValue, Report};
 
 pub fn force_removed_report(
     path: &Path,
-    record: &FolderRecord,
+    record: &ListedRecord,
     present: bool,
     branch: Option<&str>,
     snapshot: Option<&str>,
 ) -> Report {
     let (root, dropped) = dropped_object(branch, snapshot);
     let path = path.display().to_string();
+    let [first, second] = record_fields(record);
     Report {
         verb: "folder".to_string(),
         exit: ExitCode::Done,
@@ -23,8 +24,8 @@ pub fn force_removed_report(
         next: "nothing more for this folder; its kept refs go only by ccwuji sweep --ref <full ref name>".to_string(),
         fields: vec![
             ("path".to_string(), OutValue::Text(path)),
-            ("zone".to_string(), OutValue::Text(record.zone.clone())),
-            ("request".to_string(), record.request.clone().map_or(OutValue::Null, OutValue::Text)),
+            first,
+            second,
             ("presence".to_string(), OutValue::Text(if present { "present" } else { "gone" }.to_string())),
             ("dropped".to_string(), dropped),
         ],

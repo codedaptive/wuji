@@ -1,7 +1,7 @@
 // codechi:test rit
 use super::fixture::*;
 use crate::json::Value;
-use crate::support::{raw, write, REQUEST};
+use crate::support::{raw, with_op_log, write, REQUEST};
 use wuji_types::{parse_json, JsonValue};
 use std::{fs, path::{Path, PathBuf}, process::Command};
 use wuji_api::{GitRefs, GitRepo, LogOps};
@@ -168,10 +168,13 @@ fn disk_unknown_reason_for_unbranchable_request_record_is_cli_text() {
     let changed = original.replace("\"request\":\"task\"", "\"request\":\"has space\"");
     assert_eq!(folders::record::decode_folder_record(&changed).unwrap().request.as_deref(), Some("has space"));
     std::fs::write(path, changed).unwrap();
-    let files = oplog_files::Files::at(&w.s.f.common);
-    let log = oplog::Log::new(&w.s.f.git, files.store());
-    let listed = folders::disk(&w.s.f.git, &System, log.unix_now(), 0, &[], &[], &[]).unwrap();
-    assert!(listed.folders.iter().any(|f| f.path == w.s.f.request && f.record.request.as_deref() == Some("has space")));
+    let listed = with_op_log(&w.s.f.git, &w.s.f.common, |log| {
+        folders::disk(&w.s.f.git, &System, log.unix_now(), 0, &[], &[], &[])
+    }).unwrap();
+    assert!(listed.folders.iter().any(|f| {
+        f.path == w.s.f.request
+            && matches!(&f.record, wuji_types::ListedRecord::Folder(record) if record.request.as_deref() == Some("has space"))
+    }));
     let before = observe(&w);
     let report = disk_holds_report(&w);
     assert_eq!(observe(&w), before);

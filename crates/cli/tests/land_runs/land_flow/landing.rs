@@ -68,7 +68,7 @@ fn another_zone_lands_in_the_batch_and_a_change_id_is_usage_not_a_landing() {
 fn live_land_lock_prevents_all_five_verbs_and_identifies_its_real_holder() {
     let s = Landing::new(true);
     let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "land-flow-held-land".into(), since: 1700000000 };
-    let lock = oplog::acquire_lock_in(oplog_files::Files::at(&s.f.common).store(), &LockName::Land, &holder).unwrap();
+    let lock = crate::support::with_store(&s.f.common, |store| oplog::acquire_lock_in(store, &LockName::Land, &holder)).unwrap();
     let before = s.observe();
     for verb in ["land", "would-merge", "back-out", "publish", "withdraw"] {
         let word = match verb {

@@ -94,19 +94,19 @@ fn need_dot_is_refused_by_name_as_the_whole_tree() {
 #[test]
 fn need_live_join_lock_refuses_without_changing_the_record() {
     let n = Need::new();
-    let files = oplog_files::Files::at(&n.f.common);
-    let log = oplog::Log::new(&n.f.git, files.store());
-    log.recover().unwrap();
-    crate::support::join_wait(&n.f.common, 0);
-    let old = before(&n.f, &n.folder);
-    let output = log.with_lock(&LockName::Join("core".into()), "held-for-need-validation",
-        || Ok::<_, std::io::Error>(n.f.command(&n.folder, &["--json", "need", "sub"]).output().unwrap()))
-        .unwrap();
-    let report = check(output, "need", 4, "busy");
-    assert!(report.lines().contains("held-for-need-validation"));
-    assert!(report.lines().contains(&std::process::id().to_string()));
-    assert_eq!(before(&n.f, &n.folder), old); assert!(!n.folder.join("sub/keep").exists());
-    assert!(!n.f.lock_path().exists());
+    with_op_log(&n.f.git, &n.f.common, |log| {
+        log.recover().unwrap();
+        crate::support::join_wait(&n.f.common, 0);
+        let old = before(&n.f, &n.folder);
+        let output = log.with_lock(&LockName::Join("core".into()), "held-for-need-validation",
+            || Ok::<_, std::io::Error>(n.f.command(&n.folder, &["--json", "need", "sub"]).output().unwrap()))
+            .unwrap();
+        let report = check(output, "need", 4, "busy");
+        assert!(report.lines().contains("held-for-need-validation"));
+        assert!(report.lines().contains(&std::process::id().to_string()));
+        assert_eq!(before(&n.f, &n.folder), old); assert!(!n.folder.join("sub/keep").exists());
+        assert!(!n.f.lock_path().exists());
+    });
 }
 
 #[test]
@@ -159,11 +159,11 @@ fn need_unborn_head_is_refused_without_record_or_cone_changes() {
 #[test]
 fn need_attempt_folder_is_refused_without_mutation() {
     let f = Fixture::new(); let attempts = f.root.join("attempts");
-    let files = oplog_files::Files::at(&f.common);
-    let log = oplog::Log::new(&f.git, files.store());
-    log.recover().unwrap();
-    folders::make_attempts_waiting(&setup(&f.git, &attempts), &log, "core", "task", &["src".into()], 1, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
-        .unwrap();
+    with_op_log(&f.git, &f.common, |log| {
+        log.recover().unwrap();
+        folders::make_attempts_waiting(&setup(&f.git, &attempts), log, "core", "task", &["src".into()], 1, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
+            .unwrap();
+    });
     let folder = attempts.join("try-1"); let old = before(&f, &folder);
     check(f.command(&folder, &["--json", "need", "sub"]).output().unwrap(), "need", 3, "refused");
     assert_eq!(before(&f, &folder), old);

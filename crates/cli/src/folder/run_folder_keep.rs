@@ -21,9 +21,9 @@ use super::{
 };
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
-use crate::save::snapshot_target_for;
+use crate::save::{request_of_target, snapshot_target_for};
 use crate::shell::ShellContext;
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "folder";
 
@@ -32,15 +32,19 @@ pub fn run_folder_keep(context: &ShellContext, config: &Config, cwd: &Path, k: u
         Ok(folder) => folder,
         Err(error) => return context_report(VERB, &error),
     };
-    if let Some(refusal) = request_folder_refusal("folder keep <k>", &folder.record) {
+    let record = match record_for_verb(VERB, &folder) {
+        Ok(record) => record,
+        Err(refusal) => return refusal,
+    };
+    if let Some(refusal) = request_folder_refusal("folder keep <k>", record) {
         return refusal;
     }
-    let Some(target) = snapshot_target_for(&folder.record, &context.actor) else {
+    let Some(target) = snapshot_target_for(record, &context.actor) else {
         return failure_report(VERB, "the request folder's record names no request");
     };
     let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), "folder-keep", &folder.toplevel, &[]);
-    let lock = LockName::Join(target.zone.clone());
+    let lock = LockName::Join(record.zone.clone());
     with_op_log(&git, &folder.common, |log| {
         set_aside_locked(log, &lock, &key, context.join_wait(), VERB, true, || {
             keep_under_lock(&git, log, &folder, &target, config, k, &key, context.folders_wait)
@@ -59,7 +63,7 @@ fn keep_under_lock<L: LogOps>(
     key: &str,
     folders_wait: Duration,
 ) -> Result<(Report, Vec<SetAside>), Report> {
-    let (zone, request, actor) = (&target.zone, &target.request, &target.actor);
+    let (zone, request, actor) = request_of_target(target, &folder.toplevel, VERB)?;
     let refused = |error: FolderError| folder_error_report("keep", &error);
     let git_failed = |error: GitError| failure_report(VERB, &error.to_string());
     let settings = snapshot_settings_for(config);

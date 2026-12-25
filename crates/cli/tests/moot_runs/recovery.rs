@@ -1,5 +1,5 @@
 // codechi:test rit
-use crate::{json, moot::{config, Moot}, support::{raw, Fixture, ZONE}};
+use crate::{json, moot::{config, Moot}, support::{raw, with_store, Fixture, ZONE}};
 use std::{fs, os::unix::process::ExitStatusExt};
 use testkit::{path_with_first, run_with_kill_gate, write_git_path_verb_kill_shim, KillPoint};
 use wuji_api::GitRepo;
@@ -22,7 +22,7 @@ fn next_locked_verb_records_recovery_after_killed_land() {
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
     let records = f.records();
     let intent = records.iter().rev().find(|r| r.kind == "land" && r.phase == OpPhase::Intent).expect("killed land left an intent");
-    assert!(oplog::open_intent_in(oplog_files::Files::at(&f.common).store(), &intent.op_id).unwrap().is_some());
+    assert!(with_store(&f.common, |store| oplog::open_intent_in(store, &intent.op_id).unwrap()).is_some());
     let moot = Moot::new("ok");
     let out = moot.run(&f, f.git.repo(), &["--json", "--actor", "test", "squash", "core"], "1", "positive");
     assert_eq!(out.status.code(), Some(0), "{out:?}");

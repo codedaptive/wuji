@@ -114,32 +114,32 @@ fn a_ref_name_git_refuses_is_oplogs_bad_move_with_nothing_written() {
         "--floor-bytes", "0",
     ]);
     assert!(init.status.success(), "init: {init:?}");
-    let files = oplog_files::Files::at(&common);
-    let log = oplog::Log::new(&git, files.store());
-    log.recover().unwrap();
-    let op = Op {
-        op_id: log.new_op_id(),
-        key: "fixture-task".to_string(),
-        kind: "fixture".to_string(),
-        actor: "fixture".to_string(),
-        reason: "a done op to restore to".to_string(),
-        at: 1,
-        moves: vec![RefMove { refname: "refs/heads/req/core/task".to_string(), old: None, new: base }],
-    };
-    log.apply(&op).unwrap();
-    let before = log.read_op_log().unwrap().records.len();
+    crate::support::with_op_log(&git, &common, |log| {
+        log.recover().unwrap();
+        let op = Op {
+            op_id: log.new_op_id(),
+            key: "fixture-task".to_string(),
+            kind: "fixture".to_string(),
+            actor: "fixture".to_string(),
+            reason: "a done op to restore to".to_string(),
+            at: 1,
+            moves: vec![RefMove { refname: "refs/heads/req/core/task".to_string(), old: None, new: base }],
+        };
+        log.apply(&op).unwrap();
+        let before = log.read_op_log().unwrap().records.len();
 
-    let output =
-        ccwuji(&repo.path, &["--json", "--actor", "harness-1", "restore", &op.op_id, "refs/heads/req/core/a..b"]);
+        let output =
+            ccwuji(&repo.path, &["--json", "--actor", "harness-1", "restore", &op.op_id, "refs/heads/req/core/a..b"]);
 
-    let report = check(output, "restore", 3, "refused");
-    assert_eq!(
-        report.strings("lines")[0],
-        "op cannot be applied: ref \"refs/heads/req/core/a..b\" is not a valid ref name (git check-ref-format \
-         refused it); fix the op's moves and run again"
-    );
-    assert_eq!(report.text("next"), "name \"refs/heads/req/core/a..b\" by its full, valid ref name, then repeat");
-    assert!(!report.text("next").contains("ccwuji log --ref"), "{}", report.text("next"));
-    assert_eq!(git.read_ref("refs/heads/req/core/a..b").unwrap(), None);
-    assert_eq!(log.read_op_log().unwrap().records.len(), before);
+        let report = check(output, "restore", 3, "refused");
+        assert_eq!(
+            report.strings("lines")[0],
+            "op cannot be applied: ref \"refs/heads/req/core/a..b\" is not a valid ref name (git check-ref-format \
+             refused it); fix the op's moves and run again"
+        );
+        assert_eq!(report.text("next"), "name \"refs/heads/req/core/a..b\" by its full, valid ref name, then repeat");
+        assert!(!report.text("next").contains("ccwuji log --ref"), "{}", report.text("next"));
+        assert_eq!(git.read_ref("refs/heads/req/core/a..b").unwrap(), None);
+        assert_eq!(log.read_op_log().unwrap().records.len(), before);
+    });
 }

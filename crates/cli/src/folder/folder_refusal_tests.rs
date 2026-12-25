@@ -1,7 +1,4 @@
-// codechi:test rit
-//! folder_refusal: the exit code and next step of each FolderError variant, built as data; Lock, Git, Oplog and
-//! DiskProbe are left to the cli's lock and failure reports. FolderUnreachable's path is a word of its next, compared
-//! as a POSIX shell prints it (fill_next_words with shell_word_for for POSIX).
+// codechi:test zut
 
 use std::path::PathBuf;
 
@@ -154,6 +151,18 @@ fn zone_branch_missing() {
     refused(
         FolderError::ZoneBranchMissing { branch: "zone/core".to_string() },
         "ccwuji folder zone <zone> <path> --start <commit> --actor <name>, then repeat",
+    );
+}
+
+#[test]
+fn checkout_parent_missing_and_checkout_folder() {
+    refused(
+        FolderError::ParentMissing { parent: "refs/heads/main".to_string() },
+        "repeat once the parent branch exists",
+    );
+    refused(
+        FolderError::CheckoutFolder { path: path("/w/a") },
+        "widen, narrow or remove it, or run its own verbs",
     );
 }
 

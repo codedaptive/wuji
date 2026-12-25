@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use wuji_types::{FolderError, Oid};
 
 use super::folder_kind_text;
+use crate::context::branch_short_name;
 
 pub fn folder_error_why(error: &FolderError) -> Vec<String> {
     match error {
@@ -31,6 +32,10 @@ pub fn folder_error_why(error: &FolderError) -> Vec<String> {
             vec![format!("branch {branch} already exists at another commit, or Wuji did not make it at this one")]
         }
         FolderError::ZoneBranchMissing { branch } => vec![format!("zone branch {branch} does not exist")],
+        FolderError::ParentMissing { parent } => vec![format!("{} does not exist", branch_short_name(parent))],
+        FolderError::CheckoutFolder { path } => {
+            vec![format!("{} is a Wuji checkout, which has no zone, request or attempt", path.display())]
+        }
         FolderError::RequestBranchMissing { branch } => vec![format!("request branch {branch} does not exist")],
         FolderError::AttemptMissing { branch } => vec![format!("attempt branch {branch} does not exist")],
         FolderError::AttemptsUnsaved { paths } => {

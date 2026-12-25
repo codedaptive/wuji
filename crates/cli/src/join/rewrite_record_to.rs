@@ -1,11 +1,11 @@
-use wuji_system::System;
-use folders::{rewrite_request_base, Folders};
+use folders::Folders;
 use verbs::folder::folder_error_why_for;
 use verbs::report::{failure_report, with_moved_first, Report};
-use verbs::request_base::read_request_base;
-use wuji_types::{Oid, RecordedBase};
+use wuji_api::FoldersOps;
+use wuji_system::System;
+use wuji_types::{ListedRecord, Oid, RecordedBase};
 
-use super::{rewrite_refusal, RequestRun};
+use super::{read_base_of, rewrite_refusal, RequestRun};
 use crate::with_op_log;
 
 pub(crate) fn rewrite_record_to(
@@ -36,14 +36,17 @@ pub(crate) fn rewrite_record_to(
     let Some(base) = base.map_err(|why| not_rewritten(None, why))? else {
         return Ok(());
     };
-    let recorded = with_op_log(&run.git, &run.folder.common, |log| {
-        read_request_base(&Folders::new(&run.git, log, &System), run.folder)
-    });
-    if recorded.map_err(|why| not_rewritten(Some(&base.base), why))? == base {
-        return Ok(());
-    }
-    rewrite_request_base(&run.git, &System, folder, &base).map_err(|error| {
-        rewrite_refusal(not_rewritten(Some(&base.base), folder_error_why_for(&error, true).join("; ")), &error)
-    })?;
-    Ok(())
+    with_op_log(&run.git, &run.folder.common, |log| {
+        let folders = Folders::new(&run.git, log, &System);
+        if read_base_of(&folders, run.folder).map_err(|why| not_rewritten(Some(&base.base), why))? == base {
+            return Ok(());
+        }
+        let rewritten = match &run.folder.record {
+            ListedRecord::Folder(_) => folders.rewrite_request_base(folder, &base).map(drop),
+            ListedRecord::Checkout(_) => folders.rewrite_checkout_base(folder, &base.base).map(drop),
+        };
+        rewritten.map_err(|error| {
+            rewrite_refusal(not_rewritten(Some(&base.base), folder_error_why_for(&error, true).join("; ")), &error)
+        })
+    })
 }

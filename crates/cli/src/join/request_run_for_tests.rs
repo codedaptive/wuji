@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use wuji_api::GitRepo;
-use wuji_types::{FolderKind, FolderRecord, LockName, Oid, SnapshotTarget};
+use wuji_types::{FolderKind, FolderRecord, ListedRecord, LockName, Oid, SnapshotTarget};
 
 use super::request_run_for;
 use crate::args::ParsedArgs;
@@ -57,7 +57,7 @@ pub(super) fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
             toplevel: PathBuf::from("/w/fix-1"),
             git_dir: PathBuf::from("/r/.git/worktrees/fix-1"),
             common: PathBuf::from("/r/.git"),
-            record,
+            record: ListedRecord::Folder(record),
         }),
         config: Some(config),
         protected: Vec::new(),
@@ -116,7 +116,7 @@ fn a_request_folder_gives_its_ref_lock_target_and_key() {
     assert_eq!(run.key, "join-ae50f85dfaa45ab9");
     assert_eq!(
         run.target,
-        SnapshotTarget {
+        SnapshotTarget::Request {
             zone: "core".to_string(),
             request: "fix-1".to_string(),
             attempt: None,

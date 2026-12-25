@@ -1,5 +1,5 @@
 //! Owned real CLI/Folders/Join/Land/Oplog setup. Reuses the existing isolated Git/process fixture, never a team repo.
-use crate::{json::{check, Report}, bisect_backup::fixture::{Harness, NO_RECEIPTS, REQUIRE_NONE}, support::{raw, with_land_log, write}};
+use crate::{json::{check, Report}, bisect_backup::fixture::{Harness, NO_RECEIPTS, REQUIRE_NONE}, support::{raw, with_land_log, with_store, write}};
 use gitio::Git;
 use std::{fs, path::{Path, PathBuf}};
 use wuji_api::{GitFolder, GitObjects, GitRefs};
@@ -74,7 +74,7 @@ impl World {
     }
     pub fn after(&self, exit: i32, outcome: &str) -> Report {
         let r = self.s.app(&["after-publish", "core", "--move", "b"], exit, outcome);
-        assert!(!oplog::lock_path_in(oplog_files::Files::at(&self.s.f.common).store(), &wuji_types::LockName::Land).unwrap().exists()); r
+        assert!(!with_store(&self.s.f.common, |store| oplog::lock_path_in(store, &wuji_types::LockName::Land)).unwrap().exists()); r
     }
     pub fn kit_after(&self) {
         let zone = |name: &str| ZoneRequests { zone: name.into(), requests: vec![] };

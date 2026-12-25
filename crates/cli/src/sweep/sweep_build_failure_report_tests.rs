@@ -50,6 +50,20 @@ fn a_zone_folder_is_owned_by_the_zones_coordinator() {
 }
 
 #[test]
+fn checkout_errors_list_the_deleted_refs_then_folder_error_whys_line() {
+    let rows = [
+        (FolderError::ParentMissing { parent: "refs/heads/main".to_string() }, "main does not exist"),
+        (
+            FolderError::CheckoutFolder { path: PathBuf::from("/w/a") },
+            "/w/a is a Wuji checkout, which has no zone, request or attempt",
+        ),
+    ];
+    for (error, line) in rows {
+        assert_eq!(sweep_build_failure_report(&deleted(), &error), expected(line), "{error:?}");
+    }
+}
+
+#[test]
 fn a_git_failure_is_in_the_clis_words_without_gitios_text() {
     let report = sweep_build_failure_report(&deleted(), &FolderError::Git(git_error()));
     assert_eq!(report, expected("a git run failed"));

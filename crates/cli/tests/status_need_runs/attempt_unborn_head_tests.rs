@@ -2,7 +2,7 @@
 //! An attempt folder's unborn HEAD through the ccwuji binary: status refuses it with the try branch as next, need is
 //! refused as an attempt folder before HEAD is read, disk lists its joined answer as unknown with no next of its own for that folder;
 //! each run as a child in a throwaway repository with a real Git worktree.
-use crate::{json::check, observe::before, support::{raw, setup, Fixture}};
+use crate::{json::check, observe::before, support::{raw, setup, with_op_log, Fixture}};
 use std::path::PathBuf;
 use std::time::Duration;
 use wuji_api::{GitRefs, GitRepo, LogOps};
@@ -10,10 +10,10 @@ use wuji_types::{parse_json, JsonValue};
 
 fn unborn_attempt(f: &Fixture) -> PathBuf {
     let dir = f.root.join("attempts");
-    let files = oplog_files::Files::at(&f.common);
-    let log = oplog::Log::new(&f.git, files.store());
-    log.recover().unwrap();
-    folders::make_attempts_waiting(&setup(&f.git, &dir), &log, "core", "task", &["src".into()], 1, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    with_op_log(&f.git, &f.common, |log| {
+        log.recover().unwrap();
+        folders::make_attempts_waiting(&setup(&f.git, &dir), log, "core", "task", &["src".into()], 1, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    });
     let attempt = dir.join("try-1");
     let git = gitio::Git::new(attempt.clone());
     raw(&git, &["checkout", "--orphan", "unborn-test"]);
