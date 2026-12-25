@@ -98,7 +98,11 @@ Read only: the zone's own squash already published on origin's line, if any. cli
   - The first run writes the conflicted files with markers into the folder.
   - A next run refuses while a marker remains. Otherwise it takes the conflicted paths from `tree` (the folder's
     tree, from the caller) and continues the mapped replay from the resolved commit, with receipts settling as
-    above (SPEC-join WO-join-1, the continued mapped replay).
+    above (SPEC-join WO-join-1, the continued mapped replay). The continue replays only the saved `remaining`
+    commits on first_parent_list(`commit`, `tip`), names the rest as a bridge's partner commits, and refuses a
+    `commit` off that line with the state kept (SPEC-join WO-join-1 "A continue walks first parents too",
+    ADR 0155). A partner commit left out gets no replay record, unlike an emptied
+    commit (above): the bridge still names it as it is.
   - Conflicted again: it writes a new pause and moves nothing.
   - Clean: the state saves the new tip and folder_tree, as WO-join-3's does. Then one op moves `zone/<z>` from the
     tip the pause read to the new tip, writing and deleting the records the zone's clean move would have, with
