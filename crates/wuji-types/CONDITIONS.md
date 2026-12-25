@@ -1329,14 +1329,6 @@
 - Prefix the reason with folder record and a colon and space — src/folders/record_error_display_tests.rs::text_is_folder_record_and_the_reason
 - Keep the prefix and trailing space for an empty reason — src/folders/record_error_display_tests.rs::empty_reason_keeps_the_prefix
 
-## Error::source for BelowFloor
-
-- Return no source — src/folders/below_floor_display_tests.rs::is_a_std_error_with_no_source
-
-## Error::source for RecordError
-
-- Return no source — src/folders/record_error_display_tests.rs::has_no_source
-
 ## AfterPublishError
 
 - Name the zone when its squash is missing and say it was not moved — src/land/after_publish/after_publish_error_display_tests.rs::no_squash_of_names_the_zone_and_says_it_was_not_moved
