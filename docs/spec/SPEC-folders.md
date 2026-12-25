@@ -479,13 +479,17 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
     attempt's try snapshot), when there is one, at `.../snapshot`. It keeps them whether the folder is present or
     gone and whether or not it was saved. Whatever is there is kept, since nothing is judged.
   - A zone folder keeps only its branch tip, at `refs/wuji/dropped/zone/<zone>/<op id>/branch`. It has no snapshot ref.
+  - A checkout keeps its branch tip at `refs/wuji/kept/<branch name>/<op id>/branch` and its snapshot ref's commit
+    (`refs/wuji/checkout-snap/<branch name>`) at `.../snapshot`, on the same terms as a request folder
+    (SPEC-checkouts "What remove keeps for a checkout", ADR 0173). Every other removal that keeps a request folder's
+    ref keeps a checkout's under the same prefix.
   - The answer is `Dropped::Kept {branch, snapshot}`, each Some when that ref was kept: `branch` None when the
     branch was missing. It is `Dropped::Nothing` when neither was there. It is never PartnerOf.
   - With the branch missing, the op deletes only what exists and tears the folder down. An op that closes Failed is
     refused as remove refuses one (RemovedRefsLeft), and a Repeated op as RefMoved, naming the branch and where it is.
 - **Dropped refs are kept.** sweep_refs never takes one. `disk` reports them in their namespace. One goes only by
   name, as an extra ref of sweep_refs: the only refs under `refs/wuji/` that the extra refs accept are those under
-  `refs/wuji/dropped/`.
+  `refs/wuji/dropped/` and `refs/wuji/kept/` (a removed checkout's, ADR 0173), which are kept the same way.
 - **Tests** (ADR 0071, ADR 0072). ZIT (folders zone): an unjoined, saved request folder is dropped, its branch tip
   kept at `.../branch`, its branch and snapshot ref gone, its files gone after finish_set_aside; with `saved` false
   after a snapshot, `.../snapshot` holds that commit too; a joined, saved folder keeps nothing; a folder that another
@@ -552,7 +556,7 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   with its snapshot ref; and `extra_refs`, the full names the caller passes. t3code's checkpoint refs come
   in that way: Wuji knows no t3code prefix and maps no checkpoint to a request; the caller (Forge, which records
   each checkpoint ref against its order) names them. An extra ref under `refs/heads/`, `refs/wuji/` (but
-  `refs/wuji/dropped/`, ADR 0071) or `refs/remotes/`, is refused; an absent one is skipped. folders holds no
+  `refs/wuji/dropped/`, ADR 0071, and `refs/wuji/kept/`, ADR 0173) or `refs/remotes/`, is refused; an absent one is skipped. folders holds no
   protected list: the caller supplies `protected` (SPEC-oplog WO-oplog-2) and every deletion goes through oplog's
   protected apply, which refuses a protected ref.
   Then gitio maintenance.
