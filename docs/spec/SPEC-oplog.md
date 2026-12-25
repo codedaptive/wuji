@@ -130,10 +130,13 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
     record's why reads as the step's refusal and never as a malformed log. oplog never answers StepRefused itself,
     and it has no source. A new OplogError arm needs an arm wherever a match on OplogError is exhaustive: cli's
     undo report is (its catch-all went with the lock report's fix-forward), so cli adds StepRefused there as exit 5,
-    `refused by its step: <why>`, as a StepRefused result reads; its restore report keeps a catch-all.
-  - Every report of a StepRefused result says `refused by its step: <why>` wherever it would report a not-moved
-    one, and never says a ref moved: a step refusal moves nothing, and no other writer moved anything (SPEC-cli 05
-    `ccwuji log`).
+    `refused by its step: <why>`, though undo runs no step and never receives it; its restore report keeps a
+    catch-all.
+  - A StepRefused result is read only from the log, never from an apply's answer: apply hands the step's own error
+    back and answers no Failed outcome for it, so an apply's Failed outcome is always a ref not at its expected
+    value (SPEC-folders WO-folders-8 "A refused step"). `ccwuji log` is the one report that prints a step-refused
+    record, as `step refused: <why>`, and it never says a ref moved: a step refusal moves nothing (SPEC-cli 05
+    `ccwuji log`). The reports of an apply's answer (undo, save, restore, snapshot) need no words for it.
   - When the step fails and the failed record cannot be written either, the step's error is still the one
     returned, the write error is dropped, and the intent stays open for the next recover to close failed
     not-moved, which is true since no ref moved (as with_lock lets the work's error win over the release's).
@@ -158,7 +161,9 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   From wave 5 (ADR 0149) a recover that refuses answers `RecoverStopped { closed, error }`: the records it appended
   for the intents it did close, in log order, and the first error, so a caller can report what closed beside the
   refusal (SPEC-cli 01 "The MOOT-aware mode", `recovery`). recover_kind, which shares the fold, answers the same
-  way. land's callers, which report only the error, take `error`. Before the intent, apply refuses a ref name that
+  way. land's callers, which report only the error, take `error`. So does the rename (move_old_refs_in, and
+  oplog-memory's move_old_refs): its recover_kind settles only rename intents, its callers act on the error
+  alone, and RenameError carries the error with no slot for `closed`. Before the intent, apply refuses a ref name that
   fails `check-ref-format` or is not under `refs/` (`heads/main` passes the check, and update-ref would write it
   to `.git/heads/main`, where read_ref cannot see it); refs are read by full name.
 - Remote intents (WO-oplog-13): a separate entry point opens an intent for a move on a remote

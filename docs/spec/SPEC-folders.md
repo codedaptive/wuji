@@ -508,7 +508,9 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   `admin_dir` (WO-folders-8). It runs folder_presence on each and answers each Gone or Unreachable one as skipped,
   with why and with its record, so cli can name the step for its kind (SPEC-cli 05). A folder folder_presence calls
   Present whose contents disk then cannot read (a folder with mode 000, say) is skipped the same way, as a third kind, Unreadable, with the system's error text as why and its record, so
-  the report never stops for one folder. A git failure is still disk's error, and so is a record that cannot be read
+  the report never stops for one folder. That why is measure_tree's error text, which begins with the path of the
+  entry that failed (SPEC-api FileSystem `measure_tree`, ADR 0157). The entry may be the folder itself, so a line
+  that names the folder may show its path twice, as built. A git failure is still disk's error, and so is a record that cannot be read
   (WO-folders-8 "Three answers"). Every other verb still skips a prunable folder silently, as WO-folders-8 "Using a
   folder is unchanged" says.
   - The wave 3 form is `disk(git, fs, now, idle_days, zones, extra_refs, protected) -> Result<DiskReport,
@@ -541,7 +543,8 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   - A folder sweep_build cannot measure (its files' or its build dir's measure_tree answers an error) is left as it is, with
     the system's error text, and the sweep goes on to the rest, as disk skips it as Unreadable. Its build dir is
     not removed, since its age is unknown. SweepBuildOutcome gains `unreadable: Vec<(PathBuf, String)>`, each such
-    folder with why, in the order the folders are listed. Reading or removing a build dir still fails the sweep with
+    folder with why, in the order the folders are listed. The why begins with the failing entry's own path, as
+    disk's Unreadable why does. Reading or removing a build dir still fails the sweep with
     FolderError::Io, as before.
 - `sweep_set_aside(common)`: the files of folders a teardown set aside and did not finish deleting (WO-folders-8
   "Set aside", ADR 0069).
