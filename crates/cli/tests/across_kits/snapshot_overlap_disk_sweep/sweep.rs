@@ -1,7 +1,7 @@
 // codechi:test rit
 //! CLI run_sweep -> real Folders ref choice/deletion and build sweep -> Oplog/Gitio, including the sweep policy.
 use super::fixture::*;
-use crate::support::{raw, write};
+use crate::support::{raw, with_store, write};
 use wuji_api::{GitFolder, GitRepo};
 use wuji_types::{OpPhase, OpResult};
 use std::{fs, path::{Path, PathBuf}};
@@ -27,7 +27,7 @@ fn sweep_deletes_extra_closed_snapshot_and_removed_zone_replay_refs_in_one_actor
     assert_eq!(done.moves.iter().map(|m| m.refname.as_str()).collect::<Vec<_>>(), vec![closed, gone, extra]);
     assert!(done.moves.iter().all(|m| m.old == Some(w.s.f.base.clone()) && m.new.as_str() == "0000000000000000000000000000000000000000"));
     assert_eq!((w.folder_state(&w.s.f.request), w.folder_state(&w.s.f.zone), w.folder_state(&w.b)), files);
-    assert_eq!(w.s.remote_refs(), remote); assert!(!oplog::lock_path_in(oplog_files::Files::at(&w.s.f.common).store(), &wuji_types::LockName::Folders).unwrap().exists());
+    assert_eq!(w.s.remote_refs(), remote); assert!(!with_store(&w.s.f.common, |store| oplog::lock_path_in(store, &wuji_types::LockName::Folders)).unwrap().exists());
     let mut config = w.s.f.init_args.clone(); config.zones.remove("b"); w.s.f.configure(&config);
     let r = app(&w, &["sweep"], 0, "swept"); assert_eq!(r.strings("deleted"), &[b]);
     assert_eq!(ref_at(&w, core), Some(w.s.f.base.clone())); assert_eq!(ref_at(&w, b), None);
@@ -68,7 +68,7 @@ fn refused_extra_ref_deletes_neither_valid_candidates_nor_build_output() {
     let r = app(&w, &["sweep", "--ref", "refs/t3/eligible", "--ref", "refs/heads/main", "--idle-days", "0"], 3, "refused");
     assert_eq!(r.strings("lines"), &["extra ref refs/heads/main is under refs/heads/"]);
     assert_eq!(r.text("next"), "ccwuji sweep with the same words without --ref refs/heads/main, with --actor <name>");
-    assert_eq!(observe(&w), before); assert!(!oplog::lock_path_in(oplog_files::Files::at(&w.s.f.common).store(), &wuji_types::LockName::Folders).unwrap().exists());
+    assert_eq!(observe(&w), before); assert!(!with_store(&w.s.f.common, |store| oplog::lock_path_in(store, &wuji_types::LockName::Folders)).unwrap().exists());
 }
 
 /// Real binary run_sweep -> Folders folder_presence/sweep_refs/teardown -> Oplog's one ref transaction.
@@ -172,7 +172,7 @@ fn sweep_tears_down_gone_joined_requests_and_preserves_unreachable_requests() {
             assert_eq!(refs(&w), before_refs);
         }
         assert_eq!(w.s.remote_refs(), remote, "{case}");
-        assert!(!oplog::lock_path_in(oplog_files::Files::at(&w.s.f.common).store(), &wuji_types::LockName::Folders).unwrap().exists());
+        assert!(!with_store(&w.s.f.common, |store| oplog::lock_path_in(store, &wuji_types::LockName::Folders)).unwrap().exists());
         eprintln!("sweep presence case passed: {case}");
     }
 }

@@ -1,6 +1,6 @@
 // codechi:test rit
 use super::fixture::{done, observe, ours, World};
-use crate::support::{raw, ZONE};
+use crate::support::{raw, with_store, ZONE};
 use wuji_api::GitRepo;
 use wuji_types::Oid;
 use std::fs;
@@ -78,7 +78,7 @@ fn a_repeat_undo_over_unreadable_undo_values_refuses_and_puts_back_neither_pause
     fs::remove_file(&state).unwrap();
     fs::write(&entry, &chosen).unwrap();
 
-    let mut log = oplog::read_marked_log_in(oplog_files::Files::at(&w.s.f.common).store()).unwrap();
+    let mut log = with_store(&w.s.f.common, |store| oplog::read_marked_log_in(store)).unwrap();
     let mut changed = 0;
     for line in &mut log.records {
         if line.record.op_id == *target {

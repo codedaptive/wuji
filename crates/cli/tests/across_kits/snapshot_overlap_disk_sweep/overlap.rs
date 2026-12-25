@@ -2,7 +2,7 @@
 use wuji_api::{GitObjects, GitRepo};
 use wuji_system::System;
 use super::fixture::*;
-use crate::{json::check, support::{oid, raw, stdin, write, CHILD_ENV, REQUEST, SNAP, ZONE}};
+use crate::{json::check, support::{oid, raw, stdin, with_store, write, CHILD_ENV, REQUEST, SNAP, ZONE}};
 use std::fs;
 use testkit::raw_git;
 
@@ -56,7 +56,7 @@ fn overlap_uses_unsaved_snapshot_tips_without_zone_folder_and_is_read_only_even_
     raw(&w.s.f.git, &["worktree", "unlock", w.s.f.zone.to_str().unwrap()]);
     raw(&w.s.f.git, &["worktree", "remove", w.s.f.zone.to_str().unwrap()]);
     let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "overlap-needs-no-lock".into(), since: 1700000000 };
-    let lock = oplog::acquire_lock_in(oplog_files::Files::at(&w.s.f.common).store(), &wuji_types::LockName::Join("core".into()), &holder).unwrap();
+    let lock = with_store(&w.s.f.common, |store| oplog::acquire_lock_in(store, &wuji_types::LockName::Join("core".into()), &holder)).unwrap();
     let before = observe(&w); let r = app(&w, &["overlap", "core"], 0, "overlaps");
     assert_eq!(r.strings("pairs"), &["peer task"]);
     assert_eq!(r.strings("lines"), &["requests peer and task both change: src/file"]);

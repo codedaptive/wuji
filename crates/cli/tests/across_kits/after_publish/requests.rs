@@ -1,6 +1,6 @@
 // codechi:test rit
 use super::fixture::World;
-use crate::support::{oid, raw, stdin, write};
+use crate::support::{oid, raw, stdin, with_op_log, write};
 use wuji_api::LogOps;
 use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_types::LockName;
@@ -12,14 +12,12 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
     let w = World::new(); let old = w.b_join("r3", &[("src/r3", b"joined three\n")]);
     let plain = w.request("b", "plain"); let unsaved = w.request("b", "unsaved");
     write(&unsaved, "src/local", b"not saved on the request branch\n");
-    let snapshot = oplog::Log::new(&w.s.f.git, oplog_files::Files::at(&w.s.f.common).store()).with_lock(&LockName::Join("b".into()), "after-publish-snapshot", || {
-        crate::support::with_op_log(&w.s.f.git, &w.s.f.common, |log| log.recover()).unwrap();
+    let snapshot = with_op_log(&w.s.f.git, &w.s.f.common, |log| log.with_lock(&LockName::Join("b".into()), "after-publish-snapshot", || {
+        log.recover().unwrap();
         let git = gitio::Git::new(&unsaved);
-        let files = oplog_files::Files::at(&w.s.f.common);
-        let log = oplog::Log::new(&git, files.store());
         snapshot::snapshot_folder(
             &git,
-            &log,
+            log,
             &wuji_system::System,
             &wuji_types::SnapshotTarget {
                 zone: "b".into(),
@@ -30,7 +28,7 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
             &[],
             wuji_types::DEFAULT_SIZE_CAP,
         )
-    }).unwrap();
+    })).unwrap();
     assert!(snapshot.written); assert_ne!(snapshot.commit, old);
     assert_eq!(w.s.f.git.read_ref("refs/heads/req/b/unsaved").unwrap(), Some(old.clone()));
     assert_eq!(w.s.f.blob(&snapshot.commit, "src/local"), b"not saved on the request branch\n");

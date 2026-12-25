@@ -1,5 +1,6 @@
 // codechi:test rit
 use super::fixture::World;
+use crate::support::{with_op_log, with_store};
 use wuji_api::LogOps;
 use std::fs;
 use wuji_api::GitRepo;
@@ -9,7 +10,7 @@ use wuji_types::{LockName, LockRecord};
 fn a_live_land_lock_refuses_before_after_publish_and_names_the_exact_holder() {
     let w = World::new(); w.core(&[("src/file", b"published\n")]); w.publish();
     let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "after-publish-held-land".into(), since: 1700000000 };
-    let lock = oplog::acquire_lock_in(oplog_files::Files::at(&w.s.f.common).store(), &LockName::Land, &holder).unwrap();
+    let lock = with_store(&w.s.f.common, |store| oplog::acquire_lock_in(store, &LockName::Land, &holder)).unwrap();
     let before = w.store(); let folders = (w.folder_state(&w.s.f.zone), w.folder_state(&w.b));
     let r = w.s.app(&["after-publish", "core", "--move", "b"], 4, "busy");
     assert_eq!(r.number("holder_pid"), u64::from(holder.pid)); assert_eq!(r.text("holder_host"), holder.host);
@@ -26,7 +27,7 @@ fn held_join_lock_skips_that_zone_but_finishes_the_other() {
     let w = World::new(); w.core(&[("src/file", b"published\n")]); let (_, origin) = w.publish();
     let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "held-join".into(), since: 1700000000 };
     crate::support::join_wait(&w.s.f.common, 0);
-    let lock = oplog::acquire_lock_in(oplog_files::Files::at(&w.s.f.common).store(), &LockName::Join("b".into()), &holder).unwrap();
+    let lock = with_store(&w.s.f.common, |store| oplog::acquire_lock_in(store, &LockName::Join("b".into()), &holder)).unwrap();
     let before_tip = w.tip("b"); let before_folder = w.folder_state(&w.b);
     let output = w.s.command(w.s.f.git.repo(), &["after-publish", "core", "--move", "b"]).output().unwrap();
     let r = crate::json::read(output, "after-publish", 3);
@@ -64,7 +65,7 @@ fn after_publish_moves_before_short_holders_can_reacquire() {
         pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "short-holder".into(),
         since: 1700000000, start: None,
     };
-    let first = oplog::acquire_lock_in(oplog_files::Files::at(&f.common).store(), &name, &holder).unwrap();
+    let first = with_store(&f.common, |store| oplog::acquire_lock_in(store, &name, &holder)).unwrap();
     let mut child = w.s.command(f.git.repo(), &["after-publish", "--move", "b"]).spawn().unwrap();
     let mut notices = BufReader::new(child.stderr.take().unwrap()).lines();
     let notice = notices.next().transpose().unwrap();
@@ -72,11 +73,13 @@ fn after_publish_moves_before_short_holders_can_reacquire() {
     oplog::release_lock_in(oplog_files::Files::of_lock(&first.path).store(), &first).unwrap();
     let mut observed = Vec::new();
     for _ in 0..6 {
-        oplog::Log::new(&f.git, oplog_files::Files::at(&f.common).store()).with_lock_waiting(&name, "short-holder", Duration::from_secs(30), || {
+        with_op_log(&f.git, &f.common, |log| {
+            log.with_lock_waiting(&name, "short-holder", Duration::from_secs(30), || {
                 observed.push(w.tip("b"));
                 std::thread::sleep(Duration::from_millis(5));
                 Ok::<_, ()>(())
-            }).unwrap();
+            })
+        }).unwrap();
     }
     let output = child.wait_with_output().unwrap();
     assert_eq!(notice.unwrap(), format!(

@@ -1,4 +1,5 @@
 use super::restore_support::{ACTOR, ZONE};
+use crate::support::with_op_log;
 use gitio::Git;
 use wuji_api::LogOps;
 use wuji_api::GitRepo;
@@ -11,13 +12,12 @@ pub(super) fn caller<T>(
 ) -> Result<T, JoinRunError> {
     let common = git.common_dir().unwrap();
     assert_eq!(git.git_dir(folder).unwrap(), common);
-    let files = oplog_files::Files::at(&common);
-    let log = oplog::Log::new(git, files.store());
-    match log.with_lock(&LockName::Join(ZONE.into()), ACTOR, || {
+    match with_op_log(git, &common, |log| {
+        log.with_lock(&LockName::Join(ZONE.into()), ACTOR, || {
             log.recover().map_err(|stop| JoinRunError::Oplog(stop.error))?;
-            work(&log)
-        },
-    ) {
+            work(log)
+        })
+    }) {
         Ok(value) => Ok(value),
         Err(HeldLockError::Work(error)) => Err(error),
         Err(other) => panic!("caller lock: {other:?}"),

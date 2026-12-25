@@ -1,7 +1,7 @@
 // codechi:test rit
 //! Shell/CLI upkeep and snapshot runners joined to real config, folder records and Oplog lock refusal.
 use super::fixture::*;
-use crate::{json::check, support::{raw, write}};
+use crate::{json::check, support::{raw, with_store, write}};
 use wuji_api::GitRepo;
 use wuji_types::{LockName, LockRecord};
 use std::fs;
@@ -14,7 +14,7 @@ fn snapshot_and_sweep_respect_the_actual_join_and_folders_locks_with_exact_holde
         write(&w.s.f.request, "target/out", b"build not removed while locked");
         let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: format!("snapshot-overlap-disk-sweep-held-{verb}"), since: 1700000000 };
         crate::support::join_wait(&w.s.f.common, 0);
-        let lock = oplog::acquire_lock_in(oplog_files::Files::at(&w.s.f.common).store(), &name, &holder).unwrap(); let before = observe(&w);
+        let lock = with_store(&w.s.f.common, |store| oplog::acquire_lock_in(store, &name, &holder)).unwrap(); let before = observe(&w);
         let words = if verb == "snapshot" { vec![verb] } else { vec![verb, "--ref", "refs/t3/eligible", "--idle-days", "0"] };
         let output = w.s.f.command(&w.s.f.request, &["--json", "--actor", "snapshot-overlap-disk-sweep"])
             .args(&words).env("WUJI_FOLDERS_WAIT_SECS", "0").output().unwrap();

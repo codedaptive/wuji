@@ -2,7 +2,7 @@
 //! Actual CLI SIGKILL after the undo/rebase Done record and before its index/folder step, then plain repeat/save.
 //! The Git boundary and durable records/files decide the result, never elapsed time or a fabricated kit answer.
 use super::fixture::*;
-use crate::support::SNAP;
+use crate::support::{with_store, SNAP};
 use std::fs;
 
 #[test]
@@ -21,7 +21,7 @@ fn undo_killed_at_its_first_git_call_after_done_repeats_once_without_redo() {
         let undo = assert_one_undo(&w, &target, &new, &old);
         assert_eq!(w.s.f.head(), old); assert_eq!(clean_index_bytes(&w), before_index);
         assert_eq!(w.folder_state(&w.s.f.request).1, before_files);
-        assert_eq!(oplog::open_intent_in(oplog_files::Files::at(&w.s.f.common).store(), &undo.op_id).unwrap(), None);
+        assert_eq!(with_store(&w.s.f.common, |store| oplog::open_intent_in(store, &undo.op_id)).unwrap(), None);
         assert!(w.s.f.lock_path().exists(), "the dead holder is left for locked_act recovery");
         if step == "rebase" {
             let before = observe(&w); let status = ours(&w, &["status"], 0, "stalled");

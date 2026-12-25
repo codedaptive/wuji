@@ -1,4 +1,5 @@
 use super::oid::oid;
+use crate::support::with_op_log;
 use gitio::Git;
 use wuji_api::LogOps;
 use std::{
@@ -134,13 +135,12 @@ fn dated_commit(repo: &Path, tree: &Oid, parent: Option<&Oid>, message: &str) ->
 
 fn resolve(git: &Git, repo: &Path, tree: &Oid) -> Result<JoinAnswer, JoinRunError> {
     let common = repo.join(".git");
-    let files = oplog_files::Files::at(&common);
-    let log = oplog::Log::new(git, files.store());
-    match log.with_lock(&LockName::Join("rit".into()), "join-rit", || {
+    match with_op_log(git, &common, |log| {
+        log.with_lock(&LockName::Join("rit".into()), "join-rit", || {
             log.recover().map_err(|stop| JoinRunError::Oplog(stop.error))?;
             join::resolve_on_base_settling(
                 git,
-                &log,
+                log,
                 &wuji_system::System,
                 repo,
                 tree,
@@ -148,8 +148,8 @@ fn resolve(git: &Git, repo: &Path, tree: &Oid) -> Result<JoinAnswer, JoinRunErro
                 &wuji_types::Receipts(&|_| false),
             )
             .map(|settled| settled.answer.0)
-        },
-    ) {
+        })
+    }) {
         Ok(answer) => Ok(answer),
         Err(HeldLockError::Work(error)) => Err(error),
         Err(error) => panic!("caller lock: {error:?}"),
