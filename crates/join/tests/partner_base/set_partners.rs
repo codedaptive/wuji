@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::support::*;
-use join::{AsZone, BaseJoinAnswer, JoinAnswer, Partner, PartnerName, RequestBase};
+use join::{AsZone, BaseJoinAnswer, JoinAnswer, LeftPartner, Partner, PartnerName, RequestBase, ResolvedBase};
 use oplog_memory::LogMemory;
 use std::path::PathBuf;
 use wuji_api::{GitObjects, GitRefs};
@@ -39,8 +39,8 @@ fn set_partner_holding_own_work_and_in_the_zone_is_dropped_from_the_base() {
 }
 
 #[test]
-fn set_request_resolved_onto_the_zone_conflicts_again_on_each_named_join() {
-    fn round(f: &Fixture, log: &Log<'_>, base: &RequestBase, names: &[PartnerName]) -> (JoinAnswer, Option<RequestBase>) {
+fn set_request_left_by_its_resolve_remerges_and_its_next_resolve_keeps_the_partners() {
+    fn round(f: &Fixture, log: &Log<'_>, base: &RequestBase, names: &[PartnerName]) -> (JoinAnswer, Option<ResolvedBase>) {
         let result = f.join_with(log, base, names);
         let BaseJoinAnswer::Plain(answer) = result.answer else { panic!("expected Plain, got {:?}", result.answer) };
         assert!(matches!(&answer, JoinAnswer::Conflicted { files, .. }
@@ -68,13 +68,16 @@ fn set_request_resolved_onto_the_zone_conflicts_again_on_each_named_join() {
     f.place_real(&zone, &request);
     let names = [PartnerName { zone: "p1".into(), request: None }];
     let (_, b1) = round(&f, &log, &base, &names);
-    assert_eq!(b1, Some(RequestBase { base: zone.clone(), partners: vec![] }));
-    let (_, b2) = round(&f, &log, &b1.unwrap(), &names);
-    let b2 = b2.expect("second resolution must return a base");
-    assert_eq!(b2.partners, vec![partner("p1", &p1)]);
-    assert_eq!(f.git.commit_info(&b2.base).unwrap().parents, vec![zone.clone(), p1]);
-    let (_, b3) = round(&f, &log, &b2, &names);
-    assert_eq!(b3, Some(RequestBase { base: zone.clone(), partners: vec![] }));
+    assert_eq!(b1, Some(ResolvedBase {
+        base: RequestBase { base: zone.clone(), partners: vec![] },
+        left_partners: vec![LeftPartner { zone: "p1".into(), files: vec![PathBuf::from("shared.lock")] }],
+    }));
+    let (_, b2) = round(&f, &log, &b1.unwrap().base, &names);
+    assert_eq!(b2, Some(ResolvedBase {
+        base: RequestBase { base: base.base.clone(), partners: vec![partner("p1", &p1)] },
+        left_partners: vec![],
+    }));
+    assert_eq!(f.git.commit_info(&base.base).unwrap().parents, vec![zone.clone(), p1]);
     assert_eq!(f.git.read_ref(ZONE_REF).unwrap(), Some(zone));
 }
 

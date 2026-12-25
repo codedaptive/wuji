@@ -1,5 +1,5 @@
 use git_memory::GitMemory;
-use join::{JoinAnswer, Partner, RequestBase};
+use join::{JoinAnswer, Partner, ResolvedBase};
 use oplog_memory::LogMemory;
 use std::{path::Path, sync::Arc};
 use system_memory::Memory;
@@ -65,7 +65,7 @@ impl Fixture {
         join::join_settling(&self.git, log, &*self.files, top(), ZONE, request_ref, ACTOR, receipts).unwrap()
     }
 
-    pub fn resolve(&self, log: &LogMemory<'_, GitMemory>, tree: &Oid, receipts: &Receipts<'_>) -> Settled<(JoinAnswer, Option<RequestBase>)> {
+    pub fn resolve(&self, log: &LogMemory<'_, GitMemory>, tree: &Oid, receipts: &Receipts<'_>) -> Settled<(JoinAnswer, Option<ResolvedBase>)> {
         join::resolve_on_base_settling(&self.git, log, &*self.files, top(), tree, ACTOR, receipts).unwrap()
     }
 }

@@ -134,16 +134,16 @@
 - Distinct operation IDs give distinct combined move keys — src/zone_request_op_tests.rs::calls_differing_only_in_op_id_have_different_keys
 - Use recorded partners when names are empty and tips unchanged — tests/partner_base/empty_names.rs::empty_names_join_unchanged_recorded_partners
 - Refresh moved recorded partners even when names are empty — tests/partner_base/empty_names.rs::empty_names_rebase_with_moved_recorded_partner
-- Join to the zone with no remerge when names come in another order — tests/partner_base/partner_order.rs::partner_order_reordered_names_zone_join
+- Join to the zone with no remerge when names come in another order, and record the base before with partners in record order — tests/partner_base/partner_order.rs::partner_order_reordered_names_zone_join
 - Remerge with the record's partners first in record order, then new ones in caller order — tests/partner_base/partner_remerge_order.rs::partner_remerge_order_keeps_record_order
 - Join own commits to an unchanged zone and move both refs in one operation — tests/partner_base/main.rs::unchanged_base_joins_own_commits_to_zone_in_one_operation
 - Rebase onto the rebuilt base after a partner moves — tests/partner_base/main.rs::moved_partner_rebases_or_refuses_conflicting_partners[false]
 - Return PartnersConflicted with the zone and paths without moving refs — tests/partner_base/main.rs::moved_partner_rebases_or_refuses_conflicting_partners[true]
 - Pause a conflicting replay on the rebuilt partner base — tests/partner_base/main.rs::moved_partner_replay_conflict_resolves_with_new_base
 - Drop a set partner that holds own work and is in the zone from the base — tests/partner_base/set_partners.rs::set_partner_holding_own_work_and_in_the_zone_is_dropped_from_the_base
-- Conflict again on each named join of a set request resolved onto the zone — tests/partner_base/set_partners.rs::set_request_resolved_onto_the_zone_conflicts_again_on_each_named_join
+- Remerge a set request its resolve left on the next named join, and keep the partners at that pause's resolve — tests/partner_base/set_partners.rs::set_request_left_by_its_resolve_remerges_and_its_next_resolve_keeps_the_partners
 - Join only the request's own diff onto the zone, sole parent the zone tip, when its set partner is unmoved — tests/partner_base/set_partners.rs::set_request_partner_unmoved_join_takes_only_own_diff_onto_the_zone
-- Pause a conflicting replay on an unchanged base at the zone tip — tests/partner_base/main.rs::unchanged_base_replay_conflict_resolves_onto_the_zone_tip
+- Pause a conflicting replay of an unchanged base onto the zone tip without moving a ref — tests/partner_base/main.rs::unchanged_base_resolve_conflicting_on_the_rebuilt_merge_leaves_the_partners
 - Without partners return the plain fast-forward answer — tests/partner_base/main.rs::no_partners_returns_the_plain_join_fast_forward_answer
 - Report the substitution of a zone for a partner holding own work and retain every commit — tests/partner_base/partner_side.rs::join_with_own_work_in_partner_keeps_every_commit
 - Add a named partner to a plain recorded base — tests/partner_base/partner_side.rs::join_with_adds_partner_to_plain_record
@@ -724,6 +724,17 @@
 - Name a path from an earlier round that became a folder — src/resolved_folder_tree_tests.rs::an_earlier_rounds_path_that_became_a_folder_is_refused_naming_it
 - Keep the saved merge base and partners — src/state_base_after_tests.rs::the_kept_base_else_onto_with_no_partners[Some(merge)]
 - Use onto without partners when no base was kept — src/state_base_after_tests.rs::the_kept_base_else_onto_with_no_partners[None]
+- Put the resolved work on the partner merge rebuilt over onto and answer that base — tests/partner_base/resolve_keeps_partners.rs::unchanged_resolve_puts_the_resolved_work_on_the_rebuilt_merge
+- Join the zone without the conflict after a resolve that kept the partners — tests/partner_base/resolve_keeps_partners.rs::next_join_with_unchanged_inputs_after_the_resolve_is_zone_joined
+- Remerge onto a partner side moved after the resolve — tests/partner_base/resolve_keeps_partners.rs::partner_moved_after_the_resolve_remerges_onto_its_new_side
+- Answer the paused base without a partner the moved zone holds — tests/partner_base/resolve_keeps_partners.rs::partner_the_moved_zone_holds_is_dropped_and_resolve_answers_the_paused_base
+- Stand on onto and carry the conflicting partner and files when the rebuilt merge conflicts — tests/partner_base/resolve_keeps_partners.rs::rebuilt_merge_conflicting_leaves_the_partners_then_the_named_join_is_partners_conflicted
+- End on onto with no partners when the remerge dropped every partner — tests/partner_base/resolve_keeps_partners.rs::remerge_that_dropped_every_partner_resolves_onto_the_zone_with_none
+- Make no merge and keep the tip for a plain or a moved-case pause — src/resolve_partner_merge_tests.rs::resolve_partner_merge_makes_no_merge_outside_the_unchanged_case
+- Remerge onto a zone tip moved after the resolve — tests/partner_base/resolve_keeps_partners.rs::zone_moved_after_the_resolve_remerges_onto_the_new_zone_tip
+- Finish a resolve killed before or after its final op with the rebuilt merge, recorded once — tests/partner_base/resolve_keeps_partners.rs::resolve_resumed_after_a_kill_answers_the_rebuilt_merge
+- Finish a resumed resolve whose saved tip is on onto without the merge on the rebuilt merge with the partners — src/resume_rebase_tests.rs::resolve_resuming_a_pre_merge_rebased_to_finishes_on_the_rebuilt_merge
+- Save the rebuilt tip before the op so a resume killed after it finishes there — src/resume_rebase_tests.rs::resolve_resuming_a_pre_merge_rebased_to_finishes_on_the_rebuilt_merge
 - Record absence for a new resolution — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after["new key with none"]
 - Remember the old blob on the first change — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after["new key with a blob"]
 - Update only the after blob for a repeated key — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after["listed key written again"]
@@ -752,7 +763,7 @@
 - Reject a non-UTF-8 path when recording the pause — src/join_state_value_tests.rs::a_conflicted_path_that_is_not_utf8_is_the_error
 - Exclude resolution pairs from the recorded pause itself — src/join_state_value_tests.rs::a_state_holding_resolutions_is_recorded_without_them
 - Finish a partner replay conflict with its new base — tests/partner_base/main.rs::moved_partner_replay_conflict_resolves_with_new_base
-- Finish an unchanged-base conflict on the zone tip — tests/partner_base/main.rs::unchanged_base_replay_conflict_resolves_onto_the_zone_tip
+- Stand on onto and list each partner of the merge with the replay's files when the resolved work conflicts on the rebuilt merge — tests/partner_base/main.rs::unchanged_base_resolve_conflicting_on_the_rebuilt_merge_leaves_the_partners
 - Record both bases after a partner resolve — tests/partner_base/recorded_base.rs::partner_resolve_records_bases
 - Record both bases after a plain resolve — tests/partner_base/recorded_base.rs::plain_resolve_records_bases
 - Record the folder tree on the completed operation — tests/real_join.rs::a_completed_resolve_records_folder_tree_on_its_final_op

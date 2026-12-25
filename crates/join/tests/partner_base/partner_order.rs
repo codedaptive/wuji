@@ -1,12 +1,12 @@
 // codechi:test zit
 use super::support::*;
-use join::{BaseJoinAnswer, JoinAnswer, PartnerName};
+use join::{BaseJoinAnswer, PartnerName, RecordedBase, RequestBase};
 use oplog_memory::LogMemory;
 use wuji_api::{GitObjects, GitRefs};
 
 #[test]
 fn partner_order_reordered_names_zone_join() {
-    let (s, _) = Scenario::two_partners();
+    let (s, p2) = Scenario::two_partners();
     let log = LogMemory::new(&s.f.git);
     s.f.place_real(&s.zone, &s.request);
     let names = [
@@ -26,8 +26,9 @@ fn partner_order_reordered_names_zone_join() {
     let info = s.f.git.commit_info(&joined).unwrap();
     assert_eq!(info.parents, vec![s.zone.clone()]);
     assert_eq!(info.tree, s.f.tree(&[("shared", b"base\n"), ("zone", b"own\n")]));
-    assert_eq!(s.f.join_with(&log, &s.base, &names).answer,
-        BaseJoinAnswer::Plain(JoinAnswer::Joined { zone_ref: ZONE_REF.into(), request_tip: joined }));
+    let before = RequestBase { base: s.base.base.clone(), partners: vec![partner("p1", &s.p1), partner("p2", &p2)] };
+    assert_eq!(join::recorded_base(&done(&log, "join-zone-request")),
+        RecordedBase::Recorded { before, after: RequestBase { base: s.zone.clone(), partners: vec![] } });
 }
 
 #[test]

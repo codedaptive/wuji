@@ -134,6 +134,8 @@ mod resolution_pairs_of_tests;
 mod resolution_path_tests;
 #[path = "resolve_on_base_settling_tests.rs"]
 mod resolve_on_base_settling_tests;
+#[path = "resolve_partner_merge_tests.rs"]
+mod resolve_partner_merge_tests;
 #[path = "resolved_commit_of_in_tests.rs"]
 mod resolved_commit_of_in_tests;
 #[path = "resolved_commit_of_tests.rs"]
@@ -146,6 +148,8 @@ mod restore_join_state_tests;
 mod restore_refusal_tests;
 #[path = "restore_state_step_tests.rs"]
 mod restore_state_step_tests;
+#[path = "resume_rebase_tests.rs"]
+mod resume_rebase_tests;
 #[path = "settle_in_tests.rs"]
 mod settle_in_tests;
 #[path = "settle_receipts_tests.rs"]

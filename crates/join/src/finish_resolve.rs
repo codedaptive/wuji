@@ -7,8 +7,7 @@ use crate::join_state_value::join_state_value;
 use crate::op_applied::op_applied;
 use crate::rebase_op::rebase_op;
 use crate::remove_join_state::remove_join_state;
-use crate::state_base_after::state_base_after;
-use crate::JoinAnswer;
+use crate::{JoinAnswer, RequestBase};
 use wuji_types::{JoinRunError, Oid};
 use std::path::Path;
 
@@ -21,13 +20,14 @@ pub(crate) fn finish_resolve<L: ?Sized + LogOps>(
     from: Oid,
     to: Oid,
     folder_tree: Option<Oid>,
+    after: &RequestBase,
     actor: &str,
 ) -> Result<JoinAnswer, JoinRunError> {
     let mut values = folder_tree_values(folder_tree.as_ref())
         .map_err(|reason| JoinRunError::StateCorrupt { path: path.to_path_buf(), reason })?;
     values.push(join_state_value(state).map_err(JoinRunError::StatePath)?);
     if let Some(before) = &state.base_before {
-        values.extend(base_values(before, &state_base_after(state)));
+        values.extend(base_values(before, after));
     }
     values.extend(state.resolutions.iter().map(encode_resolution_value));
     let op = rebase_op(&state.request_ref, &from, &to, &state.onto, log.new_op_id(), actor, log.unix_now());
