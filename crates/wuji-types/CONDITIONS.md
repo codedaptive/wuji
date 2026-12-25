@@ -1475,6 +1475,15 @@
 
 - Keep absolute paths and resolve relative paths under the provided top — src/land/guard/resolve_chain_tests.rs::resolves_absolute_as_is_and_relative_under_top
 
+## chain_base
+
+- Read nothing and answer None for an absolute chain — src/land/guard/chain_base_tests.rs::chain_base
+- Answer the toplevel as the base when it answers, and read nothing more — src/land/guard/chain_base_tests.rs::chain_base
+- Answer the git dir when toplevel fails in the store of a bare repository: the first worktree entry is bare and the git dir is the common dir by realpath — src/land/guard/chain_base_tests.rs::chain_base
+- Keep the toplevel failure in a bare store's linked worktree, where the git dir differs from the common dir — src/land/guard/chain_base_tests.rs::chain_base
+- Keep the toplevel failure when the first worktree entry is not bare or the list is empty, without reading the git dir — src/land/guard/chain_base_tests.rs::chain_base
+- Return a failure to read the worktree list, the git dir or the common dir — src/land/guard/chain_base_tests.rs::chain_base
+
 ## CommitFilesError
 
 - Say why each refusal wrote nothing, naming the commits, and show a paths or land error's own text unchanged — src/landing/commit_files_error_display_tests.rs::commit_files_error_display_says_why_or_passes_the_inner_text_through
