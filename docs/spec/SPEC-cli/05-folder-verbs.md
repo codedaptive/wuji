@@ -94,7 +94,7 @@ caller needs no status call after a release to learn the base (ADR 0138). Confli
 - `ccwuji folder refresh <zone folder path>` (refused on a request or attempt folder. A request folder's next is
   `cd <path>, then ccwuji join` (01). An attempt folder's is `keep or drop the attempts, then ccwuji join in the
   request's folder`, as join's own refusal there words it, since join is refused in an attempt folder (02); ADR
-  0085): for the harness's ZIT on the zone's newest commit between publishes. Under `join-<z>`: the zone
+  0085): puts the zone folder on the zone's newest commit between publishes. Under `join-<z>`: the zone
   folder's sparse paths set to the config's current zone paths (as `ccwuji folder zone` computes them) by
   set_zone_paths_waiting with the zone tip as its target (SPEC-folders "What goes to git's cone"), then the
   folder moved to the zone branch's tip by after-publish's move (find the branch value whose tree equals the folder's
@@ -102,8 +102,8 @@ caller needs no status call after a release to learn the base (ADR 0138). Confli
   the tip with those paths: exit 0, nothing changed. A sparse zone folder whose new paths hold `.` (the config's, or
   with `--with` a partner's) is turned whole by set_zone_paths, its local edits kept (SPEC-folders WO-folders-1).
 - `ccwuji folder refresh <zone folder path> --with <zone>...` (ADR 0047; SPEC-folders WO-folders-9): the zone folder
-  put on a merge of its zone's tip with each partner zone's tip, for one run of the zone's tests. A plain refresh
-  then brings it back. Under `join-<z>`:
+  put on a merge of its zone's tip with each partner zone's tip, for as long as the caller needs it there. A plain
+  refresh then brings it back. Under `join-<z>`:
   1. The tips are read once, and join make_partner_merge_settling(zone tip, partner tips in the order given, the
      config's `receipts`) makes the merge, its receipt paths settled and reported as `folder request --with`'s are.
      The `--with` forms and refusals are `folder request --with`'s, with zones only: `<zone>/<request>` is exit 2. A

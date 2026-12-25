@@ -15,9 +15,10 @@ publish the other zone is replayed onto the new origin."
 1. Requests made: `ccwuji folder request a r1 <dir> --paths src/a`, same for `a r2` and `b r3`. Each folder holds
    only its paths plus root files (sparse).
 2. Saved: edit in r1, `ccwuji save "r1: first"`; the request branch has one commit with the three Wuji trailers.
-3. Joined: `ccwuji join` in r1: Joined (zone a moved forward to r1's tip); `next: wait for the zone's tests`.
+3. Joined: `ccwuji join` in r1: Joined (zone a moved forward to r1's tip); `next: nothing to do: the request is on the zone`.
 4. A zone moves under a request: r2 edits another file of src/a and saves; zone a has r1 now; `ccwuji join` in r2:
-   Rebased, the folder moved to the new tip, the line saying its unit tests must run again.
+   Rebased, the folder moved to the new tip, the line naming the request's move, `next: ccwuji join`, and no line
+   about tests.
 5. A conflict: r2 edits a line r1 also edited (a new r1 edit joined first); `ccwuji join` in r2: exit 1, the file
    listed, `next: ccwuji resolve`; the folder holds no markers and is not half-merged.
 6. Handed over and resolved: `ccwuji resolve` writes markers (exit 1); the drive fixes the file; `ccwuji resolve`

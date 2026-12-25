@@ -205,7 +205,8 @@ still come through the caller. Join stops after a rebase.
 - The caller holds lock `join-<zone>` and has run oplog recover. Request base == zone tip: one op moves `zone/<zone>` to the
   request tip (fast-forward only). Zone moved: replay the request onto the zone tip; clean: one op moves the request
   branch; join returns the old and new tips and the caller runs folders move_folder_with_receipts (join does not depend on
-  folders); stop, saying the unit tests must run again and the next step is `ccwuji join`.
+  folders); stop, saying the request was rebased onto the zone's tip and the next step is `ccwuji join` (no word
+  on tests: ADR 0156).
   Conflicted: no ref moves; the conflict state written; the files listed; next step `ccwuji resolve`.
 - Repeat-safe: a request already contained in the zone answers "joined" and moves nothing.
 - **The replay range is the request's own commits** (ADR 0060). It starts at the later of the folder record's

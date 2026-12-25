@@ -42,7 +42,7 @@ so are attempt folders.
 `next:` is chosen in this order: join (stalled folder move; undo when the stalled move is an undo's; absorb when it
 is an absorb's, ADR 0049; save when it is a keep's, ADR 0073), resolve
 (paused join), save (unsaved work), "make your change, then ccwuji save" (no work yet: the branch tip is the record's
-base and the folder's tree is the tip's), join (saved, not joined), "wait for the zone's tests" (joined). In an
+base and the folder's tree is the tip's), join (saved, not joined), "nothing to do: the request is on the zone" (joined; ADR 0156). In an
 attempt folder: status runs once its progress read knows attempts: it reports attempt k's own try branch and
 saved state, and its `next:` never names join or resolve (refused there): save when unsaved, "make your change,
 then ccwuji save" when it has no work yet, otherwise "wait for the harness to keep or drop the attempts". need
