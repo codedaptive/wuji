@@ -143,7 +143,7 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 
 ## LogOps::pids (LogMemory)
 
-- Report any pid alive without a start time — src/log_memory_new_tests.rs::new
+- Report the own pid 1 alive without a start time, and any unset pid Dead — src/log_memory_new_tests.rs::new
 
 ## LogOps::undo, restore, lock_path (LogMemory)
 
@@ -173,7 +173,7 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 
 ## LogMemory::set_pid_state
 
-- Sets the state the probe and clear_dead_locks read; unset pids are Alive(None) — tests/clear_dead_locks.rs::clear_dead_locks
+- Sets the state the probe and clear_dead_locks read; unset pids are Dead — tests/clear_dead_locks.rs::clear_dead_locks
 
 ## Memory::new
 
