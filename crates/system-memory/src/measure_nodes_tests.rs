@@ -33,17 +33,21 @@ fn measure_tree_top_level_only() {
 
 #[test]
 fn measure_tree_names_failed_entries_and_preserves_skips_and_vanishes() {
-    let kind = ErrorKind::PermissionDenied;
+    let (denied, missing) = (ErrorKind::PermissionDenied, ErrorKind::NotFound);
     let mut failures = Vec::new();
-    for (label, walk, marked, expected, skip, vanish, whole_call) in [
-        ("folder root", "/real/d", "/real/d", Some("/real/d"), false, false, false),
-        ("file root", "/real/d/a/x", "/real/d/a/x", Some("/real/d/a/x"), false, false, false),
-        ("file below", "/real/d", "/real/d/a/x", Some("/real/d/a/x"), false, false, false),
-        ("parent link", "/l/d", "/real/d/a/x", Some("/l/d/a/x"), false, false, false),
-        ("skipped subtree", "/real/d", "/real/d/a/x", None, true, false, false),
-        ("vanished subtree", "/real/d", "/real/d/a/x", None, false, true, false),
-        ("error preserves vanish", "/real/d", "/real/d/z", Some("/real/d/z"), false, true, false),
-        ("whole call error", "/real/d", "", Some(""), false, false, true),
+    for (label, walk, marked, kind, expected, skip, vanish, whole_call) in [
+        ("folder root", "/real/d", "/real/d", denied, Err("/real/d"), false, false, false),
+        ("file root", "/real/d/a/x", "/real/d/a/x", denied, Err("/real/d/a/x"), false, false, false),
+        ("file below", "/real/d", "/real/d/a/x", denied, Err("/real/d/a/x"), false, false, false),
+        ("parent link", "/l/d", "/real/d/a/x", denied, Err("/l/d/a/x"), false, false, false),
+        ("skipped subtree", "/real/d", "/real/d/a/x", denied, Ok((2, Some(10))), true, false, false),
+        ("vanished subtree", "/real/d", "/real/d/a/x", denied, Ok((2, Some(10))), false, true, false),
+        ("error preserves vanish", "/real/d", "/real/d/z", denied, Err("/real/d/z"), false, true, false),
+        ("whole call error", "/real/d", "", denied, Err(""), false, false, true),
+        ("not found file below", "/real/d", "/real/d/a/x", missing, Ok((2, Some(30))), false, false, false),
+        ("not found folder below", "/real/d", "/real/d/a", missing, Ok((2, Some(10))), false, false, false),
+        ("not found folder root", "/real/d", "/real/d", missing, Ok((0, None)), false, false, false),
+        ("not found resolved root", "/l/d", "/real/d", missing, Ok((0, None)), false, false, false),
     ] {
         let m = Memory::new();
         m.write_whole(Path::new("/real/d/a/x"), b"abc").unwrap();
@@ -60,10 +64,11 @@ fn measure_tree_names_failed_entries_and_preserves_skips_and_vanishes() {
         } else {
             m.fail_entry_at(marked, kind);
         }
+        let before = m.tree();
         let skip_names: &[&str] = if skip { &["a"] } else { &[] };
         let actual = m.measure_tree(Path::new(walk), skip_names);
         match expected {
-            Some(path) => {
+            Err(path) => {
                 let text = if whole_call {
                     io::Error::from(kind).to_string()
                 } else {
@@ -73,14 +78,17 @@ fn measure_tree_names_failed_entries_and_preserves_skips_and_vanishes() {
                     failures.push(format!("{label}: expected {kind:?} {text:?}, got {actual:?}"));
                 }
             }
-            None => {
-                if !matches!(&actual, Ok(size) if *size == (TreeSize { bytes: 2, newest: Some(10) })) {
-                    failures.push(format!("{label}: expected 2 bytes and newest 10, got {actual:?}"));
+            Ok((bytes, newest)) => {
+                if !matches!(&actual, Ok(size) if *size == (TreeSize { bytes, newest })) {
+                    failures.push(format!("{label}: expected {bytes} bytes and newest {newest:?}, got {actual:?}"));
                 }
             }
         }
-        if label == "error preserves vanish" && !matches!(m.entry(Path::new("/real/d/a")), Ok(Some(_))) {
-            failures.push(format!("{label}: vanished entry was consumed by failed walk"));
+        if !vanish && m.tree() != before {
+            failures.push(format!("{label}: the walk changed the tree"));
+        }
+        if vanish && expected.is_err() && !m.lock().vanish_after_list.contains(Path::new("/real/d/a")) {
+            failures.push(format!("{label}: the failed walk consumed the vanish_after_list mark"));
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));

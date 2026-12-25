@@ -86,6 +86,10 @@
 - Do not consult a failure under an entry that vanishes after listing — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["vanished subtree"]
 - Consume no vanish_after_list mark on a failed walk — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["error preserves vanish"]
 - Answer a fail_once on MeasureTree with its error unprefixed — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["whole call error"]
+- Count nothing for a file below marked NotFound, still count its parent folder's time, and leave the tree unchanged — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["not found file below"]
+- Count nothing for a folder below marked NotFound or for its subtree, go on to its sibling, and leave the tree unchanged — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["not found folder below"]
+- Return zero bytes and no time for a walked folder marked NotFound, and leave the tree unchanged — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["not found folder root"]
+- Return zero bytes and no time when the mark is on the path the walked path resolves to — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["not found resolved root"]
 
 ## free_bytes
 
@@ -157,7 +161,7 @@
 - Fail every Entry call for exactly the given path with the given kind, not only the first — src/fail_entry_at_tests.rs::fail_entry_at
 - Leave Entry on other paths, including paths under it, unaffected — src/fail_entry_at_tests.rs::fail_entry_at
 - Leave other methods on the path, except measure_tree, unaffected — src/fail_entry_at_tests.rs::fail_entry_at
-- Fail measure_tree on the path, or on an entry it walks, with the given kind — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes
+- Fail measure_tree on the path, or on an entry it walks, with the given kind, except NotFound, which measure_tree counts as gone — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes
 
 ## set_mtime
 
