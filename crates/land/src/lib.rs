@@ -19,7 +19,7 @@ mod withdraw;
 pub use after_publish::*;
 pub use backup::*;
 pub use bisect::*;
-pub use checkout::{attached_checkouts, attached_paths};
+pub use checkout::attached_checkouts;
 pub use evidence::*;
 pub use guard::*;
 pub use hotfix::*;

@@ -6,5 +6,5 @@ mod refuse_checked_out;
 mod attached_paths_tests;
 
 pub use attached_checkouts::attached_checkouts;
-pub use attached_paths::attached_paths;
+pub(crate) use attached_paths::attached_paths;
 pub(crate) use refuse_checked_out::refuse_checked_out;
