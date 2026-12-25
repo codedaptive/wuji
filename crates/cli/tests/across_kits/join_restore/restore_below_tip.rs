@@ -4,7 +4,7 @@ use super::git_out::git_out;
 use super::restore_support::{ACTOR, REQUEST, ZONE};
 use super::support::Fixture;
 use super::tree::tree;
-use oplog::OpCaller;
+use wuji_types::OpCaller;
 use wuji_api::LogOps;
 use std::{fs, path::PathBuf};
 use wuji_api::GitRefs;

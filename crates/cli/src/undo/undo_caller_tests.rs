@@ -2,7 +2,7 @@
 //! undo_caller: the oplog caller of an undo keys it by the target's op id, records the folder's actor, and gives the
 //! reason "undo of <kind> op <op_id>" that reversed_op reads back.
 
-use oplog::OpCaller;
+use wuji_types::OpCaller;
 use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 use super::undo_caller;
