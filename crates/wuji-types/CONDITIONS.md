@@ -1131,8 +1131,6 @@
 - Quote the unrepresentable path — src/snapshot/snapshot_error_display_tests.rs::path_not_utf8_quotes_the_path
 - Escape invalid path bytes or code units — src/snapshot/snapshot_error_display_tests.rs::path_not_utf8_shows_a_non_utf8_byte_escaped
 - List cap mismatches comma-separated — src/snapshot/snapshot_error_display_tests.rs::cap_mismatch_lists_the_paths_comma_separated
-- Preserve the step refusal reason for a snapshot ref — src/snapshot/snapshot_error_display_tests.rs::step_refused_gives_the_steps_words[RefMoved]
-- Preserve the step refusal reason for a branch — src/snapshot/snapshot_error_display_tests.rs::step_refused_gives_the_steps_words[BranchMoved]
 
 ## named_roots
 
