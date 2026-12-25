@@ -17,23 +17,8 @@
 - Ignore a folder whose attempt number has a leading zero — src/attempts/attempts_remaining_tests.rs::a_folder_on_a_branch_with_a_leading_zero_is_not_counted
 - Count only canonical branches and orphan paths among hand-made entries — src/attempts/attempts_remaining_tests.rs::only_the_canonical_attempts_among_hand_made_refs_are_counted
 - Leave a noncanonical try ref untouched and uncounted — tests/folders/attempts_left.rs::noncanonical_try_ref
-
-## attempts_of
-
-- Return attempts in numeric order with full branch names and tips — src/attempts/attempts_of_tests.rs::reads_attempts_sorted_by_k_with_their_folders
-- Attach the matching worktree path or None for a folderless branch — src/attempts/attempts_of_tests.rs::reads_attempts_sorted_by_k_with_their_folders
-- Accept attempt number 4294967295 — src/attempts/attempts_of_tests.rs::reads_the_largest_attempt_number
-- Ignore zero and numbers above 4294967295 — src/attempts/attempts_of_tests.rs::ignores_odd_attempt_numbers
-- Ignore empty, signed, zero-padded, nonnumeric or nested number tails — src/attempts/attempts_of_tests.rs::ignores_odd_attempt_numbers
-- Ignore other zones, other requests, shared prefixes and non-try refs — src/attempts/attempts_of_tests.rs::ignores_other_requests_zones_and_shared_prefixes
-- Read canonical decimal attempt numbers from 1 through 4294967295 — src/plan/attempt_number_tests.rs::canonical_decimals_are_read
-- Ignore an empty attempt number — src/plan/attempt_number_tests.rs::every_other_spelling_is_none[""]
-- Ignore attempt zero — src/plan/attempt_number_tests.rs::every_other_spelling_is_none["0"]
-- Ignore numbers with leading zeros — src/plan/attempt_number_tests.rs::every_other_spelling_is_none["01"]
-- Ignore signed numbers — src/plan/attempt_number_tests.rs::every_other_spelling_is_none["+1"]
-- Ignore numbers padded with whitespace — src/plan/attempt_number_tests.rs::every_other_spelling_is_none[" 1"]
-- Ignore numbers above u32::MAX — src/plan/attempt_number_tests.rs::every_other_spelling_is_none["4294967296"]
-- Ignore nonnumeric suffixes — src/plan/attempt_number_tests.rs::every_other_spelling_is_none["x"]
+- Return Git if listing try refs fails — tests/folders/attempts_left.rs::a_git_error_listing_refs_or_worktrees_is_git[list_refs]
+- Return Git if listing worktrees fails — tests/folders/attempts_left.rs::a_git_error_listing_refs_or_worktrees_is_git[worktree_list]
 
 ## drop_attempts_set_aside
 
@@ -66,6 +51,16 @@
 - Return the dropped numbers and a hidden sibling with its record for each attempt — tests/folders/set_aside.rs::drop_attempts_sets_aside_each_folder
 - Number present and gone attempts in teardown order — src/teardown/teardown_values_tests.rs::teardown_values_names_each_folder_in_order["a present then a gone"]
 - Record the destination only for attempts named for setting aside — src/teardown/teardown_values_tests.rs::teardown_values_names_each_folder_in_order["a present set aside, a present in place, a gone"]
+- Return NotAFolder for a listed attempt without a Wuji record or admin directory — tests/folders/attempts_drop_keep_refusals.rs::drop_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[no record]
+- Return NotAFolder for a listed attempt without a Wuji record or admin directory — tests/folders/attempts_drop_keep_refusals.rs::drop_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[no admin folder]
+- Refuse an unreachable attempt as FolderUnreachable — tests/folders/attempts_drop_keep_refusals.rs::drop_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[unreachable]
+- Return Record for an invalid attempt record — tests/folders/attempts_drop_keep_refusals.rs::drop_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[invalid record]
+- Return Io on an attempt record read failure — tests/folders/attempts_drop_keep_refusals.rs::drop_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[unreadable record]
+- Tear down a registered but gone attempt using its absence evidence — tests/folders/attempts_drop.rs::a_gone_attempt_is_torn_down_with_its_absence_evidence_in_the_op
+- Return Lock when an attempt lock remains held past the wait bound — tests/folders/attempts_drop_keep_refusals.rs::drop_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[second folder locked]
+- Return StepRefused with the reason from a failed step record — src/make/failed_op_refusal_tests.rs::step_refused_is_step_refused_with_its_why
+- With no attempts, orphans or saved entries the drop plan has no folder to remove and no branch to delete — src/attempts/drop_plan_tests.rs::no_attempts_plan_nothing
+- With no attempts the unsaved check names no folder — src/attempts/unsaved_attempts_tests.rs::no_attempts_leave_nothing
 
 ## keep_set_aside
 
@@ -102,6 +97,15 @@
 - A repeat after cleaning the folder completes the keep — tests/folders/attempts_keep.rs::an_untracked_file_is_move_refused_with_the_op_failed_step_refused_and_a_repeat_after_cleaning_finishes
 - A vanished request ref with no removals gives AttemptRefsLeft with no tip and no paths — src/attempts/attempt_refs_left_tests.rs::ref_moved_to_nothing_with_no_folder_removed_keeps_both_empty
 - Set aside both the chosen attempt and the other attempt with separate records — tests/folders/set_aside.rs::keep_sets_aside_dropped_attempts
+- Return NotAFolder for a listed attempt without a Wuji record or admin directory — tests/folders/attempts_drop_keep_refusals.rs::keep_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[no record]
+- Return NotAFolder for a listed attempt without a Wuji record or admin directory — tests/folders/attempts_drop_keep_refusals.rs::keep_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[no admin folder]
+- Refuse an unreachable attempt as FolderUnreachable — tests/folders/attempts_drop_keep_refusals.rs::keep_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[unreachable]
+- Return Record for an invalid attempt record — tests/folders/attempts_drop_keep_refusals.rs::keep_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[invalid record]
+- Return Io on an attempt record read failure — tests/folders/attempts_drop_keep_refusals.rs::keep_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[unreadable record]
+- Tear down a registered but gone attempt using its absence evidence — tests/folders/attempts_keep.rs::a_gone_dropped_attempt_is_torn_down_with_its_absence_evidence_in_the_op
+- Return Lock when an attempt lock remains held past the wait bound — tests/folders/attempts_drop_keep_refusals.rs::keep_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[second folder locked]
+- Retry a repeated keep key once with the fresh op id appended — tests/folders/attempts_keep.rs::keeping_the_same_tip_again_after_new_attempts_runs_under_a_key_with_its_own_op_id
+- Return StepRefused with the reason from a failed step record — src/make/failed_op_refusal_tests.rs::step_refused_is_step_refused_with_its_why
 
 ## make_attempts_waiting
 
@@ -123,6 +127,16 @@
 - A folders-lock release failure after the work ran returns refusal Lock with the release error, made equal to the attempts made, no checkout failures, and every made attempt checked out — tests/folders/folder_locks.rs::attempt_release_failure_after_work_checks_out_every_made_attempt
 - A store refusal followed by a folders-lock release failure keeps the store refusal as the refusal — tests/folders/folder_locks.rs::attempt_release_failure_after_store_refusal_keeps_the_store_refusal
 - Write the decimal attempt number as a string immediately after kind — src/record/encode_folder_record_tests.rs::attempt_record_writes_its_number_right_after_kind
+- Return Plan for an empty path list before making any attempt — tests/folders/attempts_make.rs::a_refusal_at_the_first_attempt_names_its_cause_and_makes_nothing[no paths]
+- Return Plan for an invalid sparse path before making any attempt — tests/folders/attempts_make.rs::a_refusal_at_the_first_attempt_names_its_cause_and_makes_nothing[dot inside a path]
+- Refuse a different existing attempt record as DifferentFolder — tests/folders/attempts_make.rs::a_refusal_at_the_first_attempt_names_its_cause_and_makes_nothing[another record at the path]
+- Return BranchCheckedOut when the try branch is held elsewhere — tests/folders/attempts_make.rs::a_refusal_at_the_first_attempt_names_its_cause_and_makes_nothing[try branch checked out elsewhere]
+- Return DiskProbe if free space cannot be read — tests/folders/attempts_make.rs::a_refusal_at_the_first_attempt_names_its_cause_and_makes_nothing[free space unreadable]
+- Return BelowFloor when free space is below the floor — tests/folders/attempts_make.rs::a_refusal_at_the_first_attempt_names_its_cause_and_makes_nothing[below the floor]
+- Return Git if the initial sparse checkout or refill fails — tests/folders/attempts_make.rs::a_failed_checkout_is_listed_with_its_attempt_and_the_next_attempt_is_still_checked_out[first sparse_set]
+- Return Git if the initial sparse checkout or refill fails — tests/folders/attempts_make.rs::a_failed_checkout_is_listed_with_its_attempt_and_the_next_attempt_is_still_checked_out[refill]
+- Return RemovedMeanwhile if an attempt record disappears before checkout — tests/folders/attempts_make.rs::a_failed_checkout_is_listed_with_its_attempt_and_the_next_attempt_is_still_checked_out[record gone]
+- The planner given an empty path list and a count of one plans attempt 1 with no work-order paths; the empty list is refused before planning, not by the planner — src/attempts/plan_attempts_tests.rs::plans_one_attempt_with_an_empty_cone
 
 ## remake_orphans
 
@@ -165,6 +179,14 @@
 - A locked second orphan returns Lock with the first remade and the second branch absent and index tree unchanged — tests/folders/folder_locks.rs::a_locked_second_orphan_reports_the_first_remade_and_leaves_the_second_unchanged
 - Remake a request whose record holds only top-level files with an empty cone and only those files on disk — tests/folders/root_files.rs::remake_of_an_orphan_whose_record_has_only_top_level_files_remakes_it_with_only_the_top_level_files_checked_out
 - Refuse an orphan on an unreachable volume with FolderUnreachable before any change — tests/folders/attempts_remake_refusals.rs::remake_refuses_an_orphan_on_an_unmounted_volume_without_changes
+- Choose the cone from the tree being remade, not the orphan index — tests/folders/attempts_remake.rs::the_cone_is_judged_by_the_snapshot_tree_and_not_by_the_orphans_index
+- Return Lock if the folders lock stays held past the wait bound during preparation — tests/folders/attempts_remake_refusals.rs::a_refusal_before_the_first_remake_leaves_every_orphan_and_index_as_it_was[folders lock held]
+- Use only the first parent of a merge snapshot — tests/folders/attempts_remake.rs::an_orphan_with_a_trysnap_is_remade_at_a_new_commit_with_its_tree_and_its_parents_trailers_files_untouched_in_one_op
+- Return Record for an invalid orphan record before changing any index — tests/folders/attempts_remake_refusals.rs::a_refusal_before_the_first_remake_leaves_every_orphan_and_index_as_it_was[second record invalid]
+- Return RemovedMeanwhile if the record disappears before the folder lock is acquired — tests/folders/attempts_remake_refusals.rs::a_record_gone_after_the_checks_is_removed_meanwhile_with_that_folder_untouched
+- Release the folder lock before the op that creates the branch — tests/folders/attempts_remake_refusals.rs::a_folder_lock_release_failure_comes_before_the_branch_op_and_leaves_an_orphan_the_repeat_remakes
+- A folder lock release failure after setting the index leaves the current folder orphaned, reports only completed folders, and a repeat remakes it — tests/folders/attempts_remake_refusals.rs::a_folder_lock_release_failure_comes_before_the_branch_op_and_leaves_an_orphan_the_repeat_remakes
+- The planner given no orphans plans no remake, even when a snapshot is given — src/attempts/remake_plan_tests.rs::no_orphans_plan_nothing
 
 ## make_request_folder_on_waiting
 
@@ -194,6 +216,13 @@
 - Write the volume before partners — src/record/encode_record_and_partners_tests.rs::encode_record_and_partners_cases["volume and partners"]
 - Write a zone partner as zone:tip and read it back unchanged — src/record/partner_text_tests.rs::partner_text_cases["p:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
 - Write a request partner as zone/request:tip and read it back unchanged — src/record/partner_text_tests.rs::partner_text_cases["p/r1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+- With no partners a supplied base other than the zone tip sets the new request's branch, HEAD and record — tests/folders/partner_base.rs::explicit_base_without_partners_sets_the_cut_and_refuses_a_different_folder
+- A different request identity or work-order path returns DifferentFolder before comparing bases — tests/folders/partner_base.rs::explicit_base_without_partners_sets_the_cut_and_refuses_a_different_folder[("different", "kit/zone")]
+- A different request identity or work-order path returns DifferentFolder before comparing bases — tests/folders/partner_base.rs::explicit_base_without_partners_sets_the_cut_and_refuses_a_different_folder[("r", "other")]
+- A folders lock held past the wait bound returns Lock before branch creation — tests/folders/folder_locks.rs::make_notifies_once_per_held_lock_and_stops_at_that_step[Make::Explicit, LockName::Folders]
+- A checkout lock held past the wait bound returns Lock with the branch and record left for repeat — tests/folders/folder_locks.rs::make_notifies_once_per_held_lock_and_stops_at_that_step[Make::Explicit, LockName::Folder("A")]
+- A record removed before checkout returns RemovedMeanwhile without filling the folder — tests/folders/folder_locks.rs::make_refuses_a_record_lost_before_checkout_without_filling[Make::Explicit]
+- A malformed partner record returns Record rather than a plain repeat — tests/folders/partner_base.rs::malformed_partner_refuses_a_plain_repeat
 
 ## make_request_folder_waiting
 
@@ -260,6 +289,11 @@
 - Repeat make with needed paths keeps the record and cone without another operation — tests/folders/need.rs::need_widens_cone_and_record_repeat_is_inert_and_repeated_make_keeps_needed_paths
 - Refill a request with a needed file using its parent in the cone — tests/folders/need.rs::need_on_a_nested_file_adds_its_parent_folder_to_the_cone_and_keeps_the_file_in_the_record
 - Refuse an entry error other than NotFound at the path with Io and make nothing — tests/folders/make.rs::make_request_refuses_an_unreadable_destination_without_making_a_worktree
+- A listed worktree with no record returns NotAFolder — tests/folders/guards.rs::make_refuses_a_plain_worktree_or_failed_space_probe_before_creating_a_branch[request=true, plain=true]
+- An existing matching folder refills without probing the disk floor — tests/folders/repeat.rs::repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops[true]
+- A failed free-space probe returns DiskProbe with the nearest existing ancestor and reason — tests/folders/guards.rs::make_refuses_a_plain_worktree_or_failed_space_probe_before_creating_a_branch[request=true, plain=false]
+- A non-UTF-8 admin name returns NotAFolder — src/make/folder_id_tests.rs::folder_id_uses_the_admin_directory_name[non-UTF-8: Unix 0xff, Windows 0xd800]
+- A record removed between store and checkout returns RemovedMeanwhile without filling the folder — tests/folders/folder_locks.rs::make_refuses_a_record_lost_before_checkout_without_filling[Make::Request]
 
 ## make_zone_folder_waiting
 
@@ -311,6 +345,12 @@
 - Refuse a parent component naming the offending zone path — src/plan/zone_sparse_paths_tests.rs::still_refuses_a_bad_path
 - Write null request and parent and empty path arrays for a zone without paths or parent — src/record/encode_folder_record_tests.rs::zone_record_writes_null_request_and_parent_and_empty_lists
 - Append the volume to a zone record without a partners key — src/record/encode_record_and_partners_tests.rs::encode_record_and_partners_cases["zone volume"]
+- A matching zone refill skips the free-space check — tests/folders/repeat.rs::repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops[false]
+- A failed free-space probe returns DiskProbe naming the path and reason — tests/folders/guards.rs::make_refuses_a_plain_worktree_or_failed_space_probe_before_creating_a_branch[request=false, plain=false]
+- A listed worktree without a record returns NotAFolder — tests/folders/guards.rs::make_refuses_a_plain_worktree_or_failed_space_probe_before_creating_a_branch[request=false, plain=true]
+- A checkout lock held past the wait bound returns Lock leaving the zone record for repeat — tests/folders/folder_locks.rs::make_notifies_once_per_held_lock_and_stops_at_that_step[Make::Zone, LockName::Folder("A")]
+- A record removed before checkout returns RemovedMeanwhile without filling the zone — tests/folders/folder_locks.rs::make_refuses_a_record_lost_before_checkout_without_filling[Make::Zone]
+- Notify once for each lock whose wait starts with its name and holder — tests/folders/folder_locks.rs::make_notifies_once_per_held_lock_and_stops_at_that_step[Make::Zone, both locks]
 
 ## read_folder_record
 
@@ -318,6 +358,7 @@
 - Read the stored zone and request records with their own paths, parents and bases — tests/folders/make.rs::missing_zone_and_request_branches_are_logged_and_folders_have_exact_records_and_cones
 - Read a request record without exposing partner metadata in the folder fields — tests/folders/partner_base.rs::make_request_folder_on_cases[true]
 - Read a legacy request without volume or partners — tests/folders/partner_base.rs::read_recorded_base_reads_old_record
+- Return None for a missing record — tests/folders/make.rs::pattern_path_refuses_both_make_variants_before_any_write
 
 ## read_recorded_base
 
@@ -330,6 +371,8 @@
 - Keep the partners when the request also records its volume — src/record/decode_record_and_partners_tests.rs::decode_record_and_partners_cases["volume and partners"]
 - Distinguish a request partner from a zone partner in the same list — src/record/decode_record_and_partners_tests.rs::decode_record_and_partners_cases["request partner item"]
 - Round-trip partners without sorting them by zone — src/record/decode_record_and_partners_tests.rs::decode_record_and_partners_cases[read(&record, None, vec![q.clone(), p.clone()], None)]
+- Return None for a missing record — tests/folders/record_reads.rs::read_recorded_base_is_none_without_a_record_and_an_error_for_one_that_does_not_decode
+- Return Record rather than None for an undecodable record — tests/folders/record_reads.rs::read_recorded_base_is_none_without_a_record_and_an_error_for_one_that_does_not_decode
 
 ## read_zone_merge
 
@@ -338,12 +381,16 @@
 - Read the merge base and partners alongside the zone volume — src/record/decode_record_and_partners_tests.rs::decode_record_and_partners_cases["zone merge"]
 - Accept the merge base and partner list in either key order — src/record/record_merge_tests.rs::record_merge_cases
 - Return no merge when the key is absent — src/record/record_merge_tests.rs::record_merge_cases
+- Return None for a missing record — tests/folders/record_reads.rs::read_zone_merge_is_none_without_a_record_and_an_error_for_a_malformed_merge
+- Return Record rather than None for a malformed merge key — tests/folders/record_reads.rs::read_zone_merge_is_none_without_a_record_and_an_error_for_a_malformed_merge
 
 ## rewrite_request_base
 
 - Replace only base and partners without moving the request branch — tests/folders/partner_base.rs::rewrite_request_base_cases[second.clone()]
 - Rewriting to the zone tip with no partners removes the key without moving the branch — tests/folders/partner_base.rs::rewrite_request_base_cases[RecordedBase { base: f.head.clone(), partners: vec![] }]
 - A zone returns ZoneFolder with its record unchanged — tests/folders/partner_base.rs::rewrite_request_base_cases
+- An attempt returns AttemptFolder naming its path and number without rewriting it — tests/folders/record_reads.rs::rewrite_request_base_refuses_an_attempt_and_a_worktree_without_a_record
+- A worktree without a record returns NotAFolder — tests/folders/record_reads.rs::rewrite_request_base_refuses_an_attempt_and_a_worktree_without_a_record
 
 ## set_zone_merge
 
@@ -361,6 +408,8 @@
 - An invalid partner zone returns Plan naming it — src/make/zone_merge_check_tests.rs::a_zone_record_takes_a_merge_of_zones_and_every_other_case_is_refused["zone, a bad zone name"]
 - Store the merge as a base and ordered partner list without inventing a volume — src/record/encode_record_and_partners_tests.rs::encode_record_and_partners_cases["zone merge"]
 - Write the merge after the existing volume — src/record/encode_record_and_partners_tests.rs::encode_record_and_partners_cases["zone volume and merge"]
+- Changing the merge moves neither HEAD nor checked-out files — tests/folders/zone_paths.rs::set_zone_merge_moves_neither_head_nor_index_nor_files
+- A worktree with no record returns NotAFolder — tests/folders/zone_paths.rs::a_plain_worktree_with_no_record_is_refused_as_not_a_folder_without_a_record_written
 
 ## set_zone_paths_waiting
 
@@ -388,6 +437,11 @@
 - When the index holds a nested file absent from HEAD, put the nested file's parent in the cone and keep the file path in the record — tests/folders/zone_paths.rs::set_zone_paths_naming_a_nested_file_added_after_the_base_sets_its_parent["index ahead of HEAD"]
 - When the index holds a nested file the target tree lacks, put the nested file's parent in the cone and keep the file path in the record — tests/folders/zone_paths.rs::set_zone_paths_naming_a_nested_file_added_after_the_base_sets_its_parent["index holds the file, target lacks it"]
 - When the target tree holds a nested file HEAD and the index lack, put the nested file's parent in the cone and keep the file path in the record — tests/folders/zone_paths.rs::set_zone_paths_naming_a_nested_file_added_after_the_base_sets_its_parent["target holds the file, HEAD and index lack it"]
+- An empty path list sets an empty cone containing only root files — tests/folders/zone_paths.rs::set_zone_paths_replaces_the_paths_clears_needed_sets_the_cone_and_a_repeat_changes_nothing["no paths"]
+- Repeating unchanged paths repairs an interrupted checkout without rewriting the record — tests/folders/zone_paths.rs::an_interrupted_cone_change_keeps_the_new_record_and_the_repeat_sets_the_cone_without_rewriting_it
+- A folders lock held past the wait bound returns Lock before the record changes — tests/folders/zone_paths.rs::a_held_folders_lock_refuses_set_zone_paths_before_the_record_changes
+- A record removed before checkout returns RemovedMeanwhile and leaves the cone untouched — tests/folders/zone_paths.rs::a_record_removed_before_the_checkout_is_removed_meanwhile_with_the_cone_untouched
+- A failed cone change returns Git with the updated record available for repeat — tests/folders/zone_paths.rs::an_interrupted_cone_change_keeps_the_new_record_and_the_repeat_sets_the_cone_without_rewriting_it
 
 ## FolderError::fmt
 
@@ -1144,13 +1198,6 @@
 - Disable sparse checkout for a whole-tree restart — tests/folders/restart.rs::restart_with_dot_turns_the_folder_whole_and_with_no_paths_leaves_the_top_level_files
 - Use the empty cone for a restart with no paths — tests/folders/restart.rs::restart_with_dot_turns_the_folder_whole_and_with_no_paths_leaves_the_top_level_files
 
-## gaps
-
-- Return only needed paths not named in the work order — src/need/gaps_tests.rs::only_the_needed_paths_outside_the_work_order_are_gaps
-- Keep the order of the needed list — src/need/gaps_tests.rs::gaps_keep_needed_paths_order
-- Return no gaps when nothing is needed — src/need/gaps_tests.rs::nothing_needed_has_no_gaps
-- Return no gaps when all needed paths are listed — src/need/gaps_tests.rs::needed_paths_the_work_order_covers_are_no_gaps
-
 ## need_records
 
 - Read a missing log as empty with zero unreadable lines — tests/folders/need.rs::need_records_reads_missing_and_corrupt_log
@@ -1166,6 +1213,14 @@
 - Count a missing field as unreadable — src/need/parse_need_log_tests.rs::parse_need_log_cases["missing"]
 - Count an extra field as unreadable — src/need/parse_need_log_tests.rs::parse_need_log_cases["extra"]
 - Count a repeated field as unreadable — src/need/parse_need_log_tests.rs::parse_need_log_cases["repeated"]
+- Count a last line torn inside a UTF-8 character as unreadable without losing any other line — tests/folders/need.rs::need_records_reads_missing_and_corrupt_log
+- Accept a complete last record without a terminating newline — src/need/parse_need_log_tests.rs::parse_need_log_cases["whole tail"]
+- Count a non-object JSON value as unreadable — src/need/parse_need_log_tests.rs::parse_need_log_cases["not an object"]
+- Reject a repeated key even when the total field count is six — src/need/parse_need_log_tests.rs::parse_need_log_cases["repeated, one missing"]
+- Reject a request value other than a string or null — src/need/parse_need_log_tests.rs::parse_need_log_cases["request type"]
+- Reject non-string zone, path or actor fields — src/need/parse_need_log_tests.rs::parse_need_log_cases["zone type"]
+- Reject non-string zone, path or actor fields — src/need/parse_need_log_tests.rs::parse_need_log_cases["path type"]
+- Reject non-string zone, path or actor fields — src/need/parse_need_log_tests.rs::parse_need_log_cases["actor type"]
 
 ## need_waiting
 
@@ -1228,18 +1283,15 @@
 - Reject dot without changing the record, log or cone — tests/folders/need_many.rs::refuses_dot_without_writes
 - Reject an empty batch without changing the record, log or cone — tests/folders/need_many.rs::refuses_empty_list_without_writes
 - Reject a parent path without changing the record, log or cone — tests/folders/need_many.rs::refuses_parent_path_without_writes
-
-## requests_made
-
-- Count a completed folder-branch creation under the zone's request prefix — src/need/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["one request made"]
-- Count each distinct request branch — src/need/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["two requests"]
-- Count a recreated branch only once — src/need/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["same request made twice"]
-- Return zero for an empty log — src/need/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["no ops"]
-- Do not count an uncompleted intent — src/need/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["intent only"]
-- Ignore other operation kinds — src/need/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["another kind"]
-- Do not count an update to an existing ref — src/need/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["ref already there"]
-- Ignore requests in another zone — src/need/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["another zone"]
-- Require the slash after the full zone name — src/need/requests_made_tests.rs::requests_made_counts_distinct_request_branches_made_in_the_zone["zone a, ref under req/ab/"]
+- Accept a clean path absent from the commit without imposing the caller's existence check — tests/folders/need.rs::need_takes_a_path_the_commit_does_not_hold
+- Use one sparse add for all needed folders in a batch — tests/folders/need_many.rs::a_batch_is_checked_out_by_one_sparse_add
+- Match zone, request and path together when deciding whether a missing line needs repair — tests/folders/need.rs::need_appends_a_line_unless_a_mending_repeat_finds_its_own["a repeat's own line"]
+- Match zone, request and path together when deciding whether a missing line needs repair — tests/folders/need.rs::need_appends_a_line_unless_a_mending_repeat_finds_its_own["another zone's line"]
+- Match zone, request and path together when deciding whether a missing line needs repair — tests/folders/need.rs::need_appends_a_line_unless_a_mending_repeat_finds_its_own["another request's line"]
+- Match zone, request and path together when deciding whether a missing line needs repair — tests/folders/need.rs::need_appends_a_line_unless_a_mending_repeat_finds_its_own["the zone folder's line"]
+- Match zone, request and path together when deciding whether a missing line needs repair — tests/folders/need.rs::need_appends_a_line_unless_a_mending_repeat_finds_its_own["another path's line"]
+- Log a new addition even when a prior request with the same name logged that path — tests/folders/need.rs::need_appends_a_line_unless_a_mending_repeat_finds_its_own["a new need after an earlier request of that name"]
+- Return Lock before writing if folders stays held past the wait bound — tests/folders/need.rs::need_past_the_folders_wait_bound_is_refused_before_anything_is_written
 
 ## folder_presence
 
@@ -1262,6 +1314,11 @@
 - Name the ancestor and both differing volumes in Unreachable — src/presence/presence_decision_tests.rs::presence_decision_answers_each_case["other volume"]
 - Return NotAFolder naming a worktree without an admin directory — tests/folders/presence.rs::presence_refuses_worktrees_without_a_folder_record[entries.iter().find(|w| w.admin_dir.is_none()).unwrap()]
 - Return NotAFolder naming a worktree without a Wuji record — tests/folders/presence.rs::presence_refuses_worktrees_without_a_folder_record[entries.iter().find(|w| w.branch.as_deref() == Some(BRANCH)).unwrap()]
+- Return Io rather than Unreachable when the record cannot be read — tests/folders/presence.rs::presence_errors_on_a_faulty_record_and_never_takes_a_failed_volume_lookup_as_gone
+- Return Record rather than Unreachable when the record is malformed — tests/folders/presence.rs::presence_errors_on_a_faulty_record_and_never_takes_a_failed_volume_lookup_as_gone
+- Walk past missing intermediate directories to the first existing ancestor — src/presence/walk_up_tests.rs::walk_up_stops_at_the_nearest_answer_or_error["base/mount/missing/root"]
+- Treat a symlink at the root as a non-directory even when its target is a folder — src/presence/read_root_answer_tests.rs::read_root_answer_distinguishes_entries_missing_roots_and_errors["link"]
+- Treat a failed ancestor volume lookup as Unreachable — tests/folders/presence.rs::presence_errors_on_a_faulty_record_and_never_takes_a_failed_volume_lookup_as_gone
 
 ## decode_folder_record
 
@@ -1369,146 +1426,71 @@
 
 ## Tests that no line names
 
-- src/attempts/drop_plan_tests.rs::no_attempts_plan_nothing: The public drop returns early for an empty set before calling the planner
-- src/attempts/plan_attempts_tests.rs::plans_one_attempt_with_an_empty_cone: The public make rejects an empty path list before reaching the attempt planner
-- src/attempts/remake_plan_tests.rs::no_orphans_plan_nothing: Preparation returns early when there are no orphans before invoking the remake planner
-- src/attempts/unsaved_attempts_tests.rs::no_attempts_leave_nothing: Neither public drop nor keep reaches the saved check with no attempts
-- src/make/attempts_remain_text_tests.rs::names_the_folder_every_attempt_and_the_next_step: Identical inputs and full output already checked through FolderError::fmt by attempts_remain_names_the_folder_every_attempt_and_the_next_step
-- src/make/orphan_error_text_tests.rs::orphan_attempt_names_every_folder_and_the_repeat_by_the_harness: Identical paths and full output already checked through FolderError::fmt for OrphanAttempt
-- src/make/orphan_error_text_tests.rs::orphan_without_snapshot_names_every_folder_and_removal_by_hand: Identical paths and full output already checked through FolderError::fmt for OrphanWithoutSnapshot
-- src/plan/below_floor_display_tests.rs::is_a_std_error_with_no_source: Checks only the default Error::source on BelowFloor, not its formatting or any listed public function
-- src/record/record_error_display_tests.rs::has_no_source: Checks Error::source, which uses the trait default and is not a formatting condition
-
 ## Conditions that no test checks
 
-- attempts_left: Return Git if listing try refs fails
-- attempts_left: Return Git if listing worktrees fails
-- attempts_left: Read without taking a lock
-- attempts_of: Use the first matching worktree when several list the same branch
-- attempts_of: Return no attempts for orphan worktrees without try refs
-- drop_attempts_set_aside: Return Plan for an invalid zone or request
-- drop_attempts_set_aside: Return Git if listing refs or worktrees or locating the common directory fails
-- drop_attempts_set_aside: Return NotAFolder for a listed attempt without a Wuji record or admin directory
-- drop_attempts_set_aside: Refuse an unreachable attempt as FolderUnreachable
-- drop_attempts_set_aside: Return Record for an invalid attempt record
-- drop_attempts_set_aside: Return Io on an attempt record read failure
-- drop_attempts_set_aside: Remove the zone parent config key after deleting each try branch
-- drop_attempts_set_aside: Tear down a registered but gone attempt using its absence evidence
-- drop_attempts_set_aside: Return Lock when an attempt lock remains held past the wait bound
-- drop_attempts_set_aside: Return Oplog if the drop op cannot run
-- drop_attempts_set_aside: Return StepRefused with the reason from a failed step record
-- drop_attempts_set_aside: On a repeated or unexplained failed op report AttemptRefsLeft at the first try ref
-- keep_set_aside: Return Plan for an invalid zone or request
-- keep_set_aside: Return Plan for attempt number zero
-- keep_set_aside: Return RequestBranchMissing naming a missing request branch
-- keep_set_aside: Return Git on failure to read the request, list refs or worktrees, find the merge base or locate the common directory
-- keep_set_aside: Return NotAFolder for a listed attempt without a Wuji record or admin directory
-- keep_set_aside: Refuse an unreachable attempt as FolderUnreachable
-- keep_set_aside: Return Record for an invalid attempt record
-- keep_set_aside: Return Io on an attempt record read failure
-- keep_set_aside: Remove the zone parent config key after deleting each try branch
-- keep_set_aside: Tear down a registered but gone attempt using its absence evidence
-- keep_set_aside: Return Lock when an attempt lock remains held past the wait bound
-- keep_set_aside: Return Oplog if the keep op cannot run
-- keep_set_aside: Retry a repeated keep key once with the fresh op id appended
-- keep_set_aside: Return StepRefused with the reason from a failed step record
-- keep_set_aside: On a second repeat or unexplained failed op report AttemptRefsLeft at the request ref
-- make_attempts_waiting: Return Plan for an empty path list before making any attempt
-- make_attempts_waiting: Return Plan for an invalid sparse path before making any attempt
-- make_attempts_waiting: Return Git if the common directory or request tip cannot be read
-- make_attempts_waiting: Write the zone parent config key for each try branch without configuring an upstream
-- make_attempts_waiting: Refuse a different existing attempt record as DifferentFolder
-- make_attempts_waiting: Return BranchCheckedOut when the try branch is held elsewhere
-- make_attempts_waiting: Return DiskProbe if free space cannot be read
-- make_attempts_waiting: Return BelowFloor when free space is below the floor
-- make_attempts_waiting: Refuse a conflicting try branch as BranchExists
-- make_attempts_waiting: Return Oplog when creating the try branch cannot be logged
-- make_attempts_waiting: Return Git on failure to add or attach the attempt worktree
-- make_attempts_waiting: Return Io on failure to read the volume or write the attempt record
-- make_attempts_waiting: Return Record for an invalid existing attempt record
-- make_attempts_waiting: Return Git if the initial sparse checkout or refill fails
-- make_attempts_waiting: Return RemovedMeanwhile if an attempt record disappears before checkout
-- remake_orphans: Choose the cone from the tree being remade, not the orphan index
-- remake_orphans: Return Plan for an invalid zone or request
-- remake_orphans: Return Lock if the folders lock stays held past the wait bound during preparation
-- remake_orphans: Return Git if locating the common directory or listing refs or worktrees fails
-- remake_orphans: Return Git if reading a trysnap, its commit or its parent fails
-- remake_orphans: Use only the first parent of a merge snapshot
-- remake_orphans: Return Record for an invalid orphan record before changing any index
-- remake_orphans: Return Io if an orphan record cannot be read
-- remake_orphans: Write the zone parent config key after recreating a try branch
-- remake_orphans: Return Git on failure to write trailers or create the remade commit
-- remake_orphans: Return RemovedMeanwhile if the record disappears before the folder lock is acquired
-- remake_orphans: Return Git if setting the index or restoring the sparse cone fails
-- remake_orphans: Release the folder lock before taking the folders lock to create the branch
-- remake_orphans: A folders lock timeout after setting the index leaves the current folder orphaned and reports only completed folders
-- remake_orphans: Return BranchExists if a conflicting try branch appears before recreation
-- remake_orphans: Return Oplog if recreating the branch cannot be logged
-- make_request_folder_on_waiting: A missing zone branch returns ZoneBranchMissing even with an explicit base
-- make_request_folder_on_waiting: With no partners a supplied base other than the zone tip sets the new request's branch, HEAD and record
-- make_request_folder_on_waiting: A different request identity or work-order path returns DifferentFolder before comparing bases
-- make_request_folder_on_waiting: A folders lock held past the wait bound returns Lock before branch creation
-- make_request_folder_on_waiting: A checkout lock held past the wait bound returns Lock with the branch and record left for repeat
-- make_request_folder_on_waiting: A record removed before checkout returns RemovedMeanwhile without filling the folder
-- make_request_folder_on_waiting: A failed partner record read returns Io naming the record path
-- make_request_folder_on_waiting: A malformed partner record returns Record rather than a plain repeat
-- make_request_folder_waiting: An existing empty directory outside the worktree list accepts a new request
-- make_request_folder_waiting: A nonempty directory or file outside the worktree list returns NotAFolder
-- make_request_folder_waiting: A listed worktree with no record returns NotAFolder
-- make_request_folder_waiting: An unreadable destination directory returns Io naming the destination
-- make_request_folder_waiting: A malformed existing record returns Record before making a branch
-- make_request_folder_waiting: An existing matching folder refills without probing the disk floor
-- make_request_folder_waiting: A failed free-space probe returns DiskProbe with the nearest existing ancestor and reason
-- make_request_folder_waiting: A failed branch op log call returns Oplog without adding a worktree
-- make_request_folder_waiting: Remake a deleted branch with a fresh op key ending in its op id
-- make_request_folder_waiting: A failed or repeated second branch creation returns BranchExists
-- make_request_folder_waiting: A failed worktree add or HEAD attachment returns Git before writing the record
-- make_request_folder_waiting: Failure to identify the volume returns Io naming the folder
-- make_request_folder_waiting: Failure to write the Git worktree lock returns Io naming the lock file
-- make_request_folder_waiting: A non-UTF-8 admin name returns NotAFolder
-- make_request_folder_waiting: A record removed between store and checkout returns RemovedMeanwhile without filling the folder
-- make_request_folder_waiting: Include a need written between store and checkout in the request cone
-- make_request_folder_waiting: Use the recorded base for cone path kinds when HEAD has no commit
-- make_zone_folder_waiting: A matching zone refill skips the free-space check
-- make_zone_folder_waiting: A failed free-space probe returns DiskProbe naming the path and reason
-- make_zone_folder_waiting: A listed worktree without a record returns NotAFolder
-- make_zone_folder_waiting: A malformed existing record returns Record before creation
-- make_zone_folder_waiting: A zone branch creation log error returns Oplog
-- make_zone_folder_waiting: A checkout lock held past the wait bound returns Lock leaving the zone record for repeat
-- make_zone_folder_waiting: A record removed before checkout returns RemovedMeanwhile without filling the zone
-- make_zone_folder_waiting: Include a need written between store and checkout in the zone cone
-- make_zone_folder_waiting: Notify once for each lock whose wait starts with its name and holder
-- read_folder_record: Return None for a missing record
-- read_folder_record: Return Io naming the record path for non-UTF-8 bytes or a read failure other than not found
-- read_recorded_base: Return None for a missing record
-- read_recorded_base: Return Io naming the record path for a read failure other than not found
-- read_recorded_base: Return Record rather than None for an undecodable record
-- read_zone_merge: Return None for a missing record
-- read_zone_merge: Return Io naming the record path for a read failure other than not found
-- read_zone_merge: Return Record rather than None for a malformed merge key
-- rewrite_request_base: An attempt returns AttemptFolder naming its path and number without rewriting it
-- rewrite_request_base: A worktree without a record returns NotAFolder
-- rewrite_request_base: Failure to resolve the worktree admin directory returns Git
-- rewrite_request_base: An unreadable record returns Io naming the path
-- rewrite_request_base: An invalid record returns Record without rewriting it
-- rewrite_request_base: Failure to write the temporary record returns Io naming the temporary file
-- rewrite_request_base: Failure to rename the temporary record returns Io naming the destination
-- set_zone_merge: Changing the merge moves neither HEAD nor checked-out files
-- set_zone_merge: An identical merge skips the record write even when the temporary file cannot be written
-- set_zone_merge: A worktree with no record returns NotAFolder
-- set_zone_merge: Failure to resolve the worktree admin directory returns Git
-- set_zone_merge: An invalid existing record returns Record without replacing it
-- set_zone_merge: A record read or write failure returns Io naming the failing path
-- set_zone_paths_waiting: An empty path list sets an empty cone containing only root files
-- set_zone_paths_waiting: Repeating unchanged paths repairs an interrupted checkout without rewriting the record
-- set_zone_paths_waiting: An attempt returns DifferentFolder without changing its record or cone
-- set_zone_paths_waiting: A folders lock held past the wait bound returns Lock before the record changes
-- set_zone_paths_waiting: A record removed before checkout returns RemovedMeanwhile and leaves the cone untouched
-- set_zone_paths_waiting: A malformed record returns Record without changing the cone
-- set_zone_paths_waiting: A record read or write failure returns Io naming the failing path
-- set_zone_paths_waiting: A failed status read returns Git before any record change
-- set_zone_paths_waiting: A failed cone change returns Git with the updated record available for repeat
-- set_zone_paths_waiting: A lock operation log failure returns Oplog
+- attempts_left: Read without taking a lock: the spec names it, but the signature takes no log (src/attempts/attempts_left.rs:5), so it has no way to take a lock and no test could fail
+- drop_attempts_set_aside: Return Plan for an invalid zone or request: name guard, spec silent
+- drop_attempts_set_aside: Return Git if listing refs or worktrees or locating the common directory fails: git failure passed up, spec silent
+- drop_attempts_set_aside: Remove the zone parent config key after deleting each try branch: owed by WO-folders-ccvcslib-parent (held on gitio config write)
+- drop_attempts_set_aside: Return Oplog if the drop op cannot run: op log failure passed up, spec silent
+- drop_attempts_set_aside: On a repeated or unexplained failed op report AttemptRefsLeft at the first try ref: unnamed fallback; the spec names AttemptRefsLeft only for a ref not where it was read, and each drop key carries its own op id, so it is never answered Repeated
+- keep_set_aside: Return Plan for an invalid zone or request: name guard, spec silent
+- keep_set_aside: Return Plan for attempt number zero: name guard, spec silent
+- keep_set_aside: Return RequestBranchMissing naming a missing request branch: guard, spec silent
+- keep_set_aside: Return Git on failure to read the request, list refs or worktrees, find the merge base or locate the common directory: git failure passed up, spec silent
+- keep_set_aside: Remove the zone parent config key after deleting each try branch: owed by WO-folders-ccvcslib-parent (held on gitio config write)
+- keep_set_aside: Return Oplog if the keep op cannot run: op log failure passed up, spec silent
+- keep_set_aside: On a second repeat or unexplained failed op report AttemptRefsLeft at the request ref: unnamed fallback; the spec names AttemptRefsLeft only for a ref not where it was read, and the retry key carries its own op id, so it is never answered Repeated
+- make_attempts_waiting: Return Git if the common directory or request tip cannot be read: spec silent; a git failure passed up as Git (the function no longer reads the common directory itself)
+- make_attempts_waiting: Write the zone parent config key for each try branch without configuring an upstream: owed by WO-folders-ccvcslib-parent (held on gitio config write)
+- make_attempts_waiting: Refuse a conflicting try branch as BranchExists: spec silent; it names BranchExists only for a request asked again on another base (WO-folders-7)
+- make_attempts_waiting: Return Oplog when creating the try branch cannot be logged: spec silent; an op log failure passed up as Oplog
+- make_attempts_waiting: Return Git on failure to add or attach the attempt worktree: spec silent; a git failure passed up as Git
+- make_attempts_waiting: Return Io on failure to read the volume or write the attempt record: spec silent; an io failure passed up as Io
+- make_attempts_waiting: Return Record for an invalid existing attempt record: spec silent; a decode failure passed up as Record
+- remake_orphans: Return Plan for an invalid zone or request: spec silent; a name guard
+- remake_orphans: Return Git if locating the common directory or listing refs or worktrees fails: spec silent; a git failure passed up as Git (the function no longer reads the common directory itself)
+- remake_orphans: Return Git if reading a trysnap, its commit or its parent fails: spec silent; a git failure passed up as Git
+- remake_orphans: Return Io if an orphan record cannot be read: spec silent; an io failure passed up as Io
+- remake_orphans: Write the zone parent config key after recreating a try branch: owed by WO-folders-ccvcslib-parent (held on gitio config write)
+- remake_orphans: Return Git on failure to write trailers or create the remade commit: spec silent; a git failure passed up as Git
+- remake_orphans: Return Git if setting the index or restoring the sparse cone fails: spec silent; a git failure passed up as Git
+- remake_orphans: Return BranchExists if a conflicting try branch appears before recreation: spec silent; it names BranchExists only for a request asked again on another base (WO-folders-7)
+- remake_orphans: Return Oplog if recreating the branch cannot be logged: spec silent; an op log failure passed up as Oplog
+- make_request_folder_on_waiting: A missing zone branch returns ZoneBranchMissing even with an explicit base: SPEC-folders:642-646 does not specify a missing zone with an explicit base.
+- make_request_folder_on_waiting: A failed partner record read returns Io naming the record path: The make contract does not name this record I/O mapping.
+- make_request_folder_waiting: An existing empty directory outside the worktree list accepts a new request: The spec does not name adoption of an unlisted empty directory.
+- make_request_folder_waiting: A nonempty directory or file outside the worktree list returns NotAFolder: The spec does not name this guard for unlisted, non-link destinations.
+- make_request_folder_waiting: An unreadable destination directory returns Io naming the destination: SPEC-folders:703-704 names the entry read, already checked by make_request_refuses_an_unreadable_destination_without_making_a_worktree, not the directory listing.
+- make_request_folder_waiting: A malformed existing record returns Record before making a branch: SPEC-folders:663-665 names this mapping for folder_presence, not make.
+- make_request_folder_waiting: A failed branch op log call returns Oplog without adding a worktree: Unnamed op log error propagation.
+- make_request_folder_waiting: Remake a deleted branch with a fresh op key ending in its op id: SPEC-folders:771-772 describes a repeated remove key, not a request branch creation key.
+- make_request_folder_waiting: A failed or repeated second branch creation returns BranchExists: The spec does not name the second creation attempt or its failure mapping.
+- make_request_folder_waiting: A failed worktree add or HEAD attachment returns Git before writing the record: Unnamed Git error propagation.
+- make_request_folder_waiting: Failure to identify the volume returns Io naming the folder: Unnamed volume I/O error propagation.
+- make_request_folder_waiting: Failure to write the Git worktree lock returns Io naming the lock file: Unnamed lock-file I/O error propagation.
+- make_request_folder_waiting: Include a need written between store and checkout in the request cone: SPEC-folders:199-200 requires it, but system-memory can only remove a record before a read and LogMemory returns Held after notifying, never resuming checkout (SPEC-api:423-430).
+- make_request_folder_waiting: Use the recorded base for cone path kinds when HEAD has no commit: SPEC-folders:70-79 names HEAD by default but no unborn-HEAD fallback for make.
+- make_zone_folder_waiting: A malformed existing record returns Record before creation: SPEC-folders:663-665 names this mapping for folder_presence, not make.
+- make_zone_folder_waiting: A zone branch creation log error returns Oplog: Unnamed op log error propagation.
+- make_zone_folder_waiting: Include a need written between store and checkout in the zone cone: SPEC-folders:199-200 requires it, but system-memory can only remove a record before a read and LogMemory returns Held after notifying, never resuming checkout (SPEC-api:423-430).
+- read_folder_record: Return Io naming the record path for non-UTF-8 bytes or a read failure other than not found: Unnamed I/O and UTF-8 error propagation; SPEC-folders:663-665 names Io for folder_presence only
+- read_recorded_base: Return Io naming the record path for a read failure other than not found: Unnamed I/O error propagation; SPEC-folders:647-648 names only the missing and the undecodable record
+- read_zone_merge: Return Io naming the record path for a read failure other than not found: Unnamed I/O error propagation; SPEC-folders:819-820 names only the missing record, the missing key and the malformed key
+- rewrite_request_base: Failure to resolve the worktree admin directory returns Git: Unnamed Git error propagation
+- rewrite_request_base: An unreadable record returns Io naming the path: Unnamed I/O error propagation
+- rewrite_request_base: An invalid record returns Record without rewriting it: Unnamed decode error propagation; SPEC-folders:649-651 names only the zone, attempt and no-record refusals
+- rewrite_request_base: Failure to write the temporary record returns Io naming the temporary file: Unnamed I/O error propagation
+- rewrite_request_base: Failure to rename the temporary record returns Io naming the destination: Unnamed I/O error propagation
+- set_zone_merge: An identical merge skips the record write even when the temporary file cannot be written: Spec silent on skipping an identical write
+- set_zone_merge: Failure to resolve the worktree admin directory returns Git: Unnamed Git error propagation
+- set_zone_merge: An invalid existing record returns Record without replacing it: Unnamed decode error propagation; SPEC-folders:816-818 does not name it
+- set_zone_merge: A record read or write failure returns Io naming the failing path: Unnamed I/O error propagation
+- set_zone_paths_waiting: An attempt returns DifferentFolder without changing its record or cone: The spec names no attempt refusal for set_zone_paths; SPEC-folders names it for widen, narrow, set_zone_merge and rewrite_request_base
+- set_zone_paths_waiting: A malformed record returns Record without changing the cone: Unnamed decode error propagation
+- set_zone_paths_waiting: A record read or write failure returns Io naming the failing path: Unnamed I/O error propagation
+- set_zone_paths_waiting: A failed status read returns Git before any record change: Unnamed Git error propagation
+- set_zone_paths_waiting: A lock operation log failure returns Oplog: Unnamed op log error propagation
 - drop_request_set_aside: Propagate a malformed partner record instead of overlooking a possible holder: error path; the spec names no Record error for the partner read
 - drop_request_set_aside: Return RefMoved with the current branch value for a repeated drop op: guard; each drop's key carries its own new op id, so it never repeats
 - drop_request_set_aside: Return Git on a failed worktree, ref or tree read: error path
@@ -1591,37 +1573,16 @@
 - restart_zone_waiting: Return Git for a failed repository, origin, checkout or backup lookup: error path
 - restart_zone_waiting: Return Io for a failed record read or write: held: pktlmnvt#2 lock order, Bob to rule
 - restart_zone_waiting: Return Record for a malformed folder record: error path
-- check_need_paths: Keep different refused spellings distinct even when they clean to the same path
-- gaps: Compare whole paths, not directory prefixes, for a needed child of a listed folder
-- need_records: Return Git if the common directory cannot be resolved
-- need_records: Return Io naming the log on read errors other than absence
-- need_records: Decode invalid UTF-8 lossily without losing other lines
-- need_records: Accept a complete last record without a terminating newline
-- need_records: Count a non-object JSON value as unreadable
-- need_records: Reject a repeated key even when the total field count is six
-- need_records: Reject a request value other than a string or null
-- need_records: Reject non-string zone, path or actor fields
-- need_records: Read without waiting for a held folders lock
-- need_waiting: Refuse an unmerged index as NotSaved before Git runs
-- need_waiting: Accept a clean path absent from the commit without imposing the caller's existence check
-- need_waiting: Read the record under the folder lock again and include intervening needs in the returned record and checkout
-- need_waiting: Use one sparse add for all needed folders in a batch
-- need_waiting: Match zone, request and path together when deciding whether a missing line needs repair
-- need_waiting: Log a new addition even when a prior request with the same name logged that path
-- need_waiting: Return Lock before writing if folders stays held past the wait bound
-- need_waiting: Return Oplog on lock recovery failure
-- need_waiting: Return Record if the folder record cannot be decoded
-- need_waiting: Return Io for a failed record read, temporary write or rename
-- need_waiting: Return Io if the existing need log cannot be read for repair
-- need_waiting: Return Io naming the affected path on log creation, append or sync failure
-- requests_made: Count every qualifying creation in an operation with multiple moves
-- requests_made: Ignore failed folder-branch operations
-- requests_made: Exclude zone and attempt refs from the request count
-- folder_presence: Return Io rather than Unreachable when the record cannot be read
-- folder_presence: Return Record rather than Unreachable when the record is malformed
-- folder_presence: Walk past missing intermediate directories to the first existing ancestor
-- folder_presence: Treat a symlink at the root as a non-directory even when its target is a folder
-- folder_presence: Treat a failed ancestor volume lookup as Unreachable
-- decode_folder_record: Refuse a missing request or parent key even though its value may be null
-- decode_folder_record: Refuse a missing comma between array items at the offending byte
-- decode_folder_record: Reject malformed JSON string escapes
+- need_records: Return Git if the common directory cannot be resolved: spec silent; a git failure passed up as Git
+- need_records: Return Io naming the log on read errors other than absence: spec silent; an io failure passed up as Io (the spec names only the missing file)
+- need_records: Read without waiting for a held folders lock: the spec names it, but the signature takes no log (src/need/need_records.rs:6), so it has no way to take a lock and no test could fail
+- need_waiting: Refuse an unmerged index as NotSaved before Git runs: spec silent; SPEC-folders names no unmerged-index refusal for need
+- need_waiting: Read the record under the folder lock again and include intervening needs in the returned record and checkout: the spec names it, but system-memory can only remove a record before a read and LogMemory answers Held after notifying, so no need can land between the two steps; the second read itself is proven by need_with_its_record_removed_before_the_locked_checkout_is_removed_meanwhile_and_leaves_cone_index_and_files
+- need_waiting: Return Oplog on lock recovery failure: spec silent; an op log failure passed up as Oplog (LogMemory's lock never answers it)
+- need_waiting: Return Record if the folder record cannot be decoded: spec silent for need; SPEC-folders:663-665 names this mapping for folder_presence
+- need_waiting: Return Io for a failed record read, temporary write or rename: spec silent; an io failure passed up as Io
+- need_waiting: Return Io if the existing need log cannot be read for repair: spec silent; an io failure passed up as Io
+- need_waiting: Return Io naming the affected path on log creation, append or sync failure: spec silent; an io failure passed up as Io
+- decode_folder_record: Refuse a missing request or parent key even though its value may be null: Spec silent: it does not say how a null request or parent is written or that its key is required
+- decode_folder_record: Refuse a missing comma between array items at the offending byte: Parser detail; spec silent
+- decode_folder_record: Reject malformed JSON string escapes: Parser detail; spec silent
