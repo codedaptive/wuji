@@ -56,6 +56,7 @@ fn the_three_names_alone_take_every_default() {
                 receipts: None,
                 moot: None,
                 join_wait_seconds: None,
+                checkpoint_remote: None,
                 merge: Default::default(),
             },
             replace: false,
@@ -256,6 +257,22 @@ fn evidence_and_save_refuse_refusals() {
     ];
     for (extra, expected) in rows {
         assert_eq!(err_with(extra), expected, "{extra:?}");
+    }
+}
+
+#[test]
+fn checkpoint_remote_flag_is_optional_and_validated() {
+    let rows: [(&[&str], Result<Option<&str>, &str>); 6] = [
+        (&[], Ok(None)),
+        (&["--checkpoint-remote", "cloud"], Ok(Some("cloud"))),
+        (&["--checkpoint-remote"], Err("--checkpoint-remote needs a value")),
+        (&["--checkpoint-remote", ""], Err("--checkpoint-remote needs a non-empty value")),
+        (&["--checkpoint-remote", "-x"], Err("--checkpoint-remote needs a remote name, not \"-x\"")),
+        (&["--checkpoint-remote", "one", "--checkpoint-remote", "two"], Err("--checkpoint-remote is given twice")),
+    ];
+    for (extra, expected) in rows {
+        let answer = parse_init_args(&words(extra)).map(|options| options.config.checkpoint_remote);
+        assert_eq!(answer, expected.map(|value| value.map(str::to_string)).map_err(str::to_string), "{extra:?}");
     }
 }
 

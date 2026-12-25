@@ -40,8 +40,6 @@ fn path_why(path: &str, why: &str) -> OutValue {
     ])
 }
 
-/// The report expected: `fields` holds gone, unreachable (each with WHY), held (empty), removed, freed_bytes, set_aside and
-/// set_aside_left (each with LEFT_WHY) after deleted.
 #[allow(clippy::too_many_arguments)]
 fn report(
     outcome: &str,
@@ -71,6 +69,7 @@ fn report(
             ("held".to_string(), OutValue::List(vec![])),
             ("removed".to_string(), texts(removed)),
             ("freed_bytes".to_string(), freed),
+            ("unreadable".to_string(), OutValue::List(vec![])),
             ("set_aside".to_string(), texts(set_aside)),
             ("set_aside_left".to_string(), OutValue::List(set_aside_left)),
         ],
@@ -79,8 +78,8 @@ fn report(
 
 #[test]
 fn sweep_report_cases() {
-    let build = SweepBuildOutcome { removed: vec![PathBuf::from("/w/fix-1/target")], freed_bytes: 2048 };
-    let empty_build = SweepBuildOutcome { removed: Vec::new(), freed_bytes: 0 };
+    let build = SweepBuildOutcome { removed: vec![PathBuf::from("/w/fix-1/target")], freed_bytes: 2048, unreadable: Vec::new() };
+    let empty_build = SweepBuildOutcome { removed: Vec::new(), freed_bytes: 0, unreadable: Vec::new() };
     let unreachable_line = format!("left unreachable folder /v/fix: {WHY}");
     let none = SetAsideSwept::default();
     let deleted_set_aside = SetAsideSwept { deleted: vec![PathBuf::from("/s/fix-1")], left: Vec::new() };

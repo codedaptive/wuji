@@ -46,7 +46,7 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
     assert_eq!(
         names,
         vec![
-            vec!["status", "save", "join", "resolve", "need", "undo", "absorb"],
+            vec!["status", "save", "save-push", "join", "resolve", "need", "undo", "absorb"],
             vec!["init", "zone", "folder", "snapshot", "overlap", "disk", "sweep", "log", "restore", "stats"],
             vec![
                 "squash",

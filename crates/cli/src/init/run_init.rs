@@ -42,6 +42,9 @@ pub fn run_init(args: &ParsedArgs, cwd: &Path) -> Report {
     if options.config.moot.is_none() {
         options.config.moot = existing.as_ref().and_then(|old| old.moot);
     }
+    if options.config.checkpoint_remote.is_none() {
+        options.config.checkpoint_remote = existing.as_ref().and_then(|old| old.checkpoint_remote.clone());
+    }
     let decision = decide_init(existing.as_ref(), &options.config, options.replace);
     if matches!(decision, InitDecision::Write | InitDecision::Replace { .. }) {
         if let Err(error) = write_config(&System, &common, &options.config) {

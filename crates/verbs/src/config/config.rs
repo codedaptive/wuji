@@ -21,5 +21,6 @@ pub struct Config {
     pub receipts: Option<Vec<String>>,
     pub moot: Option<bool>,
     pub join_wait_seconds: Option<u64>,
+    pub checkpoint_remote: Option<String>,
     pub merge: MergeRules,
 }

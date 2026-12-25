@@ -33,6 +33,7 @@ fn config(core: &[&str], root_files: &[&str], extra: Option<(&str, &[&str])>) ->
         receipts: Some(paths(&["receipts/**"])),
         moot: Some(true),
         join_wait_seconds: Some(90),
+        checkpoint_remote: None,
         merge: Default::default(),
     }
 }

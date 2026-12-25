@@ -177,6 +177,39 @@ fn sweep_tears_down_gone_joined_requests_and_preserves_unreachable_requests() {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn sweep_leaves_a_folder_it_cannot_read_and_names_it_unreadable() {
+    use crate::json::Value;
+
+    let w = World::new();
+    let folder = fs::canonicalize(&w.s.f.request).unwrap();
+    write(&folder, "target/out", b"kept build");
+    let before = observe(&w);
+    let denied = DeniedAccess::new(&folder);
+    let why = match fs::read_dir(&folder) {
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => e.to_string(),
+        _ => panic!("this test needs a non-root user: read_dir on the folder did not answer PermissionDenied"),
+    };
+    let r = app(&w, &["sweep", "--idle-days", "0"], 0, "nothing-to-sweep");
+    drop(denied);
+    assert_eq!(r.strings("lines"), &[
+        format!("left unreadable folder {}: {why}", folder.display()),
+        "nothing to sweep".into(),
+        "freed 0 bytes of build dirs".into(),
+    ]);
+    assert_eq!(r.items("unreadable"), &[Value::Object(vec![
+        ("path".into(), Value::Text(folder.display().to_string())),
+        ("why".into(), Value::Text(why)),
+    ])]);
+    assert_eq!(r.text("next"), "make each readable by this user, then sweep again");
+    assert!(r.strings("removed").is_empty()); assert_eq!(r.number("freed_bytes"), 0);
+    assert_eq!(fs::read(folder.join("target/out")).unwrap(), b"kept build");
+    assert_eq!(observe(&w), before);
+    let r = app(&w, &["sweep", "--idle-days", "0"], 0, "swept");
+    assert_eq!(r.strings("removed"), &[folder.join("target").display().to_string()]);
+}
+
 struct SweepRequest { path: PathBuf, listed: PathBuf, admin: PathBuf, branch: String, snapshot: String }
 
 /// A request at its zone's exact tip is already joined; a real snapshot ref makes its deletion observable.

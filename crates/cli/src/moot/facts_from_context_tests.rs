@@ -32,6 +32,7 @@ fn config(moot: Option<bool>) -> Config {
         receipts: None,
         moot,
         join_wait_seconds: None,
+        checkpoint_remote: None,
         merge: Default::default(),
     }
 }

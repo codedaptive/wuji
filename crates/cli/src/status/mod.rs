@@ -8,6 +8,7 @@ mod attempt_status_report;
 mod base_status;
 mod branch_reads;
 mod branchless_request_line;
+mod changed_or_untracked;
 mod is_joined;
 mod is_saved;
 mod joined_from_reads;
@@ -50,6 +51,8 @@ mod attempt_status_next_tests;
 mod attempt_status_report_tests;
 #[cfg(test)]
 mod branchless_request_line_tests;
+#[cfg(test)]
+mod changed_or_untracked_tests;
 #[cfg(test)]
 mod is_joined_tests;
 #[cfg(test)]
@@ -102,6 +105,7 @@ pub(crate) use attempt_status_report::attempt_status_report;
 pub(crate) use base_status::BaseStatus;
 pub(crate) use branch_reads::BranchReads;
 pub(crate) use branchless_request_line::branchless_request_line;
+pub(crate) use changed_or_untracked::changed_or_untracked;
 pub(crate) use is_joined::is_joined;
 pub(crate) use is_saved::is_saved;
 pub(crate) use joined_from_reads::joined_from_reads;

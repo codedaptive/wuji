@@ -142,7 +142,7 @@ fn holders_present(git: &Git, folders: Vec<PathBuf>) -> Result<Vec<(PathBuf, boo
         .into_iter()
         .map(|path| {
             let entry = worktrees.iter().find(|entry| entry.path == path);
-            let present = entry.is_some_and(|entry| matches!(folder_presence(git, &System, entry), Ok(Presence::Present)));
+            let present = entry.is_some_and(|entry| matches!(folder_presence(&System, entry), Ok(Presence::Present)));
             (path, present)
         })
         .collect())

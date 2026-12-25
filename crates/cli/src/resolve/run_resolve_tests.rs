@@ -39,6 +39,7 @@ fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
         receipts: None,
         moot: None,
         join_wait_seconds: None,
+        checkpoint_remote: None,
         merge: Default::default(),
     };
     ShellContext {
@@ -91,7 +92,7 @@ fn an_argument_is_resolves_usage() {
             verb: "resolve".to_string(),
             exit: ExitCode::Usage,
             outcome: "usage".to_string(),
-            lines: vec!["resolve takes no arguments".to_string(), "verbs: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone".to_string()],
+            lines: vec!["resolve takes no arguments".to_string(), "verbs: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, save-push, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone".to_string()],
             owner: None,
             next: "ccwuji resolve ([--key <operation key>] [--json] | --actor <name> [--key <operation key>] [--json])".to_string(),
             fields: Vec::new(),

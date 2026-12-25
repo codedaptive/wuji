@@ -38,8 +38,6 @@ fn release(exit: ExitCode, outcome: &str, owner: Option<&str>, next: &str, field
     }
 }
 
-/// The report expected: sweep's fields deleted, gone, unreachable, held, removed, freed_bytes, then set_aside and
-/// set_aside_left empty lists, then `extra`.
 #[allow(clippy::too_many_arguments)]
 fn expected(
     exit: ExitCode,
@@ -59,6 +57,7 @@ fn expected(
         ("held".to_string(), OutValue::List(vec![])),
         ("removed".to_string(), texts(removed)),
         ("freed_bytes".to_string(), freed),
+        ("unreadable".to_string(), OutValue::List(vec![])),
         ("set_aside".to_string(), OutValue::Texts(vec![])),
         ("set_aside_left".to_string(), OutValue::List(vec![])),
     ];
@@ -76,7 +75,7 @@ fn expected(
 
 #[test]
 fn sweep_unreleased_report_cases() {
-    let build = SweepBuildOutcome { removed: vec![PathBuf::from("/w/fix-1/target")], freed_bytes: 2048 };
+    let build = SweepBuildOutcome { removed: vec![PathBuf::from("/w/fix-1/target")], freed_bytes: 2048, unreadable: Vec::new() };
     let swept_lines = [
         "deleted refs/wuji/replayed/gone/abc",
         "deleted refs/t3/old",

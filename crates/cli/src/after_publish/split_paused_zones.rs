@@ -49,7 +49,7 @@ fn listed_presence(git: &Git, folder: &Path) -> Result<Presence, FolderError> {
         Err(error) => return Ok(Presence::Unreachable { why: error.to_string() }),
     };
     match worktrees.iter().find(|worktree| worktree.path == folder) {
-        Some(worktree) => folder_presence(git, &System, worktree),
+        Some(worktree) => folder_presence(&System, worktree),
         None if folder.exists() => Ok(Presence::Present),
         None => Err(FolderError::NotAFolder {
             path: folder.to_path_buf(),
