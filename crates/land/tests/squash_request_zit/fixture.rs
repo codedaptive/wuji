@@ -5,7 +5,7 @@ use land::squash_request_with_commit_hooks;
 use oplog_memory::LogMemory;
 use std::path::Path;
 use system_memory::Memory;
-use wuji_api::{GitObjects, GitRefs};
+use wuji_api::{GitFolder, GitObjects, GitRefs};
 use wuji_types::{LandRefs, MappedReplay, Oid, Receipts, RefUpdate, ReplayResult, Settled, Squash, SquashAnswer, SquashRequestAnswer, UpdateRefsOutcome};
 
 pub const ZONE: &str = "land";
@@ -32,9 +32,10 @@ impl Fixture {
         let tree = git.tree_of_files(&[("base".into(), blob)]).unwrap();
         let base = git.commit_tree(&tree, &[], "base\n", None, None).unwrap();
         let fx = Self { git, fs: Memory::new(), base };
-        for name in ["refs/heads/main", "refs/heads/integration", ZONE_REF, REQUEST_REF] {
+        for name in ["refs/heads/main", "refs/heads/integration", ZONE_REF, REQUEST_REF, "refs/heads/wuji-top"] {
             fx.set_ref(name, &fx.base);
         }
+        fx.git.put_on_branch(Path::new("/repo"), "refs/heads/wuji-top", None).unwrap();
         fx
     }
 

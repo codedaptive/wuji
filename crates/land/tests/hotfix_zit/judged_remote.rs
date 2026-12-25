@@ -3,7 +3,7 @@ use git_memory::GitMemory;
 use land::{publish_hotfix_recorded, record_evidence};
 use oplog_memory::LogMemory;
 use system_memory::Memory;
-use wuji_api::{GitObjects, GitRefs, GitRemote, LogOps};
+use wuji_api::{GitFolder, GitObjects, GitRefs, GitRemote, LogOps};
 use wuji_types::{
     CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome, HotfixRule, LandRefs, OplogError, PublishRecordedError,
     PushLease, PushRef, RefUpdate,
@@ -17,6 +17,8 @@ fn judged(case: &str) {
     let fs = Memory::new();
     let tree = git.tree_of_files(&[]).unwrap();
     let base = git.commit_tree(&tree, &[], "base", None, None).unwrap();
+    git.update_refs(&[RefUpdate { refname: "refs/heads/wuji-top".into(), old: None, new: base.clone() }]).unwrap();
+    git.put_on_branch(std::path::Path::new("/repo"), "refs/heads/wuji-top", None).unwrap();
     let local = git.commit_tree(&tree, &[base.clone()], "local", None, None).unwrap();
     let hotfix = git.commit_tree(&tree, &[local.clone()], "hotfix", None, None).unwrap();
     git.update_refs(&["refs/heads/main", "refs/heads/integration"].map(|name| RefUpdate { refname: name.into(), old: None, new: local.clone() })).unwrap();
@@ -62,6 +64,8 @@ fn hotfix_push_landed_close_failed() {
     let fs = Memory::new();
     let tree = git.tree_of_files(&[]).unwrap();
     let base = git.commit_tree(&tree, &[], "base", None, None).unwrap();
+    git.update_refs(&[RefUpdate { refname: "refs/heads/wuji-top".into(), old: None, new: base.clone() }]).unwrap();
+    git.put_on_branch(std::path::Path::new("/repo"), "refs/heads/wuji-top", None).unwrap();
     let hotfix = git.commit_tree(&tree, &[base.clone()], "hotfix", None, None).unwrap();
     git.update_refs(&["refs/heads/main", "refs/heads/integration"].map(|name| RefUpdate { refname: name.into(), old: None, new: base.clone() })).unwrap();
     git.push_labelled("origin", &[PushRef { refname: "refs/heads/main".into(), new: Some(base.clone()), lease: PushLease::Absent }], None, true).unwrap();
@@ -96,6 +100,8 @@ fn evidenced_remote_ahead_is_origin_moved() {
     let fs = Memory::new();
     let tree = git.tree_of_files(&[]).unwrap();
     let base = git.commit_tree(&tree, &[], "base", None, None).unwrap();
+    git.update_refs(&[RefUpdate { refname: "refs/heads/wuji-top".into(), old: None, new: base.clone() }]).unwrap();
+    git.put_on_branch(std::path::Path::new("/repo"), "refs/heads/wuji-top", None).unwrap();
     let squash = git.commit_tree(&tree, &[base.clone()], "squash", None, None).unwrap();
     let hotfix = git.commit_tree(&tree, &[base.clone()], "hotfix", None, None).unwrap();
     let found = git.commit_tree(&tree, &[base.clone()], "other", None, None).unwrap();
