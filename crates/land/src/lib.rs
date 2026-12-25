@@ -1,6 +1,7 @@
 mod after_publish;
 mod backup;
 mod bisect;
+mod checkout;
 mod evidence;
 mod guard;
 mod hotfix;
@@ -18,6 +19,7 @@ mod withdraw;
 pub use after_publish::*;
 pub use backup::*;
 pub use bisect::*;
+pub use checkout::{attached_checkouts, attached_paths};
 pub use evidence::*;
 pub use guard::*;
 pub use hotfix::*;
