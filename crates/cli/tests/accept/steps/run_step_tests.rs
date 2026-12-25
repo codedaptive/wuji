@@ -9,7 +9,7 @@ fn unset(_: &str) -> Option<OsString> {
 }
 
 fn spec(body: StepBody) -> StepSpec {
-    StepSpec { number: 9, title: "a test step", order: "ACCEPT-0", gate: Gate::Always, body: Some(body) }
+    StepSpec { number: 9, title: "a test step", order: "ACCEPT-0", gate: Gate::Always, body: Some(body), world: World::new }
 }
 
 fn line(ok: bool, did: &str, saw: &str) -> Line {

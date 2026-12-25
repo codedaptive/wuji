@@ -10,7 +10,7 @@ use crate::report::Checks;
 use crate::world::{Crash, World};
 
 pub const SHELL: StepSpec =
-    StepSpec { number: 0, title: "the shell", order: "ACCEPT-0", gate: Gate::Always, body: Some(check_shell) };
+    StepSpec { number: 0, title: "the shell", order: "ACCEPT-0", gate: Gate::Always, body: Some(check_shell), world: World::new };
 
 const INIT: &[&str] = &[
     "init", "--actor", "accept", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone",
