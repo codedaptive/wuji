@@ -4,7 +4,7 @@ mod support;
 
 #[cfg(unix)]
 #[test]
-fn measure_tree_propagates_errors_other_than_not_found() {
+fn measure_tree_answers_errors_naming_the_entry_that_failed() {
     use std::{fs, io::ErrorKind, os::unix::fs::PermissionsExt, path::PathBuf};
     use wuji_api::FileSystem;
 
@@ -16,8 +16,12 @@ fn measure_tree_propagates_errors_other_than_not_found() {
     }
 
     let mut failures = Vec::new();
-    for (case, unreadable) in [("unreadable root", "tree"), ("unreadable subfolder", "tree/locked")] {
+    for (case, unreadable, expected_entry) in [
+        ("unreadable root", "tree", "tree"),
+        ("unreadable subfolder", "tree/locked", "tree/locked"),
+    ] {
         let owner = support::Owner::fresh();
+        let expected_entry = owner.root.join(expected_entry);
         let unreadable = owner.root.join(unreadable);
         fs::create_dir_all(&unreadable).unwrap();
         fs::write(unreadable.join("a.txt"), "content").unwrap();
@@ -29,8 +33,9 @@ fn measure_tree_propagates_errors_other_than_not_found() {
         }
         let actual = owner.system.measure_tree(&owner.root.join("tree"), &[]);
         drop(guard);
-        if !matches!(&actual, Err(error) if error.kind() == ErrorKind::PermissionDenied) {
-            failures.push(format!("{case}: expected PermissionDenied, got {actual:?}"));
+        if !matches!(&actual, Err(error) if error.kind() == ErrorKind::PermissionDenied
+            && error.to_string().starts_with(&format!("{}: ", expected_entry.display()))) {
+            failures.push(format!("{case}: expected PermissionDenied naming {}, got {actual:?}", expected_entry.display()));
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
