@@ -7,6 +7,7 @@ mod attempts_stopped_report;
 mod branch_tip_tree;
 mod build_output_json;
 mod build_output_lines;
+mod checkout_made_report;
 mod cone_not_a_folder;
 mod cone_verb_error;
 mod cut_on_partners;
@@ -29,9 +30,11 @@ mod keep_move_refused_report;
 mod kept_report;
 mod merge_refresh_report;
 mod move_folder_with_config;
+mod new_usage_report;
 mod not_removed_report;
 mod own_folder_owner;
 mod parse_folder_args;
+mod parse_new_args;
 mod parse_refresh_args;
 mod parse_request_args;
 mod parse_widen_args;
@@ -64,6 +67,7 @@ mod run_folder_attempts;
 mod run_folder_drop;
 mod run_folder_keep;
 mod run_folder_narrow;
+mod run_folder_new;
 mod run_folder_refresh;
 mod run_folder_release;
 mod run_folder_remove;
@@ -105,6 +109,8 @@ mod build_output_json_tests;
 #[cfg(test)]
 mod build_output_lines_tests;
 #[cfg(test)]
+mod checkout_made_report_tests;
+#[cfg(test)]
 mod cone_not_a_folder_tests;
 #[cfg(test)]
 mod cone_verb_error_tests;
@@ -143,11 +149,15 @@ mod kept_report_tests;
 #[cfg(test)]
 mod merge_refresh_report_tests;
 #[cfg(test)]
+mod new_usage_report_tests;
+#[cfg(test)]
 mod not_removed_report_tests;
 #[cfg(test)]
 mod own_folder_owner_tests;
 #[cfg(test)]
 mod parse_folder_args_tests;
+#[cfg(test)]
+mod parse_new_args_tests;
 #[cfg(test)]
 mod parse_refresh_args_tests;
 #[cfg(test)]
@@ -222,6 +232,7 @@ pub(crate) use attempts_stopped_report::attempts_stopped_report;
 pub(crate) use branch_tip_tree::branch_tip_tree;
 pub(crate) use build_output_json::build_output_json;
 pub(crate) use build_output_lines::build_output_lines;
+pub(crate) use checkout_made_report::checkout_made_report;
 pub(crate) use cone_not_a_folder::cone_not_a_folder;
 pub(crate) use cone_verb_error::cone_verb_error;
 pub(crate) use cut_on_partners::cut_on_partners;
@@ -244,9 +255,11 @@ pub(crate) use keep_move_refused_report::keep_move_refused_report;
 pub(crate) use kept_report::kept_report;
 pub(crate) use merge_refresh_report::merge_refresh_report;
 pub(crate) use move_folder_with_config::move_folder_with_config;
+pub(crate) use new_usage_report::new_usage_report;
 pub(crate) use not_removed_report::not_removed_report;
 pub(crate) use own_folder_owner::OWN_FOLDER_OWNER;
 pub(crate) use parse_folder_args::parse_folder_args;
+pub(crate) use parse_new_args::parse_new_args;
 pub(crate) use parse_refresh_args::parse_refresh_args;
 pub(crate) use parse_request_args::parse_request_args;
 pub(crate) use parse_widen_args::parse_widen_args;
@@ -278,6 +291,7 @@ pub(crate) use run_folder_attempts::run_folder_attempts;
 pub(crate) use run_folder_drop::run_folder_drop;
 pub(crate) use run_folder_keep::run_folder_keep;
 pub(crate) use run_folder_narrow::run_folder_narrow;
+pub(crate) use run_folder_new::run_folder_new;
 pub(crate) use run_folder_refresh::run_folder_refresh;
 pub(crate) use run_folder_release::run_folder_release;
 pub(crate) use run_folder_remove::run_folder_remove;

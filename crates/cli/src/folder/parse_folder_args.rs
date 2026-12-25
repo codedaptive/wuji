@@ -1,7 +1,8 @@
 use std::path::PathBuf;
 
 use super::{
-    folder_positional, parse_refresh_args, parse_request_args, parse_widen_args, parse_zone_args, FolderCommand,
+    folder_positional, parse_new_args, parse_refresh_args, parse_request_args, parse_widen_args, parse_zone_args,
+    FolderCommand,
 };
 use crate::args::{folder_sub_verb, FolderSub};
 
@@ -9,6 +10,7 @@ pub fn parse_folder_args(rest: &[String]) -> Result<FolderCommand, String> {
     let sub = folder_sub_verb(rest)?;
     let words = &rest[1..];
     match sub {
+        FolderSub::New => parse_new_args(words),
         FolderSub::Zone | FolderSub::Restart => parse_zone_args(words, sub == FolderSub::Restart),
         FolderSub::Request => parse_request_args(words),
         FolderSub::Remove => {

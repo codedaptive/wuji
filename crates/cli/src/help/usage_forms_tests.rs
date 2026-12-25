@@ -2,10 +2,12 @@
 use super::usage_forms;
 
 #[test]
-fn folder_has_eleven_forms() {
+fn folder_has_twelve_forms() {
     assert_eq!(
         usage_forms("folder"),
         vec![
+            "ccwuji folder new <path> --parent <branch> --branch <branch> --paths <path>... --actor <name> [--key <operation key>] \
+             [--json]",
             "ccwuji folder zone <zone> <path> [--start <commit>] --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder restart <zone> --start <commit> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>|<zone>/<request>|<zone>@<commit>]... \
