@@ -69,6 +69,11 @@ folder (SPEC-cli 02, 03, 04), with these differences:
 - **save** commits every change in the checkout's cone, under the save rules the config gives (cap, refused patterns,
   formatter), or their defaults with no config. A checkout has no paths of its own to keep edits inside: what a change
   may touch is the caller's.
+  - **No Wuji trailer** (ADR 0170). The message Wuji gives git is the sentence as the subject, with no
+    `Wuji-Change-Id`, `Wuji-Request` or `Wuji-Zone`. The repository's commit-msg hook may still change it, as for
+    every save (SPEC-snapshot). Those name a request and a zone, which a checkout has not. The
+    checkout's branch and its commits are its identity. A caller that keys its own records does so by its own ID,
+    in its own records. join's replay keeps whatever a commit's message holds, as it does for every commit.
 - **need** adds paths to the cone and appends them to the record's `paths`; `.` is allowed and makes the cone the
   whole tree. It records no gap and judges no path against any other list. It is FoldersOps'
   `need_checkout_waiting(folder, paths, wait) -> Result<CheckoutRecord, FolderError>` (ADR 0167), answering the
