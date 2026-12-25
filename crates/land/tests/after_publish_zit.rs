@@ -31,3 +31,5 @@ mod squash_ref_replaced;
 mod zone_moves;
 #[path = "after_publish_zit/published_zone_squash.rs"]
 mod published_zone_squash;
+#[path = "after_publish_zit/bridge_replay.rs"]
+mod bridge_replay;
