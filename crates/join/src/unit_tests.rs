@@ -52,6 +52,8 @@ mod file_markers_tests;
 mod fill_remembered_tests;
 #[path = "folder_tree_values_tests.rs"]
 mod folder_tree_values_tests;
+#[path = "has_nothing_of_its_own_tests.rs"]
+mod has_nothing_of_its_own_tests;
 #[path = "join_checkout_settling_tests.rs"]
 mod join_checkout_settling_tests;
 #[path = "join_new_tests.rs"]
@@ -64,6 +66,8 @@ mod join_settling_tests;
 mod join_state_path_tests;
 #[path = "join_state_value_tests.rs"]
 mod join_state_value_tests;
+#[path = "kept_partner_merge_tests.rs"]
+mod kept_partner_merge_tests;
 #[path = "make_partner_merge_settling_tests.rs"]
 mod make_partner_merge_settling_tests;
 #[path = "map_steps_tests.rs"]
