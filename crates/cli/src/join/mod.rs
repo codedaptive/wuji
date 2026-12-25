@@ -29,6 +29,7 @@ mod move_cause;
 mod move_refusal_report;
 mod moved_before;
 mod not_replayed_part;
+mod nothing_to_join_report;
 mod parse_join_args;
 mod partners_conflicted_report;
 mod partners_to_join;
@@ -86,6 +87,8 @@ mod moved_before_tests;
 #[cfg(test)]
 mod not_replayed_part_tests;
 #[cfg(test)]
+mod nothing_to_join_report_tests;
+#[cfg(test)]
 mod parse_join_args_tests;
 #[cfg(test)]
 mod partners_conflicted_report_tests;
@@ -129,6 +132,7 @@ pub(crate) use move_cause::MoveCause;
 pub(crate) use move_refusal_report::move_refusal_report;
 pub(crate) use moved_before::moved_before;
 pub(crate) use not_replayed_part::not_replayed_part;
+pub(crate) use nothing_to_join_report::nothing_to_join_report;
 pub(crate) use parse_join_args::parse_join_args;
 pub(crate) use partners_conflicted_report::partners_conflicted_report;
 pub(crate) use partners_to_join::partners_to_join;

@@ -9,18 +9,12 @@ use verbs::zone_folder_move::followed_folder_note;
 
 const VERB: &str = "join";
 
-/// Lines: save_part's, then as_zone_lines' (each request partner read as its zone's tip), then base_answer_part's,
-/// told by moved_before what the save (the request branch) and the snapshot (its ref) moved before the join.
-/// Fields: request_ref, save_part's, then base_answer_part's, then `as_zone` [{zone, request, why}] only when a
-/// partner was read so. Exit, outcome and next are base_answer_part's; when followed_folder_note gives a line for the
-/// zone folder the join followed, it follows the answer's lines, and when it also gives a next (the folder was not
-/// moved), owner is the zone's coordinator and next is that next. FilesWritten, which only resolve gives, and
-/// PartnersConflicted, which run_join reports through partners_conflicted_report, are failure_report.
 pub fn join_report(outcome: &JoinOutcome) -> Report {
     let moved = moved_before(outcome.save.written, outcome.snapshot_written, &outcome.request_ref);
     let Some(answer) = base_answer_part(&outcome.answer, &outcome.request_ref, moved.as_deref()) else {
         let what = match outcome.answer {
             BaseJoinAnswer::PartnersConflicted { .. } => "join answered partners-conflicted, which is a refusal",
+            BaseJoinAnswer::NothingToJoin { .. } => "join answered nothing-to-join, which is a refusal",
             _ => "join answered files-written, which only resolve gives",
         };
         return failure_report(VERB, what);

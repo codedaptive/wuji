@@ -193,6 +193,17 @@ fn base_answer_part_cases() {
             None,
         ),
         (
+            "nothing to join gives none",
+            BaseJoinAnswer::NothingToJoin {
+                base: RequestBase {
+                    base: oid(MERGE),
+                    partners: vec![Partner { zone: "web".to_string(), tip: oid(WEB), request: None }],
+                },
+            },
+            None,
+            None,
+        ),
+        (
             "files written gives none",
             BaseJoinAnswer::Plain(JoinAnswer::FilesWritten {
                 commit: oid(ONE),

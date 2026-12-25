@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use wuji_types::{AsZone, BaseJoinAnswer, JoinAnswer, Oid, SaveOutcome};
+use wuji_types::{AsZone, BaseJoinAnswer, JoinAnswer, Oid, RequestBase, SaveOutcome};
 
 use super::{join_report, JoinOutcome};
 use verbs::report::{ExitCode, OutValue, Report};
@@ -334,21 +334,29 @@ fn a_fast_forward_notes_the_zone_folder_it_followed() {
 }
 
 #[test]
-fn files_written_is_a_failure() {
-    let answer =
+fn refusal_answers_are_failures() {
+    let files_written =
         JoinAnswer::FilesWritten { commit: oid(FROM), files: Vec::new(), skipped: Vec::new(), gitlinks: Vec::new() };
-    assert_eq!(
-        join_report(&outcome(answer)),
-        Report {
-            verb: "join".to_string(),
-            exit: ExitCode::Failure,
-            outcome: "failed".to_string(),
-            lines: vec![
-                "join answered files-written, which only resolve gives".to_string(),
-            ],
-            owner: None,
-            next: "repeat the same command".to_string(),
-            fields: Vec::new(),
-        }
-    );
+    let mut nothing_to_join = outcome(JoinAnswer::Joined { zone_ref: ZONE.to_string(), request_tip: oid(TO) });
+    nothing_to_join.answer =
+        BaseJoinAnswer::NothingToJoin { base: RequestBase { base: oid(FROM), partners: Vec::new() } };
+    let rows = [
+        ("files-written", outcome(files_written), "join answered files-written, which only resolve gives"),
+        ("nothing-to-join", nothing_to_join, "join answered nothing-to-join, which is a refusal"),
+    ];
+    for (name, result, line) in rows {
+        assert_eq!(
+            join_report(&result),
+            Report {
+                verb: "join".to_string(),
+                exit: ExitCode::Failure,
+                outcome: "failed".to_string(),
+                lines: vec![line.to_string()],
+                owner: None,
+                next: "repeat the same command".to_string(),
+                fields: Vec::new(),
+            },
+            "row {name}"
+        );
+    }
 }
