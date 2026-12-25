@@ -1,10 +1,7 @@
-//! The report of a verb run where `ccwuji init` has not run yet.
-
 use std::path::Path;
 
-use verbs::report::{ExitCode, Report};
+use crate::report::{ExitCode, Report};
 
-/// Usage (exit 2: a configuration problem), outcome "no-config", naming the missing file; the next step is `ccwuji init`.
 pub fn missing_config_report(verb: &str, path: &Path) -> Report {
     Report {
         verb: verb.to_string(),

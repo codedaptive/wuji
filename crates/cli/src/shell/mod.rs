@@ -4,7 +4,6 @@
 
 mod checks_git_floor;
 mod common_dir_refusal;
-mod config_refusal;
 mod dispatch;
 mod fill_repeat;
 mod floor_command;
@@ -12,8 +11,6 @@ mod git_floor;
 mod git_floor_report;
 mod hook_step_report;
 mod left_old_lines;
-mod load_config;
-mod missing_config_report;
 mod move_old_state;
 mod moves_store;
 mod refs_outcome_report;
@@ -30,8 +27,6 @@ mod checks_git_floor_tests;
 #[cfg(test)]
 mod common_dir_refusal_tests;
 #[cfg(test)]
-mod config_refusal_tests;
-#[cfg(test)]
 mod fill_repeat_tests;
 #[cfg(test)]
 mod floor_command_tests;
@@ -43,8 +38,6 @@ mod git_floor_tests;
 mod hook_step_report_tests;
 #[cfg(test)]
 mod left_old_lines_tests;
-#[cfg(test)]
-mod missing_config_report_tests;
 #[cfg(test)]
 mod moves_store_tests;
 #[cfg(test)]
@@ -63,8 +56,6 @@ pub(crate) use git_floor::git_floor;
 pub(crate) use git_floor_report::git_floor_report;
 pub(crate) use hook_step_report::hook_step_report;
 pub(crate) use left_old_lines::left_old_lines;
-pub(crate) use load_config::load_config;
-pub(crate) use missing_config_report::missing_config_report;
 pub(crate) use move_old_state::move_old_state;
 pub(crate) use moves_store::moves_store;
 pub(crate) use refs_outcome_report::refs_outcome_report;
@@ -73,5 +64,3 @@ pub(crate) use run::run;
 pub(crate) use run_in::run_in;
 pub(crate) use shell_context::ShellContext;
 pub(crate) use shell_io::ShellIo;
-
-pub(crate) use config_refusal::config_refusal;

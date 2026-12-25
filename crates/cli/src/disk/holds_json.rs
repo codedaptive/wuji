@@ -2,14 +2,11 @@
 
 use std::path::Path;
 
+use verbs::report::fill_next_words;
 use wuji_types::write_json_string;
 
 use super::{FolderHolds, JoinedAnswer};
 
-/// `{"path":<path>,"tracked":<t>,"untracked":<u>,"joined":true|false|null,"no_joined_answer":null|<why>}` with no
-/// spaces; the path is the folder's display text as a JSON string. joined is null when there is no answer, and
-/// no_joined_answer says why as a JSON string: "a zone folder", or the reason the joined read failed; it is null
-/// when joined is true or false.
 pub fn holds_json(path: &Path, holds: &FolderHolds) -> String {
     let mut out = String::from("{\"path\":");
     write_json_string(&mut out, &path.display().to_string());
@@ -25,7 +22,7 @@ pub fn holds_json(path: &Path, holds: &FolderHolds) -> String {
     match &holds.joined {
         JoinedAnswer::Joined | JoinedAnswer::NotJoined => out.push_str("null"),
         JoinedAnswer::ZoneFolder => write_json_string(&mut out, "a zone folder"),
-        JoinedAnswer::Unknown(reason) => write_json_string(&mut out, reason),
+        JoinedAnswer::Unknown(reason) => write_json_string(&mut out, &fill_next_words(reason, str::to_string)),
     }
     out.push('}');
     out

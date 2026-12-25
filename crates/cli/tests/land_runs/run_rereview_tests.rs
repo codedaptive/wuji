@@ -1,17 +1,4 @@
 // codechi:test rit
-//! `ccwuji rereview <reviewed> <new>`: two squashes of one change answer rereviewed with both ids and a diff that
-//! names the file the second squash added and not the line both carry, with same_patch false and next telling the
-//! caller to hand the diff to the reviewer; squashes of two changes are refused as
-//! not-same-change (exit 3); one word, three words and a word that is not a full commit id are usage errors (exit 2)
-//! with rereview's usage line as next.
-//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
-//! The squashes are made in setup through land::squash_with_commit_hooks_settling, with no receipts, under the land
-//! lock.
-//! Tests to write (not written here):
-//! - without a config: exit 2, next ccwuji init (the shell's load_config);
-//! - RereviewError::Git and RereviewError::Trailers texts (git or the trailers must fail);
-//! - RereviewError::NoParent: a root commit;
-//! - acceptance step 1's checks 7, 9, 11 and 12 through these verbs on two zones.
 
 use std::collections::BTreeMap;
 use std::fs;

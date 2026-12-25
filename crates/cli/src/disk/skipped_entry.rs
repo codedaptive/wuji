@@ -27,7 +27,7 @@ pub fn skipped_entry(folder: &SkippedFolder) -> (String, String) {
     write_json_string(&mut json, presence);
     json.push_str(",\"why\":");
     match why {
-        Some(text) => write_json_string(&mut json, text),
+        Some(text) => write_json_string(&mut json, &fill_next_words(text, str::to_string)),
         None => json.push_str("null"),
     }
     json.push_str(",\"next\":");

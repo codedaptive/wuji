@@ -1,10 +1,9 @@
-// codechi:test zit
-//! missing_config_report: usage (exit 2) "no-config", naming the file, with `ccwuji init` as next.
+// codechi:test zut
 
 use std::path::Path;
 
 use super::missing_config_report;
-use verbs::report::{ExitCode, Report};
+use crate::report::{ExitCode, Report};
 
 #[test]
 fn a_missing_config_is_usage_with_init_as_next() {

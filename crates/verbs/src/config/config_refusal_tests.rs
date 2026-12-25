@@ -1,12 +1,10 @@
-// codechi:test zit
-//! config_refusal: usage (exit 2) "bad-config", the reason then that nothing changed, with fixing or removing the
-//! file as next.
+// codechi:test zut
 
 use std::path::Path;
 
 use super::config_refusal;
-use verbs::config::ConfigError;
-use verbs::report::{ExitCode, Report};
+use super::ConfigError;
+use crate::report::{ExitCode, Report};
 
 #[test]
 fn an_unreadable_config_is_usage_naming_the_file() {
