@@ -22,6 +22,7 @@
 - Move only the snapshot ref, not HEAD, recording matching attributed Intent and Done entries — tests/snapshot/lifecycle.rs::first_snapshot_saves_tree_parent_trailers_ref_and_attributed_op
 - Advance from the previous snapshot with a logged move when content changes — tests/snapshot/lifecycle.rs::unchanged_folder_writes_nothing_and_a_changed_one_chains_head_and_previous
 - An attempt starts its own chain without borrowing the request snapshot — tests/snapshot/attempts.rs::attempts_have_independent_snapshot_chains_and_saved_reads_only_the_selected_ref
+- Write a checkout's snapshot at refs/wuji/checkout-snap/<branch name> with no trailer, and write nothing when the tree repeats — tests/snapshot/checkout_target.rs::checkout_snapshot_writes_its_own_ref_and_repeats_without_an_op
 - Repeat an attempt without logging and extend it only from its own previous commit — tests/snapshot/attempts.rs::attempts_have_independent_snapshot_chains_and_saved_reads_only_the_selected_ref
 - Keep request and attempt refs independent when either advances — tests/snapshot/attempts.rs::attempts_have_independent_snapshot_chains_and_saved_reads_only_the_selected_ref
 - Reject attempt zero before ref, log or worktree changes — tests/snapshot/saved_state_cases.rs::attempt_zero_is_bad_target_for_snapshot_and_saved_state_before_any_ref_log_or_file_write
@@ -178,6 +179,7 @@
 
 ## save
 
+- Commit a checkout's save with no Wuji trailer and answer change_id None, even when HEAD carries request trailers — tests/snapshot/checkout_target.rs::checkout_save_omits_trailers_even_when_head_has_request_trailers
 - Use the one-line sentence as subject with a terminating newline — src/save_message_tests.rs::sentence_becomes_the_subject_line
 - Preserve surrounding spaces in the subject — src/save_message_tests.rs::surrounding_spaces_are_kept
 - Reject empty input as BadSentence — src/save_message_tests.rs::empty_sentence_is_bad
