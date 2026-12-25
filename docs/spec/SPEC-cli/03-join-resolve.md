@@ -42,16 +42,21 @@
      ZoneJoined (zone and partners unmoved): the zone takes only the request's own commits, and the record is
      rewritten to {the zone's tip before the join, no partners} before the folder moves from the old
      request tip to the new one. When the request had no own commits and the zone did not move, the answer says
-     so; it does not say "moved from X to X". Rebased (a partner or the zone moved): the request is replayed onto a
+     so; it does not say "moved from X to X". ZoneJoined's next is Joined's, `nothing to do: the request is on the
+     zone` (ADR 0156). Rebased (a partner or the zone moved): the request is replayed onto a
      new merge M', and the record is rewritten to M' and its partners before the folder moves. Next is "ccwuji
      join". When no partners are left, the request was replayed onto the zone and the answer
      says that. PartnersConflicted: exit 3, naming the partner and the files, nothing moved.
      PartnerFirst (SPEC-join "Unchanged inputs", ADR 0157): exit 3, outcome `partner-first`, one line per partner,
-     `the request's own commits change files <partner> also changes, and <partner> is not on zone/<zone> yet:
-     <files>` (`<partner>` the zone, or `<zone> request <request>`), then `nothing was moved; the request keeps its
-     resolution`; owner the request; next `ccwuji join once <partner>'s work is on zone/<zone>` (each partner
-     named, joined by ` and `). JSON `partners` [{zone, request, files}]. No paused state is written, so a repeat
-     answers the same until the partner's work is there.
+     `the request's own commits change files <partner> also changes, and <partner> is not on zone/<own zone> yet:
+     <files>`, then `nothing was moved; the request keeps its resolution`. `<own zone>` is the zone this request
+     joins, never the partner's: the refusal stands until the partner's work is on this request's zone, which then
+     holds it, so the join drops the partner (SPEC-join "Partner first"). `<partner>` is the partner's zone for a
+     zone partner, or `<partner zone> request <request>` for a request partner. When join saved the work first
+     (item 1), the save's line leads. Owner the request; next `ccwuji join once <partner>'s work is on zone/<own
+     zone>` (each partner named, joined by ` and `). JSON `partners` [{zone, request, files}], `zone` the
+     partner's zone; a zone partner's entry has no `request` key. No paused state is written, so a repeat answers
+     the same until the partner's work is there.
      NothingToJoin (ADR 0151), on any join, with partners or without: the request has commits of its own since its
      base, but its tip's tree equals the base's tree (M's for a set member, else the zone commit its record names),
      so they change nothing beyond its partners or the zone. Refused before any merge or replay: exit 3, outcome
