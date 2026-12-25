@@ -162,6 +162,17 @@ fn remove_in_place_when_the_folder_cannot_be_renamed_leaves_no_record() {
 }
 
 #[test]
+fn remove_with_a_nested_pin_runs_gits_remove_in_place() {
+    let m = Removal::new();
+    m.f.git.plant_nested_pin(&m.folder, "nested", &m.f.head).unwrap();
+    assert_eq!(remove_set_aside(&m).unwrap(), (Removed::Present { kept: None }, vec![]));
+    assert!(gone(&m.f, &m.folder));
+    assert!(!worktrees(m.f.git).iter().any(|(path, _)| *path == m.folder));
+    assert!(siblings(&m.f, &m.folder).is_empty());
+    assert!(set_aside_files(&m.f).is_empty());
+}
+
+#[test]
 fn remove_whose_refs_moved_after_the_step_leaves_the_files_for_the_sweep() {
     let m = Removal::new();
     m.snapshot();

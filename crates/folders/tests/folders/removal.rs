@@ -587,7 +587,7 @@ fn sweep_build_stops_with_io_naming_a_build_dir_it_cannot_inspect_or_remove() {
         let build = m.folder.join("target");
         write(&m.f, &build, "out", b"1234567");
         if case == "inspect" {
-            m.f.files.fail_entry_at(build.clone(), io::ErrorKind::PermissionDenied);
+            m.f.files.fail_once_after(Method::Entry, 3, io::ErrorKind::PermissionDenied.into());
         } else {
             m.f.files.fail_once(Method::RemoveTree, io::ErrorKind::PermissionDenied.into());
         }
@@ -596,4 +596,19 @@ fn sweep_build_stops_with_io_naming_a_build_dir_it_cannot_inspect_or_remove() {
             if *path == build && source.kind() == io::ErrorKind::PermissionDenied), "{case}: {error:?}");
         assert_eq!(m.f.files.read(&build.join("out")).unwrap().unwrap(), b"1234567", "{case}");
     }
+}
+
+#[test]
+fn sweep_build_lists_a_folder_whose_build_dir_cannot_be_measured_as_unreadable() {
+    let m = Removal::new();
+    let build = m.folder.join("target");
+    write(&m.f, &build, "out", b"1234567");
+    m.f.files.fail_entry_at(build.clone(), io::ErrorKind::PermissionDenied);
+    let result = folders::sweep_build(m.f.git, &*m.f.files, 1_500_000_000, 0);
+    assert!(result.is_ok(), "expected unreadable outcome, got {result:?}");
+    let outcome = result.unwrap();
+    assert!(outcome.unreadable.iter().any(|(folder, why)| folder == &m.folder
+        && why.contains(&build.display().to_string())), "{outcome:?}");
+    assert!(outcome.removed.is_empty(), "{outcome:?}");
+    assert_eq!(m.f.files.read(&build.join("out")).unwrap().unwrap(), b"1234567");
 }
