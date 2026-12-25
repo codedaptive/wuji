@@ -121,8 +121,12 @@ under `refs/tags/`, sorted by version newest first, and the first that is_ancest
     - `<role> starts at <id>, new in this run: no earlier id was found`.
 
     A role given by `--from` says `<role> takes <id> from --from`, also when that id differs from an unfinished
-    plan's or the line record's, which the run then judges as the pin. `new in this run` is only for an id this run
-    computed from the version source, with no earlier id found.
+    plan's or the line record's, which the run then judges as the pin. A `Feature` or `Major` role, which starts at
+    `base`'s resolved id with no earlier id found, says `<role> takes <id> from <base>`, `<base>` the branch as
+    given. `new in this run` is only for an id this run computed from the version source, with no earlier id found.
+
+    These wordings are the promise; the type land keeps for where an id came from is its own. The cli prints a
+    pinned next only through land's pinned_next_lines, and never matches on that type (Coord-land #23086).
   - So `Feature` asked twice before the version source moves answers `AlreadyOpen`. It does not open the next line.
 
 ## Reading, judging and writing
