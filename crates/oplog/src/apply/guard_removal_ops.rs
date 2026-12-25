@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use super::guard_removal_op;
-use crate::locks::{AcquiredLock, LockError, LockRecord};
-use wuji_types::Op;
+use crate::locks::AcquiredLock;
+use wuji_types::{LockError, LockRecord, Op};
 
 /// One op per takeover guard `acquired` removed, in order. A won lock names its own path and holder; a
 /// refusal names `lock_path` and `me`, the lock and the record this process tried to take it with. A refusal that

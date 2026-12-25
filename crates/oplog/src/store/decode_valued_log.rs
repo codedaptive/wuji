@@ -1,6 +1,5 @@
 use super::marked::{decode_marked_log, unmarked_log};
-use wuji_types::ValuedLog;
-use super::OplogError;
+use wuji_types::{OplogError, ValuedLog};
 
 /// decode_marked_log(bytes) with each record's remote mark dropped: lines, torn lines and refusals as it
 /// gives them. An intent whose closing record tore stays open: recover settles it from the refs, unless it

@@ -1,12 +1,13 @@
 // codechi:test zut
 use crate::{apply::{movement, NAME}, protection::{policy, refused_moves}, support::StandIns, values::pairs};
-use oplog::{apply_protected_with_values_in, read_valued_log_in, ApplyOutcome, OplogError};
+use oplog::{apply_protected_with_values_in, read_valued_log_in};
+use wuji_types::{ApplyOutcome, OplogError};
 use wuji_api::GitRefs;
 
 #[test]
 fn protected_values_bad_name_rewind_sideways_and_delete_are_refused_without_writes() {
     let f = StandIns::new();
-    let apply = |op: &oplog::Op| apply_protected_with_values_in(&f.git, f.memory.store(), op, &policy(), &pairs());
+    let apply = |op: &wuji_types::Op| apply_protected_with_values_in(&f.git, f.memory.store(), op, &policy(), &pairs());
     let bad = movement("heads/x", None, &f.commit(&[], "bad"));
     assert!(matches!(apply(&bad), Err(OplogError::BadMove { .. })));
     for op in refused_moves(&f) {

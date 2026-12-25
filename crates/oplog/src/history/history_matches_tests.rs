@@ -1,7 +1,5 @@
 use super::{history_matches, HistoryFilter::{Actor, Key, Ref}};
-use wuji_types::{OpPhase, OpRecord};
-use crate::RefMove;
-use wuji_types::Oid;
+use wuji_types::{Oid, OpPhase, OpRecord, RefMove};
 
 #[test]
 fn ref_matches_the_second_of_two_moves() {

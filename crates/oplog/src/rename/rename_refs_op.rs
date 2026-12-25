@@ -1,6 +1,5 @@
 use super::{RENAME_REFS_KIND, RENAME_REFS_REASON};
-use wuji_types::Op;
-use crate::store::RefMove;
+use wuji_types::{Op, RefMove};
 
 /// Kind `rename-refs`, by `actor`, reason RENAME_REFS_REASON. The key is `rename-refs:` and each deleted ref's
 /// `name=oid` joined with `,` in move order, so the same plan repeated has the same key and apply's done lookup

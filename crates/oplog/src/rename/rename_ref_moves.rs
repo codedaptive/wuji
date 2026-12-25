@@ -1,7 +1,7 @@
-use wuji_types::Oid;
+use wuji_types::{Oid, OplogError, RefMove};
 
 use super::renamed_ref_name;
-use crate::store::{zero_oid_like, OplogError, RefMove};
+use crate::store::zero_oid_like;
 
 pub(crate) fn rename_ref_moves(refs: &[(Oid, String)]) -> Result<Vec<RefMove>, OplogError> {
     let mut moves = Vec::with_capacity(refs.len() * 2);

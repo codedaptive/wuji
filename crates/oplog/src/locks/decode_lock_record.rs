@@ -2,7 +2,7 @@
 
 use std::str::FromStr;
 
-use super::{LockError, LockRecord};
+use wuji_types::{LockError, LockRecord};
 
 pub fn decode_lock_record(text: &str) -> Result<LockRecord, LockError> {
     let body = text

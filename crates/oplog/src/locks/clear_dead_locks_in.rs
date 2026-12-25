@@ -7,9 +7,9 @@ use super::lock_file_kind::LockFileKind;
 use super::lock_member_kind::lock_member_kind;
 use super::reap_guard_path::reap_guard_path;
 use super::remove_stale_lock::remove_stale_lock;
-use super::{current_lock_record, takeover_guard_path, LockError};
+use super::{current_lock_record, takeover_guard_path};
 use wuji_api::{LockFiles, OplogStore};
-use wuji_types::{lock_file_name, LockName};
+use wuji_types::{lock_file_name, LockName, LockError};
 
 pub fn clear_dead_locks_in(store: OplogStore<'_>, held: &[LockName]) -> Result<Vec<String>, LockError> {
     let host = store.process.host_name()?;

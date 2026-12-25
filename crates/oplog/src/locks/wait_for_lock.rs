@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use wuji_types::{lock_name_is_queued, LockName};
-use super::{decide_lock_wait, AcquiredLock, LockError, LockRecord, LockWait};
+use wuji_types::{lock_name_is_queued, LockName, LockError, LockRecord};
+use super::{decide_lock_wait, AcquiredLock, LockWait};
 
 const POLL: Duration = Duration::from_millis(20);
 

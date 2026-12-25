@@ -24,4 +24,3 @@ pub(crate) use rename_refs_reason::RENAME_REFS_REASON;
 pub(crate) use renamed_ref_name::renamed_ref_name;
 
 pub use oplog_files::{move_store_folder, FolderMoved};
-pub use wuji_types::RenameError;

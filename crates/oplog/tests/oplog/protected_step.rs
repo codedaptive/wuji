@@ -1,6 +1,7 @@
 // codechi:test zut
 use crate::{apply::{movement, write_error, NAME}, protection::{policy, refused_moves}, support::StandIns, values::pairs};
-use oplog::{apply_protected_with_step_in, read_valued_log_in, ApplyOutcome, OpPhase, OpResult, OplogError};
+use oplog::{apply_protected_with_step_in, read_valued_log_in};
+use wuji_types::{ApplyOutcome, OpPhase, OpResult, OplogError};
 use oplog_memory::Failure;
 use wuji_api::GitRefs;
 

@@ -49,6 +49,5 @@ pub(crate) use take_string::take_string;
 pub(crate) use zero_oid_like::zero_oid_like;
 
 pub use oplog_files::{oplog_path, unix_now};
-pub use wuji_types::{OplogError, RefMove};
 mod unix_seconds;
 pub(crate) use unix_seconds::unix_seconds;

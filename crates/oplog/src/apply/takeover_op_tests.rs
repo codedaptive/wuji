@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
 use super::takeover_op;
-use crate::locks::{AcquiredLock, LockRecord};
-use wuji_types::Op;
+use crate::locks::AcquiredLock;
+use wuji_types::{LockRecord, Op};
 
 fn lock(took_over: Option<LockRecord>) -> AcquiredLock {
     AcquiredLock {

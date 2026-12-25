@@ -1,9 +1,9 @@
 // codechi:test zut
 use crate::seeded::{caller, line, movement, record};
 use crate::support::StandIns;
-use oplog::{encode_marked_record, restore_in, undo_in, OpPhase, OplogError};
+use oplog::{encode_marked_record, restore_in, undo_in};
 use wuji_api::GitRefs;
-use wuji_types::Oid;
+use wuji_types::{Oid, OpPhase, OplogError};
 
 const EVIDENCE: &str = "refs/wuji/evidence/proof";
 const OTHER: &str = "refs/wuji/a";

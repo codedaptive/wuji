@@ -1,6 +1,7 @@
 // codechi:test zut
 use crate::{apply::{movement, NAME}, support::StandIns};
-use oplog::{apply_in, read_ref_value, OplogError};
+use oplog::{apply_in, read_ref_value};
+use wuji_types::OplogError;
 
 #[test]
 fn apply_refuses_a_name_outside_refs_before_writing_an_intent() {

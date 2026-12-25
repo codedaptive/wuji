@@ -3,9 +3,9 @@ use crate::apply::test_op;
 use crate::seeded::{caller, line, movement};
 use crate::support::StandIns;
 use oplog::{apply_in, close_intent_in, open_remote_intent_in, read_marked_log_in, read_op_log_in,
-    restore_in, undo_in, ApplyOutcome, IntentClose, OpPhase, OplogError, ProtectedRef, RemoteIntentOutcome};
+    restore_in, undo_in};
 use wuji_api::GitRefs;
-use wuji_types::Oid;
+use wuji_types::{ApplyOutcome, IntentClose, Oid, OpPhase, OplogError, ProtectedRef, RemoteIntentOutcome};
 
 const A: &str = "refs/wuji/a";
 const B: &str = "refs/wuji/b";
@@ -168,7 +168,7 @@ fn undo_and_restore_pass_over_a_remote_marked_record_of_the_same_ref() {
     assert!(failures.is_empty(), "failed rows: {failures:?}");
 }
 
-fn assert_transaction(f: &StandIns, kind: &str, done: &oplog::OpRecord) {
+fn assert_transaction(f: &StandIns, kind: &str, done: &wuji_types::OpRecord) {
     let records = read_op_log_in(f.memory.store()).unwrap().records;
     assert_eq!(records.len(), 3);
     assert_eq!(records[1].phase, OpPhase::Intent);

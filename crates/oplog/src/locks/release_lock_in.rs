@@ -1,6 +1,7 @@
 use super::file_name::file_name;
 use super::read_lock_file::read_lock_file;
-use super::{AcquiredLock, LockError};
+use wuji_types::LockError;
+use super::AcquiredLock;
 use wuji_api::OplogStore;
 
 pub fn release_lock_in(store: OplogStore<'_>, lock: &AcquiredLock) -> Result<(), LockError> {

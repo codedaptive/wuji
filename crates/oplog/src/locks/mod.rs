@@ -88,6 +88,5 @@ pub(crate) use lock_staleness::LockStaleness;
 pub(crate) use lock_wait::LockWait;
 pub(crate) use takeover_guard_path::takeover_guard_path;
 
-pub use wuji_types::{LockError, LockRecord, PidState};
 pub use oplog_files::{host_name, KillPidProbe};
 pub use wuji_api::PidProbe;

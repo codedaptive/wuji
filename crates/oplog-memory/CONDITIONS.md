@@ -115,8 +115,9 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 - Run the work, then answer Lock(<the set error>) when a release fault is set for that lock and the work succeeded — src/log_memory_fail_release_once_tests.rs::work_ok
 - Answer the work's error over a set release fault, and use the fault up — src/log_memory_fail_release_once_tests.rs::work_err_gone
 - Keep the lock held after a failed release whose lock file is still there, so the next taker is answered Held — src/log_memory_fail_release_once_tests.rs::work_ok
-- Free the lock after a failed release answering NotOurs with no holder (the lock file was already gone) — src/log_memory_fail_release_once_tests.rs::file_gone
+- Free the lock after a failed release answering NotOurs with no holder (the lock file was already gone) — src/log_memory_fail_release_once_tests.rs::file_gone, src/log_memory_fail_release_once_tests.rs::work_err_gone
 - Release another lock, flat or nested in the faulted lock's work, without failing or using the fault up — src/log_memory_fail_release_once_tests.rs::other_lock_flat, src/log_memory_fail_release_once_tests.rs::other_lock_nested
+- Spend the faulted lock's fault on its own release, so a later release of another lock answers Ok and the faulted lock can be taken again — src/log_memory_fail_release_once_tests.rs::fault_spent_before_another_lock
 
 ## LogOps::open_intent (LogMemory)
 

@@ -1,4 +1,5 @@
-use super::{LockRecord, LockStaleness, PidState};
+use wuji_types::{LockRecord, PidState};
+use super::LockStaleness;
 
 pub(crate) fn decide_lock_staleness(holder: &LockRecord, this_host: &str, state: PidState) -> LockStaleness {
     if !local_name(&holder.host).eq_ignore_ascii_case(local_name(this_host)) {

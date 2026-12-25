@@ -92,6 +92,27 @@ cases! { other_lock {
 } }
 
 #[test]
+fn fault_spent_before_another_lock() {
+    let git = test_git();
+    let log = LogMemory::new(&git);
+    log.fail_release_once(LockName::Oplog, LockError::NotOurs {
+        path: "oplog.lock".into(), holder: None,
+    });
+    let oplog = log.with_lock_notifying(&LockName::Oplog, "oplog", Duration::ZERO, |_| {}, || Ok::<_, i32>(5));
+    assert!(matches!(oplog, Err(HeldLockError::Lock(LockError::NotOurs { path, holder: None }))
+        if path == Path::new("oplog.lock")));
+    let land = log.with_lock_notifying(&LockName::Land, "land", Duration::ZERO, |_| {}, || Ok::<_, i32>(3));
+    assert!(matches!(land, Ok(3)));
+    let mut ran = false;
+    let again = log.with_lock_notifying(&LockName::Oplog, "again", Duration::ZERO, |_| {}, || {
+        ran = true;
+        Ok::<_, i32>(4)
+    });
+    assert!(matches!(again, Ok(4)));
+    assert!(ran);
+}
+
+#[test]
 fn faults_for_two_locks() {
     let git = test_git();
     let log = LogMemory::new(&git);

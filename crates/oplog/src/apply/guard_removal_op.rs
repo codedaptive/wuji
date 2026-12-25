@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use crate::locks::{takeover_guard_path, LockRecord};
-use wuji_types::Op;
+use crate::locks::takeover_guard_path;
+use wuji_types::{LockRecord, Op};
 
 /// One op per guard in `removed_guards`, in order, each with its op ID from one call of `next_op_id`; an empty
 /// list gives no ops. The caller passes `(&lock.path, &lock.record, &lock.removed_guards)` after a successful

@@ -1,8 +1,8 @@
 use wuji_api::OplogStore;
 
 use super::try_lock::try_lock;
-use wuji_types::{lock_name_is_queued, LockName};
-use super::{AcquiredLock, LockError, LockRecord};
+use wuji_types::{lock_name_is_queued, LockName, LockError, LockRecord};
+use super::AcquiredLock;
 
 pub fn acquire_lock_in(
     store: OplogStore<'_>,

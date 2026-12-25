@@ -1,8 +1,8 @@
 // codechi:test zut
 use crate::{apply::{movement, NAME}, support::StandIns};
-use oplog::{apply_protected_in, ApplyOutcome, Op, OplogError, ProtectedRef};
+use oplog::apply_protected_in;
 use wuji_api::GitRefs;
-use wuji_types::Oid;
+use wuji_types::{ApplyOutcome, Oid, Op, OplogError, ProtectedRef};
 
 pub fn policy() -> [ProtectedRef; 1] {
     [ProtectedRef { refname: NAME.into(), by: "release".into() }]

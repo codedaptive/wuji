@@ -5,7 +5,7 @@ use super::lock_file_kind::LockFileKind;
 use super::lock_member_kind::lock_member_kind;
 use super::order::Order;
 use super::ticket_order::ticket_order;
-use super::LockError;
+use wuji_types::LockError;
 
 pub(super) fn orders(files: &dyn LockFiles, lock: &Path) -> Result<Vec<Order>, LockError> {
     let name = file_name(lock)?;

@@ -1,6 +1,7 @@
 // codechi:test zut
 use crate::{apply::{movement, NAME}, support::StandIns};
-use oplog::{apply_in, read_op_log_in, LockError, OpPhase, OplogError, PidState};
+use oplog::{apply_in, read_op_log_in};
+use wuji_types::{LockError, OpPhase, OplogError, PidState};
 use std::time::Duration;
 
 pub const HELD: &str = "pid=42\nhost=box\nkey=other\nsince=7\n";

@@ -3,7 +3,7 @@ use super::claim_clear_guard::claim_clear_guard;
 use super::folding::Folding;
 use super::judged_lock::JudgedLock;
 use super::takeover_guard::TakeoverGuard;
-use super::{LockError, LockRecord, PidState};
+use wuji_types::{LockError, LockRecord, PidState};
 use oplog_memory::Memory;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

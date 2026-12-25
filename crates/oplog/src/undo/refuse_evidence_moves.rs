@@ -1,7 +1,7 @@
 //! Undo's and restore's refusal of a planned move of an evidence record, decided before anything is written.
 //! Pure; refuse_evidence_moves_tests covers it.
 
-use crate::store::{OplogError, RefMove};
+use wuji_types::{OplogError, RefMove};
 
 /// Where evidence records live (SPEC-land 10). The trailing slash makes the match a whole path component:
 /// `refs/wuji/evidencex/a` and the bare `refs/wuji/evidence` are not evidence records.

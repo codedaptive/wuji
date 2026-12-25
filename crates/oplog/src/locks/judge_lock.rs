@@ -6,7 +6,8 @@ use super::order::Order;
 use super::predecessor::predecessor;
 use super::read_lock_file::read_lock_file;
 use super::ticket_order::ticket_order;
-use super::{decide_lock_staleness, takeover_guard_path, LockError, LockRecord, LockStaleness};
+use wuji_types::{LockError, LockRecord};
+use super::{decide_lock_staleness, takeover_guard_path, LockStaleness};
 use std::path::Path;
 use wuji_api::OplogStore;
 

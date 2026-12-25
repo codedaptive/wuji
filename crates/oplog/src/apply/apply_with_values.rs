@@ -1,6 +1,5 @@
 use std::path::Path;
-use wuji_types::{Op, ValuedOutcome};
-use crate::OplogError;
+use wuji_types::{Op, OplogError, ValuedOutcome};
 
 pub fn apply_with_values<G: ?Sized + wuji_api::GitRefs>(
     git: &G,

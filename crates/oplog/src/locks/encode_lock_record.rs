@@ -1,4 +1,4 @@
-use super::{LockError, LockRecord};
+use wuji_types::{LockError, LockRecord};
 
 /// The record's file text. Refuses a host or key that is empty or would break the line format.
 pub(crate) fn encode_lock_record(r: &LockRecord) -> Result<String, LockError> {

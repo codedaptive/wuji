@@ -4,7 +4,8 @@ use super::predecessor::predecessor;
 use super::read_lock_file::read_lock_file;
 use super::ticket::Ticket;
 use super::ticket_path::ticket_path;
-use super::{LockError, PidProbe};
+use wuji_types::LockError;
+use super::PidProbe;
 
 impl Ticket<'_> {
     pub(super) fn check(&self, host: &str, probe: &dyn PidProbe) -> Result<(), LockError> {

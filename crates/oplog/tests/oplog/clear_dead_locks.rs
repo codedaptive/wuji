@@ -1,5 +1,6 @@
 // codechi:test zit
-use oplog::{acquire_lock, clear_dead_locks, host_name, release_lock, LockError, LockName, LockRecord, PidProbe};
+use oplog::{acquire_lock, clear_dead_locks, host_name, release_lock, PidProbe};
+use wuji_types::{LockError, LockName, LockRecord};
 use std::path::PathBuf;
 
 struct TempCommon(PathBuf);

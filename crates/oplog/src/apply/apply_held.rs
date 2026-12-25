@@ -1,7 +1,7 @@
 use wuji_api::OplogStore;
-use wuji_types::{check_ref_names, find_done_in, ApplyOutcome, Op, ValuedOutcome};
+use wuji_types::{check_ref_names, find_done_in, ApplyOutcome, Op, OplogError, ValuedOutcome};
 use super::transact_and_close;
-use crate::store::{append_marked_record, intent_record, read_valued_log_in, OplogError};
+use crate::store::{append_marked_record, intent_record, read_valued_log_in};
 
 pub(crate) fn apply_held<G: ?Sized + wuji_api::GitRefs>(
     git: &G,

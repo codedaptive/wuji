@@ -1,5 +1,4 @@
-use crate::store::OplogError;
-use wuji_types::{close_record, recovery_outcome, RecoveryDecision, ValuedRecord};
+use wuji_types::{close_record, recovery_outcome, OplogError, RecoveryDecision, ValuedRecord};
 
 pub fn recovery_close_valued(
     intent: &ValuedRecord,

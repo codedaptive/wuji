@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use super::LockRecord;
+use wuji_types::LockRecord;
 
 /// A held lock. `took_over` is the previous holder of a stale lock, for the caller to log as an op.
 #[derive(Debug, Clone, PartialEq, Eq)]

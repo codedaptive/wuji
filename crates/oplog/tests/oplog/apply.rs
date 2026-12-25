@@ -1,10 +1,10 @@
 // codechi:test zut
 use crate::support::StandIns;
-use oplog::{apply_in, new_op_id_in, read_op_log_in, ApplyOutcome, Op, OpPhase, OpResult, OplogError, RefMove};
+use oplog::{apply_in, new_op_id_in, read_op_log_in};
 use oplog_memory::Failure;
 use std::time::Duration;
 use wuji_api::GitRefs;
-use wuji_types::{Oid, OperationLabel};
+use wuji_types::{ApplyOutcome, Oid, Op, OpPhase, OpResult, OperationLabel, OplogError, RefMove};
 
 pub const NAME: &str = "refs/heads/main";
 

@@ -1,6 +1,7 @@
 // codechi:test zut
 use crate::{apply::write_error, support::StandIns};
-use oplog::{read_marked_log_in, read_op_log_in, read_valued_log_in, MarkedLog, OplogError};
+use oplog::{read_marked_log_in, read_op_log_in, read_valued_log_in};
+use wuji_types::{MarkedLog, OplogError};
 use oplog_memory::Failure;
 
 const OLD: &str = r#"{"op_id":"a","key":"k","kind":"join","actor":"me","reason":"r","at":1,"phase":"intent","moves":[]}"#;

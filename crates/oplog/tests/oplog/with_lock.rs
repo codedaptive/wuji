@@ -1,7 +1,7 @@
 // codechi:test zut
 use crate::{apply::write_error, oplog_lock::HELD, support::StandIns};
-use oplog::{decode_lock_record, read_op_log_in, with_lock_in, with_lock_notifying_in, with_lock_waiting_in,
-            HeldLockError, LockError, LockName, OpPhase, OplogError, PidState};
+use oplog::{decode_lock_record, read_op_log_in, with_lock_in, with_lock_notifying_in, with_lock_waiting_in};
+use wuji_types::{HeldLockError, LockError, LockName, OpPhase, OplogError, PidState};
 use oplog_memory::Failure;
 use std::time::Duration;
 

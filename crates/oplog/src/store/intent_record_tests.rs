@@ -1,7 +1,7 @@
 use wuji_types::Oid;
 
-use wuji_types::{Op, OpPhase, OpRecord};
-use super::{intent_record, RefMove};
+use wuji_types::{Op, OpPhase, OpRecord, RefMove};
+use super::intent_record;
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

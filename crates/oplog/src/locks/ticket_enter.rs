@@ -8,8 +8,8 @@ use super::orders::orders;
 use super::ticket::Ticket;
 use super::ticket_path::ticket_path;
 use super::write_new_lock_file::write_new_lock_file;
-use wuji_types::LockName;
-use super::{lock_path_in, LockError, LockRecord};
+use wuji_types::{LockName, LockError, LockRecord};
+use super::lock_path_in;
 
 impl<'a> Ticket<'a> {
     pub(super) fn enter(store: OplogStore<'a>, name: &LockName, me: &LockRecord) -> Result<Self, LockError> {

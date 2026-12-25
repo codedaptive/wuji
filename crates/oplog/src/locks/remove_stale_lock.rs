@@ -2,7 +2,7 @@ use std::path::Path;
 use wuji_api::LockFiles;
 use super::file_name::file_name;
 use super::read_lock_file::read_lock_file;
-use super::{LockError, LockRecord};
+use wuji_types::{LockError, LockRecord};
 
 pub(super) fn remove_stale_lock(files: &dyn LockFiles, path: &Path, stale: &LockRecord) -> Result<bool, LockError> {
     match read_lock_file(files, path)? {

@@ -1,5 +1,6 @@
 // codechi:test zut
-use oplog::{acquire_lock_in, LockError, LockName, LockRecord, PidState};
+use oplog::acquire_lock_in;
+use wuji_types::{LockError, LockName, LockRecord, PidState};
 use oplog_memory::Memory;
 use std::path::Path;
 
@@ -86,7 +87,8 @@ fn ticket_errors() {
 
 #[test]
 fn bounded_wait() {
-    use oplog::{with_lock_notifying_in, HeldLockError};
+    use oplog::with_lock_notifying_in;
+    use wuji_types::HeldLockError;
     use std::time::Duration;
     for held in [false, true] {
         let memory = Memory::new(Path::new("repo"));

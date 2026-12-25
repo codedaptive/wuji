@@ -1,7 +1,7 @@
 // codechi:test zut
 use super::folding::Folding;
 use super::judge_lock::judge_lock;
-use super::{LockError, LockRecord, PidState};
+use wuji_types::{LockError, LockRecord, PidState};
 use oplog_memory::Memory;
 use std::path::Path;
 use wuji_api::{LockFiles, OplogStore};

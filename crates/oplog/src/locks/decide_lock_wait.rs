@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use wuji_types::LockName;
-use super::{LockError, LockWait};
+use wuji_types::{LockName, LockError};
+use super::LockWait;
 
 pub(crate) fn decide_lock_wait(
     name: &LockName,

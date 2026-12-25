@@ -1,7 +1,6 @@
 use wuji_types::Oid;
 
-use wuji_types::{write_json_string, OpPhase, OpRecord, OpResult};
-use super::RefMove;
+use wuji_types::{write_json_string, OpPhase, OpRecord, OpResult, RefMove};
 
 pub(crate) fn encode_op_record(r: &OpRecord) -> String {
     let mut out = String::from("{");

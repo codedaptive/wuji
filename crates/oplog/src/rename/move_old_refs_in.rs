@@ -1,15 +1,12 @@
 use wuji_api::OplogStore;
 
-use wuji_types::{GitError, Oid};
+use wuji_types::{GitError, Oid, RenameError, OplogError};
 
-use super::{
-    rename_ref_moves, rename_refs_op, RenameError, OLD_BACKUP_REFS, OLD_REFS,
-    RENAME_REFS_KIND,
-};
+use super::{rename_ref_moves, rename_refs_op, OLD_BACKUP_REFS, OLD_REFS, RENAME_REFS_KIND};
 use wuji_types::{ApplyOutcome, HeldLockError, LockName};
 use crate::apply::{apply_in, new_op_id_in, with_lock_in};
 use crate::recover::recover_kind;
-use crate::store::{unix_seconds, OplogError};
+use crate::store::unix_seconds;
 
 pub fn move_old_refs_in<G: ?Sized + wuji_api::GitRefs>(
     git: &G,
