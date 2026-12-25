@@ -5,6 +5,7 @@ mod config_error;
 mod config_join_wait;
 mod config_merge_rules;
 mod config_path;
+mod config_refusal;
 mod decode_config;
 mod decode_evidence;
 mod decode_formatter;
@@ -12,6 +13,8 @@ mod decode_merge;
 mod decode_zones;
 mod encode_config;
 mod formatter_config;
+mod load_config;
+mod missing_config_report;
 mod origin_tip;
 mod protected_refs;
 mod read_config;
@@ -30,6 +33,8 @@ mod add_merge_pairs_tests;
 #[cfg(test)]
 mod config_path_tests;
 #[cfg(test)]
+mod config_refusal_tests;
+#[cfg(test)]
 mod decode_config_numbers_tests;
 #[cfg(test)]
 mod decode_config_syntax_tests;
@@ -43,6 +48,10 @@ mod decode_formatter_tests;
 mod decode_zones_tests;
 #[cfg(test)]
 mod encode_config_tests;
+#[cfg(test)]
+mod load_config_tests;
+#[cfg(test)]
+mod missing_config_report_tests;
 #[cfg(test)]
 mod origin_tip_tests;
 #[cfg(test)]
@@ -64,9 +73,12 @@ pub use add_merge_pairs::add_merge_pairs;
 pub use config::Config;
 pub use config_error::ConfigError;
 pub use config_path::config_path;
+pub use config_refusal::config_refusal;
 pub(crate) use decode_config::decode_config;
 pub(crate) use encode_config::encode_config;
 pub use formatter_config::FormatterConfig;
+pub use load_config::load_config;
+pub use missing_config_report::missing_config_report;
 pub use origin_tip::origin_tip;
 pub use protected_refs::protected_refs;
 pub use read_config::read_config;
