@@ -40,6 +40,13 @@
   line `<ref> is protected by <by>: moving it from <current> to <new> is not a fast-forward, so nothing moved`
   (a delete: `deleting it is refused`; an absent ref: `from nothing`); owner whoever publishes this repository;
   next: find what moved `<ref>` (`ccwuji log`), then repeat. It is never the bare op-log line.
+- **An attached checkout of the moved branch** (ADR 0157; SPEC-land 04 "An attached checkout of a branch that
+  moves", 11, 14). `ccwuji publish` (with or without `--no-push`), `ccwuji publish-hotfix` and `ccwuji promote`
+  answer CheckedOut with exit 3, outcome `checked-out`: one line per path, `<branch> is checked out at <path>, so
+  moving it would leave that checkout's files behind the branch`, then `nothing was pushed or moved`; owner
+  `whoever works in <path>`; next `git -C <path> switch --detach, then repeat the same command` (with two or more
+  paths, `in each checkout named: git -C <path> switch --detach, then repeat the same command`). JSON `branch`,
+  `checked_out` [paths]; a publish refusal's JSON ends with `pushed` false. Wuji never moves that checkout's files.
 - **A hooks folder shared with other repositories** (ADR 0086; SPEC-land 06). Bob: "(a) with an error message that
   helps the agent guide the user to wider use of ccwuji". `ccwuji guard install` given land's
   `HooksPathError::Shared { value, scope, origin, folder }` answers exit 3, outcome `shared-hooks-folder`, before

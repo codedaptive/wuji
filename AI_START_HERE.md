@@ -105,10 +105,10 @@ Each command exits 0. The last line of each, as 1.0.1 prints it:
 | `ccwuji folder request ...` | `next: start the request's agent in <path of ../first>` |
 | `ccwuji status` | `next: make your change, then ccwuji save` |
 | `ccwuji save "try Wuji"` | `next: ccwuji join` |
-| `ccwuji join` | `next: wait for the zone's tests` |
+| `ccwuji join` | `next: nothing to do: the request is on the zone` |
 | `ccwuji squash trial ...` | `next: ccwuji would-merge <commit> --actor <name>, then hand change <change ID> (commit <commit>) to review` |
 | `ccwuji would-merge ...` | `next: ccwuji land <commit> --actor <name>` |
-| `ccwuji land ...` | `next: run the integration tests on integration, then ccwuji publish --actor <name> when they pass, or ccwuji back-out --actor <name> when they fail` |
+| `ccwuji land ...` | `next: ccwuji publish --actor <name>, or ccwuji back-out --actor <name>` |
 | `ccwuji publish ...` | `next: ccwuji after-publish trial --actor <name>` |
 | `ccwuji folder remove ../first ...` | `next: nothing more for this request` |
 | `ccwuji after-publish trial ...` | `next: nothing to do` |
@@ -217,8 +217,8 @@ A request, start to finish:
 1. `ccwuji status`.
 2. Make your change, then `ccwuji save "<what it does>"`.
 3. `ccwuji join`.
-   - **Joined** (exit 0, `next: wait for the zone's tests`): your part is done.
-   - **Rebased** (exit 0, `next: ccwuji join`): the zone had moved and your work now sits on top of it. Run your tests again, then `ccwuji join` again.
+   - **Joined** (exit 0, `next: nothing to do: the request is on the zone`): your part is done.
+   - **Rebased** (exit 0, `next: ccwuji join`): the zone had moved, and the answer names your request's move onto it (`rebased: <ref> moved from <old> to <new>, replayed onto the zone`). Run `ccwuji join` again.
    - **Conflicted** (exit 1, `next: ccwuji resolve`): the files are listed and your folder is as it was. Run `ccwuji resolve`; it writes each conflicted file into your folder with markers (`<<<<<<<`, `=======`, `>>>>>>>`), and lists any path it cannot write that way, such as a submodule. Fix each file, remove every marker, and run `ccwuji resolve` again. It goes on rebasing your work and says `next: ccwuji join`, or stops again with `next: ccwuji resolve` if a later commit conflicts.
 
 Exit codes: 0 done (or already done), 1 conflict, 2 usage or configuration (including outside a repository or a missing or unreadable config or `guard.json`), 3 refused, 4 busy (a lock is held or a ref moved mid-run; follow `next:` or repeat later), 5 git or the disk failed (the report says what happened; follow `next:`). Add `--json` to any verb for one JSON object with `outcome`, `exit` and `next` (`--version --json` prints its own object, and `ccwuji --json guard-hook` prints nothing when it allows a move).

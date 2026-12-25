@@ -35,7 +35,7 @@ next: ccwuji save "<sentence>"
 ### Join, and conflicts fixed in the folder
 
 `ccwuji join` brings a request into its zone. If the zone has not moved, it joins. If the zone has moved, the
-request is rebased onto it and the join stops there, so the tests can run again on what will actually be joined.
+request is rebased onto it and the join stops there, reporting the move; the next `ccwuji join` joins.
 If the rebase conflicts, nothing moves:
 
 ```console
@@ -68,14 +68,13 @@ Once the markers are gone, the same command finishes the rebase, and the join go
 ```console
 $ ccwuji resolve
 rebased: refs/heads/req/api/farewell moved from 2866850681123ec1e6ba76f252349591649bf4d3 to a5b91479024cdb29616cc8c071dc469c57f63fdf, replayed onto the zone; the folder moved with it; the snapshot ref moved as the work was saved first
-the unit tests must run again
 next: ccwuji join
 
 $ ccwuji join
 the folder stands at the last rebase's tip: 2866850681123ec1e6ba76f252349591649bf4d3 -> a5b91479024cdb29616cc8c071dc469c57f63fdf
 no unsaved work
 joined: refs/heads/zone/api moved forward from f39c58668e816caeae4720cf09aa82085cd844f7 to a5b91479024cdb29616cc8c071dc469c57f63fdf
-next: wait for the zone's tests
+next: nothing to do: the request is on the zone
 ```
 
 `ccwuji overlap <zone>` names the open requests that change the same paths before anyone joins, so a harness can
@@ -95,15 +94,15 @@ next: ccwuji would-merge 84f12ecec15e3f6deaa1a1ae67bf927b5ca3b2fa --actor <name>
 ```
 
 `ccwuji would-merge` answers whether it would merge into integration, and writes nothing. `ccwuji land` moves
-integration to the change; the caller runs its tests there. `ccwuji publish` pushes it and moves the main branch
-when they pass, and `ccwuji back-out` puts integration back when they fail:
+integration to the change. `ccwuji publish` pushes it and moves the main branch, and `ccwuji back-out` puts
+integration back; which of the two to run is the caller's decision:
 
 ```console
 $ ccwuji land 84f12ecec15e3f6deaa1a1ae67bf927b5ca3b2fa --actor harness
 landed change mxymuxnuywzrrnvwppkxoyxnlstyrxuz (commit 84f12ecec15e3f6deaa1a1ae67bf927b5ca3b2fa): integration is at 84f12ecec15e3f6deaa1a1ae67bf927b5ca3b2fa
 no integration folder to move
 no evidence required by this repository's rule
-next: run the integration tests on integration, then ccwuji publish --actor <name> when they pass, or ccwuji back-out --actor <name> when they fail
+next: ccwuji publish --actor <name>, or ccwuji back-out --actor <name>
 
 $ ccwuji publish --actor harness
 published 84f12ecec15e3f6deaa1a1ae67bf927b5ca3b2fa: origin's main and the local main are at it
@@ -210,7 +209,7 @@ who you are. Each prints where things stand, with the next step as its last line
 | `ccwuji status` | Where the folder is, what has changed, whether the zone has moved, any conflict. It reads only |
 | `ccwuji save "<sentence>" [--path <path>]...` | Keeps the work as a commit, with the one-line sentence as its subject. No staging and no branch names. With `--path`, only the named paths are committed (a folder covers what is under it, and `.` the whole tree), the rest stays unsaved, and a file the save rules leave out is saved when named |
 | `ccwuji absorb` | Folds the folder's unsaved fixes into the request's own commits that last touched those lines. What has no single home is left unsaved and named. Refused in an attempt folder |
-| `ccwuji join` | Joins the request to its zone, saving any unsaved work first. If the zone has moved, it rebases the request onto the zone and stops there, so the tests can run again; the next `ccwuji join` joins |
+| `ccwuji join` | Joins the request to its zone, saving any unsaved work first. If the zone has moved, it rebases the request onto the zone and stops there, reporting the move; the next `ccwuji join` joins |
 | `ccwuji resolve` | Puts the conflicted files in the folder with markers; run it again once they are fixed |
 | `ccwuji need <path>...` | Adds one or more paths to the folder. A path outside the request's own paths is recorded as a gap. Every path is checked before anything changes: a refused or missing path, `.` included, is exit 3 with one line each, and nothing is added |
 | `ccwuji undo` | Takes back the agent's own last save or absorb, or the last rebase or resolve step of a join, in its own folder |
@@ -227,7 +226,7 @@ For the harness or person that runs the team. Add `--actor <name>` except on `in
 | `ccwuji install [--no-place] [--target <harness>[,<harness>...]] [--mode skill] [--location global\|local] [-y]` | Copies the program to `~/.local/bin` without root, then adds Wuji's skill file to the harnesses you pick. `--no-place` does the skill step alone. A `--target` harness whose folder is not in your home is refused (exit 3) and nothing is written |
 | `ccwuji uninstall` | Removes exactly what `ccwuji install` placed, and nothing else |
 | `ccwuji folder zone <zone> <path> [--start <commit>]` | Makes or refills a zone's folder |
-| `ccwuji folder refresh <zone folder path> [--with <zone>]...` | Brings a zone folder to the zone branch's tip, so a zone's tests can run between publishes. With `--with`, puts it on a merge of the zone with each named partner zone for one run; a plain refresh brings it back |
+| `ccwuji folder refresh <zone folder path> [--with <zone>]...` | Brings a zone folder to the zone branch's tip. With `--with`, puts it on a merge of the zone with each named partner zone for one run; a plain refresh brings it back |
 | `ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>\|<zone>/<request>]...` | Makes a request's folder, cut from the zone's branch, and shares the zone folder's build output into it (copy-on-write clones on macOS, a copy on Windows, nothing on Linux). With `--with`, cuts it from a merge of the zone with each partner: another zone, or one open request of a zone |
 | `ccwuji folder release <request folder path>` | Takes a request off its partners and onto its own zone, for a landing set that ends or drops it |
 | `ccwuji folder widen <folder path> <path>...`, `ccwuji folder narrow <folder path>` | Adds paths to a folder for a run without recording a need; sets it back to the paths its record asks for |
@@ -334,8 +333,8 @@ Wuji is a Rust program, and most of its ideas are borrowed:
   survive a rewrite, and work that is rebased for you when what it sits on moves.
 - **Git worktrees and sparse checkout:** one small folder per task, holding only the files that task needs,
   all sharing one object store.
-- **Merge queues:** one reviewed change lands at a time, is tested where it landed, and is published only when the
-  tests pass.
+- **Merge queues:** one reviewed change lands at a time on a branch of its own, and is published only with the
+  evidence the caller records for it.
 
 ## Related work
 
