@@ -1,6 +1,6 @@
 // codechi:test rit
 use std::{collections::BTreeMap, fs, path::PathBuf};
-use crate::{json, support::{fixture_partners::Partners, raw, write_fixture_config, Config, ZoneConfig}};
+use crate::{json, support::{fixture_partners::Partners, raw, write, write_fixture_config, Config, ZoneConfig}};
 use gitio::Git;
 use wuji_api::{GitFolder, GitObjects, GitRepo};
 
@@ -59,7 +59,7 @@ fn adr47_refresh_with_lands_nested_partner_file() {
     write_fixture_config(f.git.repo(), &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([
-            ("core".into(), ZoneConfig { paths: vec!["src/core".into(), "shared/deep/file.txt".into()] }),
+            ("core".into(), ZoneConfig { paths: vec!["src/core".into(), "shared/deep/file.txt".into(), "shared/mine/file.txt".into()] }),
             ("web".into(), ZoneConfig { paths: vec!["web".into()] }),
         ]), root_files: vec!["Cargo.toml".into()], build_dirs: vec![],
         cap_bytes: wuji_types::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None,
@@ -67,10 +67,22 @@ fn adr47_refresh_with_lands_nested_partner_file() {
     let zone = f.repo.path.join("zone-folder");
     let path = zone.to_str().unwrap();
     json::check(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "zone", "core", path]), "folder", 0, "made");
+    let request = f.request.to_str().unwrap();
+    json::check(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "request", "core", "task", request, "--paths", "src/core", "shared/mine/file.txt"]), "folder", 0, "made");
+    write(&zone, "src/core/c.txt", b"block the zone folder move\n");
+    write(&f.request, "src/core/c.txt", b"core joined\n");
+    write(&f.request, "shared/mine/file.txt", b"mine joined\n");
+    let joined = json::check(f.command(&f.request, &["--json", "join"]), "join", 0, "joined");
+    assert!(joined.lines().contains("not moved"));
+    write(&zone, "src/core/c.txt", b"core base\n");
+    assert_eq!(raw(&Git::new(&zone), &["status", "--porcelain"]), b"");
     json::read(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "refresh", path, "--with", "web"]), "folder", 0);
     assert_eq!(fs::read(zone.join("shared/deep/file.txt")).unwrap(), b"deep partner\n");
+    assert_eq!(fs::read(zone.join("shared/mine/file.txt")).unwrap(), b"mine joined\n");
     let cone = f.git.sparse_list(&zone).unwrap();
-    assert!(cone.contains(&PathBuf::from("shared/deep")));
+    for dir in ["shared/deep", "shared/mine"] {
+        assert!(cone.contains(&PathBuf::from(dir)), "{dir}: {cone:?}");
+    }
     assert!(!cone.contains(&PathBuf::from("shared/deep/file.txt")));
 }
 
