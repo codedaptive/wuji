@@ -40,6 +40,7 @@ pub(super) fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
         receipts: None,
         moot: None,
         join_wait_seconds: None,
+        checkpoint_remote: None,
         merge: Default::default(),
     };
     ShellContext {

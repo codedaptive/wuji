@@ -39,7 +39,6 @@ fn path_why(path: &str, why: &str) -> OutValue {
     ])
 }
 
-/// The report expected with nothing swept: `unreachable` and `held` are (path, why) pairs as printed.
 fn report(lines: &[&str], next: &str, unreachable: &[(&str, &str)], held: &[(&str, &str)]) -> Report {
     Report {
         verb: "sweep".to_string(),
@@ -55,6 +54,7 @@ fn report(lines: &[&str], next: &str, unreachable: &[(&str, &str)], held: &[(&st
             ("held".to_string(), OutValue::List(held.iter().map(|(p, w)| path_why(p, w)).collect())),
             ("removed".to_string(), OutValue::Texts(vec![])),
             ("freed_bytes".to_string(), OutValue::Null),
+            ("unreadable".to_string(), OutValue::List(vec![])),
             ("set_aside".to_string(), OutValue::Texts(vec![])),
             ("set_aside_left".to_string(), OutValue::List(vec![])),
         ],

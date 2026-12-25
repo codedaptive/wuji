@@ -25,6 +25,7 @@ fn a_zone_not_in_the_config_is_refused_with_zone_set_add_next() {
         receipts: None,
         moot: None,
         join_wait_seconds: None,
+        checkpoint_remote: None,
         merge: Default::default(),
     };
     assert_eq!(

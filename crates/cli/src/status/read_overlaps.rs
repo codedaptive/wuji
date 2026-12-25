@@ -37,7 +37,7 @@ pub fn read_overlaps(
                 }
             }
         });
-        if let Some((git_dir, record)) = skip_gone_folder(read, || folder_presence(git, &System, &worktree))? {
+        if let Some((git_dir, record)) = skip_gone_folder(read, || folder_presence(&System, &worktree))? {
             let (branch_tip, snapshot) = tips(git, &record, zone).map_err(fail)?;
             folders.push((record, branch_tip, snapshot));
             git_dirs.push(git_dir);

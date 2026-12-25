@@ -177,6 +177,32 @@ fn assert_folderless_drop_recorded(fx: &Fixture) {
     }));
 }
 
+#[cfg(unix)]
+#[test]
+fn run_folder_drop_answers_an_unreachable_orphan_attempt_folder() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let fx = Fixture::new();
+    fx.saved_attempts();
+    let folder = fs::canonicalize(fx.dir.join("try-1")).unwrap();
+    raw_git(fx.git.repo(), &["update-ref", "-d", &format!("{TRY_PREFIX}1")], &RawGitOpts::default());
+    let refs = raw_git(fx.git.repo(), &["for-each-ref", "--format=%(refname) %(objectname)"], &RawGitOpts::default()).stdout;
+    let permissions = fs::metadata(&fx.dir).unwrap().permissions();
+    fs::set_permissions(&fx.dir, fs::Permissions::from_mode(0o000)).unwrap();
+    let inaccessible = fs::metadata(&folder).err().map(|e| e.kind());
+    let output = command(&fx.repo.path, &fx.tmp.0, &fx.request)
+        .args(["--actor", ACTOR, "--json", "folder", "drop"]).output();
+    fs::set_permissions(&fx.dir, permissions).unwrap();
+    assert_eq!(inaccessible, Some(std::io::ErrorKind::PermissionDenied));
+    let report = crate::json::check(output.unwrap(), "folder", 3, "refused");
+    let prefix = format!("{} cannot be reached: ", folder.display());
+    assert!(report.strings("lines").iter().any(|line| line.strip_prefix(&prefix).is_some_and(|why| !why.is_empty())));
+    assert!(report.strings("lines").iter().any(|line| line == "nothing changed"));
+    assert_eq!(report.text("next"), format!("reach the volume it was on, then repeat; if it was deleted from a volume that came back under another identity, unlock and prune it by hand (git worktree unlock {}, git worktree prune) and the next ccwuji sweep --actor <name> deletes its joined branch", folder.display()));
+    assert!(folder.exists());
+    assert_eq!(raw_git(fx.git.repo(), &["for-each-ref", "--format=%(refname) %(objectname)"], &RawGitOpts::default()).stdout, refs);
+}
+
 #[test]
 fn drop_remake_busy_reports_remade_before_nothing_set_aside() {
     let fx = Fixture::new();

@@ -55,6 +55,7 @@ fn configs() -> Vec<Config> {
         receipts: None,
         moot: None,
         join_wait_seconds: None,
+        checkpoint_remote: None,
         merge: Default::default(),
     };
     let mut full = base.clone();
@@ -122,6 +123,7 @@ fn keys_in_any_order_with_whitespace() {
             receipts: None,
             moot: None,
             join_wait_seconds: None,
+            checkpoint_remote: None,
             merge: Default::default(),
         })
     );
@@ -182,6 +184,21 @@ fn top_level_shape_refusals() {
     assert_eq!(reason(&with("formatter", "null}")), "unexpected '}' at byte 195 after the value");
     assert_eq!(reason(r#"{"origin_branch":"main","zones":{"a":{"paths":["x""#), "the text ends before the config is complete");
     assert_eq!(reason(&with("cap_bytes", "true")), "cap_bytes is not a number");
+}
+
+#[test]
+fn checkpoint_remote_is_optional_and_must_be_a_string() {
+    let rows = [
+        ("null", Ok(None)),
+        (r#"null,"checkpoint_remote":"cloud""#, Ok(Some("cloud".to_string()))),
+        (r#"null,"checkpoint_remote":7"#, Err("checkpoint_remote is not a string".to_string())),
+        (r#"null,"checkpoint_remote":"""#, Err("checkpoint_remote is empty; it must name something".to_string())),
+        (r#"null,"checkpoint_remote":"-x""#, Err("checkpoint_remote \"-x\" starts with -; it must name a remote".to_string())),
+    ];
+    for (formatter, expected) in rows {
+        let answer = decode_config(&with("formatter", formatter)).map(|config| config.checkpoint_remote).map_err(|error| error.reason);
+        assert_eq!(answer, expected, "{formatter}");
+    }
 }
 
 #[test]

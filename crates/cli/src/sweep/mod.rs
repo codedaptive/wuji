@@ -15,6 +15,8 @@ mod sweep_report_held_tests;
 #[cfg(test)]
 mod sweep_report_tests;
 #[cfg(test)]
+mod sweep_report_unreadable_tests;
+#[cfg(test)]
 mod sweep_set_aside_failure_report_tests;
 #[cfg(test)]
 mod sweep_unreleased_report_tests;
