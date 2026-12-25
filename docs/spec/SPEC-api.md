@@ -70,6 +70,12 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     - `lock_wait_bound(&LockName, wait: Duration) -> Option<Duration>`, decide_lock_wait's bound pick: Oplog its
       10 s bound, a queued name the `wait` asked, and Land and Rename None, refused at once.
 
+    - `LockStaleness { Stale, Held }` and `decide_lock_staleness(holder: &LockRecord, this_host: &str, state:
+      PidState) -> LockStaleness` (WO-gitio-dead-name-home, ADR 0152): a holder on another host is Held, a host
+      differing only by a `.local` suffix or a trailing dot counting as this one; on this host Dead and Zombie are
+      Stale, Alive with a start other than the holder's is Stale, and Alive otherwise is Held. oplog's lock taking
+      and takeover and oplog-memory's clear_dead_locks all judge a holder by it.
+
     oplog's decide_lock_wait keeps its retry decision and calls lock_wait_bound for the bound. The sibling tests
     move with them as wuji-types zuts.
   - **The decisions the op log and its stand-in share (wave 3).** oplog's Log and LogMemory (below) both call these
