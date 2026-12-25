@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 use wuji_types::{
-    EvidenceFile, EvidenceRule, EvidenceStage, GuardHook, HotfixRule, LandRefs, Oid, OpenRequest, Squash, SquashPart,
+    EvidenceFile, EvidenceRule, EvidenceStage, GuardHook, HotfixRule, LandRefs, Oid, OpenRequest, PushPlan, Squash, SquashPart,
     TestCommand, ZoneReplayPause, ZoneRequests,
 };
 
@@ -59,6 +59,7 @@ pub enum LandCall {
     CulpritResolution { commit: Oid },
     Backup { refs: LandRefs, actor: String },
     RestoreBackup { refs: LandRefs, host: String, actor: String },
+    PushBranch { remote: String, plan: PushPlan, actor: String },
     Promote { refs: LandRefs, protected: Vec<String>, branch: String, commit: String, actor: String },
     AnswerRereview { reviewed: Oid, new: Oid },
     Withdraw { refs: LandRefs, zone: String, actor: String },

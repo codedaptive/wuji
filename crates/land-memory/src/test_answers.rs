@@ -1,7 +1,7 @@
 use crate::test_values::{change_id, oid, pause, refs, settled, squash};
 use crate::LandMemoryAnswer::{self, *};
 use wuji_types::{
-    self as types, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectAnswer, BisectNotFound, BisectReport,
+    self as types, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectAnswer, BisectNotFound, BisectReport, BranchPush,
     CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceGap, GuardChainState, GuardFile, GuardRemoved,
     GuardState, HookState, HotfixJudged, Promoted, PublishJudged, RecordEvidenceAnswer, RefFacts,
     RereviewAnswer, ResolvedLandAnswer, Restored, SquashAnswer, SquashPartAnswer, SquashRequestAnswer,
@@ -56,6 +56,7 @@ pub(crate) fn every_answer() -> Vec<LandMemoryAnswer> {
         CulpritResolution(Ok(Some(oid("7")))),
         Backup(Ok(types::Backup { pushed: vec!["p".into()], unchanged: vec!["u".into()] })),
         RestoreBackup(Ok(vec![Restored::Same { refname: "refs/heads/zone".into() }])),
+        PushBranch(BranchPush::RemoteAhead { remote_id: oid("b") }),
         Promote(Ok(Promoted::Held { to: oid("8") })),
         AnswerRereview(Ok(RereviewAnswer { text: "same".into(), same_patch: true })),
         Withdraw(Ok(WithdrawAnswer::Absent)),
