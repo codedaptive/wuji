@@ -689,6 +689,11 @@
 - Keep the newest time when the entry is older — src/system/measure_entry_tests.rs::measure_entry [older mtime]
 - Record the first known mtime even when it is zero — src/system/measure_entry_tests.rs::measure_entry [first mtime]
 
+## measure_entry_error
+
+- Keep the error's kind — src/system/measure_entry_error_tests.rs::measure_entry_error
+- Set the text to `<path>: <the io error's own text>` — src/system/measure_entry_error_tests.rs::measure_entry_error
+
 ## ancestor_link_why
 
 - Name the parent's symlink `build` and directory `build/out` and say nothing was copied — src/system/ancestor_link_why_tests.rs::ancestor_link_why_names_the_side_the_link_and_the_dir [parent's]
