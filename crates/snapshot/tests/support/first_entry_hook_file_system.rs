@@ -74,4 +74,24 @@ impl FileSystem for FirstEntryHook {
     fn realpath_forgiving(&self, path: &Path) -> PathBuf {
         self.files.realpath_forgiving(path)
     }
+
+    fn write_new(&self, path: &Path, bytes: &[u8], mode: Option<u32>) -> io::Result<()> {
+        self.files.write_new(path, bytes, mode)
+    }
+
+    fn write_whole_synced(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        self.files.write_whole_synced(path, bytes)
+    }
+
+    fn create_dir(&self, path: &Path) -> io::Result<()> {
+        self.files.create_dir(path)
+    }
+
+    fn remove_dir(&self, path: &Path) -> io::Result<()> {
+        self.files.remove_dir(path)
+    }
+
+    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
+        self.files.canonicalize(path)
+    }
 }

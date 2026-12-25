@@ -1,6 +1,6 @@
 //! formatter_argv: the arguments a formatter is run with, or None when nothing runs.
 
-use crate::formatter::Formatter;
+use wuji_types::Formatter;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

@@ -1,5 +1,5 @@
 // codechi:test zit
-use crate::formatter::Formatter;
+use wuji_types::Formatter;
 use crate::formatter_argv::formatter_argv;
 use std::ffi::OsString;
 use std::path::PathBuf;

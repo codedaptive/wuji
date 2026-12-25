@@ -1,6 +1,6 @@
 //! cap_mismatch: where the capped tree does not differ from the full tree by exactly the refused paths.
 
-use crate::refused_file::RefusedFile;
+use wuji_types::RefusedFile;
 use std::path::PathBuf;
 
 /// `dropped` is what changed between the full tree and the capped tree, which must be exactly the refused paths.

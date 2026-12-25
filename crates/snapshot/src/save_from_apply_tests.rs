@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::save_from_apply::save_from_apply;
-use crate::SnapshotError;
+use wuji_types::SnapshotError;
 use wuji_types::Oid;
 use wuji_types::{ApplyOutcome, OpPhase, OpRecord, OpResult, RefMove};
 

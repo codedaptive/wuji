@@ -1,5 +1,3 @@
-mod at_or_under;
-mod built_in_folders;
 mod candidate_size;
 mod cap_candidate;
 mod cap_candidates;
@@ -9,112 +7,61 @@ mod commit_paths;
 mod committed_paths;
 mod decide_formatter_result;
 mod decide_snapshot;
-mod default_size_cap;
 mod excludes_tree;
 mod file_size;
 mod folder_excludes;
 mod folder_saved_state;
 mod folder_tree;
-mod formatter;
 mod formatter_argv;
 mod formatter_paths;
-mod formatter_result;
-mod formatter_run;
 mod hooked_save_commit;
 mod impl_snapshot_ops;
 mod keeps_save_trailers;
-mod left_out_by_folder;
 mod named_parts;
 mod named_path_excludes;
-mod named_roots;
 mod previous_snapshot;
 mod read_previous_snapshot;
-mod refused_file;
-mod refused_path;
-mod refused_paths;
-mod refusing_pattern;
 mod run_formatter;
 mod run_in_group;
 mod save;
 mod save_change_id;
-mod save_error;
-mod save_error_display;
-mod save_error_from;
 mod save_from_apply;
 mod save_from_snapshot;
 mod save_head;
 mod save_message;
 mod save_op;
-mod save_outcome;
-mod save_rule;
 mod save_snapshot_onto;
 mod save_trailers;
 mod save_unchanged;
-mod saved_change;
 mod saved_list;
-mod saved_path;
 mod saved_paths;
 mod saved_state_of;
-mod saved_state_type;
-mod saved_with_snapshot;
 mod saved_with_snapshot_from;
-mod sentence_refusal;
 mod set_index_paths;
 mod sibling_exclude;
 mod sibling_step;
 mod snapshot;
 mod snapshot_decision;
-mod snapshot_error;
-mod snapshot_error_display;
 mod snapshot_folder;
 mod snapshot_folder_formatted;
 mod snapshot_from_apply;
 mod snapshot_new;
 mod snapshot_op;
-mod snapshot_outcome;
 mod snapshot_parents;
-mod snapshot_ref_name;
-mod snapshot_target;
 mod snapshot_trailers;
-mod star_arm;
 mod symlinked_ancestor;
 mod take_snapshot;
-mod wild;
-mod wildmatch;
 
 pub use commit_paths::commit_paths;
-pub use default_size_cap::DEFAULT_SIZE_CAP;
 pub use folder_saved_state::folder_saved_state;
-pub use formatter::Formatter;
-pub use formatter_result::FormatterResult;
-pub use formatter_run::FormatterRun;
-pub use left_out_by_folder::left_out_by_folder;
-pub use refused_file::RefusedFile;
-pub use refused_path::RefusedPath;
-pub use refused_paths::refused_paths;
-pub use refusing_pattern::refusing_pattern;
 pub use run_in_group::run_in_group;
 pub use save::save;
-pub use save_error::SaveError;
 pub use save_from_snapshot::save_from_snapshot;
-pub use save_outcome::SaveOutcome;
-pub use save_rule::SaveRule;
-pub use saved_change::SavedChange;
-pub use saved_path::SavedPath;
 pub use saved_paths::saved_paths;
-pub use saved_state_type::SavedState;
-pub use saved_with_snapshot::SavedWithSnapshot;
-pub use sentence_refusal::sentence_refusal;
 pub use snapshot::Snapshot;
-pub use snapshot_error::SnapshotError;
 pub use snapshot_folder::snapshot_folder;
 pub use snapshot_folder_formatted::snapshot_folder_formatted;
-pub use snapshot_outcome::SnapshotOutcome;
-pub use snapshot_ref_name::snapshot_ref_name;
-pub use snapshot_target::SnapshotTarget;
 
-#[cfg(test)]
-mod at_or_under_tests;
 #[cfg(test)]
 mod candidate_size_tests;
 #[cfg(test)]
@@ -138,19 +85,7 @@ mod formatter_paths_tests;
 #[cfg(test)]
 mod keeps_save_trailers_tests;
 #[cfg(test)]
-mod left_out_by_folder_tests;
-#[cfg(test)]
-mod named_roots_tests;
-#[cfg(test)]
-mod refused_paths_tests;
-#[cfg(test)]
-mod refusing_pattern_tests;
-#[cfg(test)]
 mod save_change_id_tests;
-#[cfg(test)]
-mod save_error_display_tests;
-#[cfg(test)]
-mod save_error_from_tests;
 #[cfg(test)]
 mod save_from_apply_tests;
 #[cfg(test)]
@@ -168,20 +103,10 @@ mod saved_list_tests;
 #[cfg(test)]
 mod saved_with_snapshot_from_tests;
 #[cfg(test)]
-mod sentence_refusal_tests;
-#[cfg(test)]
-mod snapshot_error_display_inner_tests;
-#[cfg(test)]
-mod snapshot_error_display_tests;
-#[cfg(test)]
 mod snapshot_from_apply_tests;
 #[cfg(test)]
 mod snapshot_op_tests;
 #[cfg(test)]
 mod snapshot_parents_tests;
 #[cfg(test)]
-mod snapshot_ref_name_tests;
-#[cfg(test)]
 mod snapshot_trailers_tests;
-#[cfg(test)]
-mod wildmatch_tests;

@@ -2,10 +2,11 @@
 use crate::support::{assert_snapshot_written, blob, op_records, read_file, read_ref, remove, tree_names, write, Fixture};
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;
-use snapshot::{folder_saved_state, snapshot_folder, RefusedFile, SnapshotError, DEFAULT_SIZE_CAP};
+use snapshot::{folder_saved_state, snapshot_folder};
 use std::{io::ErrorKind, path::{Path, PathBuf}, sync::Arc};
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitFolder, GitRefs, LogOps};
+use wuji_types::{RefusedFile, SnapshotError, DEFAULT_SIZE_CAP};
 
 #[test]
 fn a_symlink_loop_over_a_changed_path_is_a_file_size_error_before_commit_ref_or_log_and_retry_keeps_the_work() {

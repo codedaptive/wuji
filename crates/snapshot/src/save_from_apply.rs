@@ -1,4 +1,4 @@
-use crate::SnapshotError;
+use wuji_types::SnapshotError;
 use wuji_types::ApplyOutcome;
 
 pub(crate) fn save_from_apply(outcome: ApplyOutcome) -> Result<(), SnapshotError> {

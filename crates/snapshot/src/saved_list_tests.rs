@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::saved_list::saved_list;
-use crate::{SavedChange, SavedPath};
+use wuji_types::{SavedChange, SavedPath};
 use wuji_types::PathKind::{File, Folder, Gitlink};
 use std::path::PathBuf;
 

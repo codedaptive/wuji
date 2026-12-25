@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::save_head::save_head;
-use crate::SnapshotError;
+use wuji_types::SnapshotError;
 use wuji_types::Oid;
 use std::path::{Path, PathBuf};
 

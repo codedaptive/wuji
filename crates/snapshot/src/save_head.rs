@@ -1,4 +1,4 @@
-use crate::SnapshotError;
+use wuji_types::SnapshotError;
 use wuji_types::Oid;
 use std::path::Path;
 

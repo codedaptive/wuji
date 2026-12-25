@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::save_trailers::save_trailers;
-use crate::SnapshotTarget;
+use wuji_types::SnapshotTarget;
 use wuji_types::ChangeId;
 
 #[test]

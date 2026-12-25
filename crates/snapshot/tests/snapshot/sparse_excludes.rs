@@ -1,9 +1,9 @@
 // codechi:test rit
 use crate::support::{blob, op_records, read_file, read_ref, set_ref, tree_names, tree_of, write, Fixture};
-use snapshot::{commit_paths, folder_saved_state, save, snapshot_folder, SaveRule, SavedChange, SavedPath, DEFAULT_SIZE_CAP};
+use snapshot::{commit_paths, folder_saved_state, save, snapshot_folder};
 use std::path::PathBuf;
 use wuji_api::{GitFolder, GitObjects, GitRefs};
-use wuji_types::{CommitPathsOutcome, Oid};
+use wuji_types::{CommitPathsOutcome, Oid, SaveRule, SavedChange, SavedPath, DEFAULT_SIZE_CAP};
 
 #[test]
 fn sparse_snapshot_keeps_the_out_of_cone_tree_and_preserves_the_staged_index_and_all_files() {

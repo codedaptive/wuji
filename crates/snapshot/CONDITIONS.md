@@ -1,37 +1,5 @@
 # snapshot conditions
 
-## snapshot_ref_name
-
-- Without an attempt use refs/wuji/snap/<zone>/<request> — src/snapshot_ref_name_tests.rs::names_the_zone_and_request_ref
-- Use refs/wuji/trysnap/<zone>/<request>/<attempt> for a positive attempt — src/snapshot_ref_name_tests.rs::names_the_attempt_trysnap_ref
-- Write u32::MAX as 4294967295 — src/snapshot_ref_name_tests.rs::names_the_largest_attempt_in_decimal
-- Return BadTarget naming an empty zone — src/snapshot_ref_name_tests.rs::refuses_an_empty_zone_naming_it
-- Name the zone and its slash-containing value — src/snapshot_ref_name_tests.rs::refuses_a_zone_with_a_slash_naming_it_and_its_text
-- Return BadTarget naming an empty request — src/snapshot_ref_name_tests.rs::refuses_an_empty_request_naming_it
-- Name the request and its slash-containing value — src/snapshot_ref_name_tests.rs::refuses_a_request_with_a_slash_naming_it_and_its_text
-- Reject an empty attempt zone — src/snapshot_ref_name_tests.rs::refuses_an_empty_zone_with_an_attempt_naming_it
-- Reject a slash in an attempt zone and include its value — src/snapshot_ref_name_tests.rs::refuses_a_zone_with_a_slash_with_an_attempt_naming_it_and_its_text
-- Reject an empty attempt request — src/snapshot_ref_name_tests.rs::refuses_an_empty_request_with_an_attempt_naming_it
-- Reject a slash in an attempt request and include its value — src/snapshot_ref_name_tests.rs::refuses_a_request_with_a_slash_with_an_attempt_naming_it_and_its_text
-- Reject attempt zero by name and value — src/snapshot_ref_name_tests.rs::refuses_attempt_zero_naming_it_and_its_value
-- Use decimal 1 for the first attempt snapshot ref — tests/snapshot/attempts.rs::attempt_saves_move_only_the_try_branch_and_inherit_the_requests_change_id_without_an_attempt_trailer[1]
-
-## left_out_by_folder
-
-- Keep a top-level file out of the result — src/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[a top-level file is not left out]
-- List paths below target, node_modules and .build at any depth — src/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[nested under each built-in name]
-- Do not count the final file name as a folder — src/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[a file named target is not under a folder]
-- Match a caller-supplied folder — src/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[an extra folder]
-- Do not assume an extra name when none was supplied — src/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[without the extra folder]
-- Match a nested run of multiple components — src/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[a multi-part extra folder]
-- Reject a run interrupted by another component — src/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[a multi-part name's parts must be contiguous]
-- Ignore empty names — src/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[an empty name matches nothing]
-- Return a repeated path once — src/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[each path once]
-- Preserve input order across built-in and extra matches — src/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[order kept]
-- Ignore empty components within slash-separated extra names — src/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[empty parts inside a name are dropped]
-- Do not match a mere prefix of a folder component — src/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[a name is not a prefix of a part]
-- Return an empty list for empty input — src/left_out_by_folder_tests.rs::left_out_by_folder_keeps_paths_under_left_out_folders_in_order_once[no paths]
-
 ## snapshot_folder
 
 - Write when no previous snapshot exists — src/decide_snapshot_tests.rs::no_previous_snapshot_writes
@@ -189,18 +157,6 @@
 - Report a missing program as SpawnFailed with its cause — tests/snapshot/formatter.rs::run_in_group_passes_its_arguments_to_the_runner_and_reports_how_the_command_ended[a missing program]
 - Pass the program, literal arguments, folder and limit to the runner as given — tests/snapshot/formatter.rs::run_in_group_passes_its_arguments_to_the_runner_and_reports_how_the_command_ended
 
-## sentence_refusal
-
-- Reject empty text as empty — src/sentence_refusal_tests.rs::empty_sentence_is_refused_as_empty
-- Reject whitespace alone as empty — src/sentence_refusal_tests.rs::whitespace_only_sentence_is_refused_as_empty
-- Reject embedded LF as a line break — src/sentence_refusal_tests.rs::newline_inside_is_refused_as_line_break
-- Reject embedded CR as a line break — src/sentence_refusal_tests.rs::carriage_return_inside_is_refused_as_line_break
-- Reject embedded CRLF as a line break — src/sentence_refusal_tests.rs::crlf_inside_is_refused_as_line_break
-- Treat a lone newline as empty before checking line breaks — src/sentence_refusal_tests.rs::lone_newline_is_refused_as_empty_because_empty_is_checked_first
-- Accept a nonblank single line — src/sentence_refusal_tests.rs::plain_sentence_is_accepted
-- Allow surrounding spaces — src/sentence_refusal_tests.rs::surrounding_spaces_are_accepted
-- Allow internal tabs — src/sentence_refusal_tests.rs::tab_inside_is_accepted
-
 ## saved_paths
 
 - Order entries by path bytes, including punctuation versus separators — src/saved_list_tests.rs::saved_list_names_each_change_in_path_byte_order
@@ -216,92 +172,6 @@
 - Return Git if listing changed paths fails — tests/snapshot/save_rule_cases.rs::saved_paths_is_the_git_error_when_listing_changes_or_reading_a_path_kind_fails[changed_files]
 - Return Git if reading the before path kind fails — tests/snapshot/save_rule_cases.rs::saved_paths_is_the_git_error_when_listing_changes_or_reading_a_path_kind_fails[path_kind]
 - Return Git if reading the after path kind fails — tests/snapshot/save_rule_cases.rs::saved_paths_is_the_git_error_when_listing_changes_or_reading_a_path_kind_fails[path_kind after]
-
-## refused_paths
-
-- Allow an addition below an allowed root — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &[], &[]), "src/a", SavedChange::Added, None)]
-- Refuse an addition outside all allowed roots — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &[], &[]), "root-new", SavedChange::Added, Some(OUTSIDE))]
-- Match components rather than text prefixes on modifications — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &[], &[]), "srcx/f", SavedChange::Modified, Some(OUTSIDE))]
-- Apply the outside check even to deletions — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &[], &[]), "old", SavedChange::Deleted, Some(OUTSIDE))]
-- Skip the outside check with no allowed roots — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &[], &[]), "new-root", SavedChange::Added, None)]
-- Name the matching pattern for a root addition — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &[], &env), ".env", SavedChange::Added, Some("matches **/.env"))]
-- Name the matching pattern for a nested modification — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &[], &env), "src/.env.local", SavedChange::Modified, Some("matches **/.env.*"))]
-- Honor a later pattern exception — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &[], &env), "src/.env.example", SavedChange::Added, None)]
-- Skip the pattern check for deletions — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &[], &["**/*.pem"]), "src/k.pem", SavedChange::Deleted, None)]
-- Give the outside reason before a pattern reason — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &[], &env), "x/.env", SavedChange::Added, Some(OUTSIDE))]
-- Naming another file does not exempt descendants of a named folder — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &["srcx", ".env"], &env), "srcx/.env.local", SavedChange::Added, Some("matches **/.env.*"))]
-- Naming dot bypasses the outside check — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &["."], &[]), "root-new", SavedChange::Added, None)]
-- Naming dot does not bypass patterns — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &["."], &env), ".env", SavedChange::Added, Some("matches **/.env"))]
-- Normalize a leading dot before checking descendants — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &["./src"], &env), "src/.env", SavedChange::Added, Some("matches **/.env"))]
-- An exact root file name overrides a refusal pattern — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &[".env"], &env), ".env", SavedChange::Added, None)]
-- An exact nested file name overrides a refusal pattern — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &["src/k.pem"], &["**/*.pem"]), "src/k.pem", SavedChange::Added, None)]
-- Accept clean descendants of dot — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &["."], &env), "src/a", SavedChange::Added, None)]
-- Allow descendants of a named folder outside allowed roots — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &["srcx"], &[]), "srcx/f", SavedChange::Added, None)]
-- Allow a matching deletion under a named outside folder — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &["srcx"], &env), "srcx/.env", SavedChange::Deleted, None)]
-- Ignore a matching path outside the named selection — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &["srcx"], &env), "x/.env", SavedChange::Added, None)]
-- Check modified descendants at any depth against patterns — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&["src"], &["srcx"], &env), "srcx/a/.env", SavedChange::Modified, Some("matches **/.env"))]
-- Return only failing paths with reasons in saved order — src/refused_paths_tests.rs::refused_paths_keeps_the_saved_order
-- Match an allowed path exactly — src/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("src", &["src"], true)]
-- Match nested components — src/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("src/a/b", &["src"], true)]
-- Reject a shared string prefix — src/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("srcx/f", &["src"], false)]
-- Reject an unrelated file — src/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("root-file", &["src"], false)]
-- Match any allowed root — src/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("docs/x", &["src", "docs"], true)]
-- Do not match an ancestor of an allowed root — src/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("src", &["src/a"], false)]
-- The component check finds no match in an empty root list — src/at_or_under_tests.rs::at_or_under_matches_a_root_or_a_path_inside_it[("src/f", &[], false)]
-- Return no refusals for an empty change list — src/refused_paths_tests.rs::refused_paths_gives_nothing_for_no_changes
-- Normalize dot components before granting an exact file exemption — src/refused_paths_tests.rs::refused_paths_gives_each_failing_path_with_its_why[(rule(&[], &["./src/k.pem"], &["**/*.pem"]), "src/k.pem", SavedChange::Added, None)]
-
-## refusing_pattern
-
-- Match a root dotfile — src/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&DEFAULT_HEAD, ".env", Some("**/.env"))]
-- Match nested dotfile suffixes — src/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&DEFAULT_HEAD, "src/.env.local", Some("**/.env.*"))]
-- Unrefuse a nested exception — src/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&DEFAULT_HEAD, "src/.env.example", None)]
-- Unrefuse a root exception — src/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&DEFAULT_HEAD, ".env.sample", None)]
-- Match a root extension pattern — src/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&DEFAULT_HEAD, "k.pem", Some("**/*.pem"))]
-- Return None when nothing matches — src/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&DEFAULT_HEAD, "README.md", None)]
-- A later positive match overrides an exception — src/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&["**/.env.*", "!**/.env.example", "a/**"], "a/.env.example", Some("a/**"))]
-- A final negative match cancels a positive match — src/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&["a/**", "!**/.env.example"], "a/.env.example", None)]
-- Return an escaped leading exclamation as written — src/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&["\\!x"], "!x", Some("\\!x"))]
-- Require the literal exclamation when escaped — src/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&["\\!x"], "x", None)]
-- Match b"a.pem" against "*.pem" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("*.pem", b"a.pem", true)]
-- Do not match b"d/a.pem" against "*.pem" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("*.pem", b"d/a.pem", false)]
-- Match b"d/a" against "d/*" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("d/*", b"d/a", true)]
-- Do not match b"d/a/b" against "d/*" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("d/*", b"d/a/b", false)]
-- Match b"abc" against "a?c" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("a?c", b"abc", true)]
-- Do not match b"a/c" against "a?c" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("a?c", b"a/c", false)]
-- Do not match b"ac" against "a?c" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("a?c", b"ac", false)]
-- Match b".env" against "**/.env" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("**/.env", b".env", true)]
-- Match b"a/b/.env" against "**/.env" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("**/.env", b"a/b/.env", true)]
-- Do not match b"a/.envx" against "**/.env" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("**/.env", b"a/.envx", false)]
-- Match b"dir/x" against "dir/**" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("dir/**", b"dir/x", true)]
-- Match b"dir/x/y" against "dir/**" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("dir/**", b"dir/x/y", true)]
-- Do not match b"dir" against "dir/**" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("dir/**", b"dir", false)]
-- Match b"a/b" against "a/**/b" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("a/**/b", b"a/b", true)]
-- Match b"a/x/b" against "a/**/b" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("a/**/b", b"a/x/b", true)]
-- Match b"a/x/y/b" against "a/**/b" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("a/**/b", b"a/x/y/b", true)]
-- Do not match b"a/xb" against "a/**/b" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("a/**/b", b"a/xb", false)]
-- Match b"axyb" against "a**b" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("a**b", b"axyb", true)]
-- Match b"ab" against "a**b" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("a**b", b"ab", true)]
-- Do not match b"a/b" against "a**b" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("a**b", b"a/b", false)]
-- Match b"a.txt" against "[ab].txt" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("[ab].txt", b"a.txt", true)]
-- Do not match b"c.txt" against "[ab].txt" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("[ab].txt", b"c.txt", false)]
-- Match b"c.txt" against "[!ab].txt" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("[!ab].txt", b"c.txt", true)]
-- Do not match b"a.txt" against "[!ab].txt" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("[!ab].txt", b"a.txt", false)]
-- Match b"c.txt" against "[^ab].txt" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("[^ab].txt", b"c.txt", true)]
-- Do not match b"a/b" against "a[!x]b" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("a[!x]b", b"a/b", false)]
-- Match b"k7" against "k[0-9]" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("k[0-9]", b"k7", true)]
-- Do not match b"kx" against "k[0-9]" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("k[0-9]", b"kx", false)]
-- Match b"5x" against "[[:digit:]]x" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("[[:digit:]]x", b"5x", true)]
-- Do not match b"ax" against "[[:digit:]]x" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("[[:digit:]]x", b"ax", false)]
-- Match b"Q" against "[[:upper:]]" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("[[:upper:]]", b"Q", true)]
-- Do not match b"q" against "[[:upper:]]" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("[[:upper:]]", b"q", false)]
-- Match b"*" against "\\*" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("\\*", b"*", true)]
-- Do not match b"a" against "\\*" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("\\*", b"a", false)]
-- Do not match b"ab" against "a" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("a", b"ab", false)]
-- Do not match b"a.pem" against "A.pem" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("A.pem", b"a.pem", false)]
-- Match b"\xff\xfe.pem" against "*.pem" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("*.pem", b"\xff\xfe.pem", true)]
-- Match b"\xff.pem" against "?.pem" — src/wildmatch_tests.rs::wildmatch_reads_patterns_as_gits_wildmatch_with_pathname[("?.pem", b"\xff.pem", true)]
-- Return None for an empty pattern list — src/refusing_pattern_tests.rs::refusing_pattern_gives_the_last_matching_pattern_unless_it_is_negated[(&[], "a/.env", None)]
 
 ## save
 
@@ -337,14 +207,6 @@
 - Detect a substituted ID — src/keeps_save_trailers_tests.rs::keeps_save_trailers_is_true_only_for_exactly_the_wanted_pairs_in_order[Wuji-Change-Id with another value]
 - Detect duplicate trailer sets — src/keeps_save_trailers_tests.rs::keeps_save_trailers_is_true_only_for_exactly_the_wanted_pairs_in_order[the set repeated twice]
 - Detect reordered trailers — src/keeps_save_trailers_tests.rs::keeps_save_trailers_is_true_only_for_exactly_the_wanted_pairs_in_order[order swapped]
-- Normalize dot to the whole tree — src/named_roots_tests.rs::named_roots_removes_curdir_parts_in_input_order[(&["."], &[""])]
-- Drop a leading dot on a folder — src/named_roots_tests.rs::named_roots_removes_curdir_parts_in_input_order[(&["./src"], &["src"])]
-- Drop a leading dot on a file — src/named_roots_tests.rs::named_roots_removes_curdir_parts_in_input_order[(&["./src/a"], &["src/a"])]
-- Drop internal dot components — src/named_roots_tests.rs::named_roots_removes_curdir_parts_in_input_order[(&["src/./a"], &["src/a"])]
-- Preserve a plain folder — src/named_roots_tests.rs::named_roots_removes_curdir_parts_in_input_order[(&["src"], &["src"])]
-- Preserve a plain file path — src/named_roots_tests.rs::named_roots_removes_curdir_parts_in_input_order[(&["src/a"], &["src/a"])]
-- Keep an empty selection empty — src/named_roots_tests.rs::named_roots_removes_curdir_parts_in_input_order[(&[], &[])]
-- Normalize multiple names in order — src/named_roots_tests.rs::named_roots_removes_curdir_parts_in_input_order[(&["./src/a", ".", "src/./b", "src"], &["src/a", "", "src/b", "src"])]
 - Keep all changes with no names — src/committed_paths_tests.rs::committed_paths_keeps_only_named_entries_in_saved_order[(&[("src/b", Modified), ("src/a", Added), ("gone", Deleted)], &[], &[("src/b", Modified), ("src/a", Added), ("gone", Deleted)])]
 - Select only whole-component descendants — src/committed_paths_tests.rs::committed_paths_keeps_only_named_entries_in_saved_order[(&[("src/a", Added), ("src/b", Modified), ("srcx/f", Deleted)], &["src"], &[("src/a", Added), ("src/b", Modified)])]
 - Select an exact file — src/committed_paths_tests.rs::committed_paths_keeps_only_named_entries_in_saved_order[(&[("src/a", Added), ("src/b", Modified), ("other", Deleted)], &["src/b"], &[("src/b", Modified)])]
@@ -475,7 +337,7 @@
 
 ## Snapshot::new
 
-- Answer commit_paths through the git and file system it is made with — wuji-api contract::snapshot_ops::no_paths_are_the_same
+- Made with the git, the op log, the file system and the runner it is given — tests/snapshot_ops.rs (snapshot_ops contract run)
 
 ## Snapshot::commit_paths
 
@@ -483,38 +345,26 @@
 - Refuse a named path with a parent part, naming it, before anything is read — wuji-api contract::snapshot_ops::parent_part_is_refused_before_reading
 - Answer Same for no named paths — wuji-api contract::snapshot_ops::no_paths_are_the_same
 
-## SaveError::from
+## Snapshot::save
 
-- Wrap a SnapshotError in Snapshot without losing its payload — src/save_error_from_tests.rs::a_snapshot_error_becomes_snapshot_with_the_same_error
+- Answers as save with the handles it holds — tests/snapshot/ops_save.rs::save_matches_free_function_with_exclusions_cap_and_named_rule
 
-## SaveError::fmt
+## Snapshot::save_from_snapshot
 
-- Include hook and code but not output and report no save or branch move — src/save_error_display_tests.rs::save_error_shows_one_sentence_per_variant[ SaveError::HookRefused(HookedCommitRefusal { hook: "pre-commit", code: 1, output: "lint: out\nlint: err\n".into(), })]
-- List refused paths with reasons in order and report no commit or move — src/save_error_display_tests.rs::save_error_shows_one_sentence_per_variant[SaveError::PathsRefused { paths: vec![ RefusedPath { path: PathBuf::from("root-new"), why: "outside the request's paths".into() }, RefusedPath { path: PathBuf::from("src/.env.local"), why: "matches **/.env.*".into() }, ], }]
-- Display the snapshot error unchanged — src/save_error_display_tests.rs::save_error_shows_one_sentence_per_variant[SaveError::Snapshot(SnapshotError::BadSentence { reason: "it is blank".into() })]
+- Answers as save_from_snapshot with the handles it holds — tests/snapshot/ops_save_from_snapshot.rs::save_from_snapshot_matches_free_function_for_captured_work
 
-## SnapshotError::fmt
+## Snapshot::snapshot_folder
 
-- Keep Git command, status and trimmed stderr — src/snapshot_error_display_inner_tests.rs::git_variant_preserves_gitios_command_exit_and_trimmed_stderr_after_snapshot_prefix
-- Include the full oplog diagnostic — src/snapshot_error_display_inner_tests.rs::oplog_variant_keeps_oplogs_complete_malformed_diagnostic_after_snapshot_prefix
-- Identify HEAD missing its ID and state no commit or move — src/snapshot_error_display_inner_tests.rs::change_id_missing_formats_the_real_gitio_head_oid_and_exact_no_write_no_move_account
-- Preserve nested trailer and Git diagnostics — src/snapshot_error_display_inner_tests.rs::trailers_variant_keeps_both_oplog_and_gitio_error_layers_after_snapshot_prefix
-- Include invalid ID text and reason — src/snapshot_error_display_inner_tests.rs::change_id_variant_keeps_oplogs_quoted_bad_text_and_reason_after_snapshot_prefix
-- Name the stale snapshot ref and actual object and report no move — src/snapshot_error_display_inner_tests.rs::ref_moved_formats_oplogs_stale_ref_and_actual_gitio_oid_without_losing_the_no_move_account
-- Name the stale branch and actual object and report no branch move — src/snapshot_error_display_inner_tests.rs::branch_moved_formats_oplogs_stale_ref_and_actual_gitio_oid_with_the_branch_specific_account
-- Name the commit, index error and possible index states with files untouched — src/snapshot_error_display_inner_tests.rs::index_not_set_formats_commit_oid_and_gitio_error_with_the_exact_preservation_account
-- Identify the folder with no HEAD commit — src/snapshot_error_display_tests.rs::unborn_head_names_the_folder
-- Identify the folder without a branch — src/snapshot_error_display_tests.rs::detached_head_names_the_folder
-- Give the bad target reason — src/snapshot_error_display_tests.rs::bad_target_gives_the_reason
-- Give the refused sentence reason — src/snapshot_error_display_tests.rs::bad_sentence_gives_the_reason
-- Report a stale missing snapshot ref as absent — src/snapshot_error_display_tests.rs::ref_moved_with_stale_absent_ref_says_absent
-- Name the op when the stale snapshot result is unavailable — src/snapshot_error_display_tests.rs::ref_moved_without_a_stale_result_names_the_op
-- Report a stale missing branch as absent — src/snapshot_error_display_tests.rs::branch_moved_with_stale_absent_ref_says_absent
-- Name the op for a non-stale branch result — src/snapshot_error_display_tests.rs::branch_moved_with_a_moved_result_names_the_op
-- Name the repeated key and op — src/snapshot_error_display_tests.rs::op_repeated_names_the_key_and_the_op
-- Name the size path and I/O cause — src/snapshot_error_display_tests.rs::file_size_names_the_path_and_shows_the_io_error
-- Quote the unrepresentable path — src/snapshot_error_display_tests.rs::path_not_utf8_quotes_the_path
-- Escape invalid path bytes or code units — src/snapshot_error_display_tests.rs::path_not_utf8_shows_a_non_utf8_byte_escaped
-- List cap mismatches comma-separated — src/snapshot_error_display_tests.rs::cap_mismatch_lists_the_paths_comma_separated
-- Preserve the step refusal reason for a snapshot ref — src/snapshot_error_display_tests.rs::step_refused_gives_the_steps_words[RefMoved]
-- Preserve the step refusal reason for a branch — src/snapshot_error_display_tests.rs::step_refused_gives_the_steps_words[BranchMoved]
+- Answers as snapshot_folder with the handles it holds — tests/snapshot/ops_snapshot_folder.rs::snapshot_folder_matches_free_function_with_exclusions_and_cap
+
+## Snapshot::snapshot_folder_formatted
+
+- Answers as snapshot_folder_formatted with the handles it holds — tests/snapshot/ops_snapshot_folder_formatted.rs::snapshot_folder_formatted_matches_free_function_with_runner_and_exclusions
+
+## Snapshot::folder_saved_state
+
+- Answers as folder_saved_state with the handles it holds — tests/snapshot/ops_folder_saved_state.rs::folder_saved_state_matches_free_function_with_exclusions_and_cap
+
+## Snapshot::saved_paths
+
+- Answers as saved_paths with the handles it holds — tests/snapshot/ops_saved_paths.rs::saved_paths_matches_free_function_in_head_to_tree_direction

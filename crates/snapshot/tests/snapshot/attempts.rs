@@ -1,8 +1,8 @@
 // codechi:test rit
 use crate::support::{blob, op_records, read_file, read_ref, set_ref, write, Fixture};
-use snapshot::{folder_saved_state, save, snapshot_folder, SaveRule, DEFAULT_SIZE_CAP};
+use snapshot::{folder_saved_state, save, snapshot_folder};
 use wuji_api::{GitFolder, GitObjects, GitRefs};
-use wuji_types::{OpPhase, OpResult, StatusPaths};
+use wuji_types::{OpPhase, OpResult, SaveRule, StatusPaths, DEFAULT_SIZE_CAP};
 
 #[test]
 fn attempts_have_independent_snapshot_chains_and_saved_reads_only_the_selected_ref() {

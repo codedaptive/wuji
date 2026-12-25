@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::committed_paths::committed_paths;
-use crate::{SavedChange, SavedPath};
+use wuji_types::{SavedChange, SavedPath};
 use std::path::PathBuf;
 
 type Entries<'a> = &'a [(&'a str, SavedChange)];

@@ -1,8 +1,9 @@
 // codechi:test rit
 use crate::support::{blob, op_records, read_file, read_ref, tree_names, write, Fixture};
-use snapshot::{folder_saved_state, snapshot_folder, RefusedFile, DEFAULT_SIZE_CAP};
+use snapshot::{folder_saved_state, snapshot_folder};
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitObjects};
+use wuji_types::{RefusedFile, DEFAULT_SIZE_CAP};
 
 #[test]
 fn new_file_over_the_cap_is_reported_but_a_large_changed_head_file_is_kept() {

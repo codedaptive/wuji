@@ -1,13 +1,10 @@
 // codechi:test rit
 use crate::support::{formatter, op_records, read_file, read_ref, tree_names, write, Fixture};
-use snapshot::{
-    folder_saved_state, snapshot_folder, snapshot_folder_formatted, RefusedFile, SavedState, SnapshotError,
-    SnapshotTarget,
-};
+use snapshot::{folder_saved_state, snapshot_folder, snapshot_folder_formatted};
 use std::path::PathBuf;
 use system_memory::Answer;
 use wuji_api::{GitFolder, GitObjects, GitRefs};
-use wuji_types::{GitError, StatusPaths};
+use wuji_types::{GitError, RefusedFile, SavedState, SnapshotError, SnapshotTarget, StatusPaths};
 
 const CAP: u64 = 64;
 

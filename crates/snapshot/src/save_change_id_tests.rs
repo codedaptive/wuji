@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::save_change_id::save_change_id;
-use crate::{SnapshotError, SnapshotTarget};
+use wuji_types::{SnapshotError, SnapshotTarget};
 use wuji_types::Oid;
 use wuji_types::{ChangeId, WujiTrailers};
 

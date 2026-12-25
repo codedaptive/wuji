@@ -1,13 +1,11 @@
 // codechi:test rit
 use crate::support::{move_branch, op_records, read_file, read_ref, set_ref, tree_of, write, Fixture};
-use snapshot::{
-    save_from_snapshot, snapshot_folder, RefusedPath, SaveError, SaveRule, SavedChange, SavedPath, SnapshotError,
-    DEFAULT_SIZE_CAP,
-};
+use snapshot::{save_from_snapshot, snapshot_folder};
 use std::path::PathBuf;
 use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo};
 use wuji_types::{
-    ChangeIdError, GitError, OpPhase, OpResult, Oid, OplogError, RefMove, StatusPaths, WujiTrailerError,
+    ChangeIdError, GitError, OpPhase, OpResult, Oid, OplogError, RefMove, RefusedPath, SaveError, SaveRule,
+    SavedChange, SavedPath, SnapshotError, StatusPaths, WujiTrailerError, DEFAULT_SIZE_CAP,
 };
 
 #[test]

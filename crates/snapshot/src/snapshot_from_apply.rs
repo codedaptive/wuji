@@ -1,4 +1,4 @@
-use crate::{FormatterRun, RefusedFile, SnapshotError, SnapshotOutcome};
+use wuji_types::{FormatterRun, RefusedFile, SnapshotError, SnapshotOutcome};
 use wuji_types::Oid;
 use wuji_types::ApplyOutcome;
 

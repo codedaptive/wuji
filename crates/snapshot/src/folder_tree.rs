@@ -4,7 +4,7 @@ use crate::cap_mismatch::cap_mismatch;
 use crate::cap_refusals::cap_refusals;
 use crate::excludes_tree::excludes_tree;
 use crate::file_size::file_size;
-use crate::{RefusedFile, SnapshotError};
+use wuji_types::{RefusedFile, SnapshotError};
 use wuji_types::{Oid};
 use std::collections::HashSet;
 use std::path::PathBuf;

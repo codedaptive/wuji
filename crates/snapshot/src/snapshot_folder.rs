@@ -1,7 +1,7 @@
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
 use crate::take_snapshot::take_snapshot;
-use crate::snapshot_ref_name::snapshot_ref_name;
-use crate::{SnapshotError, SnapshotOutcome, SnapshotTarget};
+use wuji_types::snapshot_ref_name;
+use wuji_types::{SnapshotError, SnapshotOutcome, SnapshotTarget};
 
 pub fn snapshot_folder<G, L>(
     git: &G,

@@ -1,9 +1,8 @@
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;
-use snapshot::SnapshotTarget;
 use std::{path::PathBuf, sync::Arc};
 use system_memory::Memory;
-use wuji_types::Oid;
+use wuji_types::{Oid, SnapshotTarget};
 
 pub struct Fixture {
     pub top: PathBuf,

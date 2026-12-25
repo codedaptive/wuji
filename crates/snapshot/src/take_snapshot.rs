@@ -7,7 +7,7 @@ use crate::snapshot_from_apply::snapshot_from_apply;
 use crate::snapshot_op::snapshot_op;
 use crate::snapshot_parents::snapshot_parents;
 use crate::snapshot_trailers::snapshot_trailers;
-use crate::{FormatterRun, SnapshotError, SnapshotOutcome, SnapshotTarget};
+use wuji_types::{FormatterRun, SnapshotError, SnapshotOutcome, SnapshotTarget};
 
 pub(crate) fn take_snapshot<G, L>(
     git: &G,
