@@ -6,7 +6,10 @@ use wuji_api::LogOps;
 use wuji_system::System;
 use wuji_types::{BaseJoinAnswer, JoinAnswer, Oid, RecordedBase};
 
-use super::{move_refusal_report, partners_conflicted_report, read_pending_move, rewrite_record_to, RequestRun};
+use super::{
+    move_refusal_report, nothing_to_join_report, partners_conflicted_report, read_pending_move, rewrite_record_to,
+    RequestRun,
+};
 use crate::folder::move_folder_with_config;
 
 const VERB: &str = "join";
@@ -48,6 +51,9 @@ pub(super) fn follow_answer<L: LogOps>(
         }
         BaseJoinAnswer::PartnersConflicted { zone, files } => {
             Err(partners_conflicted_report(&run.target.zone, zone, files, moved))
+        }
+        BaseJoinAnswer::NothingToJoin { base } => {
+            Err(nothing_to_join_report(&run.target.zone, &run.target.request, base, moved))
         }
         BaseJoinAnswer::Plain(JoinAnswer::FastForwarded { .. }) => Ok(follow_zone()),
         BaseJoinAnswer::Plain(_) => Ok(None),
