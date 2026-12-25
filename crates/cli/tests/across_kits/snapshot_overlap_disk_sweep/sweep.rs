@@ -187,10 +187,11 @@ fn sweep_leaves_a_folder_it_cannot_read_and_names_it_unreadable() {
     write(&folder, "target/out", b"kept build");
     let before = observe(&w);
     let denied = DeniedAccess::new(&folder);
-    let why = match fs::read_dir(&folder) {
+    let io = match fs::read_dir(&folder) {
         Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => e.to_string(),
         _ => panic!("this test needs a non-root user: read_dir on the folder did not answer PermissionDenied"),
     };
+    let why = format!("{}: {io}", folder.display());
     let r = app(&w, &["sweep", "--idle-days", "0"], 0, "nothing-to-sweep");
     drop(denied);
     assert_eq!(r.strings("lines"), &[

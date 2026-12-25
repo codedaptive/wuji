@@ -61,7 +61,7 @@ fn skipped_folders_precede_the_store_in_listing_order() {
         report.skipped = vec![gone(), SkippedFolder {
             path: "/w/locked".into(),
             record: folder("/w/locked", FolderKind::Request, Some("locked"), 0, 0).record,
-            kind: SkipKind::Unreadable { why: "Permission denied (os error 13)".into() },
+            kind: SkipKind::Unreadable { why: "/w/locked: Permission denied (os error 13)".into() },
         }];
         let result = disk_report(&report, &HOLDS);
         assert_eq!(result.exit, ExitCode::Done);
@@ -69,12 +69,12 @@ fn skipped_folders_precede_the_store_in_listing_order() {
         assert_eq!(result.next, next);
         assert_eq!(result.lines[4..7], [
             "/w/gone was not measured: its folder is gone; next: ccwuji folder remove /w/gone --actor <name>",
-            "/w/locked was not measured: it cannot be read: Permission denied (os error 13); next: make /w/locked readable by this user, then repeat ccwuji disk --actor <name>",
+            "/w/locked was not measured: it cannot be read: /w/locked: Permission denied (os error 13); next: make /w/locked readable by this user, then repeat ccwuji disk --actor <name>",
             "object store: 50000 bytes, counted once",
         ]);
         assert_eq!(result.fields[4], ("skipped".into(), OutValue::Raw(vec![
             r#"{"path":"/w/gone","presence":"gone","why":null,"next":"ccwuji folder remove /w/gone --actor <name>"}"#.into(),
-            r#"{"path":"/w/locked","presence":"unreadable","why":"Permission denied (os error 13)","next":"make /w/locked readable by this user, then repeat ccwuji disk --actor <name>"}"#.into(),
+            r#"{"path":"/w/locked","presence":"unreadable","why":"/w/locked: Permission denied (os error 13)","next":"make /w/locked readable by this user, then repeat ccwuji disk --actor <name>"}"#.into(),
         ])));
     }
 }
