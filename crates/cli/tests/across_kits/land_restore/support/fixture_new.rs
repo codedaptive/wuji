@@ -16,6 +16,7 @@ impl Fixture {
             ("refs/heads/zone/core", &source), ("refs/wuji/squash/core", &prior)] {
             git_out(at, &["update-ref", name, tip.as_str()], None);
         }
+        git_out(at, &["update-ref", "--no-deref", "HEAD", base.as_str()], None);
         let common = git.common_dir().unwrap(); Self { git, common, source, _repo: repo }
     }
 }

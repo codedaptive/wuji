@@ -40,6 +40,7 @@ impl World {
         git(&work, &["push", "-q", "origin", "main"])?;
         git(&work, &["branch", "integration", "main"])?;
         git(&work, &["fetch", "-q", "origin"])?;
+        git(&work, &["checkout", "-q", "--detach"])?;
         git(&root, &["clone", "-q", origin_text, other_text])?;
         git(&other, &["config", "user.name", "Accept Drive"])?;
         git(&other, &["config", "user.email", "accept@example.invalid"])?;
