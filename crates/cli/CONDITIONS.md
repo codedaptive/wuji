@@ -115,6 +115,10 @@
 ## landing
 
 - Refuse a pause on a partner's commit with exit 3, owner the zone's coordinator, the fresh-replay next ending 'then repeat the same command' — src/landing/join_error_report_tests.rs::each_join_error_is_its_report
+- Publish, with or without --no-push, answers CheckedOut with exit 3, outcome checked-out, a line per path '<branch> is checked out at <path>, so moving it would leave that checkout's files behind the branch' then 'nothing was pushed or moved', owner 'whoever works in <path>', next 'git -C <path> switch --detach, then repeat the same command', and JSON branch, checked_out and pushed false last — src/landing/publish_error_report_tests.rs::a_checked_out_branch_is_refused_with_pushed_false_last
+- Promote answers CheckedOut with the same exit, outcome, lines, owner and next, and JSON branch and checked_out without pushed — src/promote/promote_error_report_tests.rs::promote_error_report_cases
+- Publish-hotfix keeps the CheckedOut report, its next unchanged, under its own verb — src/publish_hotfix/as_publish_hotfix_tests.rs::as_publish_hotfix_cases
+- A CheckedOut report of two or more paths joins the owner's paths with ' and ' and gives next one switch per path after 'in each checkout named: ', and a path that needs quoting is a fill-in word in next alone — src/landing/checked_out_report_tests.rs::checked_out_report_cases
 
 ## overlap
 

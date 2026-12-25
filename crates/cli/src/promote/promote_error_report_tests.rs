@@ -5,7 +5,7 @@ use wuji_types::{
 
 use super::promote_error_report;
 use verbs::report::ExitCode::{Busy, Failure, Refused};
-use verbs::report::OutValue::{Bool, Text};
+use verbs::report::OutValue::{Bool, Text, Texts};
 
 #[test]
 fn promote_error_report_cases() {
@@ -44,6 +44,16 @@ fn promote_error_report_cases() {
             Some("whoever sets up Wuji in this repository"),
             "nothing to do: next is the integration branch, which ccwuji land moves; promote moves only protected branches",
             vec![],
+        ),
+        (
+            CheckedOut { branch: "candidate".into(), paths: vec!["/work/candidate".into()] }, Refused, "checked-out",
+            vec![
+                "candidate is checked out at /work/candidate, so moving it would leave that checkout's files behind the branch",
+                "nothing was pushed or moved",
+            ],
+            Some("whoever works in /work/candidate"),
+            "git -C /work/candidate switch --detach, then repeat the same command",
+            vec![("branch".into(), Text("candidate".into())), ("checked_out".into(), Texts(vec!["/work/candidate".into()]))],
         ),
         (
             NoCommit { commit: "HEAD~2".into() }, Refused, "refused",
