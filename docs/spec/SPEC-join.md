@@ -126,10 +126,12 @@ still come through the caller. Join stops after a rebase.
     as its remaining, so replay_mapped_continued keeps its arguments. A request's resolve carries `not_replayed`
     in JoinAnswer's Rebased or Conflicted. A git failure while it reads is JoinError's Git failure, as for any
     replay.
-  - **The lines are printed once.** When a continue's last op is refused, its state is kept and the rerun answers
-    through resume_rebase or resume_finish, which carry no `not_replayed`. So the rerun does not repeat the
-    not-replayed lines: the first run printed them, and the rerun only finishes the op the first run built.
-    JoinState's shape does not change for them.
+  - **The lines are printed once.** A resolve repeated after its continue answers through resume_rebase or
+    resume_finish. That covers a last op that was refused, killed, or already applied. Every such repeat answers
+    JoinAnswer's Rebased or Conflicted with `not_replayed` empty. It neither reads a recorded list nor works the
+    line out again: the first run printed the lines, and the repeat only finishes the op the first run built.
+    Neither JoinState nor the op's values record the list. This is the rule SPEC-land 05 gives a repeated zone
+    resolve ("The not-replayed lines are printed once").
 - Native replay is used only where it keeps that rule (ADR 0015). git 2.46.0's replay keeps a commit the replay made
   empty; git 2.56's drops it. So after a clean native replay, join counts the empty commits (tree equal to its
   first parent's, as the fallback's `--merge-base=<parent>` reads it) in what replay made and in the source range. More in the result means replay kept one it made empty:
