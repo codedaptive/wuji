@@ -72,6 +72,7 @@ mod oid_as_str;
 mod oid_display;
 mod oid_is_zero;
 mod oid_parse;
+mod oid_short_id;
 mod operation_label;
 mod oplog_error;
 mod oplog_error_display;
@@ -233,6 +234,8 @@ mod oid_display_tests;
 mod oid_is_zero_tests;
 #[cfg(test)]
 mod oid_parse_tests;
+#[cfg(test)]
+mod oid_short_id_tests;
 #[cfg(test)]
 mod oid_tests;
 #[cfg(test)]

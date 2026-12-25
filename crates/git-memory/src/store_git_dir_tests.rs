@@ -34,3 +34,20 @@ fn git_dir() {
         assert_eq!(git.git_dir(&folder), expected, "{folder:?}");
     }
 }
+
+#[test]
+fn git_dir_bare() {
+    let (git, _) = TestFiles::repo();
+    let top = git.repo();
+    git.make_bare();
+    let linked = top.with_file_name("a/x");
+    let tree = git.tree_of_files(&[]).unwrap();
+    let commit = git.commit_tree(&tree, &[], "base", None, None).unwrap();
+    git.worktree_add(&linked, &commit, None).unwrap();
+    for (folder, expected) in [
+        (top.to_owned(), top.to_owned()),
+        (linked, top.join("worktrees/x")),
+    ] {
+        assert_eq!(git.git_dir(&folder), Ok(expected), "{folder:?}");
+    }
+}

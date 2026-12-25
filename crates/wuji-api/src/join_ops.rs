@@ -1,8 +1,9 @@
 use std::path::{Path, PathBuf};
 use wuji_types::{
-    AbsorbAnswer, BaseJoinWith, GitError, JoinAnswer, JoinError, JoinRunError, Joining, MappedReplay, MarkedFile,
-    MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge, PartnerName, PartnerSide, PausedJoin,
-    Receipts, ReleaseAnswer, RequestBase, ResolutionsPutBack, ResolvedBase, RestoredJoin, Settled, ValuedRecord,
+    AbsorbAnswer, BaseJoinWith, ContinueLine, GitError, JoinAnswer, JoinError, JoinRunError, Joining, MappedReplay,
+    MarkedFile, MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge, PartnerName, PartnerSide,
+    PausedJoin, Receipts, ReleaseAnswer, RequestBase, ResolutionsPutBack, ResolvedBase, RestoredJoin, Settled,
+    ValuedRecord,
 };
 
 pub trait JoinOps {
@@ -17,6 +18,7 @@ pub trait JoinOps {
         receipts: &Receipts,
     ) -> Result<Settled<MappedReplay>, JoinError>;
     fn resolved_commit_of(&self, commit: &Oid, replayed_tip: &Oid, resolved_tree: &Oid) -> Result<Oid, JoinError>;
+    fn continue_line(&self, commit: &Oid, remaining: &[Oid], tip: &Oid) -> Result<ContinueLine, JoinError>;
     fn replay_range_start_with_origin(
         &self, zone_tip: &Oid, origin_tip: Option<&Oid>, request_tip: &Oid, base: Option<&Oid>,
     ) -> Result<Option<Oid>, GitError>;

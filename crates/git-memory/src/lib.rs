@@ -56,6 +56,7 @@ mod store_commit_info;
 mod store_commit_tree;
 mod store_commit_with_hooks;
 mod store_common_ancestor;
+mod store_common_dir; #[cfg(test)] mod store_common_dir_tests;
 mod store_disk_usage_only;
 mod store_entries;
 mod store_entry;

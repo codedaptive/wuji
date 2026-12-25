@@ -61,6 +61,20 @@ fn tip_not_replayed_names_the_ref() {
 }
 
 #[test]
+fn paused_off_line_names_the_short_id_and_says_not_replayed() {
+    let error = JoinError::PausedOffLine {
+        paused: Oid::parse("123456789abcdef0123456789abcdef012345678").unwrap(),
+        tip: Oid::parse("fedcba9876543210fedcba9876543210fedcba98").unwrap(),
+    };
+    let text = error.to_string();
+    assert_eq!(
+        text,
+        "123456789abc is a partner's commit a bridge merge keeps, so its resolution is not replayed"
+    );
+    assert!(!text.contains("fedcba987654"));
+}
+
+#[test]
 fn empty_author_date_names_the_commit_and_says_why() {
     assert_eq!(
         JoinError::EmptyAuthorDate(id()).to_string(),

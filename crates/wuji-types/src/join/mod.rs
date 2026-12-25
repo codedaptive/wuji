@@ -4,6 +4,7 @@ mod base_after_name;
 mod base_before_name;
 mod base_join_answer;
 mod base_join_with;
+mod continue_line;
 mod decode_request_base;
 mod fold;
 mod folder_tree_name;
@@ -49,6 +50,7 @@ pub use base_after_name::BASE_AFTER;
 pub use base_before_name::BASE_BEFORE;
 pub use base_join_answer::BaseJoinAnswer;
 pub use base_join_with::BaseJoinWith;
+pub use continue_line::ContinueLine;
 pub(crate) use decode_request_base::decode_request_base;
 pub use fold::Fold;
 pub use folder_tree_name::FOLDER_TREE;
@@ -83,6 +85,8 @@ pub use settled::Settled;
 pub use tip_found::tip_found;
 pub use tree_refusal::tree_refusal;
 
+#[cfg(test)]
+mod continue_line_tests;
 #[cfg(test)]
 mod decode_request_base_tests;
 #[cfg(test)]

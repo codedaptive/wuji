@@ -9,4 +9,5 @@ pub enum JoinError {
     RootCommit(Oid),
     EmptyAuthorDate(Oid),
     TipNotReplayed(String),
+    PausedOffLine { paused: Oid, tip: Oid },
 }
