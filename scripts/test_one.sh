@@ -118,8 +118,15 @@ case "$rest" in
             [ -n "$targets" ] || { echo "test-one: $p has no integration targets"; exit 0; }
             $cargo test -p "$p" $targets $args
         fi ;;
-    /tests/validation) run_validation ;;
-    /tests/*/*) t=${rest#/tests/}; echo "test-one: DIR must name a test target, not a file inside one; use DIR=$root/tests/${t%%/*}"; exit 2 ;;
+    /tests/validation|/tests/validation/main.rs) run_validation ;;
+    /tests/*/*)
+        t=${rest#/tests/}
+        case "$t" in
+            */*/*) ;;
+            */main.rs) $cargo test -p "$p" --test "${t%/main.rs}" $args; exit ;;
+        esac
+        echo "test-one: DIR must name a test target, not a file inside one; use DIR=$root/tests/${t%%/*}"; exit 2 ;;
+    /tests/*.rs) t=${rest##*/}; $cargo test -p "$p" --test "${t%.rs}" $args ;;
     /tests/*) $cargo test -p "$p" --test "${rest##*/}" $args ;;
     *) echo "test-one: DIR must name a crate, source module, or test target"; exit 2 ;;
 esac
