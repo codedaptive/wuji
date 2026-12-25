@@ -3,8 +3,8 @@ use crate::decide_snapshot::decide_snapshot;
 use crate::folder_tree::folder_tree;
 use crate::read_previous_snapshot::read_previous_snapshot;
 use crate::snapshot_decision::SnapshotDecision;
-use crate::snapshot_ref_name::snapshot_ref_name;
-use crate::{SavedState, SnapshotError, SnapshotTarget};
+use wuji_types::snapshot_ref_name;
+use wuji_types::{SavedState, SnapshotError, SnapshotTarget};
 
 pub(crate) fn saved_state_of<G>(
     git: &G,

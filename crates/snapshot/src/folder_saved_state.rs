@@ -1,6 +1,6 @@
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo};
 use crate::saved_state_of::saved_state_of;
-use crate::{SavedState, SnapshotError, SnapshotTarget};
+use wuji_types::{SavedState, SnapshotError, SnapshotTarget};
 
 pub fn folder_saved_state<G>(
     git: &G,

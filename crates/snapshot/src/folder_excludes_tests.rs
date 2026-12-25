@@ -1,7 +1,7 @@
 // codechi:test rit
 use crate::folder_excludes::folder_excludes;
-use crate::refused_file::RefusedFile;
-use crate::snapshot_error::SnapshotError;
+use wuji_types::RefusedFile;
+use wuji_types::SnapshotError;
 use wuji_types::Exclude;
 use std::path::PathBuf;
 

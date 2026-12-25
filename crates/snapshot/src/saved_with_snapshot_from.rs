@@ -1,4 +1,4 @@
-use crate::{SaveOutcome, SavedPath, SavedWithSnapshot, SnapshotOutcome};
+use wuji_types::{SaveOutcome, SavedPath, SavedWithSnapshot, SnapshotOutcome};
 use wuji_types::Oid;
 use wuji_types::ChangeId;
 

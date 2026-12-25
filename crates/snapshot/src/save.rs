@@ -3,7 +3,7 @@ use crate::save_head::save_head;
 use crate::save_message::save_message;
 use crate::save_snapshot_onto::save_snapshot_onto;
 use crate::snapshot_folder;
-use crate::{SaveError, SaveOutcome, SaveRule, SnapshotError, SnapshotTarget};
+use wuji_types::{SaveError, SaveOutcome, SaveRule, SnapshotError, SnapshotTarget};
 
 pub fn save<G, L>(
     git: &G,

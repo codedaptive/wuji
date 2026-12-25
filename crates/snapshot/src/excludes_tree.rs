@@ -1,6 +1,6 @@
 use wuji_api::GitFolder;
 use crate::folder_excludes::folder_excludes;
-use crate::{RefusedFile, SnapshotError};
+use wuji_types::{RefusedFile, SnapshotError};
 use wuji_types::{Oid};
 
 pub(crate) fn excludes_tree<G>(

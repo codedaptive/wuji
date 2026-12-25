@@ -1,8 +1,8 @@
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, LogOps, Runner};
 use crate::take_snapshot::take_snapshot;
-use crate::snapshot_ref_name::snapshot_ref_name;
+use wuji_types::snapshot_ref_name;
 use crate::run_formatter::run_formatter;
-use crate::{Formatter, SnapshotError, SnapshotOutcome, SnapshotTarget};
+use wuji_types::{Formatter, SnapshotError, SnapshotOutcome, SnapshotTarget};
 
 pub fn snapshot_folder_formatted<G, L, R>(
     git: &G,

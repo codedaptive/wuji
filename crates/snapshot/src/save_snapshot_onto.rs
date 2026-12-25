@@ -1,7 +1,7 @@
 use wuji_api::{GitFolder, GitHistory, GitObjects, GitRepo, LogOps};
 use crate::committed_paths::committed_paths;
 use crate::hooked_save_commit::hooked_save_commit;
-use crate::refused_paths::refused_paths;
+use wuji_types::refused_paths;
 use crate::save_change_id::save_change_id;
 use crate::save_from_apply::save_from_apply;
 use crate::save_op::save_op;
@@ -9,7 +9,7 @@ use crate::save_trailers::save_trailers;
 use crate::save_unchanged::save_unchanged;
 use crate::saved_paths::saved_paths;
 use crate::saved_with_snapshot_from::saved_with_snapshot_from;
-use crate::{
+use wuji_types::{
     SaveError, SaveRule, SavedChange, SavedPath, SavedWithSnapshot, SnapshotError, SnapshotOutcome, SnapshotTarget,
 };
 use wuji_types::{GitError, Oid};

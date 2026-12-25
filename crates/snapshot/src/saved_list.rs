@@ -1,4 +1,4 @@
-use crate::{SavedChange, SavedPath};
+use wuji_types::{SavedChange, SavedPath};
 use wuji_types::PathKind;
 use std::path::PathBuf;
 

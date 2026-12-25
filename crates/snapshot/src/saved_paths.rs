@@ -1,6 +1,6 @@
 use wuji_api::{GitFolder, GitHistory};
 use crate::saved_list::saved_list;
-use crate::{SavedPath, SnapshotError};
+use wuji_types::{SavedPath, SnapshotError};
 use wuji_types::{Oid};
 
 pub fn saved_paths<G>(

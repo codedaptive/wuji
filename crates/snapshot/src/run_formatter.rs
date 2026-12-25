@@ -4,7 +4,7 @@ use crate::folder_tree::folder_tree;
 use crate::formatter_argv::formatter_argv;
 use crate::formatter_paths::formatter_paths;
 use crate::run_in_group::run_in_group;
-use crate::{Formatter, FormatterRun, SnapshotError};
+use wuji_types::{Formatter, FormatterRun, SnapshotError};
 use std::collections::HashSet;
 use std::path::PathBuf;
 use wuji_types::FsEntryKind;

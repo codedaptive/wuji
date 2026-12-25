@@ -1,6 +1,6 @@
-use crate::built_in_folders::BUILT_IN_FOLDERS;
-use crate::refused_file::RefusedFile;
-use crate::snapshot_error::SnapshotError;
+use wuji_types::BUILT_IN_FOLDERS;
+use wuji_types::RefusedFile;
+use wuji_types::SnapshotError;
 use wuji_types::{path_text, Exclude};
 
 pub(crate) fn folder_excludes(folders: &[String], refused: &[RefusedFile]) -> Result<Vec<Exclude>, SnapshotError> {
