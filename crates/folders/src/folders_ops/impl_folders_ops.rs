@@ -168,9 +168,9 @@ where
     }
 
     fn set_zone_paths_waiting(
-        &self, folder: &Path, paths: &[String], wait: LockWait<'_>,
+        &self, folder: &Path, paths: &[String], target: Option<&Oid>, wait: LockWait<'_>,
     ) -> Result<FolderRecord, FolderError> {
-        make::set_zone_paths_waiting(self.git, self.log, self.fs, folder, paths, wait)
+        make::set_zone_paths_waiting(self.git, self.log, self.fs, folder, paths, target, wait)
     }
 
     fn sweep_build(&self, now: u64, idle_days: u64) -> Result<SweepBuildOutcome, FolderError> {

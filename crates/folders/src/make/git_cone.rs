@@ -1,10 +1,10 @@
 use std::path::Path;
 
 use wuji_api::GitFolder;
-use wuji_types::{FolderError, IndexTreeError, Oid, PlanError};
+use wuji_types::{FolderError, Oid, PlanError};
 
-use super::cone_kind;
-use crate::plan::{cone_folders, is_whole};
+use super::{folder_index, git_cone_at};
+use crate::plan::is_whole;
 
 pub(crate) fn git_cone<G: GitFolder + ?Sized>(
     git: &G, folder: &Path, fallback: &Oid, cone: &[String],
@@ -15,13 +15,6 @@ pub(crate) fn git_cone<G: GitFolder + ?Sized>(
         }));
     }
     let tree = git.head(folder).map_err(FolderError::Git)?.1.unwrap_or_else(|| fallback.clone());
-    let index = git.index_tree(folder).map_err(|error| match error {
-        IndexTreeError::Unmerged { .. } => FolderError::NotSaved { path: folder.to_path_buf() },
-        IndexTreeError::Git(e) => FolderError::Git(e),
-    })?;
-    cone_folders(cone, |path| {
-        let path = Path::new(path);
-        Ok(cone_kind(git.path_kind(&index, path)?, git.path_kind(&tree, path)?))
-    })
-    .map_err(FolderError::Git)
+    let index = folder_index(git, folder)?;
+    git_cone_at(git, &index, &tree, cone)
 }

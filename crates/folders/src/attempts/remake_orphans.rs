@@ -120,7 +120,7 @@ fn folder_cone<G: GitFolder + ?Sized>(git: &G, remake: &Remake, record: &FolderR
         return Ok(Vec::new());
     }
     git.sparse_list(folder).map_err(FolderError::Git)?;
-    git_cone_at(git, &remake.tree, &cone)
+    git_cone_at(git, &remake.tree, &remake.tree, &cone)
 }
 
 fn remade_commit<G: GitObjects + ?Sized>(
