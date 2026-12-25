@@ -2,8 +2,8 @@
 use super::cut_partner_side_tests::set_ref;
 use super::replay_commit_tests::{commit, tree};
 use super::restore_join_state_tests::recorded_op;
-use crate::state_codec::decode_join_state::decode_join_state;
-use crate::state_codec::encode_join_state::encode_join_state;
+use crate::state_codec::decode_join_state;
+use crate::state_codec::encode_join_state;
 use crate::resolve_on_base_settling;
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;

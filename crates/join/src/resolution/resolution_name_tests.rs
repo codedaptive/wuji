@@ -1,6 +1,6 @@
 // codechi:test rit
 
-use crate::resolution::resolution_name::resolution_name;
+use crate::resolution::resolution_name;
 use wuji_types::Oid;
 
 const A: &str = "1111111111111111111111111111111111111111";

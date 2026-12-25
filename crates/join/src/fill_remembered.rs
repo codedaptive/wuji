@@ -1,6 +1,6 @@
 use wuji_api::{FileSystem, GitRepo, GitObjects};
 use crate::read_resolution::read_resolution;
-use crate::resolution::resolution_key_at::resolution_key_at;
+use crate::resolution::resolution_key_at;
 use wuji_types::{GitError, JoinError, Oid, TreeEntryKind};
 use std::path::{Path, PathBuf};
 

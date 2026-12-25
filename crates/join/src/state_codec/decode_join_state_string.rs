@@ -1,4 +1,4 @@
-use crate::state_codec::decode_join_state_literal::decode_join_state_literal;
+use crate::state_codec::decode_join_state_literal;
 use wuji_types::{parse_json_string, JsonError};
 
 pub(crate) fn decode_join_state_string(body: &str, at: usize) -> Result<(String, usize), String> {

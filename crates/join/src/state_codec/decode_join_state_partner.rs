@@ -1,10 +1,10 @@
 //! decode_join_state_partner: reads one partner object of wuji-join.json into a Partner.
 //! No unit test: decode_join_state_tests covers it through decode_join_state.
 
-use crate::state_codec::decode_join_state_id::decode_join_state_id;
-use crate::state_codec::decode_join_state_key::decode_join_state_key;
-use crate::state_codec::decode_join_state_literal::decode_join_state_literal;
-use crate::state_codec::decode_join_state_string::decode_join_state_string;
+use crate::state_codec::decode_join_state_id;
+use crate::state_codec::decode_join_state_key;
+use crate::state_codec::decode_join_state_literal;
+use crate::state_codec::decode_join_state_string;
 use wuji_types::Partner;
 
 /// Exactly `{"zone":<string>,"tip":"<hex>"}`, with `"request":<string>` between zone and tip for a request partner.

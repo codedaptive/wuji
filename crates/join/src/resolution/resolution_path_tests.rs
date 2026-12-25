@@ -1,7 +1,7 @@
 // codechi:test zut
 //! resolution_path: store entry paths written out by hand.
 
-use crate::resolution::resolution_path::resolution_path;
+use crate::resolution::resolution_path;
 use std::path::{Path, PathBuf};
 
 #[test]

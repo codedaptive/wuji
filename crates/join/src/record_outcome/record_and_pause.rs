@@ -1,6 +1,6 @@
 use wuji_api::{FileSystem, GitRepo, GitObjects};
 use crate::pause::pause;
-use crate::record_outcome::pause_record::PauseRecord;
+use crate::record_outcome::PauseRecord;
 use crate::record_resolutions::record_resolutions;
 use wuji_types::{JoinAnswer, ResolvedBase, JoinRunError};
 use std::path::Path;

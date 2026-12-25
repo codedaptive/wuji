@@ -1,4 +1,4 @@
-use crate::resolution::resolution_pair::ResolutionPair;
+use crate::resolution::ResolutionPair;
 use wuji_types::Oid;
 
 /// A key `list` already names keeps its position and its first before, and takes `after`; `before` is not called.

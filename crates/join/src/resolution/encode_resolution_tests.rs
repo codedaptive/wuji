@@ -1,6 +1,6 @@
 // codechi:test rit
 
-use crate::resolution::encode_resolution::encode_resolution;
+use crate::resolution::encode_resolution;
 use wuji_types::Oid;
 
 #[test]

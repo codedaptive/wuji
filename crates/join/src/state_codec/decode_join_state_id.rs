@@ -1,4 +1,4 @@
-use crate::state_codec::decode_join_state_string::decode_join_state_string;
+use crate::state_codec::decode_join_state_string;
 use wuji_types::Oid;
 
 pub(crate) fn decode_join_state_id(body: &str, at: usize) -> Result<(Oid, usize), String> {

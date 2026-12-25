@@ -1,10 +1,10 @@
 //! decode_join_state_optional_base: reads the optional base and partners keys of wuji-join.json into a RequestBase.
 //! No unit test: decode_join_state_tests covers it through decode_join_state.
 
-use crate::state_codec::decode_join_state_array::decode_join_state_array;
-use crate::state_codec::decode_join_state_id::decode_join_state_id;
-use crate::state_codec::decode_join_state_key::decode_join_state_key;
-use crate::state_codec::decode_join_state_partner::decode_join_state_partner;
+use crate::state_codec::decode_join_state_array;
+use crate::state_codec::decode_join_state_id;
+use crate::state_codec::decode_join_state_key;
+use crate::state_codec::decode_join_state_partner;
 use wuji_types::RequestBase;
 
 /// `,"<base key>":"<hex>","<partners key>":[...]` when the base key comes next; else None, `at` unmoved.

@@ -2,7 +2,7 @@
 //! join_state_value_tests covers the name, a hand-written text, the clearing of rebased_to, folder_tree and
 //! resolutions, the round trip through decode_join_state and the refusal of a non-UTF-8 path.
 
-use crate::state_codec::encode_join_state::encode_join_state;
+use crate::state_codec::encode_join_state;
 use crate::join_state::JoinState;
 use wuji_types::JOIN_STATE;
 use std::path::PathBuf;
