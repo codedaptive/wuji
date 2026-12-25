@@ -9,6 +9,7 @@ impl GitMemory {
         let store = Store {
             version: Version::FLOOR,
             keep_emptied: false,
+            bare: false,
             objects: Default::default(),
             refs: Default::default(),
             folders: [(top.clone(), FolderState {

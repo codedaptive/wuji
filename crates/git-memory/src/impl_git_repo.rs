@@ -22,7 +22,13 @@ impl GitRepo for GitMemory {
     }
 
     fn toplevel(&self) -> Result<PathBuf, GitError> {
-        drop(self.begin("toplevel")?);
+        if self.begin("toplevel")?.bare && self.folder == self.top {
+            return Err(GitError {
+                args: ["rev-parse", "--show-toplevel"].map(String::from).into(),
+                code: Some(128),
+                stderr: "fatal: this operation must be run in a work tree".into(),
+            });
+        }
         Ok(self.top.clone())
     }
 
