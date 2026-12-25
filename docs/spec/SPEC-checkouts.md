@@ -14,7 +14,8 @@ replace them.
 - The parent can be any local branch that exists when the checkout is cut: `main`, a topic branch, or another
   checkout's branch. So checkouts nest to any depth, and each one knows only its parent.
 - The record is its own type, `CheckoutRecord` in wuji-types, stored where a folder record is (kind `checkout`). It
-  holds `branch` (the checkout's own full ref name), `parent` (full ref name), `base` (the parent commit the
+  holds `branch` (the checkout's own full ref name, `refs/heads/...`), `parent` (a full ref name as well, as join's
+  `parent_ref` and `branch_ref` take them; ADR 0165), `base` (the parent commit the
   checkout's own work sits on: the cut's parent tip, then each rebase's), `paths` (the sparse paths, as given) and
   `actor`. It holds no zone, request or partners. `need` appends to `paths`.
 - **Reading it** (ADR 0163). `FoldersOps::read_checkout_record(git_dir) -> Result<Option<CheckoutRecord>,
@@ -65,6 +66,15 @@ folder (SPEC-cli 02, 03, 04), with these differences:
 ## join in a checkout
 The caller holds lock `join-<parent>`, `<parent>` being the parent's branch name without `refs/heads/`, read through
 the lock name rule as a zone's join lock is (SPEC-oplog), and has run oplog recover. join reads the parent's tip.
+- **The entry point** (ADR 0165) is join's `join_checkout_settling(git, log, fs, folder, parent_ref, branch_ref,
+  base, actor, receipts) -> Result<Settled<BaseJoinAnswer>, JoinRunError>`, JoinOps' `join_checkout` (SPEC-api). It
+  takes no zone, partners or origin. join writes no record. The caller writes the record's new base from the
+  answer with FoldersOps' `rewrite_checkout_base`.
+- **The base is in the op** (ADR 0165, SPEC-join WO-join-7). The rebase op and resolve's final op for a checkout
+  record `base_before` and `base_after` in their values, each `{"base":<hex>,"partners":[]}`, as a request's do. So
+  `recorded_base` reads them, and undo of a checkout's rebase or resolve puts the record's base back with the
+  branch, and a kill between the op and the record's rewrite is finished from them, both as for a request (SPEC-cli
+  03 item 3, 04). A fast-forward of the parent records none and leaves the base as it is.
 - **Parent at the base:** one op moves the parent from the base to the checkout's tip, a fast-forward only. The
   answer is Joined: `joined: <parent> moved forward from <old> to <new>`, next `nothing to do: the checkout is on its
   parent`.

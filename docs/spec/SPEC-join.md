@@ -522,6 +522,9 @@ request, and must finish or undo that rewrite after a kill (SPEC-cli 03). So joi
 - **What records it.** join_on_base's join-rebase op and its join-zone-request op record the request base before and
   after, in the op's values (SPEC-oplog `values`). So does resolve's final op, for a pause that came from
   join_on_base.
+  - **A checkout** (SPEC-checkouts, ADR 0165): join_checkout_settling's rebase op, and resolve's final op for a
+    pause that came from it, record them the same way, with an empty partner list. Its fast-forward of the parent
+    records none.
   - The keys are `base_before`, then `base_after`, after the op's existing values.
   - Each value is `{"base":<hex>,"partners":[{"zone":<name>,"tip":<hex>}...]}`. A request partner (WO-join-6)
     writes `"request":<name>` between `zone` and `tip`; a zone partner writes none, so earlier values read unchanged.
