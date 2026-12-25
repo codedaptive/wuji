@@ -4,7 +4,7 @@ use super::{fill_next_words, next_word};
 
 #[test]
 fn fill_next_words_fills_each_marked_word() {
-    let rows: [(&str, &str, &str); 13] = [
+    let rows: [(&str, &str, &str); 14] = [
         ("no marks", "git add src/file", "git add src/file"),
         ("one word", "git add \u{FDD0}src/a b\u{FDD1} now", "git add <src/a b> now"),
         ("two words", "mv \u{FDD0}a b\u{FDD1} \u{FDD0}c d\u{FDD1}", "mv <a b> <c d>"),
@@ -21,7 +21,8 @@ fn fill_next_words_fills_each_marked_word() {
         ("an unpaired open", "cd \u{FDD0}my dir then", "cd my dir then"),
         ("a stray close", "cd dir\u{FDD1} now", "cd dir now"),
         ("a stray escape", "cd dir\u{FDD2} now", "cd dir now"),
-        ("an unescaped open inside a word", "\u{FDD0}a\u{FDD0}b\u{FDD1}", "<ab>"),
+        ("an unescaped open inside a word", "\u{FDD0}a\u{FDD0}b\u{FDD1}", "a<b>"),
+        ("an unpaired open before a later word", "cd \u{FDD0}my dir then \u{FDD0}x\u{FDD1}", "cd my dir then <x>"),
     ];
     for (name, next, expected) in rows {
         assert_eq!(fill_next_words(next, |w| format!("<{w}>")), expected, "{name}");

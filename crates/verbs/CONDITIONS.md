@@ -55,7 +55,8 @@
 - Drop an open with no close and keep the text after it as plain text — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[10]
 - Drop a stray close outside a marked word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[11]
 - Drop a stray escape outside a marked word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[12]
-- Drop an unescaped open inside a marked word and keep the word's other characters — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[13]
+- Drop an open whose word meets an unescaped open, keep the text up to it as plain text, and start the word at the later open — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[13]
+- Drop an open with no close before a later open, keep the text between as plain text, and fill the later marked word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[14]
 - Give back each word next_word marked, with any marks inside it — src/report/fill_next_words_tests.rs::fill_next_words_gives_back_each_word_next_word_marked
 
 ## decode_config
