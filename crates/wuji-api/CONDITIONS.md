@@ -616,6 +616,9 @@
 
 - Make a link at the path naming the target, making missing parents; entry reports the link without following it — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there
 - Replace a file or a link already at the path — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there
+- Refuse a folder at the path with IsADirectory, leaving the folder and what it holds — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there [over a folder]
+- On Windows, turn each / of the target into \ — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there [missing parent]
+- On Windows, refuse a non-UTF-8 target with InvalidData, leaving the path as it was — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there [non-UTF-8 target]
 
 ## FileSystem::runnable
 
