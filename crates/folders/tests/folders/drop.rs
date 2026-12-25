@@ -1,10 +1,14 @@
 // codechi:test zit
-use super::attempt_support::worktrees;
-use super::maintenance_support::{caller, observe, records, refs, Removal, ACTOR, BRANCH, SNAP};
-use crate::support::{commit, commit_paths, folder_log, set_ref, setup, write};
-use crate::FOLDERS_WAIT;
-use wuji_types::{Dropped, Oid, OpPhase, RecordedBase, RequestPartner};
-use std::path::Path;
+use super::attempt_support::{try_ref, worktrees, Attempts};
+use super::maintenance_support::{caller, child, observe, records, refs, Removal, ACTOR, BRANCH, SNAP};
+use super::set_aside_support::{set_aside_files, siblings};
+use crate::support::{commit, commit_paths, folder_log, set_ref, setup, write, Fixture};
+use crate::{FOLDERS_WAIT, NO_WAIT};
+use wuji_types::{
+    Dropped, FolderError, LockError, LockName, LockRecord, LockWait, Oid, OpPhase, RecordedBase, RequestPartner,
+};
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
 
 fn unjoined(m: &Removal) -> Oid {
@@ -267,4 +271,131 @@ fn drop_accepts_staged_change_remove_refuses() {
     assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None);
     assert!(m.f.files.entry(&m.folder).unwrap().is_none());
     finish(&m, &aside);
+}
+
+fn refused_drop(f: &Fixture, folder: &Path, saved: bool, refused: &[PathBuf], wait: LockWait<'_>) -> FolderError {
+    caller(f, || folders::drop_request_set_aside(
+        f.git, folder_log!(f), &*f.files, folder, saved, refused, Some(17), &|_| false, ACTOR, wait)).unwrap_err()
+}
+
+fn delete_ref(m: &Removal, name: &str) {
+    let old = m.f.git.read_ref(name).unwrap().unwrap();
+    set_ref(m.f.git, name, Some(&old), &Oid::parse(&"0".repeat(40)).unwrap());
+}
+
+#[test]
+fn drop_refusals_name_their_reason_and_change_nothing() {
+    for case in [
+        "cap", "no-snapshot", "unreachable", "unlisted", "no-record", "detached", "no-commit", "wrong-branch", "missing-zone",
+    ] {
+        let m = Removal::new();
+        if case != "no-snapshot" { m.snapshot(); }
+        let record = m.git_dir.join("wuji-folder.json");
+        let mut folder = m.folder.clone();
+        match case {
+            "unreachable" => m.f.files.fail_entry_at(m.folder.clone(), ErrorKind::PermissionDenied),
+            "unlisted" => folder = m.f.top.join("elsewhere"),
+            "no-record" => assert!(m.f.files.remove_file(&record).unwrap()),
+            "detached" => {
+                let bytes = m.f.files.read(&record).unwrap().unwrap();
+                m.f.git.worktree_remove(&m.folder, true).unwrap();
+                m.f.git.worktree_add(&m.folder, &m.f.head, None).unwrap();
+                m.f.git.worktree_fill(&m.folder).unwrap();
+                m.f.files.write_whole(&record, &bytes).unwrap();
+            }
+            "no-commit" => delete_ref(&m, BRANCH),
+            "wrong-branch" => {
+                set_ref(m.f.git, "refs/heads/wrong-branch", None, &m.f.head);
+                m.f.git.put_on_branch(&m.folder, "refs/heads/wrong-branch", None).unwrap();
+            }
+            "missing-zone" => delete_ref(&m, "refs/heads/zone/red"),
+            _ => {}
+        }
+        let large = if matches!(case, "cap" | "wrong-branch") { vec![PathBuf::from("large-file")] } else { vec![] };
+        let saved = !matches!(case, "no-snapshot" | "wrong-branch");
+        let before = observe(&m);
+        let before_worktrees = worktrees(m.f.git);
+        let error = refused_drop(&m.f, &folder, saved, &large, FOLDERS_WAIT);
+        let named = match &error {
+            FolderError::NotRemovedUnsaved { path, refused, cap } =>
+                matches!(case, "cap" | "no-snapshot") && *path == folder && *refused == large && *cap == Some(17),
+            FolderError::FolderUnreachable { path, why } => case == "unreachable" && *path == folder && !why.is_empty(),
+            FolderError::NotAFolder { path, .. } =>
+                matches!(case, "unlisted" | "no-record" | "detached" | "no-commit" | "wrong-branch") && *path == folder,
+            FolderError::ZoneBranchMissing { branch } => case == "missing-zone" && branch == "zone/red",
+            _ => false,
+        };
+        assert!(named, "{case}: {error:?}");
+        assert_eq!(observe(&m), before, "{case}");
+        assert_eq!(worktrees(m.f.git), before_worktrees, "{case}");
+    }
+}
+
+#[test]
+fn drop_refuses_an_attempt_folder_and_a_request_with_attempts_left() {
+    let a = Attempts::with(1);
+    let before = a.state();
+    let error = refused_drop(&a.f, &a.folder(1), true, &[], FOLDERS_WAIT);
+    assert!(matches!(&error, FolderError::AttemptFolder { path, k: 1 } if *path == a.folder(1)), "{error:?}");
+    let error = refused_drop(&a.f, &a.request, true, &[], FOLDERS_WAIT);
+    assert!(matches!(&error, FolderError::AttemptsRemain { path, attempts }
+        if *path == a.request && *attempts == [try_ref(1)]), "{error:?}");
+    assert_eq!(a.state(), before);
+    for folder in [a.folder(1), a.request.clone()] { assert!(a.f.files.entry(&folder).unwrap().is_some()); }
+}
+
+#[test]
+fn drop_names_every_partner_holder_and_no_folder_with_another_partner() {
+    let m = Removal::new();
+    m.snapshot();
+    for (name, zone, request) in [
+        ("holder-a", "red", Some("one")), ("holder-b", "red", Some("one")), ("other-request", "red", Some("other")),
+        ("other-zone", "blue", Some("one")), ("zone-partner", "red", None),
+    ] {
+        let base = RecordedBase { base: m.f.head.clone(), partners: vec![RequestPartner {
+            zone: zone.into(), request: request.map(str::to_string), tip: m.f.head.clone(),
+        }] };
+        folders::make_request_folder_on_waiting(&setup(&m.f, &m.f.top.join(name)), folder_log!(m.f), "red", name, &[
+            "kit/zone".into()], &base, FOLDERS_WAIT).unwrap();
+    }
+    let before = observe(&m);
+    let before_worktrees = worktrees(m.f.git);
+    let (dropped, aside) = drop_folder(&m, true);
+    assert_eq!(dropped, Dropped::PartnerOf { folders: vec![m.f.top.join("holder-a"), m.f.top.join("holder-b")] });
+    assert!(aside.is_empty());
+    assert_eq!(observe(&m), before);
+    assert_eq!(worktrees(m.f.git), before_worktrees);
+}
+
+#[test]
+fn drop_is_refused_on_a_held_folder_lock_with_nothing_set_aside() {
+    let m = Removal::new();
+    m.snapshot();
+    let holder = LockRecord { start: None, pid: 42, host: "other-host".into(), key: "drop-lock-test".into(), since: 123 };
+    m.f.log.hold_lock(&LockName::Folder("removable".into()), holder.clone());
+    let before = observe(&m);
+    let error = refused_drop(&m.f, &m.folder, true, &[], NO_WAIT);
+    assert!(matches!(&error, FolderError::Lock(LockError::Held { holder: actual, .. }) if *actual == holder), "{error:?}");
+    assert_eq!(observe(&m), before);
+    assert!(siblings(&m.f, &m.folder).is_empty());
+    assert!(set_aside_files(&m.f).is_empty());
+}
+
+#[test]
+fn drop_with_a_snapshot_ref_moved_in_teardown_is_removed_refs_left_and_keeps_the_files_for_sweep() {
+    let m = Removal::new();
+    m.snapshot();
+    let moved_to = child(&m.f, "later snapshot");
+    let mut expected = refs(m.f.git);
+    expected.insert(SNAP.into(), moved_to.clone());
+    m.f.git.move_ref_before("worktree_remove", 0, SNAP, Some(moved_to.clone()));
+    let error = refused_drop(&m.f, &m.folder, true, &[], FOLDERS_WAIT);
+    assert!(matches!(&error, FolderError::RemovedRefsLeft { path, branch, moved, at }
+        if *path == m.folder && branch == BRANCH && moved == SNAP && at.as_ref() == Some(&moved_to)), "{error:?}");
+    assert_eq!(refs(m.f.git), expected);
+    let aside = siblings(&m.f, &m.folder);
+    assert_eq!(aside.len(), 1);
+    assert_eq!(m.f.files.read(&aside[0].join("kit/zone/file")).unwrap().unwrap(), b"zone\n");
+    assert_eq!(set_aside_files(&m.f).len(), 1);
+    assert_eq!(folders::sweep_set_aside(m.f.git, folder_log!(m.f), &*m.f.files).unwrap().deleted, aside);
 }
