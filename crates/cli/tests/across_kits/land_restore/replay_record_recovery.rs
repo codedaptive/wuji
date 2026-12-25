@@ -4,7 +4,7 @@ use wuji_system::System;
 use crate::land_restore::{owed_ops::{locked, raw, refs}, support::{commit, git_oid, git_out, require_evidence_done, require_publish_done, Fixture, REQUIRE_NONE}};
 use gitio::Git;
 use std::path::Path;
-use oplog::OpCaller;
+use wuji_types::OpCaller;
 use wuji_api::LogOps;
 use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_types::{

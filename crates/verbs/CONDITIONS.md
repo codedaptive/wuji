@@ -9,6 +9,13 @@
 - Return the failed intent closed by recovery beside the successful act answer — src/lock/locked_act_waiting_tests.rs::the_records_recover_closed_come_back_beside_the_answer[open intent, act succeeds]
 - Return the failed intent closed by recovery beside the act's refusal — src/lock/locked_act_waiting_tests.rs::the_records_recover_closed_come_back_beside_the_answer[open intent, act refuses]
 - Return an empty recovered record list when there is no open intent — src/lock/locked_act_waiting_tests.rs::the_records_recover_closed_come_back_beside_the_answer[no open intent]
+- On a stopped recovery, answer the oplog refusal without running the act and return the intents recovery closed — src/lock/locked_act_waiting_tests.rs::the_records_recover_closed_come_back_beside_the_answer[recovery stops after closing]
+
+## locked_zone
+
+- Return the failed intent closed by recovery beside the successful act answer — src/lock/locked_zone_tests.rs::the_records_recover_closed_come_back_beside_the_zone_answer[open intent, act succeeds]
+- Return an empty recovered record list when there is no open intent — src/lock/locked_zone_tests.rs::the_records_recover_closed_come_back_beside_the_zone_answer[no open intent]
+- On a stopped recovery, answer the oplog refusal without running the act and return the intents recovery closed — src/lock/locked_zone_tests.rs::the_records_recover_closed_come_back_beside_the_zone_answer[recovery stops after closing]
 
 ## add_merge_pairs
 

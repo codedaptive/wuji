@@ -137,7 +137,7 @@ fn resolve(git: &Git, repo: &Path, tree: &Oid) -> Result<JoinAnswer, JoinRunErro
     let files = oplog_files::Files::at(&common);
     let log = oplog::Log::new(git, files.store());
     match log.with_lock(&LockName::Join("rit".into()), "join-rit", || {
-            log.recover().map_err(JoinRunError::Oplog)?;
+            log.recover().map_err(|stop| JoinRunError::Oplog(stop.error))?;
             join::resolve_on_base_settling(
                 git,
                 &log,

@@ -1,9 +1,9 @@
 // codechi:test zut
-use std::time::Duration;
+use std::{cell::Cell, time::Duration};
 
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;
-use wuji_types::{LockName, Oid, Op, OpPhase, RefMove};
+use wuji_types::{LockError, LockName, Oid, Op, OpPhase, RefMove};
 
 use super::locked_act_waiting;
 use crate::report::{ExitCode, Report};
@@ -20,11 +20,12 @@ fn the_records_recover_closed_come_back_beside_the_answer() {
         fields: Vec::new(),
     };
     let rows = [
-        ("open intent, act succeeds", true, Ok(7), vec![("op-1", OpPhase::Failed)]),
-        ("open intent, act refuses", true, Err(refusal), vec![("op-1", OpPhase::Failed)]),
-        ("no open intent", false, Ok(7), vec![]),
+        ("open intent, act succeeds", true, false, Ok(7), vec![("op-1", OpPhase::Failed)]),
+        ("open intent, act refuses", true, false, Err(refusal), vec![("op-1", OpPhase::Failed)]),
+        ("no open intent", false, false, Ok(7), vec![]),
+        ("recovery stops after closing", true, true, Ok(7), vec![("op-1", OpPhase::Failed)]),
     ];
-    for (row, open, answer, closed) in rows {
+    for (row, open, stopped, answer, closed) in rows {
         let git = GitMemory::new(if cfg!(windows) { r"C:\repo" } else { "/repo" });
         let log = LogMemory::new(&git);
         if open {
@@ -45,6 +46,10 @@ fn the_records_recover_closed_come_back_beside_the_answer() {
                 &[],
             );
         }
+        if stopped {
+            log.fail_release_once(LockName::Oplog, LockError::BadRecord("release".into()));
+        }
+        let ran = Cell::new(false);
         let act_answer = answer.clone();
         let (got, records) = locked_act_waiting(
             &log,
@@ -54,9 +59,20 @@ fn the_records_recover_closed_come_back_beside_the_answer() {
             &|_, _| panic!("{row}: the lock is free"),
             "join",
             None,
-            || act_answer,
+            || {
+                ran.set(true);
+                act_answer
+            },
         );
-        assert_eq!(got, answer, "{row}");
+        if stopped {
+            let report = got.unwrap_err();
+            assert_eq!(report.verb, "join", "{row}");
+            assert_eq!(report.exit, ExitCode::Failure, "{row}");
+            assert!(report.lines.iter().any(|line| line.contains("lock record refused: release")), "{row}");
+        } else {
+            assert_eq!(got, answer, "{row}");
+        }
+        assert_eq!(ran.get(), !stopped, "{row}");
         let named: Vec<_> = records.iter().map(|record| (record.op_id.as_str(), record.phase)).collect();
         assert_eq!(named, closed, "{row}");
     }
