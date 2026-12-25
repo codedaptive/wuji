@@ -49,7 +49,7 @@ pub enum FoldersCall {
     },
     RewriteRequestBase { folder: PathBuf, base: RecordedBase },
     SetZoneMerge { folder: PathBuf, merge: Option<RecordedBase> },
-    SetZonePathsWaiting { folder: PathBuf, paths: Vec<String> },
+    SetZonePathsWaiting { folder: PathBuf, paths: Vec<String>, target: Option<Oid> },
     SweepBuild { now: u64, idle_days: u64 },
     SweepRefs { actor: String, zones: Vec<String>, extra_refs: Vec<String>, protected: Vec<ProtectedRef> },
     SweepSetAside,

@@ -1,4 +1,4 @@
-use wuji_types::{FolderRecord, Oid, OpRecord, RestartZone};
+use wuji_types::{FolderRecord, MarkedRecord, Oid, RestartZone};
 
 use super::restart_repeat_key::restart_repeat_key;
 
@@ -9,7 +9,7 @@ pub(super) fn restart_repeat_guard<E>(
     existing: &FolderRecord,
     merge_clear: bool,
     zone: &str,
-    log: impl FnOnce() -> Result<Vec<OpRecord>, E>,
+    log: impl FnOnce() -> Result<Vec<MarkedRecord>, E>,
 ) -> Result<Option<String>, E> {
     if request.key.is_some() || listed_head != Some(request.start) || record != existing || !merge_clear {
         return Ok(None);

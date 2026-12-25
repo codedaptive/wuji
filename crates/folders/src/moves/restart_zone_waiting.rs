@@ -54,7 +54,7 @@ pub fn restart_zone_waiting<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Siz
         };
         if let Some(key) = restart_repeat_guard(
             request, entry.head.as_ref(), &record, existing, read.merge.is_none(), &zone_move.refname,
-            || log.read_op_log().map(|history| history.records),
+            || log.read_marked_log().map(|marked| marked.records),
         ).map_err(FolderError::Oplog)? {
             op.key = key;
         }
