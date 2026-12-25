@@ -41,9 +41,6 @@
 - List the paths of worktrees whose branch is refs/heads/<branch>, in the list's order — src/checkout/attached_paths_tests.rs::checked_out_attached_paths
 - Leave out the bare entry and a prunable one — src/checkout/attached_paths_tests.rs::checked_out_attached_paths
 - A detached worktree is not attached — src/checkout/attached_paths_tests.rs::checked_out_attached_paths
-
-## attached_checkouts
-
 - A worktree_list failure is the verb's Git error, with nothing pushed or moved — tests/publish_zit/checked_out.rs::checked_out_worktree_list_fails
 
 ## publish_with_push_judged_recorded
