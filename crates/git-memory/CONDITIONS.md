@@ -749,3 +749,32 @@
 ## TestFiles::remove_tree
 
 - Drop the executable marks under the folder, so a file appended later there is not runnable on unix — src/test_files/runnable_tests.rs::runnable
+
+## TestFiles::write_new
+
+- Create a file exclusively, preserving the first bytes on a repeat — wuji-api contract::file_system::write_new_creates_once_and_keeps_the_first_bytes
+- Ignore mode, refuse a file, folder or dangling link with AlreadyExists and a missing parent with NotFound — src/test_files/write_new_tests.rs::write_new
+
+## TestFiles::write_whole_synced
+
+- Make missing parents and replace all bytes as write_whole does — wuji-api contract::file_system::write_whole_synced_replaces_the_whole_file
+- Clear an executable mark and allow an empty replacement — src/test_files/write_whole_synced_tests.rs::write_whole_synced
+
+## TestFiles::create_dir
+
+- Create one folder level, refusing a missing parent with NotFound and a second creation with AlreadyExists — wuji-api contract::file_system::create_dir_makes_one_new_level
+- Refuse a file or dangling link with AlreadyExists — src/test_files/create_dir_tests.rs::create_dir
+
+## Guards::new_path
+
+- Resolve links in the parent, not the final name, and require the resolved parent to exist — src/test_files/new_path_tests.rs::new_path
+
+## TestFiles::remove_dir
+
+- Remove only an empty folder, keeping a non-empty folder and its contents — wuji-api contract::file_system::remove_dir_removes_only_an_empty_folder
+- Refuse a file or link with NotADirectory, a non-empty folder with DirectoryNotEmpty and a missing folder with NotFound — src/test_files/remove_dir_tests.rs::remove_dir
+
+## TestFiles::canonicalize
+
+- Resolve a link and refuse a missing tail with NotFound — wuji-api contract::file_system::canonicalize_resolves_a_link_and_refuses_a_missing_part
+- Resolve links before .. and answer NotFound for a missing part before .. or an empty path — src/test_files/canonicalize_tests.rs::canonicalize
