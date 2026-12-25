@@ -6,6 +6,7 @@ use crate::decide_resolve::decide_resolve;
 use crate::join_state_path::join_state_path;
 use crate::read_join_state::read_join_state;
 use crate::read_marked_files::read_marked_files;
+use crate::record_outcome::pause_record::PauseRecord;
 use crate::record_outcome::record_and_finish::record_and_finish;
 use crate::record_outcome::record_and_pause::record_and_pause;
 use crate::resolve_step::ResolveStep;
@@ -61,7 +62,8 @@ pub fn resolve_on_base_settling<
                     )?
                 }
                 AfterReplayStep::Pause(next) => {
-                    unsettled(record_and_pause(git, fs, &git_dir, folder, state, &resolved_tree, next, not_replayed)?)
+                    let record = PauseRecord { state, resolved_tree, next, not_replayed };
+                    unsettled(record_and_pause(git, fs, &git_dir, folder, record)?)
                 }
             };
             let settled = accumulate_paths(&continued.settled, &finished.settled);
