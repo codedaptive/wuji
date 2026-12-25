@@ -1,9 +1,10 @@
 // codechi:test zit
 use crate::fixture::{commit, repo, tree};
 use crate::support::raw_opts;
-use gitio::{Git, MergeTreeOutcome, Oid};
+use gitio::Git;
 use std::path::PathBuf;
 use testkit::{raw_git, RawGitOpts};
+use wuji_types::{MergeTreeOutcome, Oid};
 
 fn gitlink_tree(git: &Git, id: &Oid) -> Oid {
     let mut opts = raw_opts();

@@ -3,8 +3,9 @@
 //! (tests/typed/object_bytes.rs) reaches it.
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// The bytes of the object each of `ids` names, in the order given, a repeated id answered each time it appears.

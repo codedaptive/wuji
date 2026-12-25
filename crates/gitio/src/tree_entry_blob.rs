@@ -1,9 +1,9 @@
 //! tree_entry_blob: ccvcslib's answer to question 46 (`tree_entry`) as the blob id Git::tree_entry_typed returns.
 
 use crate::oid_from_revision::oid_from_revision;
-use crate::{EntryKind, Oid, TreeEntryError};
 use ccvcslib::{RevisionEntryKind, TreeEntry};
 use std::path::Path;
+use wuji_types::{EntryKind, Oid, TreeEntryError};
 
 /// No entry is None. A file, an executable file or a link (git stores each as a blob) is its id, a bad id refused as
 /// Git. A folder is NotABlob { kind: Tree } and a nested repository NotABlob { kind: Commit }, each carrying `path`.

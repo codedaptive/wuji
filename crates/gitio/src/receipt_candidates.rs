@@ -1,6 +1,7 @@
 use crate::same_tree_entry::same_tree_entry;
-use crate::{Git, GitError, Oid, TreeEntryKind};
+use crate::Git;
 use std::path::{Path, PathBuf};
+use wuji_types::{GitError, Oid, TreeEntryKind};
 
 pub(crate) fn receipt_candidates(
     git: &Git,

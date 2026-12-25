@@ -1,11 +1,13 @@
-use crate::{folder_head_pair::folder_head_pair, store::Store};
+use crate::{in_cone::in_cone, store::Store};
 use std::path::Path;
 use wuji_types::GitError;
 
 impl Store {
     pub(crate) fn is_sparse(&self, folder: &Path) -> Result<bool, GitError> {
         let state = self.folder(folder)?;
-        Ok(state.sparse.is_some()
-            && !(state.index.is_none() && folder_head_pair(&state.head, &self.refs) == (None, None)))
+        let (Some(cone), Some(index)) = (&state.sparse, &state.index) else {
+            return Ok(false);
+        };
+        Ok(self.files(index)?.keys().any(|name| !in_cone(Some(cone), name)))
     }
 }

@@ -8,9 +8,10 @@ use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::hooked_commit_outcome_from_vcs::hooked_commit_outcome_from_vcs;
 use crate::peeled_tree::peeled_tree;
 use crate::vcs_person::vcs_person;
-use crate::{Git, GitError, HookedCommitOutcome, Oid, Person};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
 use std::time::SystemTime;
+use wuji_types::{GitError, HookedCommitOutcome, Oid, Person};
 
 impl Git {
     /// Runs the pre-commit hook, then the commit-msg hook, on a commit of `tree` with `parents`, and when neither

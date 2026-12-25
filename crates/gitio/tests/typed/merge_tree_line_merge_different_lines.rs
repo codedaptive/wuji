@@ -1,7 +1,7 @@
 // codechi:test zit
 use crate::fixture::{commit, repo, tree};
-use gitio::MergeTreeOutcome;
 use std::path::Path;
+use wuji_types::MergeTreeOutcome;
 
 #[test]
 fn merge_tree_line_merge_different_lines() {

@@ -3,8 +3,9 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::replay_outcome_from_vcs::replay_outcome_from_vcs;
-use crate::{Git, GitError, Oid, ReplayOutcome};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
+use wuji_types::{GitError, Oid, ReplayOutcome};
 
 impl Git {
     /// Replays the commits of `base..tip_ref` onto `onto`, reading merge attributes from `attr_source`, and returns the

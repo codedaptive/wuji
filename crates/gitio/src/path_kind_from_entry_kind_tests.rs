@@ -2,7 +2,7 @@
 use ccvcslib::RevisionEntryKind;
 
 use crate::path_kind_from_entry_kind::path_kind_from_entry_kind;
-use crate::PathKind;
+use wuji_types::PathKind;
 
 #[test]
 fn converts_entry_kind_to_path_kind() {

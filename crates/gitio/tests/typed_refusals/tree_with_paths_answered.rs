@@ -1,16 +1,15 @@
 // codechi:test rit
 use crate::fixture::{files, repo};
-use gitio::{TreeWithPathsAnswerError, TreeWithPathsRefusal};
-use std::path::PathBuf;
-// Unix only: a git shim script, and a Unix signal (kill -9).
 #[cfg(unix)]
-use gitio::{Git, Oid};
-// Unix only: a git shim script, and a Unix signal (kill -9).
+use gitio::Git;
 #[cfg(unix)]
 use std::fs;
-// Unix only: a git shim script, and a Unix signal (kill -9).
+use std::path::PathBuf;
 #[cfg(unix)]
 use testkit::{path_with_first, test_child, write_git_path_shim};
+#[cfg(unix)]
+use wuji_types::Oid;
+use wuji_types::{TreeWithPathsAnswerError, TreeWithPathsRefusal};
 
 #[test]
 fn tree_with_paths_answered_returns_selected_tree_or_unusable_refusal() {

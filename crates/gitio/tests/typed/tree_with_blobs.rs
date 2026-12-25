@@ -1,9 +1,9 @@
 // codechi:test rit
 use crate::fixture::{commit, repo, special_tree};
 use crate::support::raw_opts;
-use gitio::{Oid, TreeEntryKind};
 use std::{fs, panic::catch_unwind, path::Path};
 use testkit::{raw_git, RawGitOpts};
+use wuji_types::{Oid, TreeEntryKind};
 
 #[test]
 fn tree_with_blobs_preserves_kinds_and_other_entries() {

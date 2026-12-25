@@ -7,10 +7,11 @@
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::blob_entry_kind::blob_entry_kind;
 use crate::tree_with_paths_answer_from_vcs::tree_with_paths_answer_from_vcs;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, TreeEntryAt, Vcs};
 use std::collections::HashSet;
 use std::path::Path;
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// `base`'s tree (a tree or commit id) with each path's entry pointing at its blob, keeping the kind `base` holds

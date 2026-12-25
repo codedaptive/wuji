@@ -68,6 +68,23 @@ fn sparse_set() {
         assert_eq!(git.sparse_list(dir).unwrap(), [PathBuf::from("b")], "{bad:?}");
     }
 
+    let (git, _, dir, _) = TestFiles::sparse_worktree();
+    git.worktree_fill(&dir).unwrap();
+    git.sparse_set(&dir, &["src".into()]).unwrap();
+    for (paths, stderr) in [
+        (["other", "src/a"], "fatal: 'src/a' is not a directory; to treat it as a directory anyway, rerun with --skip-checks"),
+        (["top", "../a"], "fatal: 'top' is not a directory; to treat it as a directory anyway, rerun with --skip-checks"),
+        (["/x", "top"], "fatal: specify directories rather than patterns (no leading slash)"),
+    ] {
+        assert_eq!(git.sparse_set(&dir, &paths.map(String::from)), Err(GitError {
+            args: ["sparse-checkout", "set", "--cone", "--", paths[0], paths[1]].map(String::from).into(),
+            code: Some(128), stderr: stderr.into(),
+        }), "{paths:?}");
+        assert_eq!(git.sparse_list(&dir).unwrap(), [PathBuf::from("src")], "{paths:?}");
+    }
+    let (git, _, dir, _) = TestFiles::sparse_worktree();
+    assert_eq!(git.sparse_set(&dir, &["top".into()]), Ok(()));
+
     for (indexed, expected, top, src) in [
         (true, Ok(()), Some("top\n"), Some("a\n")),
         (false, Err(GitError {

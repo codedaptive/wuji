@@ -1,9 +1,9 @@
 // codechi:test rit
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
-use gitio::FolderMoveOutcome;
 use std::{fs, panic::catch_unwind, path::{Path, PathBuf}};
 use testkit::raw_git;
+use wuji_types::FolderMoveOutcome;
 
 #[test]
 fn folder_move_receipts() {

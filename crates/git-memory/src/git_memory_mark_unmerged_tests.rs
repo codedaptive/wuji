@@ -37,4 +37,11 @@ fn mark_unmerged() {
     git.set_index(root, &target).unwrap();
     assert_eq!(git.index_tree(root), Ok(target), "set_index replaces unmerged index");
     assert!(git.status_paths(root).unwrap().conflicted.is_empty(), "set_index clears conflicts");
+    let commit = git.commit_tree(&base, &[], "base", None, None).unwrap();
+    let linked = root.join("linked");
+    git.worktree_add(&linked, &commit, None).unwrap();
+    files.make_link(root, &root.join("door"));
+    git.mark_unmerged(&root.join("door/linked"), &["z"]).unwrap();
+    assert_eq!(git.index_tree(&linked), Err(IndexTreeError::Unmerged { paths: vec!["z".into()] }),
+        "through a symlinked parent");
 }

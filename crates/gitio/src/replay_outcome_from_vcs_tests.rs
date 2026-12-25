@@ -1,7 +1,7 @@
 // codechi:test zit
 use crate::replay_outcome_from_vcs::replay_outcome_from_vcs;
-use crate::{Oid, RefUpdate, ReplayOutcome};
 use ccvcslib::{Expected, RefMove, Revision};
+use wuji_types::{Oid, RefUpdate, ReplayOutcome};
 
 const OLD: &str = "0123456789abcdef0123456789abcdef01234567";
 const NEW: &str = "abcdef0123456789abcdef0123456789abcdef01";

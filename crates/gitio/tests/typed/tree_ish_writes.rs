@@ -1,9 +1,10 @@
 // codechi:test rit
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
-use gitio::{FolderMoveOutcome, Git, HookedCommitOutcome, Oid};
+use gitio::Git;
 use std::{fs, panic::catch_unwind, path::PathBuf};
 use testkit::{raw_git, RawGitOpts};
+use wuji_types::{FolderMoveOutcome, HookedCommitOutcome, Oid};
 
 fn annotated_tag(git: &Git, name: &str, commit: &Oid) -> Oid {
     raw_git(&git.repo, &["tag", "-a", "-m", "t", name, commit.as_str()], &raw_opts());

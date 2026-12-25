@@ -21,6 +21,18 @@ fn mark_ignored() {
     assert_eq!(git.status_paths(root).unwrap(), StatusPaths {
         changed: vec!["tracked".into()], untracked: vec!["builder".into()], conflicted: vec![],
     }, "ignore untracked file and descendants only");
+    let empty = git.tree_of_files(&[]).unwrap();
+    let commit = git.commit_tree(&empty, &[], "empty", None, None).unwrap();
+    let linked = root.join("linked");
+    git.worktree_add(&linked, &commit, None).unwrap();
+    files.make_link(root, &root.join("door"));
+    git.mark_ignored(&root.join("door/linked"), "p").unwrap();
+    for path in ["p", "q"] {
+        files.write_whole(&linked.join(path), b"edit").unwrap();
+    }
+    assert_eq!(git.status_paths(&linked).unwrap(), StatusPaths {
+        changed: vec![], untracked: vec!["q".into()], conflicted: vec![],
+    }, "through a symlinked parent");
 
     for (case, marked, outcome, disk) in [
         ("ignored obstruction", true, Moved, b"new".as_slice()),

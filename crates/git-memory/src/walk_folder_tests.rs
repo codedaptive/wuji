@@ -1,6 +1,8 @@
 // codechi:test zut
 use crate::test_files::TestFiles;
+use std::path::Path;
 use wuji_api::{FileSystem, GitRepo};
+use wuji_types::TreeEntryKind::{ExecutableFile, File, Link};
 
 #[test]
 fn walk_folder() {
@@ -20,7 +22,27 @@ fn walk_folder() {
     ] {
         let skip = skip.iter().map(|path| (*path).to_string()).collect::<Vec<_>>();
         let folders = folders.iter().map(|path| (*path).to_string()).collect::<Vec<_>>();
-        let expected = expected.iter().map(|path| (path.to_string(), path.as_bytes().to_vec())).collect();
+        let expected = expected.iter().map(|path| {
+            (path.to_string(), (cfg!(unix).then_some(File), path.as_bytes().to_vec()))
+        }).collect();
         assert_eq!(walk_folder(files.as_ref(), dir, &skip, &folders).unwrap(), expected, "{folders:?}");
+    }
+    let (git, files) = TestFiles::repo();
+    let dir = git.repo();
+    files.write_whole(&dir.join("sub/plain"), b"text").unwrap();
+    files.write_whole_executable(&dir.join("sub/tool"), b"run").unwrap();
+    for (target, link) in [("sub/tool", "to-file"), ("sub", "to-folder"), ("absent", "to-nothing")] {
+        files.make_link(Path::new(target), &dir.join(link));
+    }
+    let walked = walk_folder(files.as_ref(), dir, &[], &[]).unwrap();
+    assert_eq!(walked.len(), 5, "{walked:?}");
+    for (path, kind, bytes) in [
+        ("sub/plain", cfg!(unix).then_some(File), "text"),
+        ("sub/tool", cfg!(unix).then_some(ExecutableFile), "run"),
+        ("to-file", Some(Link), "sub/tool"),
+        ("to-folder", Some(Link), "sub"),
+        ("to-nothing", Some(Link), "absent"),
+    ] {
+        assert_eq!(walked.get(path), Some(&(kind, bytes.as_bytes().to_vec())), "{path}");
     }
 }

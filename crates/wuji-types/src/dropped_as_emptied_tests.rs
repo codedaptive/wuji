@@ -1,6 +1,8 @@
 // codechi:test zut
 use std::cell::Cell;
 
+type Row<'a> = (&'a str, &'a str, &'a str, Result<&'a str, &'static str>, Result<bool, &'static str>, u32);
+
 #[test]
 fn dropped_as_emptied() {
     use crate::{dropped_as_emptied, Oid};
@@ -8,7 +10,7 @@ fn dropped_as_emptied() {
     let running = "3333333333333333333333333333333333333333";
     let parent = "4444444444444444444444444444444444444444";
     let other = "5555555555555555555555555555555555555555";
-    let rows: [(&str, &str, &str, Result<&str, &'static str>, Result<bool, &'static str>, u32); 5] = [
+    let rows: [Row; 5] = [
         ("emptied by the replay", running, other, Ok(parent), Ok(true), 1),
         ("already empty at its source", running, parent, Ok(parent), Ok(false), 1),
         ("differs from the running tip, source changed its parent", other, other, Ok(parent), Ok(false), 0),

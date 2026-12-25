@@ -5,8 +5,9 @@
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::excludes_for_vcs::excludes_for_vcs;
 use crate::oid_from_revision::oid_from_revision;
-use crate::{Exclude, Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
+use wuji_types::{Exclude, GitError, Oid};
 
 impl Git {
     /// The tree of every file in the folder (`self.repo`, which must be its working copy's top) that git does not

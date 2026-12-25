@@ -29,6 +29,6 @@ fn hooks_path() {
         std::fs::create_dir(&nested).unwrap();
         let actual = Git::new(nested).hooks_path().unwrap();
         assert!(actual.is_absolute());
-        assert_eq!(actual, gitio::git_path(&r.path.canonicalize().unwrap()).join(expected));
+        assert_eq!(actual, wuji_types::git_path(&r.path.canonicalize().unwrap()).join(expected));
     });
 }

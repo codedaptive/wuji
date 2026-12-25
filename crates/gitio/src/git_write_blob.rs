@@ -4,8 +4,9 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::oid_from_revision::oid_from_revision;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// The id of a blob holding `bytes` exactly as given, with no filter, attribute or line-ending conversion; empty

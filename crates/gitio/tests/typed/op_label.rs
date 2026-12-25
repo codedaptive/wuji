@@ -1,13 +1,12 @@
 // codechi:test rit
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
-use gitio::{OperationLabel, RefUpdate, UpdateRefsOutcome};
 use std::fs;
-// Unix only: an exec bit; git for Windows runs a #!/bin/sh hook with its own sh without one.
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use testkit::raw_git;
+use wuji_types::{OperationLabel, RefUpdate, UpdateRefsOutcome};
 
 fn install_hook(repo: &Path) {
     let hook = repo.join(".git/hooks/reference-transaction");

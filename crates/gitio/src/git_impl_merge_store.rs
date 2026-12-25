@@ -1,6 +1,7 @@
 use crate::merge_store::MergeStore;
-use crate::{Git, GitError, Oid, TreeEntryKind};
+use crate::Git;
 use std::path::Path;
+use wuji_types::{GitError, Oid, TreeEntryKind};
 
 impl MergeStore for Git {
     fn merge_base(&self, ours: &Oid, theirs: &Oid) -> Result<Option<Oid>, GitError> {

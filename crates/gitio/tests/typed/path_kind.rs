@@ -1,7 +1,7 @@
 // codechi:test zit
 use crate::fixture::{repo, special_tree};
-use gitio::PathKind;
 use std::path::Path;
+use wuji_types::PathKind;
 
 #[test]
 fn path_kind() {

@@ -13,13 +13,13 @@ fn worktree_list() {
     let commit = git.commit_tree(&tree, &[], "base", None, None).unwrap();
     git.worktree_add(&last, &commit, Some("topic")).unwrap();
     git.worktree_add(&first, &commit, None).unwrap();
-    let mut expected = vec![
+    let expected = vec![
         Worktree {
             path: top.to_owned(), head: None, branch: Some("refs/heads/main".into()),
             bare: false, detached: false, prunable: false, admin_dir: None,
         },
         Worktree {
-            path: first.clone(), head: Some(commit.clone()), branch: None,
+            path: first, head: Some(commit.clone()), branch: None,
             bare: false, detached: true, prunable: false, admin_dir: Some(top.join(".git/worktrees/alpha")),
         },
         Worktree {
@@ -28,9 +28,9 @@ fn worktree_list() {
         },
     ];
     assert_eq!(git.worktree_list().unwrap(), expected);
-    files.remove_tree(&first).unwrap();
-    expected[1].prunable = true;
-    assert_eq!(git.worktree_list().unwrap(), expected);
+    files.remove_tree(&top.join("nested")).unwrap();
+    files.write_whole(&top.join("nested"), b"x").unwrap();
+    assert_eq!(git.worktree_list().unwrap(), expected, "a folder the file system cannot answer for is not prunable");
 }
 
 #[test]

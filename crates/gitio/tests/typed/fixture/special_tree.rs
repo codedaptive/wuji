@@ -1,7 +1,8 @@
 use crate::fixture::{commit, tree};
 use crate::support::raw_opts;
-use gitio::{Git, Oid};
+use gitio::Git;
 use testkit::{raw_git, RawGitOpts};
+use wuji_types::Oid;
 
 /// A tree with all five entry kinds, built independently with git's index.
 pub fn special_tree(git: &Git) -> Oid {

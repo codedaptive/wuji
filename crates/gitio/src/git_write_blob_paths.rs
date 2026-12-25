@@ -7,11 +7,11 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::in_folder::in_folder;
-use crate::path_text;
 use crate::peeled_tree::peeled_tree;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
 use std::path::{Path, PathBuf};
+use wuji_types::{GitError, Oid, path_text};
 
 impl Git {
     /// Writes `tree`'s version of each of `paths` into the files and the index of `folder`, over local edits; a folder

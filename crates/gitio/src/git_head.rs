@@ -5,9 +5,10 @@
 
 use crate::in_folder::in_folder;
 use crate::oid_from_revision::oid_from_revision;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::Path;
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// The full ref `folder`'s HEAD names (None when detached) and the commit it points at (None when unborn). A HEAD

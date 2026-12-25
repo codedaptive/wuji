@@ -3,8 +3,9 @@
 //! test calls it.
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
-use crate::{Git, GitError, Oid, PatchId};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
+use wuji_types::{GitError, Oid, PatchId};
 
 impl Git {
     /// The stable patch ID of `commit`'s change against its first parent: a root commit against the empty tree, a

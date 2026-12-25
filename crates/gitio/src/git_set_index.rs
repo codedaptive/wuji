@@ -5,9 +5,10 @@
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::in_folder::in_folder;
 use crate::peeled_tree::peeled_tree;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
 use std::path::Path;
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// Replaces the index of `folder`, a worktree of this repository, with `tree`; files and HEAD are not touched, and

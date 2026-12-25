@@ -8,7 +8,8 @@ impl Store {
         &mut self, files: &dyn FileSystem, folder: &Path, paths: &[String],
     ) -> Result<(), GitError> {
         check_paths(paths)?;
-        let cone = sparse_normalize(&[], paths).map_err(|stderr| GitError {
+        let tracked = self.tracked_files(folder)?;
+        let cone = sparse_normalize(&[], paths, &|path| tracked.contains(path)).map_err(|stderr| GitError {
             args: ["sparse-checkout", "set", "--cone", "--"].map(String::from).into_iter()
                 .chain(paths.iter().cloned()).collect(),
             code: Some(128),

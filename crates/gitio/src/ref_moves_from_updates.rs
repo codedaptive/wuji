@@ -1,5 +1,5 @@
-use crate::{Oid, RefUpdate};
 use ccvcslib::{Expected, RefMove, Revision};
+use wuji_types::{Oid, RefUpdate};
 
 pub(crate) fn ref_moves_from_updates(updates: &[RefUpdate]) -> Vec<RefMove> {
     updates

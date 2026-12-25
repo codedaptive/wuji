@@ -1,6 +1,6 @@
 //! no_nul: refuse caller text holding a NUL before it goes into git's argv or stdin.
 
-use crate::GitError;
+use wuji_types::GitError;
 
 /// Ok when `value` holds no NUL byte. A NUL cannot pass through argv and would cut or shift git's input, so it is
 /// refused with a message naming `what` and the text (lossy UTF-8).

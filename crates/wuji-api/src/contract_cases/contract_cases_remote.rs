@@ -7,6 +7,8 @@ macro_rules! contract_cases_remote {
             push_labelled_sets_a_ref, push_labelled_up_to_date,
             push_labelled_stale_lease_is_refused,
             push_labelled_atomic_one_refused_refuses_all,
+            push_labelled_atomic_same_id_guard_pushes_both,
+            push_labelled_atomic_same_id_guard_stale_refuses_all,
             ls_remote_glob_lists_the_refs_under_it,
         );
     };

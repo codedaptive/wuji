@@ -1,9 +1,9 @@
 // codechi:test zit
 use crate::fixture::repo;
 use crate::support::raw_opts;
-use gitio::ConfigScope;
 use std::panic::catch_unwind;
 use testkit::{raw_git, test_child};
+use wuji_types::ConfigScope;
 
 #[test]
 fn config_setting() {

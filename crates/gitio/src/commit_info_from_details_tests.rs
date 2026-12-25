@@ -2,7 +2,7 @@
 use ccvcslib::{CommitDetails, Person as VcsPerson, Revision};
 
 use crate::commit_info_from_details::commit_info_from_details;
-use crate::{CommitInfo, Oid, Person};
+use wuji_types::{CommitInfo, Oid, Person};
 
 #[test]
 fn converts_commit_details() {

@@ -1,9 +1,9 @@
 // codechi:test rit
 use crate::fixture::repo;
 use crate::support::raw_opts;
-use gitio::ConfigScope;
 use std::{fs, panic::catch_unwind, path::PathBuf};
 use testkit::{raw_git, test_child};
+use wuji_types::ConfigScope;
 
 #[test]
 fn hooks_path_setting() {

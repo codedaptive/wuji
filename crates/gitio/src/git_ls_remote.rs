@@ -3,8 +3,9 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::ref_list_from_values::ref_list_from_values;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// The remote's refs matching `patterns` as (oid, refname), in git's order; every ref git lists for the remote,

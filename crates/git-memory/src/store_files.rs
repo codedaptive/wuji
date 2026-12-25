@@ -1,23 +1,9 @@
-use crate::{object::Object, store::Store};
+use crate::store::Store;
 use std::collections::BTreeMap;
-use wuji_types::{GitError, Oid, TreeEntryKind};
+use wuji_types::{GitError, Oid};
 
 impl Store {
     pub(crate) fn files(&self, tree: &Oid) -> Result<BTreeMap<String, Oid>, GitError> {
-        let mut files = BTreeMap::new();
-        let mut pending = vec![(String::new(), self.tree_of(tree)?)];
-        while let Some((prefix, id)) = pending.pop() {
-            let Object::Tree(entries) = self.object(&id)? else {
-                return Err(GitError::refusal(vec![], format!("not a tree: {id}")));
-            };
-            for (name, (kind, child)) in entries {
-                if *kind == TreeEntryKind::Folder {
-                    pending.push((format!("{prefix}{name}/"), child.clone()));
-                } else {
-                    files.insert(format!("{prefix}{name}"), child.clone());
-                }
-            }
-        }
-        Ok(files)
+        Ok(self.entries(tree)?.into_iter().map(|(path, (_, id))| (path, id)).collect())
     }
 }

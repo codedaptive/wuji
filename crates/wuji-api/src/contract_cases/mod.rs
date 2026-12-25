@@ -18,13 +18,13 @@ mod contract_cases_folder;
 
 #[macro_export]
 macro_rules! contract_cases {
-    (@tests $suite:ident, $factory:ident, $($(#[$meta:meta])* $case:ident $(($hook:ident))?),+ $(,)?) => {
+    (@tests $suite:ident, $factory:ident, $($(#[$meta:meta])* $case:ident $(($($hook:ident),+))?),+ $(,)?) => {
         mod $suite {
             $(
                 $(#[$meta])*
                 #[test]
                 fn $case() {
-                    $crate::contract::$suite::$case(super::$factory $(, super::$hook)?);
+                    $crate::contract::$suite::$case(super::$factory $($(, super::$hook)+)?);
                 }
             )+
         }
@@ -68,16 +68,16 @@ macro_rules! contract_cases {
     (refs, $factory:ident) => {
         $crate::contract_cases_refs!($factory);
     };
-    (objects, $factory:ident) => {
-        $crate::contract_cases_objects!($factory);
+    (objects, $factory:ident, $typed:ident) => {
+        $crate::contract_cases_objects!($factory, $typed);
     };
-    (history, $factory:ident) => {
-        $crate::contract_cases_history!($factory);
+    (history, $factory:ident, $typed:ident) => {
+        $crate::contract_cases_history!($factory, $typed);
     };
     (remote, $factory:ident) => {
         $crate::contract_cases_remote!($factory);
     };
-    (folder, $factory:ident, $gone:ident, $link:ident) => {
-        $crate::contract_cases_folder!($factory, $gone, $link);
+    (folder, $factory:ident, $gone:ident, $link:ident, $unmerge:ident, $ignore:ident, $typed:ident, $place:ident, $runnable:ident) => {
+        $crate::contract_cases_folder!($factory, $gone, $link, $unmerge, $ignore, $typed, $place, $runnable);
     };
 }

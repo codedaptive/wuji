@@ -2,7 +2,7 @@
 use ccvcslib::WorkingCopyChanges;
 
 use crate::status_paths_from_changes::status_paths_from_changes;
-use crate::StatusPaths;
+use wuji_types::StatusPaths;
 
 #[test]
 fn converts_working_copy_changes() {

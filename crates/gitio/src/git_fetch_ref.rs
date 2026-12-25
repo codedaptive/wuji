@@ -3,8 +3,9 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::fetch_ref_outcome_from_fetch::fetch_ref_outcome_from_fetch;
-use crate::{FetchRefOutcome, Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
+use wuji_types::{FetchRefOutcome, GitError};
 
 impl Git {
     /// Sets local ref `dst` to the remote's ref `src`, forced even when that is not a fast-forward, writing no other

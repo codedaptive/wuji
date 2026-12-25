@@ -1,9 +1,9 @@
 // codechi:test rit
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
-use gitio::{HookedCommitOutcome, SigningFailed};
 use std::{fs, io::ErrorKind, panic::catch_unwind, process::Command};
 use testkit::{raw_git, test_child};
+use wuji_types::{HookedCommitOutcome, SigningFailed};
 
 fn signing_cases(form: &str) {
     match Command::new("ssh-keygen").arg("-?").output() {

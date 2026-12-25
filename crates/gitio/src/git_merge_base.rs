@@ -5,8 +5,9 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::oid_from_revision::oid_from_revision;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// The best common ancestor of `a` and `b`, or None when their histories share no commit. An unknown commit is

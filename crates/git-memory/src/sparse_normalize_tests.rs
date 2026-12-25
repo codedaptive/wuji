@@ -35,6 +35,18 @@ fn sparse_normalize_rows() {
         let paths: Vec<String> = paths.iter().map(|path| path.to_string()).collect();
         let expected = expected.map(|list| list.iter().map(|path| path.to_string()).collect::<Vec<_>>())
             .map_err(String::from);
-        assert_eq!(sparse_normalize(&[], &paths), expected, "{paths:?}");
+        assert_eq!(sparse_normalize(&[], &paths, &|_| false), expected, "{paths:?}");
+    }
+    for (paths, expected) in [
+        (&["d/f"][..], Err("fatal: 'd/f' is not a directory; to treat it as a directory anyway, rerun with --skip-checks")),
+        (&["./f"][..], Ok(&["f"][..])),
+        (&["f/"][..], Ok(&["f"][..])),
+        (&["/f"][..], Err(slash)),
+        (&["f", ".."], Err("fatal: 'f' is not a directory; to treat it as a directory anyway, rerun with --skip-checks")),
+    ] {
+        let paths: Vec<String> = paths.iter().map(|path| path.to_string()).collect();
+        let expected = expected.map(|list| list.iter().map(|path| path.to_string()).collect::<Vec<_>>())
+            .map_err(String::from);
+        assert_eq!(sparse_normalize(&[], &paths, &|path| path == "f" || path == "d/f"), expected, "{paths:?}");
     }
 }

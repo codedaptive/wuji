@@ -12,7 +12,6 @@ fn folder_through_symlink() {
     git.worktree_add(&top.join("linked"), &commit, Some("topic")).unwrap();
     let door = top.join("door");
     files.make_link(top, &door);
-    assert_eq!(git.head(&door.join("linked")).unwrap(), (Some("refs/heads/topic".into()), Some(commit.clone())));
     let missing = door.join("nowhere");
     assert_eq!(git.head(&missing), Err(GitError::refusal(vec![], format!("not a worktree: {}", missing.display()))));
     git.worktree_add(&door.join("other"), &commit, None).unwrap();

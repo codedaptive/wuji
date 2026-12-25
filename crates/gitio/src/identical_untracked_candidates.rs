@@ -4,8 +4,9 @@
 //! so it has no unit tests; the ZIT tests/typed/folder_move_identical_untracked.rs covers it.
 
 use crate::same_tree_entry::same_tree_entry;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use std::path::PathBuf;
+use wuji_types::{GitError, Oid};
 
 /// The paths of `files` (the working copy's files as a tree) that differ from `old`, are absent from `old` and from
 /// `index` (the index as a tree), and whose entry in `files` equals `new`'s: the same kind (a file, an executable file

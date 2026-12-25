@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::fixture::{commit, repo, tree};
-use gitio::BaselineQuery;
+use wuji_types::BaselineQuery;
 
 #[test]
 fn output_chars() {

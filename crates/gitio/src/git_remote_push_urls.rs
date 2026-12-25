@@ -2,8 +2,9 @@
 //! (`remote_push_urls`) in the repository and returns its answer unchanged.
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
-use crate::{Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
+use wuji_types::GitError;
 
 impl Git {
     /// The URLs git would push `remote` to, exactly as git prints them: its `pushurl` values in config order when any

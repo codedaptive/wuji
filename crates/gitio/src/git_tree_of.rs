@@ -3,8 +3,9 @@
 
 use crate::oid_from_revision::oid_from_revision;
 use crate::peeled_tree::peeled_tree;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// The tree id of `commit`. A commit, an annotated tag or a tree id each answer its tree (any tree-ish git's

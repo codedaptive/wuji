@@ -1,11 +1,13 @@
 use crate::{covered::covered, io_refusal::io_refusal, under_folder_named::under_folder_named};
 use std::{collections::BTreeMap, path::Path};
 use wuji_api::FileSystem;
-use wuji_types::{path_text, FsEntryKind, GitError};
+use wuji_types::{path_text, FsEntryKind, GitError, TreeEntryKind};
+
+type Walked = BTreeMap<String, (Option<TreeEntryKind>, Vec<u8>)>;
 
 pub(crate) fn walk_folder(
     files: &dyn FileSystem, folder: &Path, skip: &[String], folders: &[String],
-) -> Result<BTreeMap<String, Vec<u8>>, GitError> {
+) -> Result<Walked, GitError> {
     let mut entries = BTreeMap::new();
     visit(files, folder, "", skip, folders, &mut entries)?;
     Ok(entries)
@@ -13,7 +15,7 @@ pub(crate) fn walk_folder(
 
 fn visit(
     files: &dyn FileSystem, dir: &Path, prefix: &str, skip: &[String], folders: &[String],
-    entries: &mut BTreeMap<String, Vec<u8>>,
+    entries: &mut Walked,
 ) -> Result<(), GitError> {
     let Some(names) = files.list(dir).map_err(io_refusal(dir))? else { return Ok(()) };
     for name in names {
@@ -32,10 +34,19 @@ fn visit(
             }
             FsEntryKind::File => {
                 if let Some(bytes) = files.read(&path).map_err(io_refusal(&path))? {
-                    entries.insert(key, bytes);
+                    let kind = cfg!(unix).then(|| {
+                        if files.runnable(&path) { TreeEntryKind::ExecutableFile } else { TreeEntryKind::File }
+                    });
+                    entries.insert(key, (kind, bytes));
                 }
             }
-            FsEntryKind::Link | FsEntryKind::Other => {}
+            FsEntryKind::Link => {
+                if let Some(target) = entry.target {
+                    let bytes = target.as_os_str().as_encoded_bytes().to_vec();
+                    entries.insert(key, (Some(TreeEntryKind::Link), bytes));
+                }
+            }
+            FsEntryKind::Other => {}
         }
     }
     Ok(())

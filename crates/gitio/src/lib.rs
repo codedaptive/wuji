@@ -129,13 +129,6 @@ mod worktrees_from_siblings;
 
 pub use git::Git;
 pub use merge_rules::MergeRules;
-pub use wuji_types::{
-    BaselineQuery, CommitInfo, ConfigScope, ConfigSetting, EntryKind, Exclude, FetchRefOutcome, FolderMoveOutcome, GitError,
-    HookedCommitOutcome, HookedCommitRefusal, HooksPathSetting, IndexTreeError, MergeTreeOutcome, NestedPin,
-    Oid, OperationLabel, PatchId, PathKind, Person, PushLease, PushOutcome, PushRef, PushRefusal, RefUpdate,
-    ReplayOutcome, SigningFailed, StatusPaths, TreeEntryError, TreeEntryKind, TreeWithPathsAnswerError,
-    TreeWithPathsRefusal, UpdateRefsOutcome, Version, Worktree, git_path, path_text,
-};
 
 #[cfg(test)]
 mod admin_dir_of_tests;

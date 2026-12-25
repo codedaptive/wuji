@@ -2,9 +2,10 @@
 //! the folder.
 
 use crate::in_folder::in_folder;
-use crate::{Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::Path;
+use wuji_types::GitError;
 
 impl Git {
     /// Makes `folder` (a worktree of this repository) hold only `paths` (cone mode: whole folders, plus the files at

@@ -1,9 +1,9 @@
 //! merge_tree_outcome_from_merge: ccvcslib's answer to question 55 (`merge_trees`) as gitio's MergeTreeOutcome.
 
 use crate::oid_from_revision::oid_from_revision;
-use crate::{GitError, MergeTreeOutcome};
 use ccvcslib::MergeOutcome;
 use std::path::PathBuf;
+use wuji_types::{GitError, MergeTreeOutcome};
 
 /// Clean keeps its tree; Conflicted keeps its tree and each conflicted path, in order, as `files`. A tree that is not
 /// a full id is oid_from_revision's refusal.

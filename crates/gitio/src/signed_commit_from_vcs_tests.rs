@@ -2,7 +2,7 @@
 use ccvcslib::{Revision, SignedCommitOutcome};
 
 use crate::signed_commit_from_vcs::signed_commit_from_vcs;
-use crate::{GitError, Oid};
+use wuji_types::{GitError, Oid};
 
 const ID: &str = "0123456789abcdef0123456789abcdef01234567";
 

@@ -1,7 +1,7 @@
 // codechi:test zit
 use crate::vcs_person::vcs_person;
-use crate::Person;
 use std::time::{Duration, UNIX_EPOCH};
+use wuji_types::Person;
 
 #[test]
 fn converts_people() {

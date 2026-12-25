@@ -1,7 +1,8 @@
 //! Git::update_refs: move several refs at once, all or none, with no operation label. Its conversions are covered by
 //! ref_moves_from_updates_tests and update_refs_outcome_from_move_tests; ccvcslib's tests prove the transaction.
 
-use crate::{Git, GitError, RefUpdate, UpdateRefsOutcome};
+use crate::Git;
+use wuji_types::{GitError, RefUpdate, UpdateRefsOutcome};
 
 impl Git {
     /// Moves every ref in `updates` or none of them, each only if it holds its expected old value. Returns Stale

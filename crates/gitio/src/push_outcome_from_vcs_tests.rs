@@ -2,7 +2,7 @@
 use ccvcslib::{PushOutcome as VcsPushOutcome, PushRefusal as VcsPushRefusal};
 
 use crate::push_outcome_from_vcs::push_outcome_from_vcs;
-use crate::{PushOutcome, PushRefusal};
+use wuji_types::{PushOutcome, PushRefusal};
 
 #[test]
 fn converts_push_outcomes() {

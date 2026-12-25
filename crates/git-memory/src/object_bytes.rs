@@ -8,7 +8,13 @@ impl Object {
             Self::Tree(entries) => {
                 let mut bytes = Vec::new();
                 for (name, (kind, id)) in entries {
-                    let mode = if *kind == TreeEntryKind::Folder { "40000" } else { "100644" };
+                    let mode = match kind {
+                        TreeEntryKind::File => "100644",
+                        TreeEntryKind::ExecutableFile => "100755",
+                        TreeEntryKind::Link => "120000",
+                        TreeEntryKind::NestedRepository => "160000",
+                        TreeEntryKind::Folder => "40000",
+                    };
                     bytes.extend(format!("{mode} {name}\0{id}").bytes());
                 }
                 bytes

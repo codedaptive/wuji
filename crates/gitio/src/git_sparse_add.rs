@@ -1,9 +1,10 @@
 //! Git::sparse_add: widen a folder's sparse paths. It asks ccvcslib's question 66 (`add_paths`) in the folder.
 
 use crate::in_folder::in_folder;
-use crate::{Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::Path;
+use wuji_types::GitError;
 
 impl Git {
     /// Adds `paths` (whole folders) to the cone of `folder`, a sparse worktree of this repository, and fills them; no

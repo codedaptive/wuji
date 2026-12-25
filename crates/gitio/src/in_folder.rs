@@ -1,7 +1,7 @@
 use crate::git_error_in_folder::git_error_in_folder;
 use crate::into_git_error::IntoGitError;
-use crate::GitError;
 use std::path::Path;
+use wuji_types::GitError;
 
 pub(crate) fn in_folder<T, E: IntoGitError>(
     folder: &Path,

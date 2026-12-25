@@ -3,9 +3,10 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::path_from_repo::path_from_repo;
-use crate::{Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::Path;
+use wuji_types::GitError;
 
 impl Git {
     /// Removes the worktree at `path` and deletes its folder. Without `force` git refuses a worktree with changes or

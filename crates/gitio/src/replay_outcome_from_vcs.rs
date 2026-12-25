@@ -1,8 +1,8 @@
 //! replay_outcome_from_vcs: ccvcslib's answer to question 56 (`replay_onto`) as gitio's ReplayOutcome.
 
 use crate::oid_from_revision::oid_from_revision;
-use crate::{GitError, RefUpdate, ReplayOutcome};
 use ccvcslib::{Expected, RefMove};
+use wuji_types::{GitError, RefUpdate, ReplayOutcome};
 
 /// Moves is Replayed, one RefUpdate per move in order: the ref, the replayed commit as `new` and the value it held as
 /// `old`; Conflicted stays Conflicted. A move with no new value (a delete) is refused naming its ref, since a replay

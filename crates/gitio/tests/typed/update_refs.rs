@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::fixture::{commit, repo, set_ref, tree};
-use gitio::{Oid, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{Oid, RefUpdate, UpdateRefsOutcome};
 
 #[test]
 fn update_refs() {

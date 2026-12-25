@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::signing_failure_error::signing_failure_error;
-use crate::{GitError, SigningFailed};
+use wuji_types::{GitError, SigningFailed};
 
 #[test]
 fn signing_failure_error_cases() {

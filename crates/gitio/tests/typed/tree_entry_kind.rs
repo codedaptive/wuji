@@ -1,7 +1,7 @@
 // codechi:test zit
 use crate::fixture::{commit, repo, special_tree};
-use gitio::TreeEntryKind;
 use std::{panic::catch_unwind, path::Path};
+use wuji_types::TreeEntryKind;
 
 #[test]
 fn tree_entry_kind_reports_each_kind_and_absence() {

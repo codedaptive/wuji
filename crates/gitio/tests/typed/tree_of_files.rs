@@ -1,9 +1,9 @@
 // codechi:test rit
 use crate::fixture::{repo, tree};
 use crate::support::raw_opts;
-use gitio::Oid;
 use std::{fs, panic::catch_unwind, path::Path};
 use testkit::raw_git;
+use wuji_types::Oid;
 
 #[test]
 fn tree_of_files_writes_exactly_the_files() {

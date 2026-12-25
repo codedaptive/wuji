@@ -1,7 +1,7 @@
 // codechi:test zit
 use crate::fixture::{commit, repo, set_ref, tree};
-use gitio::ReplayOutcome;
 use std::{fs, path::Path};
+use wuji_types::ReplayOutcome;
 
 #[test]
 fn replay_union_driver_from_onto() {

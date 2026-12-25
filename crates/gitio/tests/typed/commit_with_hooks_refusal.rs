@@ -1,12 +1,11 @@
 // codechi:test rit
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
-use gitio::HookedCommitOutcome;
 use std::{fs, panic::catch_unwind};
-// Unix only: an exec bit; git for Windows runs a #!/bin/sh hook with its own sh without one.
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use testkit::raw_git;
+use wuji_types::HookedCommitOutcome;
 
 #[test]
 fn commit_with_hooks_refusal() {

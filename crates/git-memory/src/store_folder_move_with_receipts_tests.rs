@@ -1,7 +1,7 @@
 // codechi:test zut
 use crate::test_files::TestFiles;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
-use wuji_types::{FolderMoveOutcome::{Moved, Refused}, RefUpdate};
+use wuji_types::{FolderMoveOutcome::{Moved, Refused}, RefUpdate, TreeEntryKind::{ExecutableFile, File}};
 
 #[test]
 fn folder_move_with_receipts() {
@@ -39,6 +39,20 @@ fn folder_move_with_receipts() {
         assert_eq!(git.index_tree(root).unwrap(), tree(staged), "{case}");
         assert_eq!(files.read(&path).unwrap().as_deref(), disk.map(str::as_bytes), "{case}");
     }
+
+    let (git, files) = TestFiles::repo();
+    let root = git.repo();
+    let blob = git.write_blob(b"same").unwrap();
+    let [plain, runnable] = [File, ExecutableFile].map(|kind| {
+        git.tree_of_entries(&[("p".into(), kind, blob.clone())]).unwrap()
+    });
+    git.set_index(root, &plain).unwrap();
+    files.write_whole(&root.join("p"), b"same").unwrap();
+    assert_eq!(git.folder_move_with_receipts(root, &plain, &runnable, &|_| false), Ok(Moved), "mode only");
+    assert!(files.runnable(&root.join("p")), "mode only");
+    assert_eq!(files.read(&root.join("p")).unwrap().as_deref(), Some(b"same".as_slice()), "mode only");
+    assert_eq!(git.tree_entry_kind(&git.index_tree(root).unwrap(), std::path::Path::new("p")),
+        Ok(Some(ExecutableFile)), "mode only");
 
     let refused = Refused(vec!["a".into(), "z".into()]);
     let top = ["a", "z", "delete", "removed"];

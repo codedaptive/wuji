@@ -1,8 +1,8 @@
 // codechi:test zit
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
-use gitio::Oid;
 use testkit::{raw_git, RawGitOpts};
+use wuji_types::Oid;
 
 #[test]
 fn rev_parse() {

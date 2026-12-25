@@ -57,12 +57,11 @@ fn sparse_add() {
         code: Some(128), stderr: "fatal: no sparse-checkout to add to".into(),
     });
     assert!(!git.is_sparse(dir).unwrap());
-    let bad_path = git.sparse_add(dir, &["-x".into()]).unwrap_err();
-    assert_eq!((bad_path.code, bad_path.stderr.as_str()), (None, "not a usable path: \"-x\""));
+    assert_eq!(git.sparse_add(dir, &["-x".into()]), Err(GitError::refusal(vec![], "not a usable path: \"-x\"")));
     assert!(!git.is_sparse(dir).unwrap());
     git.sparse_set(dir, &["m".into()]).unwrap();
     for bad in ["", "-x", "a\nb", "a\rb", "a\0b"] {
-        assert_eq!(git.sparse_add(dir, &["b".into(), bad.into()]).unwrap_err().code, None);
+        assert_eq!(git.sparse_add(dir, &["b".into(), bad.into()]), Err(GitError::refusal(vec![], format!("not a usable path: {bad:?}"))), "{bad:?}");
         assert_eq!(git.sparse_list(dir).unwrap(), [PathBuf::from("m")]);
     }
     git.sparse_add(dir, &["z".into(), "a".into(), "z".into()]).unwrap();
@@ -82,4 +81,12 @@ fn sparse_add() {
     }
     git.sparse_add(dir, &["b//c".into(), "./m".into(), "z/..".into(), "a/q".into()]).unwrap();
     assert_eq!(git.sparse_list(dir).unwrap(), ["a", "b/c", "m", "z"].map(PathBuf::from));
+    let (git, _, dir, _) = TestFiles::sparse_worktree();
+    git.worktree_fill(&dir).unwrap();
+    git.sparse_set(&dir, &["src".into()]).unwrap();
+    assert_eq!(git.sparse_add(&dir, &["src2/b".into()]), Err(GitError {
+        args: ["sparse-checkout", "add", "--", "src2/b"].map(String::from).into(),
+        code: Some(128), stderr: "fatal: 'src2/b' is not a directory; to treat it as a directory anyway, rerun with --skip-checks".into(),
+    }));
+    assert_eq!(git.sparse_list(&dir).unwrap(), [PathBuf::from("src")]);
 }

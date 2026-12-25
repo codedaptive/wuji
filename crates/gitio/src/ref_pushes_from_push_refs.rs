@@ -1,7 +1,7 @@
 //! ref_pushes_from_push_refs: gitio's push refs as ccvcslib's pushes for question 69 (`push_refs`).
 
-use crate::{PushLease, PushRef};
 use ccvcslib::{PushCheck, RefPush, Revision};
+use wuji_types::{PushLease, PushRef};
 
 /// One push per ref, in order: `new` as the local id (None deletes), and the lease as the check: Unleased is
 /// FastForwardOnly (git's fast-forward rule alone), Absent is MustNotExist, At is At the same id.

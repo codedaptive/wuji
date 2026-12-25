@@ -1,9 +1,9 @@
 //! worktrees_from_siblings: ccvcslib's answer to question 38 (`sibling_working_copies`) as gitio's Worktrees.
 
 use crate::oid_from_revision::oid_from_revision;
-use crate::{GitError, Worktree};
 use ccvcslib::SiblingWorkingCopy;
 use std::path::{Path, PathBuf};
+use wuji_types::{GitError, Worktree};
 
 /// One Worktree per sibling, in order, path = root, head = revision, branch kept. ccvcslib's reader leaves a bare
 /// entry (git's `bare` line) with neither revision nor branch, and every other entry has a revision, so `bare` is

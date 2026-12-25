@@ -2,7 +2,7 @@
 use ccvcslib::FetchOutcome;
 
 use crate::fetch_ref_outcome_from_fetch::fetch_ref_outcome_from_fetch;
-use crate::FetchRefOutcome;
+use wuji_types::FetchRefOutcome;
 
 #[test]
 fn converts_fetch_outcomes() {

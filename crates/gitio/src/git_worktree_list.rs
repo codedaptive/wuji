@@ -2,11 +2,11 @@ use crate::admin_dir_of::admin_dir_of;
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::windows_form::windows_form;
 use crate::worktrees_from_siblings::worktrees_from_siblings;
-use crate::{Git, GitError, Worktree};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::fs;
 use std::path::{Path, PathBuf};
-use wuji_types::realpath_forgiving;
+use wuji_types::{GitError, Worktree, realpath_forgiving};
 
 impl Git {
     pub fn worktree_list(&self) -> Result<Vec<Worktree>, GitError> {

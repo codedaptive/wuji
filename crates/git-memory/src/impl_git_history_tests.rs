@@ -1,7 +1,8 @@
 // codechi:test zut
 use crate::GitMemory;
+use std::path::PathBuf;
 use wuji_api::{GitHistory, GitObjects};
-use wuji_types::Oid;
+use wuji_types::{Oid, TreeEntryKind::{self, *}};
 
 fn commit(git: &GitMemory, parents: &[Oid], text: &str) -> Oid {
     let blob = git.write_blob(text.as_bytes()).unwrap();
@@ -43,6 +44,20 @@ fn first_parent_list() {
 }
 
 #[test]
+fn changed_files() {
+    let git = GitMemory::new(if cfg!(windows) { r"C:\repo" } else { "/repo" });
+    let blob = git.write_blob(b"x\n").unwrap();
+    let tree = |kind: TreeEntryKind| git.tree_of_entries(&[("file".into(), kind, blob.clone())]).unwrap();
+    for (case, old, new, expected) in [
+        ("made executable", File, ExecutableFile, vec![PathBuf::from("file")]),
+        ("made a link", File, Link, vec!["file".into()]),
+        ("same kind and blob", ExecutableFile, ExecutableFile, vec![]),
+    ] {
+        assert_eq!(git.changed_files(&tree(old), &tree(new)).unwrap(), expected, "{case}");
+    }
+}
+
+#[test]
 fn patch_id() {
     let git = GitMemory::new(if cfg!(windows) { r"C:\repo" } else { "/repo" });
     let patch = |base, tip| {
@@ -60,6 +75,20 @@ fn patch_id() {
     ] {
         assert_eq!(&patch(base, tip) == reference, same, "{case}");
     }
+}
+
+#[test]
+fn patch_id_mode_only() {
+    let git = GitMemory::new(if cfg!(windows) { r"C:\repo" } else { "/repo" });
+    let blob = git.write_blob(b"x\n").unwrap();
+    let commit = |parents: &[Oid], kind: TreeEntryKind| {
+        let tree = git.tree_of_entries(&[("file".into(), kind, blob.clone())]).unwrap();
+        git.commit_tree(&tree, parents, "mode", None, None).unwrap()
+    };
+    let patch = |old, new| git.patch_id(&commit(&[commit(&[], old)], new)).unwrap();
+    let made_executable = patch(File, ExecutableFile);
+    assert!(made_executable.is_some());
+    assert_ne!(made_executable, patch(ExecutableFile, File));
 }
 
 #[test]

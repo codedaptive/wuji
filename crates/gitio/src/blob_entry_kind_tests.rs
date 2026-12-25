@@ -2,7 +2,7 @@
 use ccvcslib::RevisionEntryKind;
 
 use crate::blob_entry_kind::blob_entry_kind;
-use crate::TreeEntryKind;
+use wuji_types::TreeEntryKind;
 
 #[test]
 fn chooses_or_refuses_each_kind() {

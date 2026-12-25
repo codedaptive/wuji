@@ -1,11 +1,11 @@
 // codechi:test rit
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
-use gitio::{FolderMoveOutcome, Oid};
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::{fs, panic::catch_unwind, path::PathBuf};
 use testkit::{raw_git, RawGitOpts};
+use wuji_types::{FolderMoveOutcome, Oid};
 
 #[test]
 fn folder_move_identical_untracked() {

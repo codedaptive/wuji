@@ -2,7 +2,7 @@
 use ccvcslib::{PushCheck, RefPush, Revision};
 
 use crate::ref_pushes_from_push_refs::ref_pushes_from_push_refs;
-use crate::{Oid, PushLease, PushRef};
+use wuji_types::{Oid, PushLease, PushRef};
 
 const A: &str = "0123456789abcdef0123456789abcdef01234567";
 const B: &str = "abcdef0123456789abcdef0123456789abcdef01";

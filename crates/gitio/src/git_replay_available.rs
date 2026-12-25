@@ -2,8 +2,9 @@
 //! (`can_replay`) in the repository and reads the answer with replay_available_from_vcs.
 
 use crate::replay_available_from_vcs::replay_available_from_vcs;
-use crate::{Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
+use wuji_types::GitError;
 
 impl Git {
     /// True for any git with a `replay` command, with or without `--ref-action` (a replay without it prints its ref

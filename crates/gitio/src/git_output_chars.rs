@@ -7,9 +7,10 @@ use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::in_folder::in_folder;
 use crate::listing_from_query::listing_from_query;
 use crate::usable_worktree_path::usable_worktree_path;
-use crate::{BaselineQuery, Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::Path;
+use wuji_types::{BaselineQuery, GitError};
 
 impl Git {
     /// The characters git writes to stdout for `query` run in `folder`: bytes that are not UTF-8 continuation bytes,

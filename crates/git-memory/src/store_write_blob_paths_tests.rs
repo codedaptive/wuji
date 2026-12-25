@@ -1,7 +1,7 @@
 // codechi:test zut
 use crate::test_files::TestFiles;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
-use wuji_types::GitError;
+use wuji_types::{GitError, TreeEntryKind::{ExecutableFile, Link}};
 
 #[test]
 fn write_blob_paths() {
@@ -29,4 +29,11 @@ fn write_blob_paths() {
         assert_eq!(&git.index_tree(root).unwrap(), expected, "{paths:?}");
         assert_eq!(files.read(&root.join("dir/a")).unwrap().as_deref(), Some(text.as_bytes()), "{paths:?}");
     }
+
+    let link = ("keep".into(), Link, git.write_blob(b"dir/a").unwrap());
+    let executable = ("dir/a".into(), ExecutableFile, git.write_blob(b"run").unwrap());
+    git.set_index(root, &git.tree_of_entries(std::slice::from_ref(&link)).unwrap()).unwrap();
+    let source = git.tree_of_entries(std::slice::from_ref(&executable)).unwrap();
+    git.write_blob_paths(root, &source, &["dir/a".into()]).unwrap();
+    assert_eq!(git.index_tree(root).unwrap(), git.tree_of_entries(&[link, executable]).unwrap());
 }

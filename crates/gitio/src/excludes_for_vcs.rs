@@ -1,6 +1,6 @@
 //! excludes_for_vcs: gitio's excludes as ccvcslib's, for question 57 (`files_as_tree`).
 
-use crate::Exclude;
+use wuji_types::Exclude;
 
 /// One ccvcslib exclude per gitio exclude, in order, of the same kind and with the same text.
 pub(crate) fn excludes_for_vcs(excludes: &[Exclude]) -> Vec<ccvcslib::Exclude> {

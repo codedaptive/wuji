@@ -4,8 +4,9 @@
 //! git, so it has no unit tests; the ZITs tests/typed/folder_move_identical_untracked.rs and
 //! tests/typed/folder_move_receipts.rs cover it.
 
-use crate::{Git, GitError, Oid, TreeEntryKind};
+use crate::Git;
 use std::path::Path;
+use wuji_types::{GitError, Oid, TreeEntryKind};
 
 /// Whether `path` is the same file, executable file or link in both trees: the same kind and the same blob id. A
 /// folder, a nested repository or a path either tree lacks is not; tree_entry is asked only of blob kinds.

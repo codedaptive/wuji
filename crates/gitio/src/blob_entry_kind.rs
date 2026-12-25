@@ -1,7 +1,7 @@
 //! blob_entry_kind: which kind Git::tree_with_blobs writes a path's new blob as, from the kind its base holds there.
 
-use crate::{GitError, TreeEntryKind};
 use ccvcslib::RevisionEntryKind;
+use wuji_types::{GitError, TreeEntryKind};
 
 /// A file stays a file and an executable file stays executable, as question 77's kind of the same name. A path the
 /// base lacks, or holds as a link, a folder or a nested repository, is refused before anything is written: a GitError

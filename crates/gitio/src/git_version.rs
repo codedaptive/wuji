@@ -1,6 +1,7 @@
 //! Git::version: the installed git's release, checked against ccwuji's floor.
 
-use crate::{Git, GitError, Version};
+use crate::Git;
+use wuji_types::{GitError, Version};
 
 impl Git {
     /// Asks `system_version` (ccvcslib's question 71) and reads the release from the text git reported. The floor

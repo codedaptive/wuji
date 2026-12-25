@@ -3,9 +3,10 @@
 
 use crate::in_folder::in_folder;
 use crate::nested_pins_from_vcs::nested_pins_from_vcs;
-use crate::{Git, GitError, NestedPin};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::Path;
+use wuji_types::{GitError, NestedPin};
 
 impl Git {
     /// Every nested repository the index of `folder`'s working copy records, whatever folder of it `folder` is, each

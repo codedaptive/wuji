@@ -1,5 +1,4 @@
-use crate::GitError;
-use wuji_types::SIGNING_FAILED_STDERR;
+use wuji_types::{GitError, SIGNING_FAILED_STDERR};
 
 pub(crate) fn signing_failure_error(output: &str) -> GitError {
     GitError {

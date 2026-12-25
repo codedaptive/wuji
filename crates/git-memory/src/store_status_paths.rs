@@ -1,3 +1,4 @@
+use crate::same_mode::same_mode;
 use crate::{covered::covered, in_cone::in_cone, object::Object, store::Store, walk_folder::walk_folder};
 use std::path::Path;
 use wuji_api::FileSystem;
@@ -13,15 +14,16 @@ impl Store {
             &["-c", "diff.autoRefreshIndex=false", "status", "--porcelain=v2", "-z",
                 "--untracked-files=all", "--no-renames"],
             "fatal: bad object HEAD",
-        )?.1.map(|id| self.files(&id)).transpose()?.unwrap_or_default();
-        let index = state.index.as_ref().map(|id| self.files(id)).transpose()?.unwrap_or_default();
+        )?.1.map(|id| self.entries(&id)).transpose()?.unwrap_or_default();
+        let index = state.index.as_ref().map(|id| self.entries(id)).transpose()?.unwrap_or_default();
         let mut work = walk_folder(files, folder, &self.nested_folders(folder), &[])?;
         let mut changed = Vec::new();
-        for (path, id) in index {
+        for (path, entry) in index {
             let local = work.remove(&path);
-            if head.remove(&path).as_ref() != Some(&id)
+            if head.remove(&path).as_ref() != Some(&entry)
                 || (local.is_some() || in_cone(state.sparse.as_deref(), &path))
-                    && !matches!(self.object(&id)?, Object::Blob(bytes) if local.as_ref() == Some(bytes))
+                    && !matches!(self.object(&entry.1)?, Object::Blob(blob) if local.as_ref()
+                        .is_some_and(|(walked, bytes)| bytes == blob && same_mode(*walked, entry.0, true)))
             {
                 changed.push(path);
             }

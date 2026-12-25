@@ -326,6 +326,15 @@
 - Keep a commit whose merged tree differs from the running tip's tree without reading the parent — src/dropped_as_emptied_tests.rs::dropped_as_emptied
 - Return the parent read's error unchanged — src/dropped_as_emptied_tests.rs::dropped_as_emptied
 
+## drop_nested_paths
+
+- Drop a path under another listed path at a '/' boundary — src/drop_nested_paths_tests.rs::drop_nested_paths
+- Keep a path that only shares a name prefix with another, such as ab beside a — src/drop_nested_paths_tests.rs::drop_nested_paths
+- Keep equal paths, both of them — src/drop_nested_paths_tests.rs::drop_nested_paths
+- Keep a path under a trailing-slash parent, such as a/b beside a/ — src/drop_nested_paths_tests.rs::drop_nested_paths
+- Drop a trailing-slash path under its bare parent, such as a/ beside a — src/drop_nested_paths_tests.rs::drop_nested_paths
+- Return empty for the empty list — src/drop_nested_paths_tests.rs::drop_nested_paths
+
 ## line_diff
 
 - Return no hunks for equal inputs — src/line_diff_tests.rs::line_diff
@@ -817,3 +826,18 @@
 
 - Preserve identity and moves, setting closing time and done result — src/op/close_record_tests.rs::done_keeps_identity_and_moves[OpPhase::Done]
 - Carry failed phase and supplied failure — src/op/close_record_tests.rs::done_keeps_identity_and_moves[OpPhase::Failed]
+
+## wildmatch
+
+- With pathname, `*` and `?` and brackets never match `/`, `**` alone between `/`s or the ends matches zero or more folders, as snapshot's save rule reads it — src/wildmatch_tests.rs::wildmatch_with_pathname
+- Without pathname, `*` and `**` cross `/`, `?` and brackets match `/`, as git ls-remote reads `*/<pattern>` against `/<refname>` — src/wildmatch_tests.rs::wildmatch_without_pathname
+- POSIX named classes match in both modes — src/wildmatch_tests.rs::wildmatch_with_pathname, src/wildmatch_tests.rs::wildmatch_without_pathname
+
+## MarkedRecord::is_remote_marked
+
+- True when the record carries a remote mark, even an empty one; false when it carries none — src/op/marked_record_is_remote_marked_tests.rs::is_remote_marked_only_with_a_remote
+
+## open_unremoted_intents
+
+- Give the open intents whose remote mark is none, with their values, in log order — src/op/open_unremoted_intents_tests.rs::open_unremoted_intents_leave_out_remote_marks
+- Empty log gives none — src/op/open_unremoted_intents_tests.rs::open_unremoted_intents_leave_out_remote_marks

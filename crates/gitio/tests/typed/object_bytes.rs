@@ -1,8 +1,9 @@
 // codechi:test rit
 use crate::fixture::repo;
 use crate::support::raw_opts;
-use gitio::{Git, Oid};
+use gitio::Git;
 use testkit::{raw_git, RawGitOpts};
+use wuji_types::Oid;
 
 fn blob(git: &Git, bytes: &[u8]) -> Oid {
     let written = raw_git(&git.repo, &["hash-object", "-w", "--stdin"], &RawGitOpts {

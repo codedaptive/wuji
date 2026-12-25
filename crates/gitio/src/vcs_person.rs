@@ -1,8 +1,8 @@
 //! vcs_person: gitio's Person as the Person ccvcslib's questions 90 and 91 (`commit_tree_signed_if_configured`,
 //! `commit_with_hooks_signed_if_configured`) record.
 
-use crate::Person;
 use std::time::{SystemTime, UNIX_EPOCH};
+use wuji_types::Person;
 
 /// Name and email unchanged; a date given is passed through as given, empty included. ccvcslib needs a date, so None
 /// gets the instant `now` in git's raw form as UTC, `<unix seconds> +0000`; git choosing the date itself would write

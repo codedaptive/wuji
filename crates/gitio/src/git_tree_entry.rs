@@ -2,8 +2,9 @@
 //! (git_tree_entry_typed.rs) with its refusal converted by From<TreeEntryError> for GitError. The entry's conversion
 //! is covered by tree_entry_blob_tests.rs and the refusal's by git_error_from_tree_entry_error_tests.rs.
 
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use std::path::Path;
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// The same answer as tree_entry_typed, with NotABlob as a GitError with no exit code, no args and its Display

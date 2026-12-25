@@ -10,6 +10,9 @@ macro_rules! contract_cases_refs {
             check_ref_format_invalid_is_false, update_refs_moves_every_ref,
             update_refs_stale_moves_nothing, update_refs_deletes_a_ref,
             update_refs_labelled_moves_as_update_refs,
+            update_refs_labelled_same_id_guard_commits_both,
+            update_refs_labelled_same_id_guard_stale_moves_nothing,
+            update_refs_labelled_no_updates_moves_nothing,
         );
     };
 }

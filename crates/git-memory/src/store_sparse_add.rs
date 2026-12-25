@@ -18,7 +18,8 @@ impl Store {
         let Some(listed) = self.folder(folder)?.sparse.clone() else {
             return Err(refusal("fatal: no sparse-checkout to add to".into()));
         };
-        let cone = sparse_normalize(&listed, paths).map_err(refusal)?;
+        let tracked = self.tracked_files(folder)?;
+        let cone = sparse_normalize(&listed, paths, &|path| tracked.contains(path)).map_err(refusal)?;
         match self.sparse_write(files, folder, cone) {
             Err(error) if error != head_unpack_refusal() => Err(error),
             _ => Ok(()),

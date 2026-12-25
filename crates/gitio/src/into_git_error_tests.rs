@@ -1,6 +1,6 @@
 // codechi:test zut
 use crate::into_git_error::IntoGitError;
-use crate::GitError;
+use wuji_types::GitError;
 
 #[test]
 fn keeps_git_errors() {

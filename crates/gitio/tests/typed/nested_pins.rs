@@ -1,9 +1,9 @@
 // codechi:test rit
 use crate::fixture::{repo, special_tree};
 use crate::support::raw_opts;
-use gitio::{NestedPin, Oid};
 use std::{fs, panic::catch_unwind, path::PathBuf};
 use testkit::raw_git;
+use wuji_types::{NestedPin, Oid};
 
 #[test]
 fn nested_pins_lists_index_pins_from_any_folder_without_writing() {
