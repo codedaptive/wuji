@@ -158,6 +158,11 @@ accepts no parent its verbs then refuse. It has run oplog recover. join reads th
 - **Conflict:** nothing moves; the conflict state is written; the files are listed; next `ccwuji resolve`, as WO-join-3.
 - **Repeat:** a checkout whose tip the parent already holds answers Joined and moves nothing.
 - **NothingToJoin** (ADR 0151) holds as for a request.
+- **A tip behind its base.** No Wuji verb leaves a checkout's tip below its record's base, but a branch moved by
+  hand can be. Such a checkout has no commits since its base, so NothingToJoin does not apply, and its replay range
+  falls back to merge_base (above). When the parent is an ancestor of the tip, the parent fast-forwards to the tip,
+  as a parent at the base does. It gains only commits the base's history already holds. Nothing moves backward,
+  nothing is lost, and `ccwuji undo` puts the parent back. A parent that already holds the tip is the repeat above.
 - **Immediate parent only.** A join moves the parent or the checkout's own branch, and nothing else: never a branch
   above the parent, never a sibling. No verb moves a checkout onto its parent's new tip by itself: that is the
   checkout's own next join.
