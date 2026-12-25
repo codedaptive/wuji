@@ -4,7 +4,7 @@ use wuji_api::{FileSystem, GitFolder, GitRepo, LogOps};
 
 use super::{narrow_cone, same_cone, sparse_listed};
 use wuji_types::{ConeSet, FolderError, LockWait};
-use crate::make::{folder_id, git_cone, not_a_folder, read_record_and_partners, with_folder_lock};
+use crate::make::{folder_id, git_cone, required_record, with_folder_lock};
 use crate::plan::is_whole;
 
 pub fn narrow_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(
@@ -18,9 +18,7 @@ pub fn narrow_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let id = folder_id(&git_dir)?;
     with_folder_lock(log, &id, &format!("folder:narrow:{id}"), wait, || {
-        let record = read_record_and_partners(fs, &git_dir)?
-            .ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?
-            .record;
+        let record = required_record(fs, &git_dir, folder)?.record;
         let wanted = narrow_cone(folder, &record, paths)?;
         let sparse = git.is_sparse(folder).map_err(FolderError::Git)?;
         if is_whole(&wanted) {

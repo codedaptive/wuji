@@ -2,14 +2,16 @@ use wuji_api::{FileSystem, GitFolder, GitRepo};
 use wuji_types::{DEFAULT_BUILD_DIR, FolderError, FsEntryKind, Presence, SweepBuildOutcome};
 
 use super::{idle_folders, FolderAge};
-use crate::disk::{measure_folder, wuji_folders};
+use crate::disk::{measure_folder, wuji_checkouts, wuji_folders};
 use crate::presence::presence_at;
 
 pub fn sweep_build<G: GitRepo + GitFolder + ?Sized>(git: &G, fs: &dyn FileSystem, now: u64, idle_days: u64) -> Result<SweepBuildOutcome, FolderError> {
     let mut measured = Vec::new();
     let mut unreadable = Vec::new();
-    for (path, read, _) in wuji_folders(git, fs, false)? {
-        if presence_at(fs, &path, read.volume) != Presence::Present {
+    let folders = wuji_folders(git, fs, false)?.into_iter().map(|(path, read, _)| (path, read.volume));
+    let checkouts = wuji_checkouts(git, fs, false)?.into_iter().map(|(path, read, _)| (path, read.volume));
+    for (path, volume) in folders.chain(checkouts) {
+        if presence_at(fs, &path, volume) != Presence::Present {
             continue;
         }
         match measure_folder(fs, &path) {

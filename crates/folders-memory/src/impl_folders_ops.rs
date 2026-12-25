@@ -2,9 +2,10 @@ use crate::{ops, FoldersMemory};
 use std::path::{Path, PathBuf};
 use wuji_api::FoldersOps;
 use wuji_types::{
-    AttemptsStopped, BuildDirClone, ConeSet, DiskReport, Dropped, FolderError, FolderLeft, FolderRecord, LockWait,
-    NeedLog, Needed, Oid, Presence, ProtectedRef, RecordedBase, RemakeStopped, Removed, RestartZone, Restarted,
-    SetAside, SetAsideLeft, SetAsideSwept, SweepBuildOutcome, SweepEstimate, SweptRefs, UnsavedOrSkipped, Worktree,
+    AttemptsStopped, BuildDirClone, CheckoutRecord, ConeSet, DiskReport, Dropped, FolderError, FolderLeft,
+    FolderRecord, LockWait, NeedLog, Needed, Oid, Presence, ProtectedRef, RecordedBase, RemakeStopped, Removed,
+    RestartZone, Restarted, SetAside, SetAsideLeft, SetAsideSwept, SweepBuildOutcome, SweepEstimate, SweptRefs,
+    UnsavedOrSkipped, Worktree,
 };
 
 impl FoldersOps for FoldersMemory {
@@ -55,6 +56,12 @@ impl FoldersOps for FoldersMemory {
     ) -> Result<Vec<FolderRecord>, AttemptsStopped> {
         ops::make_attempts_waiting(self, path, floor_bytes, sweep, actor, zone, request, paths, n)
     }
+    fn make_checkout_folder_waiting(
+        &self, path: PathBuf, floor_bytes: u64, sweep: SweepEstimate, actor: String, parent: &str, branch: &str,
+        paths: &[String], start: &Oid, _: LockWait<'_>,
+    ) -> Result<CheckoutRecord, FolderError> {
+        ops::make_checkout_folder_waiting(self, path, floor_bytes, sweep, actor, parent, branch, paths, start)
+    }
     fn make_request_folder_on_waiting(
         &self, path: PathBuf, floor_bytes: u64, sweep: SweepEstimate, actor: String, zone: &str, request: &str,
         paths: &[String], base: &RecordedBase, _: LockWait<'_>,
@@ -90,6 +97,9 @@ impl FoldersOps for FoldersMemory {
     ) -> Result<Needed, FolderError> {
         ops::need_waiting(self, folder, paths, actor)
     }
+    fn read_checkout_record(&self, git_dir: &Path) -> Result<Option<CheckoutRecord>, FolderError> {
+        ops::read_checkout_record(self, git_dir)
+    }
     fn read_folder_record(&self, git_dir: &Path) -> Result<Option<FolderRecord>, FolderError> {
         ops::read_folder_record(self, git_dir)
     }
@@ -117,6 +127,9 @@ impl FoldersOps for FoldersMemory {
     }
     fn restart_zone_waiting(&self, request: &RestartZone<'_>, _: LockWait<'_>) -> Result<Restarted, FolderError> {
         ops::restart_zone_waiting(self, request)
+    }
+    fn rewrite_checkout_base(&self, folder: &Path, base: &Oid) -> Result<CheckoutRecord, FolderError> {
+        ops::rewrite_checkout_base(self, folder, base)
     }
     fn rewrite_request_base(&self, folder: &Path, base: &RecordedBase) -> Result<FolderRecord, FolderError> {
         ops::rewrite_request_base(self, folder, base)

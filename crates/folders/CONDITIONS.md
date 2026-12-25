@@ -186,6 +186,15 @@
 - A folder lock release failure after setting the index leaves the current folder orphaned, reports only completed folders, and a repeat remakes it — tests/folders/attempts_remake_refusals.rs::a_folder_lock_release_failure_comes_before_the_branch_op_and_leaves_an_orphan_the_repeat_remakes
 - The planner given no orphans plans no remake, even when a snapshot is given — src/attempts/remake_plan_tests.rs::no_orphans_plan_nothing
 
+## make_checkout_folder_waiting
+
+- Make the branch at the start commit in one logged op with HEAD on it — tests/folders/checkout.rs::make_checkout_folder_is_sparse_to_its_paths_on_its_own_branch_and_leaves_the_parent
+- Check out only the given paths and the root files — tests/folders/checkout.rs::make_checkout_folder_is_sparse_to_its_paths_on_its_own_branch_and_leaves_the_parent
+- Record the full branch and parent names, the start as base, the paths and the actor, and answer that record — tests/folders/checkout.rs::make_checkout_folder_is_sparse_to_its_paths_on_its_own_branch_and_leaves_the_parent
+- Leave the parent branch where it was — tests/folders/checkout.rs::make_checkout_folder_is_sparse_to_its_paths_on_its_own_branch_and_leaves_the_parent
+- An existing branch returns BranchExists naming its full ref, with the branch unmoved and no folder made — tests/folders/checkout.rs::make_checkout_folder_refuses_an_existing_branch_and_a_missing_parent_before_writing[(true, "refs/heads/topic")]
+- A missing parent returns ParentMissing naming its full ref, with no branch or folder made — tests/folders/checkout.rs::make_checkout_folder_refuses_an_existing_branch_and_a_missing_parent_before_writing[(false, "refs/heads/gone")]
+
 ## make_request_folder_on_waiting
 
 - With no partners put branch, HEAD and record at the zone tip and omit the partners key — tests/folders/partner_base.rs::make_request_folder_on_cases[false]
@@ -351,8 +360,16 @@
 - Notify once for each lock whose wait starts with its name and holder — tests/folders/folder_locks.rs::make_notifies_once_per_held_lock_and_stops_at_that_step[Make::Zone, LockName::Folders]
 - Notify once for each lock whose wait starts with its name and holder — tests/folders/folder_locks.rs::make_notifies_once_per_held_lock_and_stops_at_that_step[Make::Zone, LockName::Folder("A")]
 
+## read_checkout_record
+
+- Return the record make_checkout_folder_waiting stored — tests/folders/checkout.rs::make_checkout_folder_is_sparse_to_its_paths_on_its_own_branch_and_leaves_the_parent
+- Decode every checkout record as it was encoded, with or without a volume — src/record/decode_checkout_record_tests.rs::decode_checkout_record_inverts_encode
+- Accept the keys in any order with whitespace between them — src/record/decode_checkout_record_tests.rs::decode_checkout_record_accepts
+- Refuse a missing, unknown or repeated key, another kind, a bad base and a value of the wrong type, naming it — src/record/decode_checkout_record_tests.rs::decode_checkout_record_refuses
+
 ## read_folder_record
 
+- Return None for a checkout's record — tests/folders/checkout.rs::make_checkout_folder_is_sparse_to_its_paths_on_its_own_branch_and_leaves_the_parent
 - Return Record naming the file for malformed record text — tests/folders/disk_unreadable_folder.rs::disk_returns_the_record_error_of_a_listed_folder_present_or_gone
 - Read the stored zone and request records with their own paths, parents and bases — tests/folders/make.rs::missing_zone_and_request_branches_are_logged_and_folders_have_exact_records_and_cones
 - Read a request record without exposing partner metadata in the folder fields — tests/folders/partner_base.rs::make_request_folder_on_cases[true]
@@ -383,8 +400,15 @@
 - Return None for a missing record — tests/folders/record_reads.rs::read_zone_merge_is_none_without_a_record_and_an_error_for_a_malformed_merge
 - Return Record rather than None for a malformed merge key — tests/folders/record_reads.rs::read_zone_merge_is_none_without_a_record_and_an_error_for_a_malformed_merge
 
+## rewrite_checkout_base
+
+- Replace only the base, keep the volume and answer the new record — src/make/rewrite_checkout_base_tests.rs::rewrite_checkout_base_cases["checkout"]
+- A request record returns DifferentFolder naming the path and that record, and is left as it was — src/make/rewrite_checkout_base_tests.rs::rewrite_checkout_base_cases["request"]
+- A worktree without a record returns NotAFolder and none is written — src/make/rewrite_checkout_base_tests.rs::rewrite_checkout_base_cases["no record"]
+
 ## rewrite_request_base
 
+- A checkout is refused as NotAFolder naming its path and that it has no zone, request or attempt — src/make/checkout_refusal_tests.rs::checkout_refusal_is_not_a_folder_naming_a_checkout
 - Replace only base and partners without moving the request branch — tests/folders/partner_base.rs::rewrite_request_base_cases[second.clone()]
 - Rewriting to the zone tip with no partners removes the key without moving the branch — tests/folders/partner_base.rs::rewrite_request_base_cases[RecordedBase { base: f.head.clone(), partners: vec![] }]
 - A zone returns ZoneFolder with its record unchanged — tests/folders/partner_base.rs::rewrite_request_base_cases
@@ -1080,6 +1104,11 @@
 - Disable sparse checkout for a whole-tree restart — tests/folders/restart.rs::restart_with_dot_turns_the_folder_whole_and_with_no_paths_leaves_the_top_level_files
 - Use the empty cone for a restart with no paths — tests/folders/restart.rs::restart_with_dot_turns_the_folder_whole_and_with_no_paths_leaves_the_top_level_files
 
+## need_checkout_waiting
+
+- Add each new path to the checkout record's paths and answer the paths added — src/need/add_checkout_paths_tests.rs::add_checkout_paths_appends_new_paths_and_skips_held_ones
+- Skip a path the checkout record already holds — src/need/add_checkout_paths_tests.rs::add_checkout_paths_appends_new_paths_and_skips_held_ones
+
 ## need_records
 
 - Read a missing log as empty with zero unreadable lines — tests/folders/need.rs::need_records_reads_missing_and_corrupt_log
@@ -1333,6 +1362,10 @@
 - remake_orphans: Return Git if setting the index or restoring the sparse cone fails: spec silent; a git failure passed up as Git
 - remake_orphans: Return BranchExists if a conflicting try branch appears before recreation: spec silent; it names BranchExists only for a request asked again on another base (WO-folders-7)
 - remake_orphans: Return Oplog if recreating the branch cannot be logged: spec silent; an op log failure passed up as Oplog
+- make_checkout_folder_waiting: Return Plan for a branch or parent not named refs/heads/<name>, before anything is read: guard; SPEC-checkouts names full ref names but no refusal for another name
+- make_checkout_folder_waiting: A Wuji folder already at the path returns DifferentFolder, and any other non-empty path NotAFolder, before the branch is made: no checkout case; the same path check is tested through make_request_folder_waiting
+- make_checkout_folder_waiting: A free disk below the floor returns BelowFloor before the branch is made: no checkout case; the same check is tested through make_request_folder_waiting
+- make_checkout_folder_waiting: A record removed before the folder is filled returns RemovedMeanwhile: no checkout case
 - make_request_folder_on_waiting: A missing zone branch returns ZoneBranchMissing even with an explicit base: SPEC-folders:642-646 does not specify a missing zone with an explicit base.
 - make_request_folder_on_waiting: A failed partner record read returns Io naming the record path: The make contract does not name this record I/O mapping.
 - make_request_folder_waiting: An existing empty directory outside the worktree list accepts a new request: The spec does not name adoption of an unlisted empty directory.

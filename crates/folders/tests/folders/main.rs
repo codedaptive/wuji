@@ -2,6 +2,7 @@
 #[path = "../support/mod.rs"]
 mod support;
 mod partner_base;
+mod checkout;
 mod make;
 mod make_symlink;
 mod presence;

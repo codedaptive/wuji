@@ -1,7 +1,7 @@
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs};
 use wuji_types::{FolderError, FolderKind, FolderLeft, FolderRecord, Presence, TRYSNAP_REF_PREFIX, Worktree, snap_ref};
 
-use super::listed_wuji_folders::listed_wuji_folders;
+use super::{listed_wuji_folders, ListedRecord};
 use crate::drop_request::gone_snapshot_differs;
 use crate::presence::folder_presence;
 
@@ -11,7 +11,11 @@ pub fn uninit_folder_checks<G: GitRefs + GitFolder + GitObjects + ?Sized>(git: &
         match folder_presence(fs, &worktree)? {
             Presence::Present => {}
             Presence::Unreachable { why } => left.push(FolderLeft::Unreachable { path: worktree.path, why }),
-            Presence::Gone { .. } => left.extend(gone_snapshot(git, worktree, &record)?),
+            Presence::Gone { .. } => {
+                if let ListedRecord::Folder(folder) = record {
+                    left.extend(gone_snapshot(git, worktree, &folder)?);
+                }
+            }
         }
     }
     Ok(left)

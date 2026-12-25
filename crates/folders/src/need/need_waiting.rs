@@ -5,7 +5,7 @@ use wuji_api::{FileSystem, GitFolder, GitRepo, LogOps};
 use super::{add_needed, append_need_line, need_paths, need_record_for, read_need_log};
 use wuji_types::{FolderError, LockWait, Needed};
 use crate::make::{
-    git_cone, not_a_folder, read_record_and_partners, with_folder_record, with_folders_lock, write_folder_record,
+    git_cone, required_record, with_folder_record, with_folders_lock, write_folder_record,
 };
 use crate::record::RecordRead;
 
@@ -23,8 +23,7 @@ pub fn need_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(
     let common = git.common_dir().map_err(FolderError::Git)?;
     let key = format!("folders:need:{}", git_dir.display());
     let added = with_folders_lock(log, &key, wait, || {
-        let read = read_record_and_partners(fs, &git_dir)?
-            .ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
+        let read = required_record(fs, &git_dir, folder)?;
         let mut record = read.record.clone();
         let mut added = Vec::new();
         for path in &clean {

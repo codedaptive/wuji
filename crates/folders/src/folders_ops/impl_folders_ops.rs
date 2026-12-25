@@ -1,6 +1,6 @@
 use super::{
-    folders_make_attempts_waiting, folders_make_request_folder_on_waiting, folders_make_request_folder_waiting,
-    folders_make_zone_folder_waiting, Folders,
+    folders_make_attempts_waiting, folders_make_checkout_folder_waiting, folders_make_request_folder_on_waiting,
+    folders_make_request_folder_waiting, folders_make_zone_folder_waiting, Folders,
 };
 use crate::{
     attempts, build_output, cone, disk, drop_request, force_remove, make, moves, need, presence, remove, sweep, teardown,
@@ -8,9 +8,10 @@ use crate::{
 use std::path::{Path, PathBuf};
 use wuji_api::{FoldersOps, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
 use wuji_types::{
-    AttemptsStopped, BuildDirClone, ConeSet, DiskReport, Dropped, FolderError, FolderLeft, FolderRecord, LockWait,
-    NeedLog, Needed, Oid, Presence, ProtectedRef, RecordedBase, RemakeStopped, Removed, RestartZone, Restarted,
-    SetAside, SetAsideLeft, SetAsideSwept, SweepBuildOutcome, SweepEstimate, SweptRefs, UnsavedOrSkipped, Worktree,
+    AttemptsStopped, BuildDirClone, CheckoutRecord, ConeSet, DiskReport, Dropped, FolderError, FolderLeft, FolderRecord,
+    LockWait, NeedLog, Needed, Oid, Presence, ProtectedRef, RecordedBase, RemakeStopped, Removed, RestartZone,
+    Restarted, SetAside, SetAsideLeft, SetAsideSwept, SweepBuildOutcome, SweepEstimate, SweptRefs, UnsavedOrSkipped,
+    Worktree,
 };
 
 impl<G, L> FoldersOps for Folders<'_, G, L>
@@ -78,6 +79,13 @@ where
         folders_make_attempts_waiting(self, path, floor_bytes, sweep, actor, zone, request, paths, n, wait)
     }
 
+    fn make_checkout_folder_waiting(
+        &self, path: PathBuf, floor_bytes: u64, sweep: SweepEstimate, actor: String, parent: &str, branch: &str,
+        paths: &[String], start: &Oid, wait: LockWait<'_>,
+    ) -> Result<CheckoutRecord, FolderError> {
+        folders_make_checkout_folder_waiting(self, path, floor_bytes, sweep, actor, parent, branch, paths, start, wait)
+    }
+
     fn make_request_folder_on_waiting(
         &self, path: PathBuf, floor_bytes: u64, sweep: SweepEstimate, actor: String, zone: &str, request: &str,
         paths: &[String], base: &RecordedBase, wait: LockWait<'_>,
@@ -122,6 +130,10 @@ where
         need::need_waiting(self.git, self.log, self.fs, folder, paths, actor, wait)
     }
 
+    fn read_checkout_record(&self, git_dir: &Path) -> Result<Option<CheckoutRecord>, FolderError> {
+        make::read_checkout_record(self.fs, git_dir)
+    }
+
     fn read_folder_record(&self, git_dir: &Path) -> Result<Option<FolderRecord>, FolderError> {
         make::read_folder_record(self.fs, git_dir)
     }
@@ -157,6 +169,10 @@ where
 
     fn restart_zone_waiting(&self, request: &RestartZone<'_>, wait: LockWait<'_>) -> Result<Restarted, FolderError> {
         moves::restart_zone_waiting(self.git, self.log, self.fs, request, wait)
+    }
+
+    fn rewrite_checkout_base(&self, folder: &Path, base: &Oid) -> Result<CheckoutRecord, FolderError> {
+        make::rewrite_checkout_base(self.git, self.fs, folder, base)
     }
 
     fn rewrite_request_base(&self, folder: &Path, base: &RecordedBase) -> Result<FolderRecord, FolderError> {

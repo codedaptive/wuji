@@ -16,8 +16,7 @@ use crate::make::{
     write_folder_record, zone_paths_record,
 };
 use crate::plan::{zone_sparse_paths, DROPPED_REF_PREFIX};
-use crate::remove::listed_wuji_folders;
-use crate::folder_unsaved;
+use crate::{folder_unsaved, remove::{listed_wuji_folders, ListedRecord}};
 
 pub fn restart_zone_waiting<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Sized, L: LogOps>(
     git: &G, log: &L, fs: &dyn FileSystem, request: &RestartZone<'_>, wait: LockWait<'_>,
@@ -25,7 +24,11 @@ pub fn restart_zone_waiting<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Siz
     let short = zone_branch(request.zone).map_err(FolderError::Plan)?;
     let key = format!("folders:restart:{short}");
     with_folders_lock(log, request.key.unwrap_or(&key), wait, || {
-        let folders = listed_wuji_folders(git, fs)?;
+        let folders: Vec<_> = listed_wuji_folders(git, fs)?.into_iter()
+            .filter_map(|(tree, record)| match record {
+                ListedRecord::Folder(folder) => Some((tree, folder)),
+                ListedRecord::Checkout(_) => None,
+            }).collect();
         let (entry, existing) = standing_folder(request.zone, &folders)?;
         let folder = &entry.path;
         let origin = format!("refs/heads/{}", request.origin_branch);

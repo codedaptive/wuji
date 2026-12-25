@@ -3,17 +3,19 @@ use std::path::Path;
 use wuji_api::FileSystem;
 
 use wuji_types::FolderError;
-use crate::record::{decode_record_and_partners, record_path, utf8_text, RecordRead};
+use super::read_record_text::read_record_text;
+use crate::record::{decode_record_and_partners, names_checkout, RecordRead};
 
 pub(crate) fn read_record_and_partners(
     fs: &dyn FileSystem,
     git_dir: &Path,
 ) -> Result<Option<RecordRead>, FolderError> {
-    let path = record_path(git_dir);
-    let Some(bytes) = fs.read(&path).map_err(|source| FolderError::Io { path: path.clone(), source })? else {
+    let Some((path, text)) = read_record_text(fs, git_dir)? else {
         return Ok(None);
     };
-    let text = utf8_text(bytes).map_err(|source| FolderError::Io { path: path.clone(), source })?;
+    if names_checkout(&text) {
+        return Ok(None);
+    }
     match decode_record_and_partners(&text) {
         Ok(read) => Ok(Some(read)),
         Err(error) => Err(FolderError::Record { path, error }),

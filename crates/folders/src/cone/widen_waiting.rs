@@ -4,7 +4,7 @@ use wuji_api::{FileSystem, GitFolder, GitRepo, LogOps};
 
 use super::{sparse_listed, unlisted_cone};
 use wuji_types::{sparse_paths, ConeSet, FolderError, FolderKind, LockWait, PlanError};
-use crate::make::{folder_id, not_a_folder, read_record_and_partners, with_folder_lock};
+use crate::make::{folder_id, required_record, with_folder_lock};
 use crate::plan::{cone_folders, is_whole};
 
 pub fn widen_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(
@@ -24,9 +24,7 @@ pub fn widen_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let id = folder_id(&git_dir)?;
     with_folder_lock(log, &id, &format!("folder:widen:{id}"), wait, || {
-        let record = read_record_and_partners(fs, &git_dir)?
-            .ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?
-            .record;
+        let record = required_record(fs, &git_dir, folder)?.record;
         if let FolderKind::Attempt(_) = record.kind {
             return Err(FolderError::DifferentFolder { path: folder.to_path_buf(), existing: record });
         }
