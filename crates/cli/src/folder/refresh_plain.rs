@@ -17,7 +17,7 @@ pub(crate) fn refresh_plain<L: wuji_api::LogOps>(
     let (git, folder, record) = (facts.git, facts.folder, facts.record);
     let zone = record.zone.as_str();
     let refused = |error| folder_error_report("refresh", &error);
-    let set = set_zone_paths_waiting(git, log, &System, folder, paths, folder_wait(facts.folders_wait))
+    let set = set_zone_paths_waiting(git, log, &System, folder, paths, Some(&facts.tip), folder_wait(facts.folders_wait))
         .map_err(refused)?;
     let paths_changed = (&set.work_order_paths, &set.needed_paths) != (&record.work_order_paths, &record.needed_paths);
     let mut values = zone_values(&facts.records, &format!("refs/heads/zone/{zone}"), &facts.tip);

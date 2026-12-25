@@ -34,7 +34,7 @@ use gitio::Git;
 use land::{read_guard_evidence, read_guard_packs};
 use oplog::open_intent;
 use verbs::args::{usage_report, UsageError};
-use verbs::config::{config_path, read_config};
+use verbs::config::{config_path, config_refusal, read_config};
 use verbs::report::{failure_report, Report};
 use wuji_api::{GitRemote, GitRepo};
 use wuji_system::System;
@@ -43,7 +43,7 @@ use wuji_types::{EvidenceRule, GuardFile, GuardHook, GuardVerdict, HotfixRule, L
 use super::{
     decide_with_intent, guard_hook_from_args, guard_hook_report, needs_rule, read_guard_refs, run_chain, GuardFacts,
 };
-use crate::shell::{config_refusal, ShellContext};
+use crate::shell::ShellContext;
 
 const VERB: &str = "guard-hook";
 const INSTALLER: &str = "the harness that installs the guard";
@@ -90,8 +90,6 @@ fn read_facts(
     Ok(GuardFacts { moves, rule, hotfix, evidence, packs })
 }
 
-/// The config's rule and hotfix list. No config is no rule, which the guard refuses for a forward move of the origin
-/// branch, so it fails closed; a config that cannot be read or decoded is config_refusal, naming the file.
 fn read_rule(common: &Path) -> Result<(Option<EvidenceRule>, Option<HotfixRule>), Report> {
     match read_config(&System, common) {
         Ok(config) => Ok(config.map_or((None, None), |config| (config.evidence, config.hotfix))),

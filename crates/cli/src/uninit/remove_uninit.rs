@@ -4,8 +4,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use gitio::Git;
-use oplog::KillPidProbe;
-use wuji_api::GitRefs;
+use wuji_api::{GitRefs, LogOps};
 use wuji_system::System;
 use wuji_types::{LockName, UpdateRefsOutcome};
 
@@ -85,7 +84,7 @@ pub fn remove_uninit(
             worktree_config,
             remote: remote.into(),
         };
-        oplog::clear_dead_locks(common, held, &KillPidProbe)
+        log.clear_dead_locks(held)
             .map_err(|error| uninit_locks_held_report(&removal, &error))?;
         clear_state(&common.join("wuji")).map_err(failed)?;
         Ok(removal)

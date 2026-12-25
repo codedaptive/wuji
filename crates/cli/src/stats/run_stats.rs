@@ -11,18 +11,13 @@ use super::{
     NeedStats,
 };
 use verbs::args::{usage_report, UsageError};
+use verbs::config::{config_path, load_config};
 use verbs::context::{repository_error, repository_report, ContextError};
+use crate::config_toml::read_merge_toml;
 use crate::folder::unknown_zone_report;
 use verbs::report::{failure_report, Report};
-use crate::shell::{load_config, ShellContext};
+use crate::shell::ShellContext;
 
-/// --actor or --key is stats' usage, exit 2, before anything is read (SPEC-cli 05: stats is not log, which filters
-/// by them; --actor is named when both are given). Then the words (stats_args) and the --since period
-/// (since_cutoff); a bad one is stats' usage, exit 2. Then the repository's common dir from `cwd`. Outside a
-/// repository the report is the tokens-saved section alone, and --zone there is stats' usage, exit 2; another git
-/// failure is repository_report. Inside one, the config (load_config's refusal), the --zone (a zone the config does
-/// not name is the unknown-zone refusal, exit 3), the op log and the needs log (unreadable: failure_report), and the
-/// counts for that zone, or for every config zone in name order, before the section. No lock, no op, writes nothing.
 pub fn run_stats(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let usage = |reason: String| usage_report(&UsageError { verb: Some("stats".to_string()), reason, json: args.json });
@@ -58,7 +53,8 @@ pub fn run_stats(context: &ShellContext, cwd: &Path) -> Report {
 }
 
 fn need_stats(git: &Git, common: &Path, zone: Option<String>) -> Result<NeedStats, Report> {
-    let config = load_config("stats", common)?;
+    let config =
+        load_config(&System, "stats", common, &config_path(common).with_extension("toml"), read_merge_toml(common))?;
     let zones: Vec<String> = match zone {
         Some(zone) if !config.zones.contains_key(&zone) => {
             return Err(Report { verb: "stats".to_string(), ..unknown_zone_report(&zone, &config) });

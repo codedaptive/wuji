@@ -1,3 +1,4 @@
+// codechi:test zut
 use wuji_types::{FolderKind, SkipKind};
 
 use super::disk_report_tests::gone;
@@ -25,6 +26,12 @@ fn each_skip_names_its_reason_and_own_next_step() {
             "/w/far", FolderKind::Request, SkipKind::Unreachable { why: "not mounted".into() },
             "/w/far was not measured: it cannot be reached: not mounted; next: reach the volume it was on, then repeat",
             r#"{"path":"/w/far","presence":"unreachable","why":"not mounted","next":"reach the volume it was on, then repeat"}"#,
+        ),
+        (
+            "/w/far", FolderKind::Request,
+            SkipKind::Unreachable { why: "\u{FDD0}/v/a b\u{FDD1} not mounted".into() },
+            "/w/far was not measured: it cannot be reached: \u{FDD0}/v/a b\u{FDD1} not mounted; next: reach the volume it was on, then repeat",
+            r#"{"path":"/w/far","presence":"unreachable","why":"/v/a b not mounted","next":"reach the volume it was on, then repeat"}"#,
         ),
         (
             "/w/lock", FolderKind::Request, SkipKind::Unreadable { why: "denied".into() },

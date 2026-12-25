@@ -1,16 +1,4 @@
 // codechi:test rit
-//! `ccwuji squash <zone>`: a zone one commit ahead of main is squashed onto main's tip at refs/wuji/squash/<zone>
-//! with main, integration and the zone branch unmoved; a repeat is already-squashed with the same commit and change
-//! ID; a zone at main has nothing to squash; a zone that conflicts with main exits 1 naming the file; a configured
-//! zone with no zone branch is refused (exit 3) naming the branch; no zone word, two words, an unknown zone and no
-//! --actor are usage errors (exit 2) with squash's usage line as next and no squash ref written.
-//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
-//! Tests to write (not written here):
-//! - the land lock held by a live pid: exit 4 (cli with oplog's locks);
-//! - without a config: exit 2, next ccwuji init (the shell's load_config);
-//! - each land error variant's text that needs git or the op log to fail: SquashError Git, Oplog, ChangeId,
-//!   Trailers, OpFailed and OpRepeated;
-//! - acceptance step 1's checks 7, 9, 11 and 12 through these verbs on two zones.
 
 use std::collections::BTreeMap;
 use std::fs;
