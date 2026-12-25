@@ -376,12 +376,14 @@ still come through the caller. Join stops after a rebase.
   plain form is gone (as built), as the plain joins below are; this spec still calls the merge
   make_partner_merge where it says what the merge does.
 - join_on_base, the join of a request made on a base, answers `Plain(JoinAnswer) | ZoneJoined{..} | Rebased{..,
-  base} | PartnersConflicted{zone, files}`. Its public form is join_on_base_with_origin_settling with no names (below).
+  base} | PartnersConflicted{zone, files} | PartnerFirst{partners}` (PartnerFirst: "Unchanged inputs" below, ADR
+  0157). Its public form is join_on_base_with_origin_settling with no names (below).
   Each `_settling` form is the one form of its entry point (ADR 0066, "Twins, then one form"; as built): the
   plain join_on_base, join_on_base_with, release_partners and make_partner_merge are gone, and resolve_on_base is
   join's own, inside resolve_on_base_settling. This spec still calls each join by its plain name where it says what
   the join does. No partners: today's join, as Plain. Zone and partners where
-  M had them: M..tip replayed onto the zone tip, one op moving the zone and the request ref, no stop. Moved:
+  M had them: M..tip replayed onto the zone tip, one op moving the zone and the request ref, no stop; a replay
+  conflict on a file a recorded partner changes is PartnerFirst, nothing moved ("Unchanged inputs" below). Moved:
   M' made as above, M..tip replayed onto it, the request ref moved, the new base returned for the caller's record,
   stop. A conflict making M' is PartnersConflicted: a refusal, nothing moved, no paused state. A missing
   partner ref is JoinRunError::ZoneMissing.
@@ -421,10 +423,20 @@ still come through the caller. Join stops after a rebase.
     no more.
   - **The moved case.** Its pause already holds {M', partners}, and resolve answers that base, as before.
   - **Unchanged inputs.** The next join with the same zone tip and the same partner sides is the unchanged case. It
-    joins without the conflict coming back, since nothing it replays meets it again. Except: when the request's own
-    commits edit a file a partner also changes, that join replays them onto the zone tip without the partner and
-    meets the conflict again, so it pauses again, on every join until the partner joins (Q-partner-file-loop, open
-    with Bob; built so today).
+    joins without the conflict coming back, since nothing it replays meets it again: the resolution stays the
+    request's, and resolve never asks for it again on unchanged inputs (ADR 0135).
+    - **Partner first** (ADR 0157). The one case that cannot join is the request whose own commits edit a file a
+      partner also changes: the join replays them onto the zone tip without the partner, and that replay conflicts
+      whatever anyone resolves, until the partner joins. So when the unchanged case's replay of M..tip onto the zone
+      tip conflicts and a conflicted file is one a recorded partner changes, the join refuses before anything
+      moves: `PartnerFirst {partners: Vec<PartnerFiles>}`, `PartnerFiles {zone, request: Option<String>, files}`,
+      each partner that changes a conflicted file, in the record's order, with those files. A file a partner
+      changes is one whose content differs between the zone tip M was made on (M's first parent) and that
+      partner's recorded side. It is a refusal, an answer and not a JoinRunError variant: nothing moved, no op
+      written, no paused state, the request ref and its resolution untouched. The cli's next is to join after the
+      partner has joined the zone (SPEC-cli 03); that join is then a moved case (the zone moved) and remerges.
+    - It is no ban on overlap. A request that shares files with its partner joins as before whenever the replay
+      is clean, and a replay conflict whose files no partner changes pauses as WO-join-3, as before.
   - **Changed inputs.** A zone or partner side that moved is a moved partner: a remerge on the new inputs, never a
     reuse of the merge resolve made.
   - **A partner the zone already holds** is dropped, as make_partner_merge drops one. With none left the base after
@@ -441,12 +453,16 @@ still come through the caller. Join stops after a rebase.
     meets the merge of all of them, not one partner, so each partner the merge kept is listed with the replay's
     conflicted files; a partner the zone already holds was dropped, not left, and is not listed. The next join
     naming those partners remerges, and a replay conflict there pauses as the moved case does. That pause's resolve
-    answers {M', partners}, so the request does not loop through resolve, except as under Unchanged inputs: own
-    commits that edit a partner's file meet the conflict again at the next join.
+    answers {M', partners}, so the request does not loop through resolve; own commits that edit a partner's file
+    are answered PartnerFirst at the next join, as under Unchanged inputs.
   - Tests: ZIT (join zone) for each case above. After a resolve in the unchanged case the record names the
     partners. The next join with the same partners is then ZoneJoined with no conflict, and like any ZoneJoined it
     rewrites the record to {the zone's tip before the join, no partners} (SPEC-cli 03). A partner side moved after
-    the resolve remerges onto the new side.
+    the resolve remerges onto the new side. Partner first (ADR 0157), reproduced first: a member whose own commit
+    edits a file its partner changes, resolved once in the unchanged case, then joined again with the same inputs,
+    answers PartnerFirst naming the partner and the file, with the zone, the request ref and the folder unmoved and
+    no paused state; a second join answers the same, never a pause; once the partner has joined the zone, the join
+    remerges and goes on. A member sharing a file with its partner whose replay is clean joins as before.
 - **A partner is a zone, or one open request of a zone** (ADR 0047). Partner, and RequestBase's partners, carry an
   optional request: `Partner {zone, request: Option<String>, tip}`, the tip being the side merged.
   make_partner_merge merges the sides it is given, as before, and keeps each partner's `request` in the base it
