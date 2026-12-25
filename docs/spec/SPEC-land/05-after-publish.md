@@ -101,8 +101,12 @@ Read only: the zone's own squash already published on origin's line, if any. cli
     above (SPEC-join WO-join-1, the continued mapped replay). The continue replays only the saved `remaining`
     commits on first_parent_list(`commit`, `tip`), names the rest as a bridge's partner commits, and refuses a
     `commit` off that line with the state kept (SPEC-join WO-join-1 "A continue walks first parents too",
-    ADR 0155). A partner commit left out gets no replay record, unlike an emptied
-    commit (above): the bridge still names it as it is.
+    ADR 0155). land asks JoinOps' continue_line(`commit`, `remaining`, `tip`) after the marker check and before
+    resolved_commit_of, and passes its `replay` to replay_mapped_continued as the remaining. Its PausedOffLine
+    is answered as ZoneResolveError::Join, before anything is written, with the state kept. Its `not_replayed`
+    is answered in ZoneResolved's Paused or Moved (SPEC-api). A new pause saves `replay`'s leftovers as its
+    `remaining`, so a dropped commit is never offered again. A partner commit left out gets no replay record,
+    unlike an emptied commit (above): the bridge still names it as it is.
   - Conflicted again: it writes a new pause and moves nothing.
   - Clean: the state saves the new tip and folder_tree, as WO-join-3's does. Then one op moves `zone/<z>` from the
     tip the pause read to the new tip, writing and deleting the records the zone's clean move would have, with

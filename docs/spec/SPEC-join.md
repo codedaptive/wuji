@@ -104,6 +104,15 @@ still come through the caller. Join stops after a rebase.
     files kept, the line `<short id> is a partner's commit a bridge merge keeps, so its resolution is not replayed`.
     Next: `report this line`, as for a bad lock name (SPEC-cli 01). The resolution already staged in the folder is
     kept.
+  - **One rule, in join: `continue_line(git, commit, remaining, tip) -> Result<ContinueLine, JoinError>`**
+    (SPEC-api, ADR 0155). It reads first_parent_list(commit, tip) and, when that list is not empty, the oldest
+    commit's parents (commit_info). It answers ContinueLine {replay, not_replayed} as above, or
+    JoinError::PausedOffLine {paused, tip} for a paused commit off the line. It writes nothing. Every continue
+    calls it first, before the resolved commit is made: resolve's continue_replay calls it before resolved_commit,
+    and land calls JoinOps' continue_line before resolved_commit_of. The continued replay is then given `replay`
+    as its remaining, so replay_mapped_continued keeps its arguments. A request's resolve carries `not_replayed`
+    in JoinAnswer's Rebased or Conflicted. A git failure while it reads is JoinError's Git failure, as for any
+    replay.
 - Native replay is used only where it keeps that rule (ADR 0015). git 2.46.0's replay keeps a commit the replay made
   empty; git 2.56's drops it. So after a clean native replay, join counts the empty commits (tree equal to its
   first parent's, as the fallback's `--merge-base=<parent>` reads it) in what replay made and in the source range. More in the result means replay kept one it made empty:

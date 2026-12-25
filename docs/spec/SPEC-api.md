@@ -123,6 +123,21 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
 
   JoinError's and JoinRunError's Display, Error and From impls move with them, since the orphan rule keeps join
   from implementing those on a wuji-types type.
+- **A continue's line (ADR 0155; SPEC-join WO-join-1 "A continue walks first parents too").**
+  - `ContinueLine { replay: Vec<Oid>, not_replayed: Vec<Oid> }`, Clone, Debug, Eq. `replay` is the saved
+    remaining commits on the line, in saved order. `not_replayed` is the rest, in saved order: a bridge's
+    partner commits.
+  - `JoinError::PausedOffLine { paused: Oid, tip: Oid }`. Its Display is `<short id of paused> is a partner's
+    commit a bridge merge keeps, so its resolution is not replayed`. Wherever it arrives, cli answers it exit 3,
+    outcome `refused`, nothing moved, with the state and the folder's files kept, and next `report this line`.
+    It arrives as JoinRunError::Replay in a request's resolve and as ZoneResolveError::Join in a zone's resolve.
+    No other error type gains a variant for it.
+  - **The not-replayed commits are carried in the answers.** JoinAnswer's `Rebased` and `Conflicted` each gain
+    `not_replayed: Vec<Oid>`. ZoneResolved's `Moved` gains `not_replayed: Vec<Oid>`, and `Paused(ZoneReplayPause)`
+    becomes `Paused { pause: ZoneReplayPause, not_replayed: Vec<Oid> }`. Each list is empty except on a continue that
+    dropped commits: every plain join, and every continue of a pause saved after ADR 0154, answers it empty.
+    MappedReplay is
+    unchanged: the line is settled before the continued replay runs.
 
   The pure functions their callers share move with them (house rule 1):
   - `decide_group_run_end(io::Result<ChildExit>) -> GroupRunEnd`, with `FORMATTER_STDERR_CAP`. snapshot's
@@ -501,6 +516,7 @@ join and snapshot directly until its own wave.
 | `replay_mapped_by_id(base, tip: &Oid, onto, receipts) -> Result<Settled<MappedReplay>, JoinError>` | replay_mapped_by_id_settling |
 | `replay_mapped_continued(onto, commit, resolved, replayed_tip, remaining, receipts) -> Result<Settled<MappedReplay>, JoinError>` | replay_mapped_continued_settling |
 | `resolved_commit_of(commit, replayed_tip, resolved_tree) -> Result<Oid, JoinError>` | resolved_commit_of |
+| `continue_line(commit, remaining, tip) -> Result<ContinueLine, JoinError>` | continue_line (ADR 0155) |
 | `replay_range_start_with_origin(zone_tip, origin_tip, request_tip, base) -> Result<Option<Oid>, GitError>` | replay_range_start_with_origin |
 | `settle_receipts(onto, outcome, receipts) -> Result<Settled<MergeTreeOutcome>, JoinError>` | settle_receipts |
 | `read_marked_files(folder, files) -> Result<Vec<MarkedFile>, JoinRunError>` | read_marked_files |
@@ -537,7 +553,8 @@ join and snapshot directly until its own wave.
     Clean(onto), with no mapped commits and nothing settled. settle_receipts of a Clean outcome answers it as
     given, with nothing settled.
   - **Everything else, it answers from what the test set** for that method: the answers to give, in the order
-    set. read_marked_files and write_conflicted_files are wholly so: join's file loop needs the FileSystem
+    set. continue_line is wholly so, since its walk needs GitHistory and the rule stays in join. read_marked_files
+    and write_conflicted_files are wholly so too: join's file loop needs the FileSystem
     trait, so it can move neither to wuji-types nor, being logic, to wuji-api, and a copy in join-memory would
     break house rule 1. The marker rule stays in join. A call with no answer left panics, naming the method: a
     land test that reaches join's work without saying what join answers has not chosen its case.

@@ -119,6 +119,12 @@
 - Next run: markers remain: exit 1 naming each file with its marker lines, `next: fix the files, then ccwuji resolve`.
   Otherwise the cli takes a snapshot, passes its tree to join
   resolve, and reports as join does (Rebased, or Conflicted again on a later commit).
+- **A continue that leaves commits out** (SPEC-join WO-join-1 "A continue walks first parents too", ADR 0155): the
+  answer's `not_replayed` commits are listed before its other lines, one each, `<short id> not replayed: a bridge
+  merge keeps it as a partner's commit` (JSON `not_replayed`, the full ids, present only when not empty). The same
+  holds in a zone folder, from ZoneResolved's Paused or Moved. JoinError::PausedOffLine, from a request's or a zone's
+  resolve, is exit 3, outcome `refused`, its Display as the line, nothing moved, the state and the folder's files
+  kept, owner the request (in a zone folder, the zone's coordinator), next `report this line`.
 - Rebased from a resolve carries `folder_tree`: the cli calls folders move_folder_with_receipts(old, new, saved = true
   from the snapshot just taken, index_tree = folder_tree, receipts = the config's, 01). After a kill, item 3's detector reads folder_tree from
   the join op's `values` and passes it the same way.

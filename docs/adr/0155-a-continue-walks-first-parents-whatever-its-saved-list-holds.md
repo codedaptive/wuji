@@ -36,9 +36,25 @@
 - **The refusal's scope is wording.** ADR 0154 already walks only the first-parent line, so a merge seen only
   through a partner is never met. The spec now says the refusal covers the walked line.
 
+## The interface (Orc #24910, #24912; Coord-join #24901, Coord-land #24906)
+
+- **One rule, in join.** `continue_line(commit, remaining, tip) -> Result<ContinueLine, JoinError>`, a JoinOps row,
+  called by every continue before the resolved commit is made. land's continue_zone_replay calls resolved_commit_of
+  first, so a tip argument on replay_mapped_continued would have come too late for the refusal. A JoinOps row
+  keeps the walk in join (house rule 1), and replay_mapped_continued keeps its arguments.
+- **One refusal variant.** `JoinError::PausedOffLine {paused, tip}`. It reaches a zone's resolve through the
+  existing `ZoneResolveError::Join`, so no second variant is added there (Orc's pick had one). cli answers it exit
+  3 wherever it arrives.
+- **The names ride in the answers, not in MappedReplay.** `ContinueLine.not_replayed` goes into JoinAnswer's
+  Rebased and Conflicted and ZoneResolved's Paused and Moved. MappedReplay is unchanged, since the line is settled
+  before the continued replay runs. Its 90 callers stay as they are.
+
 ## What it implies
 
-- join: resolve's continue_replay and replay_mapped_continued_in filter the saved remaining list and refuse a
-  paused commit off the line, with a case for a remaining list holding a bridge's partner commits.
-- land: continue_replay passes the pause's `commit` and `tip`, names the dropped commits in its answer, and writes
-  no record for them.
+- gitio (wuji-types, wuji-api): ContinueLine, JoinError::PausedOffLine with its Display, the not_replayed fields,
+  and the JoinOps row.
+- join: continue_line, called by continue_replay before resolved_commit; join-memory answers it from what the
+  test set. Test cases: a remaining list holding a bridge's partner commits, and a paused commit off the line.
+- land: continue_zone_replay calls continue_line before resolved_commit_of, passes `replay` on, saves the
+  leftovers in a new pause, writes no record for a dropped commit, and answers not_replayed.
+- cli: the not-replayed lines and the exit 3 answer for PausedOffLine (SPEC-cli 03).
