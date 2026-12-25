@@ -27,7 +27,7 @@ fn gone_unsaved_report_names_the_folder_the_request_and_the_drop() {
             next: next.to_string(),
             fields: Vec::new(),
         };
-        let report = gone_unsaved_report(Path::new(path), "core", "task");
+        let report = gone_unsaved_report(Path::new(path), "core/task".to_string());
         let printed = fill_next_words(&report.next, |word| shell_word_for(word, false));
         assert_eq!(Report { next: printed, ..report }, expected, "{path}");
     }

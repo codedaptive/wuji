@@ -4,16 +4,16 @@ use std::path::PathBuf;
 use gitio::Git;
 use wuji_api::{GitFolder, GitHistory, GitRefs, GitRepo};
 use wuji_system::System;
-use wuji_types::{FolderKind, FolderLeft, FolderRecord, Oid, Presence, Worktree};
+use wuji_types::{FolderKind, FolderLeft, FolderRecord, ListedRecord, Oid, Presence, Worktree};
 
 use super::{
     failed, held_elsewhere, keeper_tips, read_unfinished, request_joined, BranchFact, Unfinished, UninitFacts,
     UnsavedFolder,
 };
 use verbs::config::{snapshot_settings_for, Config, SnapshotSettings};
-use crate::folder::remove_saved_state;
+use crate::folder::{listed_snapshot_target, remove_saved_state};
+use crate::read_listed_record;
 use verbs::report::Report;
-use crate::save::snapshot_target_for;
 
 type Requests = BTreeMap<String, (PathBuf, Option<Oid>)>;
 
@@ -51,6 +51,7 @@ pub fn read_uninit_facts(git: &Git, config: &Config, actor: &str) -> Result<Unin
             }
             ["zone", _] => (&mut facts.zones, false, None),
             _ if full.starts_with("refs/wuji/dropped/") => (&mut facts.dropped, false, None),
+            _ if full.starts_with("refs/wuji/kept/") => (&mut facts.kept_checkouts, false, None),
             _ => continue,
         };
         let held = held_elsewhere(git, tip, &keepers).map_err(failed)?;
@@ -72,43 +73,50 @@ fn read_folders(git: &Git, config: &Config, actor: &str, facts: &mut UninitFacts
     let settings = snapshot_settings_for(config);
     for entry in git.worktree_list().map_err(failed)?.iter().filter(|entry| !entry.bare) {
         let record = match entry.admin_dir.as_deref() {
-            Some(dir) => folders::make::read_folder_record(&System, dir).map_err(failed)?,
+            Some(dir) => read_listed_record(dir).map_err(failed)?,
             None => None,
         };
         let branch = entry.branch.as_deref().unwrap_or_default();
-        let zone = record.as_ref().map(|r| r.zone.as_str()).unwrap_or_else(|| branch.trim_start_matches("refs/heads/zone/"));
+        let zone = match &record {
+            Some(ListedRecord::Folder(record)) => record.zone.as_str(),
+            Some(ListedRecord::Checkout(_)) | None => branch.trim_start_matches("refs/heads/zone/"),
+        };
         let dir = entry.admin_dir.as_deref().unwrap_or(&common);
         facts.unfinished.extend(read_unfinished(dir, &entry.path, zone)?);
         if let Some(req) = branch.strip_prefix("refs/heads/req/") {
             requests.entry(format!("req/{req}")).or_insert_with(|| (entry.path.clone(), None));
         }
         let Some(record) = &record else { continue };
-        if let (FolderKind::Request, Some(req)) = (record.kind, &record.request) {
-            requests.insert(format!("req/{zone}/{req}"), (entry.path.clone(), Some(record.base.clone())));
+        if let ListedRecord::Folder(FolderRecord { kind: FolderKind::Request, request: Some(req), base, .. }) = record {
+            requests.insert(format!("req/{zone}/{req}"), (entry.path.clone(), Some(base.clone())));
         }
         if unsaved(git, entry, record, &settings, actor)? {
-            facts.unsaved.push(UnsavedFolder { path: entry.path.clone(), kind: record.kind });
+            facts.unsaved.push(UnsavedFolder { path: entry.path.clone(), zone: is_zone_folder(record) });
         }
     }
     Ok(requests)
 }
 
+fn is_zone_folder(record: &ListedRecord) -> bool {
+    matches!(record, ListedRecord::Folder(FolderRecord { kind: FolderKind::Zone, .. }))
+}
+
 fn unsaved(
     git: &Git,
     entry: &Worktree,
-    record: &FolderRecord,
+    record: &ListedRecord,
     settings: &SnapshotSettings,
     actor: &str,
 ) -> Result<bool, Report> {
     if folders::folder_presence(&System, entry).map_err(failed)? != Presence::Present {
         return Ok(false);
     }
-    if record.kind == FolderKind::Zone {
+    if is_zone_folder(record) {
         let paths = git.status_paths(&entry.path).map_err(failed)?;
         return Ok(!paths.changed.is_empty() || !paths.untracked.is_empty() || !paths.conflicted.is_empty());
     }
-    let target = snapshot_target_for(record, actor).ok_or_else(|| failed("folder record names no request"))?;
-    let (saved, refused) = remove_saved_state(git, &entry.path, Some(&target), record.kind, true, settings)
+    let target = listed_snapshot_target(record, actor).ok_or_else(|| failed("folder record names no request"))?;
+    let (saved, refused) = remove_saved_state(git, &entry.path, Some(&target), true, settings)
         .map_err(|report| Report { verb: "uninit".into(), ..report })?;
     Ok(!saved || !refused.is_empty())
 }

@@ -8,6 +8,9 @@ mod args;
 mod back_out;
 mod backup;
 mod bisect;
+mod checkout_words;
+#[cfg(test)]
+mod checkout_words_tests;
 mod commit_files;
 mod config_toml;
 mod disk;
@@ -37,6 +40,7 @@ mod path;
 mod promote;
 mod publish;
 mod publish_hotfix;
+mod read_listed_record;
 mod read_local_op_log;
 mod read_local_valued_log;
 mod record_for_verb;
@@ -70,8 +74,10 @@ mod zone;
 
 pub use entry::main_entry;
 
+pub(crate) use checkout_words::checkout_words;
 pub(crate) use folder_context_at::folder_context_at;
 pub(crate) use local_valued_records::local_valued_records;
+pub(crate) use read_listed_record::read_listed_record;
 pub(crate) use read_local_op_log::read_local_op_log;
 pub(crate) use read_local_valued_log::read_local_valued_log;
 pub(crate) use record_for_verb::record_for_verb;

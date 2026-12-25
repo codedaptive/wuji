@@ -3,6 +3,7 @@ use wuji_types::{DiskReport, FolderDisk, ListedRecord};
 use super::{holds_json, holds_line, skipped_entry, FolderHolds};
 use verbs::folder::folder_kind_text;
 use verbs::report::{ExitCode, OutValue, Report};
+use crate::upkeep::checkout_line;
 
 pub fn disk_report(report: &DiskReport, holds: &[FolderHolds]) -> Report {
     let mut lines: Vec<String> = report
@@ -64,15 +65,11 @@ fn folder_lines(folder: &FolderDisk, held: &FolderHolds) -> [String; 2] {
             holds_line(&folder.path, record, held),
         ],
         ListedRecord::Checkout(checkout) => [
-            format!("{path} is a checkout of {} on {}", short(&checkout.parent), short(&checkout.branch)),
+            checkout_line(&folder.path, checkout),
             format!(
                 "{path}: {bytes}; unsaved {} tracked, {} untracked",
                 held.unsaved.tracked, held.unsaved.untracked
             ),
         ],
     }
-}
-
-fn short(refname: &str) -> &str {
-    refname.strip_prefix("refs/heads/").unwrap_or(refname)
 }

@@ -5,13 +5,14 @@ use wuji_types::HookState;
 
 use super::{failed, is_wuji_ref};
 use verbs::report::Report;
+use crate::read_listed_record;
 
 pub fn read_anything_left(git: &Git) -> Result<bool, Report> {
     if git.list_refs("refs/").map_err(failed)?.iter().any(|(_, name)| is_wuji_ref(name)) {
         return Ok(true);
     }
     for admin in git.worktree_list().map_err(failed)?.iter().filter_map(|w| w.admin_dir.as_deref()) {
-        if folders::make::read_folder_record(&System, admin).map_err(failed)?.is_some() {
+        if read_listed_record(admin).map_err(failed)?.is_some() {
             return Ok(true);
         }
     }

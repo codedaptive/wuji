@@ -26,8 +26,10 @@ mod folder_removed_report;
 mod folder_setup_for;
 mod force_removed_report;
 mod gone_unsaved_report;
+mod holders_present;
 mod keep_move_refused_report;
 mod kept_report;
+mod listed_snapshot_target;
 mod merge_refresh_report;
 mod move_folder_with_config;
 mod new_usage_report;
@@ -43,6 +45,8 @@ mod partner_conflict_report;
 mod partner_of_report;
 mod pending_keep_move;
 mod read_folder_at;
+mod record_fields;
+mod record_name;
 mod refresh_conflict_report;
 mod refresh_facts;
 mod refresh_folder_refusal;
@@ -54,6 +58,7 @@ mod release_paths_refused_next;
 mod release_paused_report;
 mod release_report;
 mod remake_stopped_report;
+mod removal_refused_report;
 mod remove_saved_state;
 mod remove_target;
 mod request_dropped_report;
@@ -147,6 +152,8 @@ mod keep_move_refused_report_tests;
 #[cfg(test)]
 mod kept_report_tests;
 #[cfg(test)]
+mod listed_snapshot_target_tests;
+#[cfg(test)]
 mod merge_refresh_report_tests;
 #[cfg(test)]
 mod new_usage_report_tests;
@@ -173,6 +180,10 @@ mod partner_of_report_tests;
 #[cfg(test)]
 mod pending_keep_move_tests;
 #[cfg(test)]
+mod record_fields_tests;
+#[cfg(test)]
+mod record_name_tests;
+#[cfg(test)]
 mod refresh_conflict_report_tests;
 #[cfg(test)]
 mod refresh_folder_refusal_tests;
@@ -188,6 +199,8 @@ mod release_paused_report_tests;
 mod release_report_tests;
 #[cfg(test)]
 mod remake_stopped_report_tests;
+#[cfg(test)]
+mod removal_refused_report_tests;
 #[cfg(test)]
 mod request_dropped_report_tests;
 #[cfg(test)]
@@ -251,8 +264,10 @@ pub(crate) use folder_removed_report::folder_removed_report;
 pub(crate) use folder_setup_for::folder_setup_for;
 pub(crate) use force_removed_report::force_removed_report;
 pub(crate) use gone_unsaved_report::gone_unsaved_report;
+pub(crate) use holders_present::holders_present;
 pub(crate) use keep_move_refused_report::keep_move_refused_report;
 pub(crate) use kept_report::kept_report;
+pub(crate) use listed_snapshot_target::listed_snapshot_target;
 pub(crate) use merge_refresh_report::merge_refresh_report;
 pub(crate) use move_folder_with_config::move_folder_with_config;
 pub(crate) use new_usage_report::new_usage_report;
@@ -268,6 +283,8 @@ pub(crate) use partner_conflict_report::partner_conflict_report;
 pub(crate) use partner_of_report::partner_of_report;
 pub(crate) use pending_keep_move::pending_keep_move;
 pub(crate) use read_folder_at::read_folder_at;
+pub(crate) use record_fields::record_fields;
+pub(crate) use record_name::record_name;
 pub(crate) use refresh_conflict_report::refresh_conflict_report;
 pub(crate) use refresh_facts::RefreshFacts;
 pub(crate) use refresh_folder_refusal::refresh_folder_refusal;
@@ -279,6 +296,7 @@ pub(crate) use release_paths_refused_next::release_paths_refused_next;
 pub(crate) use release_paused_report::release_paused_report;
 pub(crate) use release_report::release_report;
 pub(crate) use remake_stopped_report::remake_stopped_report;
+pub(crate) use removal_refused_report::removal_refused_report;
 pub(crate) use remove_saved_state::remove_saved_state;
 pub(crate) use remove_target::remove_target;
 pub(crate) use request_dropped_report::request_dropped_report;

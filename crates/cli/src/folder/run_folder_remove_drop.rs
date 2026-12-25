@@ -1,10 +1,9 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 
-use folders::{attempts_left, drop_request_set_aside, folder_presence};
+use folders::{attempts_left, drop_request_set_aside};
 use gitio::Git;
 use snapshot::snapshot_folder;
-use wuji_api::GitFolder;
 use verbs::config::{snapshot_settings_for, with_receipts, Config};
 use verbs::join::snapshot_failure;
 use verbs::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
@@ -12,17 +11,18 @@ use verbs::opkey::op_key;
 use verbs::report::{failure_report, Report};
 use wuji_system::System;
 use wuji_types::{
-    Dropped, FolderError, FolderKind, FolderRecord, LockName, Presence, Removed, SetAside, SnapshotTarget, Worktree,
+    Dropped, FolderError, FolderKind, FolderRecord, ListedRecord, LockName, Presence, Removed, SetAside, SnapshotTarget,
+    Worktree,
 };
 
 use super::{
-    folder_error_report, folder_removed_report, not_removed_report, partner_of_report, remove_saved_state,
-    request_dropped_report, set_aside_locked, snapshot_moved_lines,
+    folder_error_report, folder_removed_report, holders_present, listed_snapshot_target, partner_of_report,
+    removal_refused_report, remove_saved_state, request_dropped_report, set_aside_locked, snapshot_moved_lines,
 };
 use crate::join::moved_before;
-use crate::lock::{folder_wait, wait_notice};
+use crate::lock::{folder_wait, join_lock_of, wait_notice};
 use crate::moot::note_recovered;
-use crate::save::{request_of_target, snapshot_target_for};
+use crate::save::request_of_target;
 use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
@@ -33,19 +33,26 @@ pub fn run_folder_remove_drop<L: wuji_api::LogOps>(
     git: &Git,
     log: &L,
     entry: Worktree,
-    record: &FolderRecord,
+    record: &ListedRecord,
     presence: Presence,
 ) -> Report {
     let folder = entry.path;
-    let refused = match record.kind {
-        FolderKind::Zone => FolderError::ZoneFolder { path: folder, zone: record.zone.clone() },
-        FolderKind::Attempt(k) => FolderError::AttemptFolder { path: folder, k },
-        FolderKind::Request => {
-            let Some(target) = snapshot_target_for(record, &context.actor) else {
+    let refused = match record {
+        ListedRecord::Folder(FolderRecord { kind: FolderKind::Zone, zone, .. }) => {
+            FolderError::ZoneFolder { path: folder, zone: zone.clone() }
+        }
+        ListedRecord::Folder(FolderRecord { kind: FolderKind::Attempt(k), .. }) => {
+            FolderError::AttemptFolder { path: folder, k: *k }
+        }
+        ListedRecord::Folder(_) | ListedRecord::Checkout(_) => {
+            let Some(target) = listed_snapshot_target(record, &context.actor) else {
                 return failure_report(VERB, "the request folder's record names no request");
             };
             let key = op_key(context.args.key.as_deref(), "folder-remove-drop", &folder, &[]);
-            let lock = LockName::Join(record.zone.clone());
+            let lock = match join_lock_of(VERB, record) {
+                Ok(lock) => lock,
+                Err(refusal) => return refusal,
+            };
             return set_aside_locked(log, &lock, &key, context.join_wait(), VERB, false, || {
                 drop_under_lock(git, log, config, &folder, record, &target, &presence, (&key, context.folders_wait))
             });
@@ -60,21 +67,23 @@ fn drop_under_lock<L: wuji_api::LogOps>(
     log: &L,
     config: &Config,
     folder: &Path,
-    record: &FolderRecord,
+    record: &ListedRecord,
     target: &SnapshotTarget,
     presence: &Presence,
     (key, wait): (&str, Duration),
 ) -> Result<(Report, Vec<SetAside>), Report> {
-    let (zone, request, actor) = request_of_target(target, VERB)?;
+    let (SnapshotTarget::Request { actor, .. } | SnapshotTarget::Checkout { actor, .. }) = target;
     let refused_by = |error: FolderError| folder_error_report("remove", &error);
-    let attempts = attempts_left(git, zone, request).map_err(refused_by)?;
-    if !attempts.is_empty() {
-        return Err(refused_by(FolderError::AttemptsRemain { path: folder.to_path_buf(), attempts }));
+    if let SnapshotTarget::Request { zone, request, .. } = target {
+        let attempts = attempts_left(git, zone, request).map_err(refused_by)?;
+        if !attempts.is_empty() {
+            return Err(refused_by(FolderError::AttemptsRemain { path: folder.to_path_buf(), attempts }));
+        }
     }
     let settings = snapshot_settings_for(config);
     let (excludes, cap) = (&settings.excludes, settings.cap_bytes);
     let present = *presence == Presence::Present;
-    let (saved, refused) = remove_saved_state(git, folder, Some(target), record.kind, present, &settings)?;
+    let (saved, refused) = remove_saved_state(git, folder, Some(target), present, &settings)?;
     if !refused.is_empty() {
         return Err(refused_by(FolderError::NotRemovedUnsaved { path: folder.to_path_buf(), refused, cap: Some(cap) }));
     }
@@ -101,7 +110,7 @@ fn drop_under_lock<L: wuji_api::LogOps>(
                     actor, folder_wait(wait))
                     .map_err(|error| {
                         closes = !matches!(error, FolderError::RemovedRefsLeft { .. } | FolderError::StepRefused { .. });
-                        set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("remove", &error))
+                        set_aside_lock_fault(&error).unwrap_or_else(|| removal_refused_report(record, &error))
                     })
             },
         ))
@@ -112,6 +121,7 @@ fn drop_under_lock<L: wuji_api::LogOps>(
     })?;
     let report = match dropped {
         Dropped::PartnerOf { folders } => {
+            let (zone, request, _) = request_of_target(target, VERB)?;
             let holders = holders_present(git, folders).map_err(|report| Report {
                 lines: snapshot_moved_lines(moved.as_deref(), report.lines, true),
                 ..report
@@ -125,21 +135,9 @@ fn drop_under_lock<L: wuji_api::LogOps>(
             };
             folder_removed_report(folder, record, &removed)
         }
-        Dropped::Kept { branch, snapshot } => request_dropped_report(
-            folder, zone, request, present, branch.as_deref(), snapshot.as_deref(),
-        ),
+        Dropped::Kept { branch, snapshot } => {
+            request_dropped_report(folder, record, present, branch.as_deref(), snapshot.as_deref())
+        }
     };
     Ok((report, set_aside))
-}
-
-fn holders_present(git: &Git, folders: Vec<PathBuf>) -> Result<Vec<(PathBuf, bool)>, Report> {
-    let worktrees = git.worktree_list().map_err(|error| failure_report(VERB, &error.to_string()))?;
-    Ok(folders
-        .into_iter()
-        .map(|path| {
-            let entry = worktrees.iter().find(|entry| entry.path == path);
-            let present = entry.is_some_and(|entry| matches!(folder_presence(&System, entry), Ok(Presence::Present)));
-            (path, present)
-        })
-        .collect())
 }

@@ -51,6 +51,13 @@ fn a_ref_given_twice_is_kept_twice() {
 }
 
 #[test]
+fn a_kept_ref_and_a_dropped_ref_are_taken_by_name() {
+    let kept = "refs/wuji/kept/fix/a/op-1/branch";
+    let dropped = "refs/wuji/dropped/core/task/op-1/branch";
+    assert_eq!(parse(&["--ref", kept, "--ref", dropped], None), Ok(args(None, &[kept, dropped])));
+}
+
+#[test]
 fn idle_days_twice_is_refused() {
     assert_eq!(refused(&["--idle-days", "1", "--idle-days", "2"]), "--idle-days is given twice");
 }
