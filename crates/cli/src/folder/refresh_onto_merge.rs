@@ -60,7 +60,7 @@ pub(crate) fn refresh_onto_merge<L: wuji_api::LogOps>(
             return Ok(back);
         }
     }
-    let set = set_zone_paths_waiting(git, log, &System, folder, merge_paths, Some(&tips[0].tip), folder_wait(facts.folders_wait))
+    let set = set_zone_paths_waiting(git, log, &System, folder, merge_paths, Some(&merge.base), folder_wait(facts.folders_wait))
         .map_err(refused)?;
     let record = facts.record;
     let paths_changed = (&set.work_order_paths, &set.needed_paths) != (&record.work_order_paths, &record.needed_paths);
