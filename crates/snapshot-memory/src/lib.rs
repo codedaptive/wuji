@@ -27,9 +27,33 @@ mod impl_snapshot_ops_tests;
 #[cfg(test)]
 mod snapshot_memory_answer_commit_paths_tests;
 #[cfg(test)]
+mod snapshot_memory_answer_folder_saved_state_tests;
+#[cfg(test)]
+mod snapshot_memory_answer_save_from_snapshot_tests;
+#[cfg(test)]
+mod snapshot_memory_answer_save_tests;
+#[cfg(test)]
+mod snapshot_memory_answer_saved_paths_tests;
+#[cfg(test)]
+mod snapshot_memory_answer_snapshot_folder_formatted_tests;
+#[cfg(test)]
+mod snapshot_memory_answer_snapshot_folder_tests;
+#[cfg(test)]
 mod snapshot_memory_calls_tests;
 #[cfg(test)]
+mod snapshot_memory_folder_saved_state_calls_tests;
+#[cfg(test)]
 mod snapshot_memory_new_tests;
+#[cfg(test)]
+mod snapshot_memory_save_calls_tests;
+#[cfg(test)]
+mod snapshot_memory_save_from_snapshot_calls_tests;
+#[cfg(test)]
+mod snapshot_memory_saved_paths_calls_tests;
+#[cfg(test)]
+mod snapshot_memory_snapshot_folder_calls_tests;
+#[cfg(test)]
+mod snapshot_memory_snapshot_folder_formatted_calls_tests;
 
 pub use commit_paths_call::CommitPathsCall;
 pub use folder_saved_state_call::FolderSavedStateCall;
