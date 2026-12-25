@@ -67,6 +67,7 @@ mod recorded_join_state;
 mod remembering;
 mod remerged;
 mod remove_join_state;
+mod replay_bridge;
 mod replay_commit;
 mod replay_commits;
 mod replay_fallback;

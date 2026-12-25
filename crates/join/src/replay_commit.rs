@@ -1,6 +1,7 @@
 use wuji_api::{GitRepo, GitObjects, GitHistory};
 use crate::fill_remembered::fill_remembered;
 use crate::remembering::Remembering;
+use crate::replay_bridge::remake_bridge;
 use crate::settle_in::settle_in;
 use crate::step::Step;
 use wuji_types::{dropped_as_emptied, JoinError, MergeTreeOutcome, Oid, Receipts, Settled};
@@ -24,10 +25,7 @@ pub(crate) fn replay_commit<G: ?Sized + GitRepo + GitObjects + GitHistory>(
         return Err(JoinError::EmptyAuthorDate(commit.clone()));
     }
     if info.parents.len() > 1 {
-        let mut parents = info.parents.clone();
-        parents[0] = running_tip.clone();
-        let new = git.commit_tree(&git.commit_info(running_tip)?.tree, &parents, &info.message, Some(&info.author), None)?;
-        return Ok(Settled { answer: Step::Clean(new), settled: Vec::new() });
+        return Ok(Settled { answer: Step::Clean(remake_bridge(git, running_tip, &info)?), settled: Vec::new() });
     }
     let merged = git.merge_tree(onto, Some(parent), running_tip, commit)?;
     let Settled { answer, settled } = settle_in(git, running_tip, merged, receipts)?;

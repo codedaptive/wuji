@@ -98,6 +98,8 @@ mod release_op_tests;
 mod recorded_join_state_tests;
 #[path = "release_partners_settling_tests.rs"]
 mod release_partners_settling_tests;
+#[path = "replay_bridge_tests.rs"]
+mod replay_bridge_tests;
 #[path = "replay_commit_tests.rs"]
 mod replay_commit_tests;
 #[path = "replay_commits_tests.rs"]
