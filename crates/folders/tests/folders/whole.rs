@@ -266,7 +266,7 @@ fn set_zone_paths_whole_to_whole_keeps_files() {
     f.git.worktree_fill(&path).unwrap();
     let before_files = files(&f, &path);
     write(&f, &path, "sub/file", b"local edit\n");
-    let result = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &[".".into()], FOLDERS_WAIT).unwrap();
+    let result = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &[".".into()], None, FOLDERS_WAIT).unwrap();
     assert_eq!(result.work_order_paths, ["."]);
     assert_eq!(f.files.read(&record).unwrap().unwrap(), before);
     assert_eq!(f.files.read(&path.join("sub/file")).unwrap().unwrap(), b"local edit\n");
@@ -281,7 +281,7 @@ fn set_zone_paths_to_whole_preserves_edits_and_repeat() {
     zone(&f, &path, &["src".into()]);
     write(&f, &path, "src/file", b"local edit\n");
     let record = record_path(&f.git.git_dir(&path).unwrap());
-    let result = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &[".".into()], FOLDERS_WAIT).unwrap();
+    let result = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &[".".into()], None, FOLDERS_WAIT).unwrap();
     assert_eq!(result.work_order_paths, ["."]);
     assert!(!f.git.is_sparse(&path).unwrap());
     assert_eq!(f.files.read(&path.join("src/file")).unwrap().unwrap(), b"local edit\n");
@@ -289,7 +289,7 @@ fn set_zone_paths_to_whole_preserves_edits_and_repeat() {
     assert_eq!(f.files.read(&path.join("README")).unwrap().unwrap(), b"root file\n");
     let before_contents: Vec<_> = before_files.iter().map(|file| f.files.read(&path.join(file)).unwrap().unwrap()).collect();
     let before_record = f.files.read(&record).unwrap().unwrap();
-    assert_eq!(set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &[".".into()], FOLDERS_WAIT).unwrap(), result);
+    assert_eq!(set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &[".".into()], None, FOLDERS_WAIT).unwrap(), result);
     assert_eq!(f.files.read(&record).unwrap().unwrap(), before_record);
     assert_eq!(files(&f, &path), before_files);
     for (file, contents) in before_files.iter().zip(before_contents) {
@@ -304,7 +304,7 @@ fn set_zone_paths_from_whole_to_sparse() {
     let f = fixture();
     let path = f.top.join("folder");
     zone(&f, &path, &[".".into()]);
-    let record = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &["src".into()], FOLDERS_WAIT).unwrap();
+    let record = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &["src".into()], None, FOLDERS_WAIT).unwrap();
     assert_eq!(record.work_order_paths, ["src"]);
     assert_eq!(f.git.sparse_list(&path).unwrap(), [PathBuf::from("src")]);
     assert_eq!(f.files.read(&path.join("src/file")).unwrap().unwrap(), b"source\n");

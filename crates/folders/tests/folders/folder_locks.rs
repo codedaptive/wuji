@@ -155,7 +155,7 @@ fn set_zone_paths_and_move_wait_without_holding_store_lock() {
     let new = commit_paths(f.git, &f.head, &[("needed/file", Some(b"new\n"))], "new target");
     hold(&f, "A");
     let watch = Watch::new(&f);
-    let paths = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &a, &["needed".into()], watch.wait()).unwrap_err();
+    let paths = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &a, &["needed".into()], None, watch.wait()).unwrap_err();
     assert!(is_held(&paths), "{paths:?}");
     assert_eq!(read_folder_record(&*f.files, &admin).unwrap().unwrap().work_order_paths, ["needed"]);
     assert_eq!(f.git.sparse_list(&a).unwrap(), vec![PathBuf::from("kit/zone")]);
@@ -173,7 +173,7 @@ fn need_under_a_held_checkout_lock_is_recorded_then_refused() {
     let admin = f.git.git_dir(&a).unwrap();
     hold(&f, "A");
     let watch = Watch::new(&f);
-    let paths = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &a, &["kit/dependency".into()], watch.wait()).unwrap_err();
+    let paths = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &a, &["kit/dependency".into()], None, watch.wait()).unwrap_err();
     let need = need_waiting(f.git, folder_log!(f), &*f.files, &a, &["needed".into()], "test", watch.wait()).err().unwrap();
     assert!(is_held(&paths), "{paths:?}");
     assert!(is_held(&need), "{need:?}");

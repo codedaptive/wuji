@@ -41,6 +41,8 @@ mod uninit_folder_checks;
 mod unsaved_refusal;
 
 #[cfg(test)]
+mod done_remove_tests;
+#[cfg(test)]
 mod head_refs_for_tests;
 #[cfg(test)]
 mod joined_by_merge_tests;
