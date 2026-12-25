@@ -180,6 +180,7 @@ fn main_repo() -> (OwnDir, Git, Oid) {
     let git = Git::new(main);
     write(git.repo(), "root.txt", b"root\n"); write(git.repo(), "src/file", b"base\n"); write(git.repo(), "sub/keep", b"keep\n");
     raw(&git, &["add", "-A"]); raw(&git, &["commit", "-qm", "base"]);
+    raw(&git, &["checkout", "-q", "--detach"]);
     let base = git.rev_parse("HEAD").unwrap().unwrap();
     (owned, git, base)
 }

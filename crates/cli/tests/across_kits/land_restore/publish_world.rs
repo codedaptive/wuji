@@ -76,6 +76,7 @@ impl World {
         let bare = remote.repo().to_str().unwrap();
         raw(&git, &["init", "--bare", "--object-format=sha1", "--initial-branch=main", bare]);
         for name in [MAIN, INTEGRATION] { raw(&git, &["update-ref", name, base.as_str()]); }
+        raw(&git, &["update-ref", "--no-deref", "HEAD", base.as_str()]);
         raw(&git, &["remote", "add", "origin", bare]);
         raw(&git, &["push", "origin", "refs/heads/main:refs/heads/main"]);
         Self { common: git.common_dir().unwrap(), git, remote, base, _repo: repo }
