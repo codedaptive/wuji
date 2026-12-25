@@ -5,11 +5,16 @@ asserted, never timing. Every check reads state with plain git. The step always 
 
 ## The repository
 - A throwaway repository on `main` holding 200 files: `edit/a/` 20 files, `edit/b/` 20 files, `deps/` 100 files that
-  both edits read, and 60 more files under `other/` that neither checkout holds. A branch `grand` is made at
+  both edits read, 59 more files under `other/` that neither checkout holds, and one top-level file, which every
+  checkout's cone holds as a root file. A branch `grand` is made at
   `main`'s first tip, standing for a branch above `main` that no Wuji record names: it must never move.
 - The repository's main folder is detached (`git switch --detach`), so no worktree outside Wuji is attached to
   `main`. Case 5 attaches it on purpose.
 - `ccwuji init --actor accept` only: no origin, integration, remote, zone or evidence key.
+- **Ref checks.** Every "no ref moves", "unchanged" and "no local ref moved" below reads the refs outside
+  `refs/wuji/`. Wuji writes its own records there (SPEC-checkouts "Safety in an existing repository"): a save's
+  snapshot under `refs/wuji/snap/` (SPEC-cli 02) among them. The check of the remote in case 6 reads
+  `refs/wuji/evidence/` as written.
 - The PATH the drive gives `ccwuji` holds git and nothing named `dan`, `ccting`, `ccjin` or `mootx01`, and no
   `CODETEAM_SESSION` is set.
 
