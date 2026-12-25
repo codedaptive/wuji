@@ -205,8 +205,8 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     - from snapshot: snapshot_ref_name, refused_paths, refusing_pattern, sentence_refusal and left_out_by_folder;
     - from folders: attempt_branch, attempt_path, attempts_of, check_need_paths, gaps, request_branch,
       requests_made, snap_ref, sparse_paths and zone_branch;
-    - from land: guard_decide_with_packs, with guard_decide, guard_decide_with_evidence and
-      guard_decide_with_hotfix, which it calls; decide_chained_hook, decode_zone_replay_state, evidence_items_text,
+    - from land: guard_decide_with_packs, with guard_decide, which it calls (guard_decide_with_evidence and
+      guard_decide_with_hotfix go, ADR 0160); decide_chained_hook, decode_zone_replay_state, evidence_items_text,
       is_evidence_name and squash_part_refs_joined;
     - from oplog: encode_marked_record, history_matches, find_undo_target, plan_restore and
       recovery_close_valued. encode_marked_record is the op log's line format, so that format moves whole with it:
@@ -764,7 +764,6 @@ open_intent, recover, with_lock, with_lock_notifying, new_op_id and apply_protec
 | `guard_chain_status() -> Result<GuardChainState, GuardError>` | guard_chain_status |
 | `guard_install_chained(refs, chain: Option<&str>, protected) -> Result<(), GuardError>` | guard_install_chained |
 | `guard_uninstall() -> Result<GuardRemoved, GuardError>` | guard_uninstall |
-| `read_guard_evidence(hook, input, refs) -> Result<Vec<OriginEvidence>, GitError>` | read_guard_evidence |
 | `read_guard_packs(hook, input, refs, protected) -> Result<Vec<RefFacts>, GitError>` | read_guard_packs |
 | `rewrite_old_guard_hooks() -> Result<Vec<PathBuf>, GuardError>` | rewrite_old_guard_hooks |
 | `record_evidence(name, commit, actor, detail, file) -> Result<RecordEvidenceAnswer, EvidenceError>` | record_evidence |

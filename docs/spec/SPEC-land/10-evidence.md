@@ -2,7 +2,8 @@
 
 "Keeps the main branch clean" must be true in Wuji itself.
 Land and publish take a configured evidence rule and refuse without it, bound to the exact integration commit
-being published; the guard enforces the same. Wuji still runs no tests and reviews no code: the caller proves and
+being published. The rule is policy, checked by those verbs alone; the guard holds VCS protections only and
+judges no evidence (06, ADR 0160). Wuji still runs no tests and reviews no code: the caller proves and
 reviews, then records that it did, and Wuji refuses to move the origin branch without that record. The protected
 branches beyond it (14, ADR 0103) carry no evidence rule: promote checks none.
 
@@ -51,11 +52,11 @@ branches beyond it (14, ADR 0103) carry no evidence rule: promote checks none.
     unchanged. With no `hotfix` key, a hotfix is refused (NoRule); `--require-none` writes it empty too.
   - The types are unchanged: EvidenceRule's `land` and `publish` and HotfixRule's `names` hold the items as written,
     `|` and all. Every reader of a list judges an item by the one rule above: missing_names (so missing_evidence,
-    land, publish and the hotfix's checks), and the guard (06).
+    land, publish and the hotfix's checks).
   - **An empty name** never holds, since no record has one (the name rule). So an item written `a|` holds by `a`
     alone, and a lone `|` never holds. init refuses such an item (SPEC-cli 01); the config's reader takes an item
     as written, so in one put in the config by hand an empty name is never what lets a commit through.
-  - **In text** (the guard's refusal, 06; cli's texts, SPEC-cli 06): a missing item with alternatives reads `one of
+  - **In text** (cli's texts, SPEC-cli 06): a missing item with alternatives reads `one of
     <a>, <b>`, a plain name reads as itself. The items a text lists are separated by `, `, or by `; ` when any of
     them has alternatives: `approval; one of ccjin-proven, g7-passed`. A list of plain names reads as before
     (`approval, ccjin-proven`). JSON keeps each item as written.
@@ -90,9 +91,8 @@ branches beyond it (14, ADR 0103) carry no evidence rule: promote checks none.
   atomic push, so the remote holds the same binding. A publish or a hotfix into a guarded origin on this machine is
   the exception (04 and 11, ADR 0106, ADR 0121): its records reach the origin as incoming refs, and the origin's own
   `evidence-fetched` ops create them there, since the origin's guard lets only its own op create a record.
-- The guard (06) refuses a move of the origin branch, local or pushed to `remote`, to a commit that is not an
-  ancestor of its old value unless the `publish` rule holds for that commit; and it refuses any move of a ref under
-  `refs/wuji/evidence/` except its creation by Wuji's own op (WUJI_OP, as for the branches).
+- The guard (06) judges no rule (ADR 0160). It refuses any move of a ref under `refs/wuji/evidence/` except its
+  creation by Wuji's own op (WUJI_OP, as for the branches), so a record stands as written.
 - publish's catch-up after OriginMoved (04 step 1) fetches the evidence refs of the remote's commit F with the
   branch, to `refs/wuji/fetched/evidence/<F>/<name>`; each record absent locally is then created at
   `refs/wuji/evidence/<F>/<name>` by one oplog op of kind `evidence-fetched`, never by the fetch itself, since the

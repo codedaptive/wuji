@@ -71,8 +71,8 @@ From wave 4 crate `land` depends on wuji-types and wuji-api only (below). One fi
   when that order joins.
 - **Not methods.** `local_origin` and `origin_guarded` stay public functions for the program, which calls them to
   build the handles Land is made with ("The guarded origin", above). The pure parts verbs calls move to wuji-types
-  (SPEC-api, wuji-types "wave 5"): guard_decide_with_packs with the guard decisions it calls (guard_decide,
-  guard_decide_with_evidence, guard_decide_with_hotfix), decide_chained_hook, decode_zone_replay_state,
+  (SPEC-api, wuji-types "wave 5"): guard_decide_with_packs with guard_decide, which it calls (the evidence
+  forms go, ADR 0160), decide_chained_hook, decode_zone_replay_state,
   evidence_items_text, is_evidence_name and squash_part_refs_joined, with the types verbs names. land's own code
   calls them there.
 - **land-memory** is LandMemory (SPEC-api), in the land zone. The pure refusals it answers itself come from

@@ -3,6 +3,21 @@
 Only Wuji moves integration, origin and the protected branches (14-promote.md, ADR 0103). Two git hooks, both
 calling the binary; the decision is a pure function in land.
 
+## What the guard protects, and what is policy (ADR 0160, standalone Wuji contract C2)
+- **VCS protections: the guard's whole decision.**
+  - A guarded branch moves only under a Wuji op whose open intent lists that exact move, old and new, in either
+    hook. A direct `git update-ref`, a commit on the branch or a push to it is refused.
+  - A symbolic value on a guarded branch is refused.
+  - An evidence record (`refs/wuji/evidence/`) is created only by Wuji's own op and never moved or deleted, so a
+    record, once written, says what it said.
+  - A pack of the refs is let through, since it moves nothing.
+  - Underneath the guard, the op log refuses a backward move of the origin or a protected branch and checks every
+    old value (SPEC-oplog). The guard installs only beside a hooks folder it may use, never over a foreign hook.
+- **Policy: never the guard's.** Evidence rules (10), review, batches and landing order, the integration branch's
+  part in a landing, hotfix lists and the promote ladder belong to the verbs that ask for them, and to whoever runs
+  those verbs. The guard reads no evidence rule and no config.json: a Wuji op moving a guarded branch is judged by
+  its intent alone, whichever verb opened it (a checkout's join into its parent included, SPEC-checkouts).
+
 ## guard_install_chained(git, refs, chain, protected) / guard_status(git)
 - Writes `<common>/wuji/guard.json` {origin_branch, integration_branch, remote} and two hooks in the store's
   hooks dir (gitio hooks_path, honouring core.hooksPath): `reference-transaction` and `pre-push`, each one line
@@ -114,15 +129,14 @@ calling the binary; the decision is a pure function in land.
   pre-push the remote's push URLs. An input line that cannot be read is refused (fail closed); so is a
   missing guard.json while the hooks are installed.
 - The guarded branches are the origin branch, the integration branch and each protected branch (ADR 0103). Every
-  rule below for "the origin or integration branch" holds for a protected branch too, save the evidence lines,
-  which are the origin branch's alone.
+  rule below for "the origin or integration branch" holds for a protected branch too.
 - reference-transaction, state `prepared`: a line moving `refs/heads/<origin_branch>` or
   `refs/heads/<integration_branch>` is allowed only when WUJI_OP names an open intent in the oplog that lists
   exactly this ref, old and new. Every other ref: allowed. States `committed` and `aborted`: allowed. A protected
   branch's line is decided the same way, an all-zero old value included: promote's creation of a listed branch is
   allowed only under its own intent (14).
-- How the list reaches the decision (ADR 0103): each guard_decide form, guard_decide_with_evidence,
-  guard_decide_with_hotfix and guard_decide_with_packs included, takes `protected: &[String]` right after `refs`.
+- How the list reaches the decision (ADR 0103): guard_decide and guard_decide_with_packs each take
+  `protected: &[String]` right after `refs`.
   It is not a field of LandRefs: the cli's guard-hook reads it from guard.json and passes it, and an empty list
   decides exactly as before ADR 0103.
 - A `ref:<target>` old or new value (a symbolic ref): on the origin or integration branch it is refused
@@ -135,55 +149,31 @@ calling the binary; the decision is a pure function in land.
   loose file's removal). On the origin or integration branch, and on a ref under `refs/wuji/evidence/` (ADR
   0063), a create line `0… X` is allowed when the ref already resolves to X, and a delete line `X 0…` when
   packed-refs already holds X for it, so the ref still resolves to X after. Every other create or delete is refused
-  as now. A line allowed as a pack's moves nothing, so the evidence lines below do not apply to it: it needs no
-  publish evidence and no intent. The facts are read for each such ref the input names: its resolved value (gitio
+  as now. A line allowed as a pack's moves nothing, so it needs no intent. The facts are read for each such ref the input names: its resolved value (gitio
   read_ref) and its packed value, by land's packed-refs reader over `<common>/packed-refs` (from wave 4 read
   through FileSystem's read, `<common>` from GitRepo's common_dir; a plain read of git's file: `<oid> SP <refname>` lines, the `#` header and `^` peel lines skipped; no value when the file is absent or
   has no line for the ref; a file that cannot be read gives no value, so a delete line that needs one is refused,
   fail closed). The cli passes them into the decision, which stays pure. The guard cannot tell a pack's removal from a hand-made delete of a
   ref whose loose and packed copies both hold X; that state lasts only through a pack (or a `--no-prune` one).
   Under the reftable backend git packs without these lines, so nothing changes there.
-- How a pack is let through: `guard_decide_with_packs(hook, input, refs, protected, op_moves, rule, hotfix_rule,
-  evidence, packs: &[RefFacts]) -> GuardVerdict` is guard_decide_with_hotfix with one difference: a create or
-  delete line on a guarded branch (a protected one included) or an evidence ref is allowed when `packs` shows it as
-  a pack's, by the rule above. With `packs` empty it decides exactly as guard_decide_with_hotfix. The caller reads
-  `packs` with read_guard_packs, which takes `protected` after `refs`, so a protected branch's facts are read too.
-  The cli's guard-hook calls this form, passing the config's hotfix list.
+- How a pack is let through: `guard_decide_with_packs(hook, input, refs, protected, op_moves, packs: &[RefFacts])
+  -> GuardVerdict` is guard_decide with one difference: a create or delete line on a guarded branch (a protected one
+  included) or an evidence ref is allowed when `packs` shows it as a pack's, by the rule above. With `packs` empty it
+  decides exactly as guard_decide. The caller reads `packs` with read_guard_packs, which takes `protected` after
+  `refs`, so a protected branch's facts are read too. The cli's guard-hook calls this form, and no other.
 - pre-push: a line whose remote ref is the origin or integration branch on `remote` is allowed only under the same
   WUJI_OP rule (publish's op). The push is to `remote` when the hook's first argument is its name or its second
   (the URL) equals one of its push URLs (`git remote get-url --push --all`), exact text. Other remotes and
   refs: allowed.
-- Evidence (10-evidence.md, ADR 0031): a line moving the origin branch, in either hook, to a commit that is not
-  an ancestor of its old value is refused unless every item of the rule's `publish` list holds for that commit
-  (an item `a|b` by any one of its names, 10 "The rule", ADR 0051), even under WUJI_OP; with no rule in the config
-  it is refused too. A line on a ref under `refs/wuji/evidence/` is
-  allowed only as a creation (old all-zero) under WUJI_OP, or as a pack's line ("A pack of the refs" above); every
-  other move of one is refused. A pack's line on the origin branch is not a move, so it is not judged here.
-- How: `guard_decide_with_evidence(hook, input, refs, protected, op_moves, rule: Option<&EvidenceRule>, evidence:
-  &[OriginEvidence]) -> GuardVerdict` runs guard_decide first, and a refusal there stands; then it applies the
-  evidence lines above. It stays pure: the caller reads the facts with `read_guard_evidence(git, hook, input,
-  refs) -> Result<Vec<OriginEvidence>, GitError>`, one `OriginEvidence {old, new, backward, names}` per origin line,
-  `backward` being whether `new` is an ancestor of `old` (a failed ancestor read counts as not backward, so the
-  rule applies) and `names` the names of `new`'s readable records. An origin line with no fact of its own is
-  refused (fail closed). The cli's guard-hook calls only these two.
-- A hotfix (11-hotfix.md, ADR 0048): `guard_decide_with_hotfix(hook, input, refs, protected, op_moves, rule, hotfix_rule:
-  Option<&HotfixRule>, evidence) -> GuardVerdict`, beside guard_decide_with_evidence, is that function with one
-  difference. An origin line it would refuse for missing `publish` items passes when hotfix_rule is set and every
-  one of its items holds for the commit, by the same rule. With no evidence rule (`rule` None) the line is refused
-  as before, whatever names it carries, hotfix names included: the hotfix list stands in only for missing
-  `publish` items. With no hotfix rule (`hotfix_rule` None) every line is decided exactly as
-  guard_decide_with_evidence decides it. The refusal, here as in guard_decide_with_evidence, names the `publish`
-  items that do not hold, in text as 10 "The rule" says: an item with alternatives as `one of <a>, <b>`, and the
-  items separated by `; ` when any of them has alternatives (`without the publish evidence one of ccjin-proven,
-  g7-passed; docs`).
-  Every other line is decided as before. The cli's guard-hook calls it in
-  place of guard_decide_with_evidence, passing the config's hotfix list, so a hotfix's push and its local move pass
-  the guard with only the hotfix names recorded.
+- Evidence records (10-evidence.md, ADR 0031, ADR 0160): a line on a ref under `refs/wuji/evidence/` is allowed
+  only as a creation (old all-zero) under WUJI_OP, or as a pack's line ("A pack of the refs" above); every other
+  move of one is refused. The guard judges no evidence rule: whether a commit may be published is the publishing
+  verb's policy (10 "Where it is checked"), checked before its op is opened. guard_decide_with_evidence,
+  guard_decide_with_hotfix, read_guard_evidence and OriginEvidence go, with their tests; the guard-hook reads no
+  config.json.
 - Refusal text: why (only Wuji moves <ref>), who owns it (the landing surface), what to do (`ccwuji join`, or
   ask for a landing). On a protected branch the next is `ccwuji promote <branch> <commit>` and the owner whoever
-  publishes this repository. A refusal for missing `publish` evidence says what to do as `record the evidence
-  with ccwuji evidence add <name> <commit>, or ask for a landing`: a VCS step only, never a judgement of when the
-  commit is proven (ADR 0156). Exit non-zero, so git aborts the transaction or the push.
+  publishes this repository. Exit non-zero, so git aborts the transaction or the push.
 - So a direct `git update-ref`, `git commit` on those branches, and `git push` to them are each refused, and
   Wuji's own move goes through.
 
@@ -195,8 +185,9 @@ absent, empty and holding two names; the hooks-path decision (unset, absolute, r
 packed-refs reader over a file with a header, peel lines and none. ZIT (land, ADR 0063): in a throwaway repository
 holding loose origin, integration and evidence refs, the reference-transaction input of a real `git pack-refs
 --all` is recorded and fed, with the facts land's readers give, to the decision the cli's guard-hook calls, and
-every line is allowed with an evidence rule set; a create of a ref that does not resolve to X and a delete of a ref
-packed-refs does not hold are still refused. RIT (Nagatha): with the guard installed, update-ref, commit and push
+every line is allowed; a create of a ref that does not resolve to X and a delete of a ref
+packed-refs does not hold are still refused. ZUT (ADR 0160): a forward move of the origin branch under an intent
+listing it is allowed whatever evidence its commit has. RIT (Nagatha): with the guard installed, update-ref, commit and push
 against integration and origin are refused with nothing moved; land and publish pass; a foreign hook is not
 overwritten; a relative core.hooksPath is refused with nothing written; with an absolute core.hooksPath installed
 from one worktree, a direct update-ref on integration from another linked worktree is refused; `git pack-refs
