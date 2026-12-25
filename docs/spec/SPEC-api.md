@@ -465,9 +465,14 @@ folders, snapshot and join reach the disk and other programs only through these 
   - **Volumes and space.** Every path is on one volume and has unlimited free bytes, unless the test sets a volume
     for a folder or the free bytes of a volume.
   - **The runner** runs nothing. A test sets each program's answer with `Memory::set_answer(program, Answer)`,
-    `system_memory::Answer { Exited { code, stderr }, TimedOut { stderr } }`. A call answers Exited as set, and
-    TimedOut as ChildExit::TimedOut with the call's own `limit` and the stderr set, as wuji-system's runner gives
-    the limit it was asked for. A program with no answer set answers NotFound. Every call is recorded.
+    `system_memory::Answer { Exited { code, stderr }, TimedOut { stderr }, Signal(i32) }`. `run` answers Exited as
+    set, and TimedOut as ChildExit::TimedOut with the call's own `limit` and the stderr set, as wuji-system's runner
+    gives the limit it was asked for. It answers Signal as `ChildExit::Exited { code: None, stderr: [] }`, as the
+    real run answers a child a signal ended, whose exit has no code. `run_attached` answers Exited as
+    `ChildEnd::Code(code)`, or NoCode when the code set is None, and Signal as `ChildEnd::Signal`. It answers
+    TimedOut as an io error of kind TimedOut. The real run_attached has no limit, so that answer only lets a test
+    reach the io error arm, and no contract case uses it. A program with no answer set answers NotFound. Every call
+    is recorded.
 - **What a test can set.** Any file, folder or link; a volume per folder; free bytes per volume; the runner's
   answers; one failure of a named method with a given io error kind and raw OS code; a path another process removes
   just before the next remove_file of it, so that call finds it gone and answers false (a file that vanishes
