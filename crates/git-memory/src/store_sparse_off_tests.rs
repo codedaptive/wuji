@@ -1,7 +1,7 @@
 // codechi:test zut
 use crate::{test_files::TestFiles, GitMemory};
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
-use wuji_types::{GitError, TreeEntryKind::ExecutableFile};
+use wuji_types::{FsEntryKind, GitError, TreeEntryKind::{ExecutableFile, Link}};
 
 #[test]
 fn sparse_off() {
@@ -40,12 +40,24 @@ fn sparse_off() {
     }
 
     let (git, files, dir, _) = TestFiles::sparse_worktree();
-    let tree = git.tree_of_entries(&[("bin/run".into(), ExecutableFile, git.write_blob(b"run").unwrap())]).unwrap();
+    let target = git.write_blob(b"target").unwrap();
+    let tree = git.tree_of_entries(&[
+        ("bin/run".into(), ExecutableFile, git.write_blob(b"run").unwrap()),
+        ("bin/link".into(), Link, target.clone()),
+        ("bin/edited".into(), Link, target),
+    ]).unwrap();
     git.set_index(&dir, &tree).unwrap();
     git.sparse_set(&dir, &["src".into()]).unwrap();
     assert_eq!(files.read(&dir.join("bin/run")).unwrap(), None);
+    assert_eq!(files.entry(&dir.join("bin/link")).unwrap(), None);
+    files.write_link(&dir.join("bin/edited"), b"missing").unwrap();
     git.sparse_off(&dir).unwrap();
     assert!(files.runnable(&dir.join("bin/run")));
+    for (path, expected) in [("bin/link", "target"), ("bin/edited", "missing")] {
+        let entry = files.entry(&dir.join(path)).unwrap().unwrap();
+        assert_eq!(entry.kind, FsEntryKind::Link, "{path}");
+        assert_eq!(entry.target, Some(expected.into()), "{path}");
+    }
 
     let bare = GitMemory::new(git.repo());
     assert_eq!(bare.sparse_off(bare.repo()).unwrap_err(),

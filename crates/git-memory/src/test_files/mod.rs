@@ -17,6 +17,7 @@ mod stamp;
 mod test_files;
 mod tree_size;
 mod write_file;
+mod write_link;
 
 pub(crate) use test_files::TestFiles;
 

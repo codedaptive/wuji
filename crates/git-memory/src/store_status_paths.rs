@@ -23,7 +23,7 @@ impl Store {
             if head.remove(&path).as_ref() != Some(&entry)
                 || (local.is_some() || in_cone(state.sparse.as_deref(), &path))
                     && !matches!(self.object(&entry.1)?, Object::Blob(blob) if local.as_ref()
-                        .is_some_and(|(walked, bytes)| bytes == blob && same_mode(*walked, entry.0, true)))
+                        .is_some_and(|(walked, bytes)| bytes == blob && same_mode(*walked, entry.0)))
             {
                 changed.push(path);
             }

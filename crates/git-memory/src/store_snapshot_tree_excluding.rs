@@ -39,10 +39,8 @@ impl Store {
                     continue;
                 }
                 let kind = match (kind, before) {
-                    (None | Some(TreeEntryKind::File), Some((TreeEntryKind::Link, id)))
-                        if self.blob_bytes(id)? == bytes.as_slice() => TreeEntryKind::Link,
+                    (None, Some((kind @ (TreeEntryKind::ExecutableFile | TreeEntryKind::Link), _))) => *kind,
                     (Some(kind), _) => kind,
-                    (None, Some((TreeEntryKind::ExecutableFile, _))) => TreeEntryKind::ExecutableFile,
                     (None, _) => TreeEntryKind::File,
                 };
                 entry.insert((kind, self.insert(Object::Blob(bytes))?));

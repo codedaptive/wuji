@@ -1,13 +1,14 @@
 #[doc(hidden)]
 #[macro_export]
 macro_rules! contract_cases_folder {
-    ($factory:ident, $gone:ident, $link:ident, $unmerge:ident, $ignore:ident, $typed:ident, $place:ident, $runnable:ident) => {
+    ($factory:ident, $gone:ident, $link:ident, $unmerge:ident, $ignore:ident, $typed:ident, $place:ident, $runnable:ident, $link_target:ident) => {
         $crate::contract_cases!(@tests folder, $factory,
             head_names_the_branch_and_commit,
             #[cfg(unix)] a_folder_through_a_symlinked_parent_answers_as_its_real_path($link),
             #[cfg(unix)] folder_methods_answer_through_a_symlinked_parent($link),
             status_paths_names_changed_and_untracked, set_index_leaves_the_files,
             #[cfg(unix)] status_paths_sees_mode_and_link_changes($typed, $place),
+            #[cfg(unix)] status_paths_reports_a_plain_file_holding_a_link_text_changed($typed, $place),
             #[cfg(windows)] status_paths_on_windows_keeps_the_index_mode($typed),
             folder_move_moves_index_and_files, folder_move_refuses_over_a_local_edit,
             folder_move_takes_receipts, folder_move_takes_identical_untracked,
@@ -32,6 +33,7 @@ macro_rules! contract_cases_folder {
             #[cfg(unix)] snapshot_tree_excluding_keeps_executable_and_link_entries($typed, $place),
             #[cfg(unix)] folder_move_writes_a_mode_only_change($typed, $place, $runnable),
             #[cfg(unix)] write_blob_paths_writes_an_executable_runnable($typed, $runnable),
+            #[cfg(unix)] a_link_entry_is_written_to_disk_as_a_link($typed, $link_target),
         );
     };
 }

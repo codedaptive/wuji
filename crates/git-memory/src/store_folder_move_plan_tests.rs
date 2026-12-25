@@ -2,7 +2,7 @@
 use crate::test_files::TestFiles;
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
-use wuji_types::TreeEntryKind::{self, ExecutableFile, File, Link};
+use wuji_types::TreeEntryKind::{self, ExecutableFile, File};
 
 #[test]
 fn folder_move_plan() {
@@ -37,16 +37,18 @@ fn folder_move_plan() {
         assert_eq!(plan.refused, refused, "{case}");
     }
 
-    let case = "link held as a plain file of its target";
-    let (git, files) = TestFiles::repo();
-    let root = git.repo();
-    let [target, other] = ["target", "other"].map(|text| git.write_blob(text.as_bytes()).unwrap());
-    let [old, new] = [&target, &other].map(|blob| {
-        git.tree_of_entries(&[("l".into(), Link, blob.clone())]).unwrap()
-    });
-    git.set_index(root, &old).unwrap();
-    files.write_whole(&root.join("l"), b"target").unwrap();
-    let plan = git.lock().folder_move_plan(files.as_ref(), root, &old, &new, &|_| false).unwrap();
-    assert_eq!(plan.writes, [("l".to_string(), Some((Link, other)))], "{case}");
-    assert!(plan.refused.is_empty(), "{case}");
+    #[cfg(unix)]
+    {
+        let case = "plain file replacing a tracked link with the same target bytes";
+        let (git, files) = TestFiles::repo();
+        let root = git.repo();
+        let [old, new] = ["target", "other"].map(|text| {
+            git.tree_of_entries(&[("l".into(), TreeEntryKind::Link, git.write_blob(text.as_bytes()).unwrap())]).unwrap()
+        });
+        git.set_index(root, &old).unwrap();
+        files.write_whole(&root.join("l"), b"target").unwrap();
+        let plan = git.lock().folder_move_plan(files.as_ref(), root, &old, &new, &|_| false).unwrap();
+        assert!(plan.writes.is_empty(), "{case}");
+        assert_eq!(plan.refused, [PathBuf::from("l")], "{case}");
+    }
 }

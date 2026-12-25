@@ -78,7 +78,7 @@ fn action(
         _ => return Ok(Action::Write),
     };
     match store.object(id)? {
-        Object::Blob(blob) if bytes == blob && same_mode(*walked, *kind, index.is_some()) => Ok(Action::Write),
+        Object::Blob(blob) if bytes == blob && same_mode(*walked, *kind) => Ok(Action::Write),
         _ => Ok(obstruction),
     }
 }

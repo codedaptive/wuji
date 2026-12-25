@@ -73,7 +73,16 @@ fn runnable(files: &Arc<system_memory::Memory>, path: &Path) -> bool {
     files.runnable(path)
 }
 
-wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable);
+#[cfg(unix)]
+fn link_target(files: &Arc<system_memory::Memory>, path: &Path) -> Option<Vec<u8>> {
+    use std::os::unix::ffi::OsStrExt;
+    use wuji_types::FsEntryKind;
+
+    let facts = files.entry(path).unwrap().filter(|facts| facts.kind == FsEntryKind::Link)?;
+    Some(facts.target.unwrap().as_os_str().as_bytes().to_vec())
+}
+
+wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target);
 wuji_api::contract_cases!(remote, pair);
 wuji_api::contract_cases!(repo, fresh);
 wuji_api::contract_cases!(refs, fresh);

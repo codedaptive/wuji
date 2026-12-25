@@ -245,6 +245,7 @@
 - List an unmerged path only as conflicted — wuji-api contract::folder::conflicted_index_is_reported_and_refused
 - Leave an ignored file or folder out of untracked — wuji-api contract::folder::ignored_path_is_left_out_of_status
 - Report a mode-only change between HEAD, the index and the folder, a file replaced by a link, and list an untracked link (unix) — wuji-api contract::folder::status_paths_sees_mode_and_link_changes
+- Report a plain file holding a tracked link's text as changed (a type change), and the link itself as clean (unix) — wuji-api contract::folder::status_paths_reports_a_plain_file_holding_a_link_text_changed
 - Keep the index mode for a folder file on Windows, so a plain file under an executable entry is clean (windows; Nagatha's Windows run) — wuji-api contract::folder::status_paths_on_windows_keeps_the_index_mode
 
 ## GitFolder::path_kind
@@ -275,6 +276,7 @@
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Refuse to move over an unmerged index with code 128 — wuji-api contract::folder::conflicted_index_is_reported_and_refused
 - Write a mode-only move, leaving the file runnable and held by the index, and refuse an untracked file with the same bytes and another mode (unix) — wuji-api contract::folder::folder_move_writes_a_mode_only_change
+- Replace a tracked file with a symbolic link naming its target when the new tree holds a link there (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 
 ## GitFolder::write_blob_paths
 
@@ -282,6 +284,7 @@
 - Succeed with an empty path list and leave the index and working file unchanged — wuji-api contract::folder::write_blob_paths_no_paths_writes_nothing
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Write an executable entry as a runnable file (unix) — wuji-api contract::folder::write_blob_paths_writes_an_executable_runnable
+- Write a link entry to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 
 ## GitFolder::snapshot_tree_excluding
 
@@ -304,6 +307,8 @@
 - Store and match the paths normalized as git does (`a//b` as `a/b`, `./c` as `c`, `other/..` dropped) — wuji-api contract::folder::sparse_set_normalizes_the_paths
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — wuji-api contract::folder::sparse_set_refuses_a_tracked_file
+- Write a link entry the cone covers to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
+- Remove a clean link that falls out of the cone (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 
 ## GitFolder::sparse_list
 
@@ -331,6 +336,7 @@
 - Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
 - Write the whole tree, keeping local edits — wuji-api contract::folder::sparse_off_writes_the_whole_tree
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Write a link entry to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 
 ## GitFolder::nested_pins
 
@@ -359,6 +365,7 @@
 
 - Write all of HEAD and set the full index while keeping the sparse list — wuji-api contract::folder::worktree_fill_writes_the_whole_tree
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Write a link entry to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 
 ## GitFolder::maintenance
 
@@ -573,6 +580,11 @@
 ## FileSystem::write_whole_executable
 
 - Write a file that runnable then answers true for — wuji-api contract::file_system::executable_file_is_runnable
+
+## FileSystem::write_link
+
+- Make a link at the path naming the target, making missing parents; entry reports the link without following it — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there
+- Replace a file or a link already at the path — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there
 
 ## FileSystem::runnable
 

@@ -58,7 +58,8 @@ fn status_paths() {
         ("exec bit dropped on disk", ExecutableFile, ExecutableFile, "base", Some(File), cfg!(unix)),
         ("exec bit staged", File, ExecutableFile, "base", None, true),
         ("file replaced by a link", File, File, "base", Some(Link), true),
-        ("link written as its text", Link, Link, "src/a", None, false),
+        ("link as written", Link, Link, "src/a", None, false),
+        ("plain file holding the link's text", Link, Link, "src/a", Some(File), cfg!(unix)),
         ("executable as written", ExecutableFile, ExecutableFile, "base", None, false),
     ] {
         let (git, files) = TestFiles::repo();

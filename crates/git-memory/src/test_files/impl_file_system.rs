@@ -31,6 +31,12 @@ impl FileSystem for TestFiles {
         Ok(())
     }
 
+    fn write_link(&self, path: &Path, target: &[u8]) -> io::Result<()> {
+        let mut g = self.lock();
+        g.write_link(path, target)?;
+        Ok(())
+    }
+
     fn runnable(&self, path: &Path) -> bool {
         self.lock().runnable(path)
     }

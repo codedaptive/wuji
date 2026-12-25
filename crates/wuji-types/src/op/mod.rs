@@ -7,6 +7,7 @@ mod close_intent_record;
 mod close_record;
 mod decide_recovery;
 mod find_done_in;
+mod find_local_done_in;
 mod intent_close;
 mod marked_log;
 mod marked_record;
@@ -46,6 +47,7 @@ pub use close_intent_record::close_intent_record;
 pub use close_record::close_record;
 pub use decide_recovery::decide_recovery;
 pub use find_done_in::find_done_in;
+pub use find_local_done_in::find_local_done_in;
 pub use intent_close::IntentClose;
 pub use marked_log::MarkedLog;
 pub use marked_record::MarkedRecord;
@@ -113,5 +115,7 @@ mod remote_intent_verdict_tests;
 mod close_intent_record_tests;
 #[cfg(test)]
 mod find_done_in_tests;
+#[cfg(test)]
+mod find_local_done_in_tests;
 #[cfg(test)]
 mod open_intents_in_tests;

@@ -11,6 +11,7 @@ pub(crate) fn write_file(
     }
     match kind {
         TreeEntryKind::ExecutableFile => files.write_whole_executable(path, bytes),
+        TreeEntryKind::Link => files.write_link(path, bytes),
         _ => files.write_whole(path, bytes),
     }.map_err(io_refusal(path))
 }

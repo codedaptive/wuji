@@ -4,6 +4,8 @@ mod folder_methods_answer_through_a_symlinked_parent;
 pub use folder_methods_answer_through_a_symlinked_parent::folder_methods_answer_through_a_symlinked_parent;
 mod snapshot_tree_excluding_keeps_executable_and_link_entries;
 pub use snapshot_tree_excluding_keeps_executable_and_link_entries::snapshot_tree_excluding_keeps_executable_and_link_entries;
+mod a_link_entry_is_written_to_disk_as_a_link;
+pub use a_link_entry_is_written_to_disk_as_a_link::a_link_entry_is_written_to_disk_as_a_link;
 mod folder_move_writes_a_mode_only_change;
 pub use folder_move_writes_a_mode_only_change::folder_move_writes_a_mode_only_change;
 mod write_blob_paths_writes_an_executable_runnable;
@@ -14,6 +16,10 @@ pub use head_names_the_branch_and_commit::head_names_the_branch_and_commit;
 mod status_paths_sees_mode_and_link_changes;
 #[cfg(unix)]
 pub use status_paths_sees_mode_and_link_changes::status_paths_sees_mode_and_link_changes;
+#[cfg(unix)]
+mod status_paths_reports_a_plain_file_holding_a_link_text_changed;
+#[cfg(unix)]
+pub use status_paths_reports_a_plain_file_holding_a_link_text_changed::status_paths_reports_a_plain_file_holding_a_link_text_changed;
 #[cfg(windows)]
 mod status_paths_on_windows_keeps_the_index_mode;
 #[cfg(windows)]

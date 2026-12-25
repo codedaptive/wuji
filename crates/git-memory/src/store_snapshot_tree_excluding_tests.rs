@@ -103,10 +103,11 @@ fn snapshot_tree_excluding() {
             ("far/tool", ExecutableFile, "saved"),
         ])), "kinds");
     }
-    for (case, text, kind) in [
-        ("plain file holding the link's target", "target", TreeEntryKind::Link),
-        ("plain file holding other bytes than the link", "other", TreeEntryKind::File),
+    for (case, text) in [
+        ("plain file holding the link's target bytes", "target"),
+        ("plain file holding other bytes than the link", "other"),
     ] {
+        let kind = if cfg!(unix) { TreeEntryKind::File } else { TreeEntryKind::Link };
         let (git, files) = TestFiles::repo();
         let root = git.repo();
         let tree = |kind, text: &str| {

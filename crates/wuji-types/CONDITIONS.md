@@ -802,6 +802,11 @@
 - Give the first done record for the key — src/op/find_done_in_tests.rs::find_done_in_cases
 - Give none for an intent alone or a done record of another key — src/op/find_done_in_tests.rs::find_done_in_cases
 
+## find_local_done_in
+
+- Give the first done record for the key with no remote mark, skipping a remote-marked done ahead of it — src/op/find_local_done_in_tests.rs::find_local_done_in_cases
+- Give none for an intent alone or a done record of another key — src/op/find_local_done_in_tests.rs::find_local_done_in_cases
+
 ## open_intents_in
 
 - Give the intents with no later done or failed record for their id, in log order — src/op/open_intents_in_tests.rs::open_intents_in_cases

@@ -2,7 +2,7 @@ use crate::{folder_head_pair::folder_head_pair, head_unpack_refusal::head_unpack
     io_refusal::io_refusal, store::Store, write_file::write_file};
 use std::path::Path;
 use wuji_api::FileSystem;
-use wuji_types::GitError;
+use wuji_types::{EntryFacts, FsEntryKind, GitError, TreeEntryKind};
 
 impl Store {
     pub(crate) fn sparse_write(
@@ -22,16 +22,27 @@ impl Store {
         };
         for (name, (kind, id)) in self.entries(&tree)? {
             let path = folder.join(&name);
-            let local = files.read(&path).map_err(io_refusal(&path))?;
+            let local = local_bytes(files, &path).map_err(io_refusal(&path))?;
             match (in_cone(Some(&cone), &name), local) {
                 (true, None) => write_file(files, &path, kind, self.blob_bytes(&id)?)?,
-                (false, Some(bytes)) if bytes == self.blob_bytes(&id)? => {
+                (false, Some((is_link, bytes)))
+                    if is_link == (kind == TreeEntryKind::Link) && bytes == self.blob_bytes(&id)? =>
+                {
                     remove_clean(files, folder, &path)?;
                 }
                 _ => {}
             }
         }
         Ok(())
+    }
+}
+
+fn local_bytes(files: &dyn FileSystem, path: &Path) -> std::io::Result<Option<(bool, Vec<u8>)>> {
+    match files.entry(path)? {
+        Some(EntryFacts { kind: FsEntryKind::Link, target, .. }) => {
+            Ok(target.map(|path| (true, path.into_os_string().into_encoded_bytes())))
+        }
+        _ => Ok(files.read(path)?.map(|bytes| (false, bytes))),
     }
 }
 

@@ -130,4 +130,12 @@ fn runnable(_: &TestRepo, path: &Path) -> bool {
     fs::metadata(path).unwrap().permissions().mode() & 0o111 != 0
 }
 
-wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable);
+#[cfg(unix)]
+fn link_target(_: &TestRepo, path: &Path) -> Option<Vec<u8>> {
+    use std::os::unix::ffi::OsStrExt;
+
+    let is_link = fs::symlink_metadata(path).is_ok_and(|facts| facts.is_symlink());
+    is_link.then(|| fs::read_link(path).unwrap().as_os_str().as_bytes().to_vec())
+}
+
+wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target);

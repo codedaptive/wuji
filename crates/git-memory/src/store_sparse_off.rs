@@ -1,7 +1,7 @@
 use crate::{in_cone::in_cone, io_refusal::io_refusal, store::Store, write_file::write_file};
 use std::path::Path;
 use wuji_api::FileSystem;
-use wuji_types::GitError;
+use wuji_types::{FsEntryKind, GitError};
 
 impl Store {
     pub(crate) fn sparse_off(&mut self, files: &dyn FileSystem, folder: &Path) -> Result<(), GitError> {
@@ -15,6 +15,9 @@ impl Store {
                         continue;
                     }
                     let path = folder.join(&name);
+                    if files.entry(&path).map_err(io_refusal(&path))?.is_some_and(|e| e.kind == FsEntryKind::Link) {
+                        continue;
+                    }
                     if files.read(&path).map_err(io_refusal(&path))?.is_none() {
                         write_file(files, &path, kind, self.blob_bytes(&id)?)?;
                     }

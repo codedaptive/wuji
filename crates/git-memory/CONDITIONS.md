@@ -118,9 +118,11 @@
 - Report no conflicts for these edits, deletions and untracked files — src/store_status_paths_tests.rs::status_paths
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Report a mode-only change between HEAD, the index and the folder, a file replaced by a link, and list an untracked link (unix) — wuji-api contract::folder::status_paths_sees_mode_and_link_changes
+- Report a plain file holding a tracked link's text as changed (a type change), and the link itself as clean (unix) — wuji-api contract::folder::status_paths_reports_a_plain_file_holding_a_link_text_changed
 - Keep the index mode for a folder file on Windows, so a plain file under an executable entry is clean (windows; Nagatha's Windows run) — wuji-api contract::folder::status_paths_on_windows_keeps_the_index_mode
 - List a link in the working folder as untracked — src/store_status_paths_tests.rs::status_paths
-- Report a dropped or staged exec bit and a file replaced by a link as changed, and keep a tracked link written as its text and an executable as written clean (unix) — src/store_status_paths_tests.rs::status_paths
+- Report a dropped or staged exec bit and a file replaced by a link as changed, and keep a tracked link as written and an executable as written clean (unix) — src/store_status_paths_tests.rs::status_paths
+- Report a plain file holding a tracked link's text as changed (a type change) (unix) — src/store_status_paths_tests.rs::status_paths
 
 ## GitFolder::path_kind
 
@@ -168,6 +170,7 @@
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Write a mode-only move, leaving the file runnable and held by the index, and refuse an untracked file with the same bytes and another mode (unix) — wuji-api contract::folder::folder_move_writes_a_mode_only_change
 - Move a mode-only change, leaving the file runnable with the same bytes and the index holding ExecutableFile — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Write a link entry to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 
 ## GitFolder::write_blob_paths
 
@@ -178,6 +181,7 @@
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Write an executable entry as a runnable file (unix) — wuji-api contract::folder::write_blob_paths_writes_an_executable_runnable
 - Keep an unrelated link entry's mode in the index when writing an executable entry — src/store_write_blob_paths_tests.rs::write_blob_paths
+- Write a link entry to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 
 ## GitFolder::snapshot_tree_excluding
 
@@ -192,6 +196,7 @@
 - Refuse with “git-memory holds no files: snapshot_tree_excluding needs a FileSystem” when no file system is attached — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - Keep the kinds of a base executable and link on disk, and take a new executable file as ExecutableFile (unix) — wuji-api contract::folder::snapshot_tree_excluding_keeps_executable_and_link_entries
 - Keep the base kind of a link, an edited executable, and excluded or out-of-cone executables, and take a new runnable file as ExecutableFile (unix) — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- Snapshot a plain file replacing a tracked link, whether it holds the link's target text or other bytes, as File on Unix, retaining Link when the walk supplies no mode — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 
 ## GitFolder::commit_with_hooks
 
@@ -234,6 +239,8 @@
 - Refuse when the handle holds no file system, naming sparse_off — src/store_sparse_off_tests.rs::sparse_off
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Write an executable file from outside the cone back as runnable — src/store_sparse_off_tests.rs::sparse_off
+- Restore an absent link outside the cone but preserve an edited dangling link — src/store_sparse_off_tests.rs::sparse_off
+- Write a link entry to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 
 ## GitFolder::sparse_set
 
@@ -249,6 +256,8 @@
 - Match the files against the normalized paths, so `./src` covers `src/a` — wuji-api contract::folder::sparse_set_normalizes_the_paths
 - Refuse an empty path, a path starting with `-` or a path holding a line break or NUL as `not a usable path: <path quoted>` without an exit code or a change to the existing paths — src/store_sparse_set_tests.rs::sparse_set
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Write a link entry to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
+- Remove a clean link that falls out of the cone (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 - Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — src/store_sparse_set_tests.rs::sparse_set
 - Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — wuji-api contract::folder::sparse_set_refuses_a_tracked_file
 
@@ -299,6 +308,7 @@
 - Refuse an all-zero HEAD with `read-tree --reset --no-sparse-checkout HEAD`, status 128 and “fatal: failed to unpack tree object HEAD” — src/store_worktree_fill_tests.rs::worktree_fill
 - Write every file of HEAD whatever the sparse list says, over local edits, and keep the list — src/store_worktree_fill_tests.rs::worktree_fill
 - Set the index to the full tree and leave status clean — src/store_worktree_fill_tests.rs::worktree_fill
+- Write a link entry to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::maintenance
@@ -342,7 +352,7 @@
 ## same_mode
 
 - Take the index kind when the walk gives no mode — src/same_mode_tests.rs::same_mode
-- Take a plain file as a tracked link, never as an untracked one — src/same_mode_tests.rs::same_mode
+- Count a plain file as a different kind from a link entry — src/same_mode_tests.rs::same_mode
 - Otherwise require the walked kind to equal the entry's kind — src/same_mode_tests.rs::same_mode
 
 ## Store::blob_bytes
@@ -357,7 +367,7 @@
 
 - Plan a write for a mode-only change — src/store_folder_move_plan_tests.rs::folder_move_plan
 - Refuse an untracked file with the same bytes and another mode (unix), and take one with the same bytes and mode — src/store_folder_move_plan_tests.rs::folder_move_plan
-- Take a plain file holding exactly a tracked link's text as that link — src/store_folder_move_plan_tests.rs::folder_move_plan
+- Refuse to overwrite a plain file replacing a tracked link even when its bytes match the link target (unix) — src/store_folder_move_plan_tests.rs::folder_move_plan
 
 ## Store::merge_files
 
@@ -367,6 +377,10 @@
 ## Store::sparse_write
 
 - Write an in-cone ExecutableFile as runnable — src/store_sparse_write_tests.rs::sparse_write
+- Write an in-cone link and remove it when its target matches the blob and it falls outside the cone — src/store_sparse_write_tests.rs::sparse_write
+- Keep an edited dangling link when its path enters the cone — src/store_sparse_write_tests.rs::sparse_write
+- Keep an out-of-cone plain file holding a link entry's target text (a type change) — src/store_sparse_write_tests.rs::sparse_write
+- Keep an out-of-cone link whose target text equals a file entry's bytes (a type change) — src/store_sparse_write_tests.rs::sparse_write
 
 ## Store::tracked_files
 
@@ -376,6 +390,7 @@
 
 - Write the bytes, creating missing parent folders — src/write_file_tests.rs::write_file
 - Write an ExecutableFile as runnable and a File as not runnable (unix) — src/write_file_tests.rs::write_file
+- Write a Link as a symbolic link naming the blob's target, not a file containing the target text — src/write_file_tests.rs::write_file
 
 ## write_tree
 
@@ -693,6 +708,11 @@
 ## TestFiles::write_whole_executable
 
 - Write a file that runnable then answers true for — wuji-api contract::file_system::executable_file_is_runnable
+
+## TestFiles::write_link
+
+- Make a link at the path naming the target, making missing parents; entry reports the link without following it — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there
+- Replace a file or a link already at the path — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there
 
 ## TestFiles::runnable
 

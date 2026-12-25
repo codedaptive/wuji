@@ -90,6 +90,7 @@
 - Peel annotated tags and commits with non-UTF-8 messages on either side — tests/typed/tree_ish_writes.rs::tree_ish_writes_accept_commits_and_trees
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Write a mode-only move, leaving the file runnable and held by the index, and refuse an untracked file with the same bytes and another mode (unix) — wuji-api contract::folder::folder_move_writes_a_mode_only_change
+- Replace a tracked file with a symbolic link naming its target when the new tree holds a link there (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 
 ## Git::git_dir
 
@@ -318,6 +319,7 @@
 
 - Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Write a link entry to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 
 ## Git::sparse_set
 
@@ -328,6 +330,8 @@
 - With no paths keep the top-level files, list no paths and leave status clean — tests/typed/sparse_no_paths.rs::sparse_set_with_no_paths_keeps_the_top_level_files
 - Keep an untracked file under a path the new set drops — tests/typed/sparse_dropped_untracked.rs::sparse_set_keeps_an_untracked_file_under_a_dropped_path
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Write a link entry the cone covers to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
+- Remove a clean link that falls out of the cone (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 
 ## Git::status_paths
 
@@ -339,6 +343,7 @@
 - Keep the OS start failure and inaccessible folder in the unavailable reason — tests/typed/unavailable_reason.rs::unavailable_reason
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Report a mode-only change between HEAD, the index and the folder, a file replaced by a link, and list an untracked link (unix) — wuji-api contract::folder::status_paths_sees_mode_and_link_changes
+- Report a plain file holding a tracked link's text as changed (a type change), and the link itself as clean (unix) — wuji-api contract::folder::status_paths_reports_a_plain_file_holding_a_link_text_changed
 - Keep the index mode for a folder file on Windows, so a plain file under an executable entry is clean (windows; Nagatha's Windows run) — wuji-api contract::folder::status_paths_on_windows_keeps_the_index_mode
 
 ## Git::toplevel
@@ -441,6 +446,7 @@
 
 - Populate a linked worktree so its nested folder resolves the shared store — tests/typed/worktrees.rs::common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_store
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Write a link entry to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 
 ## Git::worktree_list
 
@@ -474,6 +480,7 @@
 - Accept tree, commit and annotated tag inputs — tests/typed/tree_ish_writes.rs::tree_ish_writes_accept_commits_and_trees
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Write an executable entry as a runnable file (unix) — wuji-api contract::folder::write_blob_paths_writes_an_executable_runnable
+- Write a link entry to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 
 ## IntoGitError::into_git_error
 

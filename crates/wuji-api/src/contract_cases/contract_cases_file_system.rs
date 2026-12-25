@@ -18,6 +18,7 @@ macro_rules! contract_cases_file_system {
             executable_file_is_runnable,
             missing_folder_and_broken_link_are_not_runnable,
             ordinary_file_runnable_depends_on_platform,
+            write_link_makes_a_link_replacing_what_was_there,
         );
     };
 }
