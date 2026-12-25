@@ -5,23 +5,24 @@ use wuji_types::{decide_recovery, MarkedRecord, OpRecord, OplogError, RecoverSto
 pub(crate) fn recover<G: ?Sized + GitRefs + GitHistory>(
     log: &LogMemory<'_, G>, kind: Option<&str>,
 ) -> Result<Vec<OpRecord>, RecoverStopped> {
-    let refused = |error| RecoverStopped { closed: vec![], error };
-    log.check_failure("recover").map_err(refused)?;
-    let settled = held_oplog(log, "recover", || {
+    log.check_failure("recover").map_err(|error| RecoverStopped { closed: vec![], error })?;
+    let mut settled = Vec::new();
+    let held = held_oplog(log, "recover", || {
         let open: Vec<MarkedRecord> = wuji_types::open_unremoted_intents(&log.lock().records)
             .into_iter().filter(|entry| kind.is_none_or(|k| entry.record.kind == k))
             .cloned().collect();
-        Ok(open.into_iter().map(|entry| settle(log, entry)).collect::<Vec<_>>())
-    }).map_err(refused)?;
+        settled.extend(open.into_iter().map(|entry| settle(log, entry)));
+        Ok(())
+    });
     let mut closed = Vec::with_capacity(settled.len());
-    let mut stopped = None;
+    let mut first_error = None;
     for result in settled {
         match result {
             Ok(record) => closed.push(record),
-            Err(error) => { stopped.get_or_insert(error); }
+            Err(error) => { first_error.get_or_insert(error); }
         }
     }
-    match stopped {
+    match first_error.or(held.err()) {
         None => Ok(closed),
         Some(error) => Err(RecoverStopped { closed, error }),
     }
