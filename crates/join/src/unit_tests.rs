@@ -148,6 +148,8 @@ mod restore_join_state_tests;
 mod restore_refusal_tests;
 #[path = "restore_state_step_tests.rs"]
 mod restore_state_step_tests;
+#[path = "resume_finish_tests.rs"]
+mod resume_finish_tests;
 #[path = "resume_rebase_tests.rs"]
 mod resume_rebase_tests;
 #[path = "settle_in_tests.rs"]

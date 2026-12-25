@@ -735,6 +735,9 @@
 - Finish a resolve killed before or after its final op with the rebuilt merge, recorded once — tests/partner_base/resolve_keeps_partners.rs::resolve_resumed_after_a_kill_answers_the_rebuilt_merge
 - Finish a resumed resolve whose saved tip is on onto without the merge on the rebuilt merge with the partners — src/resume_rebase_tests.rs::resolve_resuming_a_pre_merge_rebased_to_finishes_on_the_rebuilt_merge
 - Save the rebuilt tip before the op so a resume killed after it finishes there — src/resume_rebase_tests.rs::resolve_resuming_a_pre_merge_rebased_to_finishes_on_the_rebuilt_merge
+- Finish on the rebuilt merge with its partners and remove the state file when the saved tip stands on that merge — src/resume_finish_tests.rs::resume_finish_answers_the_saved_tip_and_the_base_it_stands_on["tip on the merge"]
+- Finish on the saved base with no partners, moving no ref, when the saved tip is not on the rebuilt merge — src/resume_finish_tests.rs::resume_finish_answers_the_saved_tip_and_the_base_it_stands_on["tip off the merge"]
+- Answer a failed state file removal as its error — src/resume_finish_tests.rs::resume_finish_answers_a_failed_state_removal_as_its_error
 - Record absence for a new resolution — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after["new key with none"]
 - Remember the old blob on the first change — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after["new key with a blob"]
 - Update only the after blob for a repeated key — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after["listed key written again"]
