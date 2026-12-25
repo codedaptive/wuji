@@ -4,6 +4,7 @@ use join::resolve_on_base_settling;
 use std::path::PathBuf;
 use wuji_api::{GitHistory, GitObjects};
 
+mod continue_line;
 mod remembered;
 mod put_back;
 mod outcomes;
@@ -68,7 +69,7 @@ impl Paused {
     }
 }
 fn rebased(answer: JoinAnswer, from: &Oid) -> Oid {
-    match answer { JoinAnswer::Rebased { request_ref, from: actual, to, folder_tree: Some(_) } => { assert_eq!(request_ref, REQUEST_REF); assert_eq!(&actual, from); to }, other => panic!("expected resolved rebase with folder_tree: {other:?}") }
+    match answer { JoinAnswer::Rebased { request_ref, from: actual, to, folder_tree: Some(_), .. } => { assert_eq!(request_ref, REQUEST_REF); assert_eq!(&actual, from); to }, other => panic!("expected resolved rebase with folder_tree: {other:?}") }
 }
 fn assert_one_rebase(r: &Paused, to: &Oid) {
     let records: Vec<_> = r.log().into_iter().filter(|record| record.kind == "join-rebase").collect();

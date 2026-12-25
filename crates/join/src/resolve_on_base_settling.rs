@@ -52,15 +52,16 @@ pub fn resolve_on_base_settling<
         }
         (ResolveStep::Continue { tree }, Some(state)) => {
             let continued = continue_replay(git, fs, &state, &tree, receipts)?;
-            let (step, resolved_tree) = continued.answer;
+            let (step, resolved_tree, not_replayed) = continued.answer;
             let finished = match step {
                 AfterReplayStep::Rebase { from, to } => {
                     record_and_finish(
-                        git, log, fs, &git_dir, &path, state, &tree, &resolved_tree, from, to, actor, receipts,
+                        git, log, fs, &git_dir, &path, state, &tree, &resolved_tree, from, to, not_replayed, actor,
+                        receipts,
                     )?
                 }
                 AfterReplayStep::Pause(next) => {
-                    unsettled(record_and_pause(git, fs, &git_dir, folder, state, &resolved_tree, next)?)
+                    unsettled(record_and_pause(git, fs, &git_dir, folder, state, &resolved_tree, next, not_replayed)?)
                 }
             };
             let settled = accumulate_paths(&continued.settled, &finished.settled);

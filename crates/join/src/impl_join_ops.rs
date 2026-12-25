@@ -2,9 +2,10 @@ use crate::Join;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, JoinOps, LogOps};
 use wuji_types::{
-    AbsorbAnswer, BaseJoinWith, GitError, JoinAnswer, JoinError, JoinRunError, Joining, MappedReplay, MarkedFile,
-    MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge, PartnerName, PartnerSide, PausedJoin,
-    Receipts, ReleaseAnswer, RequestBase, ResolutionsPutBack, ResolvedBase, RestoredJoin, Settled, ValuedRecord,
+    AbsorbAnswer, BaseJoinWith, ContinueLine, GitError, JoinAnswer, JoinError, JoinRunError, Joining, MappedReplay,
+    MarkedFile, MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge, PartnerName, PartnerSide,
+    PausedJoin, Receipts, ReleaseAnswer, RequestBase, ResolutionsPutBack, ResolvedBase, RestoredJoin, Settled,
+    ValuedRecord,
 };
 
 impl<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitFolder, L: ?Sized + LogOps> JoinOps
@@ -31,6 +32,10 @@ impl<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitFolder, L: ?Si
 
     fn resolved_commit_of(&self, commit: &Oid, replayed_tip: &Oid, resolved_tree: &Oid) -> Result<Oid, JoinError> {
         crate::resolved_commit_of(self.git, commit, replayed_tip, resolved_tree)
+    }
+
+    fn continue_line(&self, commit: &Oid, remaining: &[Oid], tip: &Oid) -> Result<ContinueLine, JoinError> {
+        crate::continue_line(self.git, commit, remaining, tip)
     }
 
     fn replay_range_start_with_origin(

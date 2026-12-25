@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 use wuji_types::{
-    AbsorbAnswer, BaseJoinWith, GitError, JoinAnswer, JoinError, JoinRunError, MappedReplay, MarkedFile,
+    AbsorbAnswer, BaseJoinWith, ContinueLine, GitError, JoinAnswer, JoinError, JoinRunError, MappedReplay, MarkedFile,
     MergeTreeOutcome, Oid, OverlapPair, PartnerMerge, PartnerSide, PausedJoin, ReleaseAnswer, ResolutionsPutBack,
     ResolvedBase, RestoredJoin, Settled,
 };
@@ -11,6 +11,7 @@ pub enum JoinMemoryAnswer {
     ReplayMappedById(Result<Settled<MappedReplay>, JoinError>),
     ReplayMappedContinued(Result<Settled<MappedReplay>, JoinError>),
     ResolvedCommitOf(Result<Oid, JoinError>),
+    ContinueLine(Result<ContinueLine, JoinError>),
     ReplayRangeStartWithOrigin(Result<Option<Oid>, GitError>),
     SettleReceipts(Result<Settled<MergeTreeOutcome>, JoinError>),
     ReadMarkedFiles(Result<Vec<MarkedFile>, JoinRunError>),

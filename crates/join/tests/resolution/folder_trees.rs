@@ -86,7 +86,7 @@ fn assert_chain(r: &Paused, tip: &Oid, chain: &[Expected]) {
     assert_eq!(id, r.zone);
 }
 fn assert_answer(answer: JoinAnswer, r: &Paused, folder_tree: &Oid) -> Oid {
-    let JoinAnswer::Rebased { request_ref, from, to, folder_tree: actual_tree } = answer else { panic!("expected Rebased") };
+    let JoinAnswer::Rebased { request_ref, from, to, folder_tree: actual_tree, .. } = answer else { panic!("expected Rebased") };
     assert_eq!(request_ref, REQUEST_REF); assert_eq!(from, r.tip);
     assert_eq!(actual_tree, Some(folder_tree.clone()));
     to

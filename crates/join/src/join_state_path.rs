@@ -3,7 +3,6 @@
 
 use std::path::{Path, PathBuf};
 
-/// The path of wuji-join.json in `git_dir`. Touches no file.
-pub(crate) fn join_state_path(git_dir: &Path) -> PathBuf {
+pub fn join_state_path(git_dir: &Path) -> PathBuf {
     git_dir.join("wuji-join.json")
 }

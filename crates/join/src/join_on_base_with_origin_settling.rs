@@ -76,7 +76,7 @@ pub fn join_on_base_with_origin_settling<G: ?Sized + GitRepo + GitRefs + GitObje
                 AfterReplayStep::Rebase { from, to } => {
                     zone_joined(log, zone_ref, onto, request_ref, from, to, base, actor)?
                 }
-                AfterReplayStep::Pause(state) => BaseJoinAnswer::Plain(pause(git, fs, folder, state)?),
+                AfterReplayStep::Pause(state) => BaseJoinAnswer::Plain(pause(git, fs, folder, state, vec![])?),
             };
             (answer, replayed.settled)
         }

@@ -5,7 +5,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use wuji_api::JoinOps;
 use wuji_types::{
-    AbsorbAnswer, BaseJoinAnswer, BaseJoinWith, JoinAnswer, JoinError, Joining, MappedCommit, MappedReplay, MarkedFile,
+    AbsorbAnswer, BaseJoinAnswer, BaseJoinWith, ContinueLine, JoinAnswer, JoinError, Joining, MappedCommit, MappedReplay, MarkedFile,
     MergeTreeOutcome, Oid, OpPhase, OpRecord, OpenRequest, OverlapPair, Partner, PartnerMerge, PartnerName, PartnerSide,
     PausedJoin, Receipts, ReleaseAnswer, ReplayResult, RequestBase, ResolutionsPutBack, ResolvedBase, RestoredJoin,
     Settled, ValuedRecord,
@@ -47,6 +47,18 @@ fn replay_mapped_continued() {
     let call = |onto: &Oid| join.replay_mapped_continued(onto, &oid("4"), &oid("5"), &oid("6"), &[], &r);
     assert_eq!(call(&oid("1")), Err(JoinError::OntoMissing(oid("1"))), "onto_missing");
     assert_eq!(call(&onto), Ok(mapped(&oid("4"), &oid("c"))), "answer_set");
+}
+
+#[test]
+fn continue_line() {
+    let git = test_git();
+    let join = JoinMemory::new(&git);
+    let answer = ContinueLine { replay: vec![oid("2")], not_replayed: vec![oid("3")] };
+    join.set_answer(Answer::ContinueLine(Ok(answer.clone())));
+    assert_eq!(join.continue_line(&oid("1"), &[oid("3"), oid("2")], &oid("4")), Ok(answer));
+    assert_eq!(join.calls(), [JoinCall::ContinueLine {
+        commit: oid("1"), remaining: vec![oid("3"), oid("2")], tip: oid("4"),
+    }]);
 }
 
 #[test]
@@ -119,6 +131,11 @@ fn no_answer_left_panics_naming_the_method() {
             name: "replay_mapped_continued",
             expected: "JoinMemory: no answer set for replay_mapped_continued",
             call: &|| drop(join.replay_mapped_continued(&onto, &tip, &tip, &tip, &[], &r)),
+        },
+        Row {
+            name: "continue_line",
+            expected: "JoinMemory: no answer set for continue_line",
+            call: &|| drop(join.continue_line(&tip, &[], &tip)),
         },
         Row {
             name: "resolved_commit_of",

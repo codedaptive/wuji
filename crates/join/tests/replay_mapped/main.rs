@@ -55,6 +55,45 @@ fn bridge_partner_inside_range_is_not_mapped_or_replayed() {
 }
 
 #[test]
+fn bridge_merges_in_ting_shape_replay_on_the_first_parent_line_and_skip_the_off_line_pause() {
+    let f = Fixture::new();
+    let who = author("Author", "1700000000 +0000");
+    let base = f.commit(&[("a", b"base")], &[], "base\n", &who);
+    let onto = f.commit(&[("a", b"base"), ("z", b"keep")], &[&base], "onto\n", &who);
+    let c1 = f.commit(&[("a", b"base"), ("x", b"1")], &[&base], "c1\n", &who);
+    let p1 = f.commit(&[("a", b"base"), ("p", b"1")], &[&base], "partner one\n", &who);
+    let b1 = f.commit(&[("a", b"base"), ("x", b"1")], &[&c1, &p1], "bridge one\n", &who);
+    let pause = f.commit(&[("a", b"base"), ("z", b"other")], &[&base], "pause partner\n", &who);
+    let p2 = f.commit(&[("a", b"base"), ("z", b"other"), ("r", b"2")], &[&pause], "partner two\n", &who);
+    let c2 = f.commit(&[("a", b"base"), ("x", b"1"), ("y", b"2")], &[&b1], "c2\n", &who);
+    let b2 = f.commit(&[("a", b"base"), ("x", b"1"), ("y", b"2")], &[&c2, &p2], "bridge two\n", &who);
+    let c3 = f.commit(&[("a", b"base"), ("x", b"1"), ("y", b"2"), ("w", b"3")], &[&b2], "c3\n", &who);
+    f.anchor(&onto, &c3);
+    let out = mapped(&f, &base, &onto).unwrap();
+    let tip = clean(&out.result);
+    let entries = pairs(&out);
+    assert_eq!(entries.iter().map(|(source, _)| source.clone()).collect::<Vec<_>>(), vec![c1, b1, c2, b2, c3.clone()]);
+    assert_eq!(entries[4].1, tip);
+    assert!(entries.iter().all(|(source, _)| ![&pause, &p1, &p2].contains(&source)));
+    assert!(entries.iter().all(|(_, replayed)| !["pause partner\n", "partner one\n", "partner two\n"].contains(&f.git.commit_info(replayed).unwrap().message.as_str())));
+    let one = f.git.commit_info(&entries[0].1).unwrap();
+    let bridge_one = f.git.commit_info(&entries[1].1).unwrap();
+    let two = f.git.commit_info(&entries[2].1).unwrap();
+    let bridge_two = f.git.commit_info(&entries[3].1).unwrap();
+    let last = f.git.commit_info(&tip).unwrap();
+    assert_eq!(one.parents, vec![onto.clone()]);
+    assert_eq!(bridge_one.parents, vec![entries[0].1.clone(), p1]);
+    assert_eq!(two.parents, vec![entries[1].1.clone()]);
+    assert_eq!(bridge_two.parents, vec![entries[2].1.clone(), p2]);
+    assert_eq!(last.parents, vec![entries[3].1.clone()]);
+    assert_eq!(bridge_one.tree, f.tree(&[("a", b"base"), ("x", b"1"), ("z", b"keep")]));
+    assert_eq!(bridge_two.tree, f.tree(&[("a", b"base"), ("x", b"1"), ("y", b"2"), ("z", b"keep")]));
+    let expected = f.tree(&[("a", b"base"), ("w", b"3"), ("x", b"1"), ("y", b"2"), ("z", b"keep")]);
+    assert_eq!(f.git.merge_tree(&onto, None, &c3, &onto).unwrap(), MergeTreeOutcome::Clean(expected.clone()));
+    assert_eq!(last.tree, expected);
+}
+
+#[test]
 fn clean_range_of_two_maps_each_commit_to_its_replayed_commit_and_the_last_to_the_tip() {
     let f = Fixture::new();
     let base = f.commit(&[("file", b"base\n")], &[], "base\n", &author("Base", "1700000000 +0000"));

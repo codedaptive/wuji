@@ -7,6 +7,7 @@ pub enum JoinCall {
     ReplayMappedById { base: Oid, tip: Oid, onto: Oid },
     ReplayMappedContinued { onto: Oid, commit: Oid, resolved: Oid, replayed_tip: Oid, remaining: Vec<Oid> },
     ResolvedCommitOf { commit: Oid, replayed_tip: Oid, resolved_tree: Oid },
+    ContinueLine { commit: Oid, remaining: Vec<Oid>, tip: Oid },
     ReplayRangeStartWithOrigin { zone_tip: Oid, origin_tip: Option<Oid>, request_tip: Oid, base: Option<Oid> },
     SettleReceipts { onto: Oid, outcome: MergeTreeOutcome },
     ReadMarkedFiles { folder: PathBuf, files: Vec<PathBuf> },
