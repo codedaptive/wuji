@@ -325,6 +325,7 @@
 - Keep merged out-of-cone content when committing an in-cone edit — tests/snapshot/sparse_excludes.rs::commit_paths_after_a_merge_keeps_out_of_cone_paths_at_the_merge[false]
 - Keep resolved out-of-cone content after a conflicted merge — tests/snapshot/sparse_excludes.rs::commit_paths_after_a_merge_keeps_out_of_cone_paths_at_the_merge[true]
 - Validate all paths before any Git call — tests/snapshot/forms_commit_paths.rs::commit_paths_refuses_outside_paths_before_git
+- Refuse an absolute or parent-part named path before reading any named path's ancestors — tests/snapshot/forms_commit_paths.rs::commit_paths_refuses_every_named_path_before_reading_any
 - Return Ancestor with path and cause when ancestor inspection fails — tests/snapshot/forms_commit_paths.rs::commit_paths_reports_an_unreadable_ancestor
 - Do not refuse a path whose ancestor is missing — tests/snapshot/forms_commit_paths.rs::commit_paths_stops_the_symlink_check_at_a_missing_ancestor[an absent ancestor]
 - Do not refuse a path whose ancestor answers not found — tests/snapshot/forms_commit_paths.rs::commit_paths_stops_the_symlink_check_at_a_missing_ancestor[a not found answer]
