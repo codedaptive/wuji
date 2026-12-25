@@ -263,6 +263,15 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   - `wuji_types::MAX_NAME_BYTES: usize = 100` is the one home of both names' 100. folders' check_name decides an
     over-long name by folder_id_is_valid and reads the number for its refusal text, `is over <MAX_NAME_BYTES>
     bytes`, from this constant.
+  - **A branch's join lock** (ADR 0174). A checkout's `join-<parent>` and push's `join-<branch>` (SPEC-checkouts)
+    name a branch, and a valid branch name may hold `/` or bytes the zone rule refuses. Their key is
+    `wuji_types::branch_lock_key(name: &str) -> String`, `name` the branch without `refs/heads/`: each byte outside
+    ASCII letters, digits, `-`, `_` and `.` becomes `_`, and the result is cut to MAX_NAME_BYTES bytes. A branch
+    name never starts with `.`, so the key meets the zone rule, and a name that already meets it is its own key
+    (`main` gives `join-main`). Two branches may share a key (`a/b` and `a_b`). That only makes their joins wait
+    for each other, and one branch never gets two keys, so no move of a branch goes unguarded. On a volume that
+    ignores case, case variants of one branch share one lock file, as they share one ref. Every caller names a
+    branch's join lock through this function and holds no copy of it.
   - So the longest file a lock makes, its takeover guard, reap guard, wait tickets and temp files included, stays
     under the 255 bytes a file name may hold.
   - A name outside its rule is refused as BadName before any file is made. The refusal states both rules:
