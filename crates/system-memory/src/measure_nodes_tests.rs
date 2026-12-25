@@ -1,6 +1,6 @@
 // codechi:test zut
-use crate::Memory;
-use std::path::Path;
+use crate::{Memory, Method};
+use std::{io::{self, ErrorKind}, path::Path};
 use wuji_api::FileSystem;
 use wuji_types::TreeSize;
 
@@ -29,4 +29,60 @@ fn measure_tree_top_level_only() {
     ] {
         assert_eq!(m.measure_tree(Path::new(path), &["skip"]).unwrap(), TreeSize { bytes, newest }, "{label}");
     }
+}
+
+#[test]
+fn measure_tree_names_failed_entries_and_preserves_skips_and_vanishes() {
+    let kind = ErrorKind::PermissionDenied;
+    let mut failures = Vec::new();
+    for (label, walk, marked, expected, skip, vanish, whole_call) in [
+        ("folder root", "/real/d", "/real/d", Some("/real/d"), false, false, false),
+        ("file root", "/real/d/a/x", "/real/d/a/x", Some("/real/d/a/x"), false, false, false),
+        ("file below", "/real/d", "/real/d/a/x", Some("/real/d/a/x"), false, false, false),
+        ("folder below", "/real/d", "/real/d/a", Some("/real/d/a"), false, false, false),
+        ("parent link", "/l/d", "/real/d/a/x", Some("/l/d/a/x"), false, false, false),
+        ("skipped subtree", "/real/d", "/real/d/a/x", None, true, false, false),
+        ("vanished subtree", "/real/d", "/real/d/a/x", None, false, true, false),
+        ("error preserves vanish", "/real/d", "/real/d/z", Some("/real/d/z"), false, true, false),
+        ("whole call error", "/real/d", "", Some(""), false, false, true),
+    ] {
+        let m = Memory::new();
+        m.write_whole(Path::new("/real/d/a/x"), b"abc").unwrap();
+        m.write_whole(Path::new("/real/d/z"), b"ok").unwrap();
+        m.make_link(Path::new("/real"), Path::new("/l"));
+        for (path, secs) in [("/real/d/a", 30), ("/real/d/a/x", 50), ("/real/d/z", 10)] {
+            m.set_mtime(Path::new(path), secs);
+        }
+        if vanish {
+            m.vanish_after_list(Path::new("/real/d/a"));
+        }
+        if whole_call {
+            m.fail_once(Method::MeasureTree, io::Error::from(kind));
+        } else {
+            m.fail_entry_at(marked, kind);
+        }
+        let skip_names: &[&str] = if skip { &["a"] } else { &[] };
+        let actual = m.measure_tree(Path::new(walk), skip_names);
+        match expected {
+            Some(path) => {
+                let text = if whole_call {
+                    io::Error::from(kind).to_string()
+                } else {
+                    format!("{}: {}", Path::new(path).display(), io::Error::from(kind))
+                };
+                if !matches!(&actual, Err(error) if error.kind() == kind && error.to_string() == text) {
+                    failures.push(format!("{label}: expected {kind:?} {text:?}, got {actual:?}"));
+                }
+            }
+            None => {
+                if !matches!(&actual, Ok(size) if *size == (TreeSize { bytes: 2, newest: Some(10) })) {
+                    failures.push(format!("{label}: expected 2 bytes and newest 10, got {actual:?}"));
+                }
+            }
+        }
+        if label == "error preserves vanish" && !matches!(m.entry(Path::new("/real/d/a")), Ok(Some(_))) {
+            failures.push(format!("{label}: vanished entry was consumed by failed walk"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
