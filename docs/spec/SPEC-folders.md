@@ -12,7 +12,7 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
     (path, floor_bytes, sweep, actor) as before. The make forms
     (make_zone_folder_waiting, make_request_folder_waiting, make_request_folder_on_waiting) take
     `&FolderSetup<'_, G>` with `G: GitRepo + GitRefs + GitFolder`. set_zone_merge and rewrite_request_base take
-    `git: &G` with `G: GitRepo`. folder_presence keeps its `git: &G` with no bound (`G: ?Sized`), as WO-folders-8
+    `git: &G` with `G: GitRepo`. folder_presence takes no `git` (`folder_presence(fs, worktree)`), as WO-folders-8
     gives it. This is as built at zone/folders d251a75a5.
 - **The op log.** Each function that applied ops, took a lock or recovered through oplog takes `log: &L`, `L:
   LogOps` (`+ ?Sized` where it takes no lock). The `pids` argument goes: the log's store gives the probe (ADR 0109's
@@ -74,7 +74,8 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   the tree of the commit the folder is on or moving to (ADR 0137):
   - HEAD's tree, by default;
   - the target's tree when the cone is set for a commit the folder moves to. set_zone_paths_waiting takes an optional
-    target (cli's refresh onto a partner merge passes the merge), and a zone restart passes its start;
+    target: cli's plain refresh passes the zone tip it then moves the folder to, its refresh onto a partner merge
+    passes the merge, and a zone restart passes its start;
   - for remake_orphans, the remade commit's tree, which it judges by alone, in place of the index too.
 
   Elsewhere the index is always judged first. A top-level file is left out,

@@ -138,11 +138,14 @@ are the ones Dan's ADR 0196 section 32 binds to.
   branch tip is read. No snapshot is taken and nothing is committed. The push sends the tip as it is: the last
   saved commit, or the branch as cut in a folder with no save yet. So a repeat after a failed push is `ccwuji
   save-push` with no sentence, and it makes no commit.
-- **Unsaved paths.** After the save step, or in its place, the paths `ccwuji status` would list as changed or
-  untracked are read (gitio status_paths), in path order, each once. These are in no commit and are not pushed.
+- **Unsaved paths.** After the save step, or in its place, the paths `ccwuji status` counts as unsaved work are
+  read (gitio status_paths), in path order, each once: its changed and untracked paths, leaving out those it
+  lists as left out of the snapshot by rule (above), which never count as unsaved (ADR 0154). These are in no commit and are not pushed.
   When there are any, one line follows save's lines: `not saved, so not pushed: <paths>`.
 - **A git failure reading the tip or the unsaved paths**, after the save step: exit 5, outcome `failed`, as any git
-  failure is (01), the line `the commit is saved here; reading <ref> before the push failed: <error>`, next
+  failure is (01), the line `the commit is saved here; reading <ref> before the push failed: <error>` when this
+  run's save step made a commit. With no sentence, or when the save step made none, nothing was saved by this
+  run and the tip could not be read, so the line is `reading <ref> before the push failed: <error>` (ADR 0154). Next
   `ccwuji save-push`. Nothing is pushed, and a commit the save step made stands. JSON `remote` and `ref` are
   given, `remote_commit` and `kept` are null, and `reason` is the error's text.
 - **The push step** runs after the lock is released. It calls land push_checkpoint (SPEC-land 08) with

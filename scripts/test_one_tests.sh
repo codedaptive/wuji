@@ -29,4 +29,35 @@ check "a double slash inside a target names the target" crates/cli/tests//across
 check "a double and trailing slash runs the target" crates/cli/tests//across_kits/ integration 0 "test -p cli --test across_kits"
 check "a plain target runs" crates/cli/tests/across_kits integration 0 "test -p cli --test across_kits"
 
+work=$(mktemp -d "${TMPDIR:-/tmp}/test_one_tests.XXXXXX")
+demo="$work/crates/demo"
+mkdir -p "$demo/src/x/integration" "$demo/tests/across" "$demo/tests/solo" "$demo/tests/validation"
+ln -s "$(cd "$here" && pwd)" "$work/scripts"
+for f in src/lib.rs src/x/integration/own.rs tests/across/main.rs tests/across/guard_hooks.rs; do
+    echo '// codechi:test zit' > "$demo/$f"
+done
+for f in src/gap_tests.rs src/x/integration/covered.rs tests/across/landed.rs tests/across/hooks.rs \
+    tests/solo/main.rs tests/validation/main.rs; do
+    echo '// codechi:test rit' > "$demo/$f"
+done
+
+class_check() {
+    out=$(MAKEFILES= CARGO_TEST_ARGS= ${MAKE:-make} -s --no-print-directory -C "$work" -f "$here/../Makefile" test-one \
+        DIR=crates/demo GROUP="$3" CLASS="$2" CARGO=echo 2>&1); rc=$?
+    if [ "$rc" = 0 ] && [ "$out" = "$4" ]; then echo "ok    $1"
+    else echo "FAIL  $1: exit $rc, output: $out (want: $4)"; fails=$((fails + 1)); fi
+}
+
+class_check "a landing-covered rit file is skipped in a zone integration run" post integration \
+"test -p demo --lib -- integration:: --skip x::integration::covered::
+test -p demo --test across -- --skip landed::"
+class_check "a GAP rit file still runs in the zone's unit run" post unit "test -p demo --lib -- --skip integration::"
+class_check "the landing run's selection is identical to before" land integration \
+"test -p demo --lib -- integration::
+test -p demo --test across --test solo"
+class_check "a run with no CLASS keeps the landing run's selection" "" integration \
+"test -p demo --lib -- integration::
+test -p demo --test across --test solo"
+rm -r -f "$work"
+
 [ "$fails" = 0 ] && echo "test_one_tests: all passed" || { echo "test_one_tests: $fails failed"; exit 1; }

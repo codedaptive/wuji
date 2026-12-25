@@ -45,7 +45,9 @@
      so they change nothing beyond its partners or the zone. Refused before any merge or replay: exit 3, outcome
      `nothing-to-join`, nothing moved. The zone, the partners, the request branch, the folder, its record and every
      snapshot ref stay as they are. The lines are `<zone>/<request> changes nothing beyond its partners <p>, <p>`
-     (or `beyond zone <zone> at <short id>` with no partners), then `nothing was joined; its commits and snapshots
+     (or `beyond zone <zone> at <short id>` with no partners), each `<p>` the partner as its record holds it,
+     `<zone>/<request>` for a request partner and `<zone>` for a zone partner, as resolve's `partner
+     <zone>[/<request>] kept` names it, then `nothing was joined; its commits and snapshots
      are kept`. Owner `<zone>/<request>`. Next `check that the folder's own work is saved (ccwuji status), then
      ccwuji join`. JSON `base` {commit, partners}. A request with no commits of its own keeps the answers above, and so does a
      request whose tip the zone already holds: it is already joined (exit 0, the answer saying it is already on the
@@ -117,6 +119,16 @@
 - Next run: markers remain: exit 1 naming each file with its marker lines, `next: fix the files, then ccwuji resolve`.
   Otherwise the cli takes a snapshot, passes its tree to join
   resolve, and reports as join does (Rebased, or Conflicted again on a later commit).
+- **A continue that leaves commits out** (SPEC-join WO-join-1 "A continue walks first parents too", ADR 0155): the
+  answer's `not_replayed` commits are listed before its other lines, one each, `<short id> not replayed: a bridge
+  merge keeps it as a partner's commit` (JSON `not_replayed`, the full ids, present only when not empty). The same
+  holds in a zone folder, from ZoneResolved's Paused or Moved. JoinError::PausedOffLine, from a request's or a zone's
+  resolve, is exit 3, outcome `refused`, its Display as the line, nothing moved, the state and the folder's files
+  kept, owner the request (in a zone folder, the zone's coordinator). Its next is the fresh replay SPEC-join gives
+  ("Its way out is a fresh replay from the same tip"): `put <files> back as <short tip> has them (remove those it
+  lacks), remove <state> by hand, then ccwuji join`, and in a zone folder the same ending `then ccwuji
+  after-publish --move <zone>`. The files are the pause's `files` and `resolved` (every path a first run wrote),
+  sorted, comma-separated; `<state>` is the state file's path. JSON `fresh_replay` {tip, files, state}.
 - Rebased from a resolve carries `folder_tree`: the cli calls folders move_folder_with_receipts(old, new, saved = true
   from the snapshot just taken, index_tree = folder_tree, receipts = the config's, 01). After a kill, item 3's detector reads folder_tree from
   the join op's `values` and passes it the same way.

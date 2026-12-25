@@ -509,6 +509,12 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
   changed_files given a commit id the repository lacks answers git's failure as a GitError with code 128 and git's
   stderr. merge_tree's Conflicted tree holds, at each conflicted path, git's conflict markers with both sides' lines,
   which join reads. merge_tree merges edits to different lines of one file clean, as git does.
+- **A conflict with no path is a Git failure** (ADR 0152). When q55 answers Conflicted but names no conflicted path,
+  merge_tree answers a GitError, never Clean and never Conflicted with no files: `args` as for the merge, `code`
+  Some(1), and stderr `git reported a merge conflict but named no conflicted path`. Git found a conflict it did not
+  name, so a clean answer could drop content and a pathless conflict gives resolve nothing to fix. The union rule's
+  "no conflicted path left" (below) counts only paths git named and the unions then resolved. The conversion's own
+  zut pins the case, since real git gives no way to cause it.
 - **Merge rules** (as built, WO-gitio-wz2). The rules a Git merges with are its own: `MergeRules
   {union_tables: BTreeMap<String, String>}` (gitio's until wave 5 moves it to wuji-types, SPEC-api, ADR 0147;
   `Git::with_merge_rules` stays a public constructor), a path mapped to the name of the TOML array of tables to unite there

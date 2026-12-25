@@ -83,7 +83,8 @@ caller needs no status call after a release to learn the base (ADR 0138). Confli
   Under the zone folder's `folder-<id>` (its record step under `folders`, released first; SPEC-folders "Two
   locks"), one `folder-restart` operation creates `refs/wuji/dropped/zone/<zone>/<op id>` at the
   former tip and moves the zone branch from that tip to the start in one ref transaction. Its folder step moves
-  the files and index, applies the current zone paths and root files as in plain refresh, clears any partner
+  the files and index, applies the current zone paths and root files as in plain refresh with the start as
+  set_zone_paths_waiting's target, clears any partner
   merge and records the new base. A request cut from the zone now starts there. The normal zone ref history is
   available to `ccwuji restore`. To return the branch and files to their previous tip, restore the zone ref
   as of the last logged move before the restart. The restart's own op id names the new tip.
@@ -94,7 +95,8 @@ caller needs no status call after a release to learn the base (ADR 0138). Confli
   `cd <path>, then ccwuji join` (01). An attempt folder's is `keep or drop the attempts, then ccwuji join in the
   request's folder`, as join's own refusal there words it, since join is refused in an attempt folder (02); ADR
   0085): for the harness's ZIT on the zone's newest commit between publishes. Under `join-<z>`: the zone
-  folder's sparse paths set to the config's current zone paths (as `ccwuji folder zone` computes them), then the
+  folder's sparse paths set to the config's current zone paths (as `ccwuji folder zone` computes them) by
+  set_zone_paths_waiting with the zone tip as its target (SPEC-folders "What goes to git's cone"), then the
   folder moved to the zone branch's tip by after-publish's move (find the branch value whose tree equals the folder's
   index, then folder_move_with_receipts), with after-publish's refusals and next steps for a zone folder. Already at
   the tip with those paths: exit 0, nothing changed. A sparse zone folder whose new paths hold `.` (the config's, or
@@ -108,7 +110,7 @@ caller needs no status call after a release to learn the base (ADR 0138). Confli
      partner already in the zone is dropped and named; with none left this is a plain refresh. A conflict is refused
      (exit 3), naming the partner and files, nothing changed.
   2. The folder's sparse paths are set to the zone's paths, as the plain refresh sets them, and each partner zone's
-     paths from the config.
+     paths from the config, with the merge as set_zone_paths_waiting's target.
   3. The merge is recorded in the folder's record (folders set_zone_merge) before any file moves.
   4. gitio folder_move_with_receipts, with the config's receipts, moves the index and files from the tree the folder stands on to the merge's tree. That tree
      is a value the zone branch held, found as the plain refresh finds it; an index matching none is refused as the
@@ -119,7 +121,7 @@ caller needs no status call after a release to learn the base (ADR 0138). Confli
   Already on that merge with those paths: exit 0, nothing changed. JSON `merge` (the merge commit) and `partners`
   ({zone, tip} each), so the caller can record its run against them.
 - The plain refresh of a folder whose record names a merge brings it back:
-  1. the paths are set to the zone's own;
+  1. the paths are set to the zone's own, with the zone tip as set_zone_paths_waiting's target;
   2. the index and files move from the merge's tree to the zone tip's tree;
   3. the record's `merge` is removed.
 
