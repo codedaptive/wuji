@@ -7,4 +7,5 @@ pub trait FileSystemOwner {
     fn make_link(&self, target: &Path, link: &Path);
     fn clones(&self) -> bool;
     fn set_mtime(&self, path: &Path, secs: u64);
+    fn make_unreadable(&self, path: &Path) -> bool;
 }
