@@ -1,0 +1,36 @@
+# ACCEPT-6: standalone Wuji (ADR 0158; SPEC-checkouts)
+
+The drive's shell is ACCEPT 00's: throwaway repositories only, the shipped binary as a child process, outcomes
+asserted, never timing. Every check reads state with plain git. The step always runs once ACCEPT-6 is built.
+
+## The repository
+- A throwaway repository on `main` holding 200 files: `edit/a/` 20 files, `edit/b/` 20 files, `deps/` 100 files that
+  both edits read, and 60 more files under `other/` that neither checkout holds. A branch `grand` is made at
+  `main`'s first tip, standing for a branch above `main` that no Wuji record names: it must never move.
+- The repository's main folder is detached (`git switch --detach`), so no worktree outside Wuji is attached to
+  `main`. Case 5 attaches it on purpose.
+- `ccwuji init --actor accept` only: no origin, integration, remote, zone or evidence key.
+- The PATH the drive gives `ccwuji` holds git and nothing named `dan`, `ccting`, `ccjin` or `mootx01`, and no
+  `CODETEAM_SESSION` is set.
+
+## Cases
+1. **Two sparse checkouts sharing dependencies.** `ccwuji folder new ../a --parent main --branch work-a --paths edit/a
+   deps` and the same for `../b`, `work-b`, `edit/b`. Each folder is sparse (gitio is_sparse): it holds `edit/<x>/`,
+   `deps/` and the top-level files, and no file of `other/` or of the other's `edit/`. No full checkout and no clone is
+   made: the store's object directory is the only one.
+2. **Either order, A first.** Each changes its 20 files and runs `ccwuji save`. `ccwuji join` in `../a` answers
+   Joined: `main` moved to work-a's tip. `ccwuji join` in `../b` answers Rebased (work-b replayed onto `main`, no
+   conflict), then a second `ccwuji join` answers Joined. `main` holds both changes, and `deps/` is unchanged.
+3. **Either order, B first.** A fresh repository, the same steps with `../b` joined first: the same end, `main`'s tree
+   equal to case 2's.
+4. **Immediate parent only.** A checkout `../c` cut from `work-a` (`--parent work-a`) saves and joins: `work-a` moves,
+   and `main` and `grand` do not. In every case, every ref outside the checkout's branch and its parent is read before
+   and after each command and is unchanged (`grand` always; `main` in this case).
+5. **An attached parent is refused.** The main folder is switched to `main`; a join that would move `main` answers exit
+   3, `checked-out`, naming the main folder, and no ref moves. After `git switch --detach` there, the same join goes
+   through.
+6. **Facts only.** No answer in cases 1-5 has a line or a next that tells the caller to run, wait for or judge tests
+   (ADR 0156), and none names a zone, request or work order.
+
+## Report
+One block, PASS / FAIL, one line per case, as ACCEPT 00's report gives.

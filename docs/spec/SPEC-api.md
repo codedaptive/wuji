@@ -409,7 +409,9 @@ folders, snapshot and join reach the disk and other programs only through these 
   git-memory), bound as `oplog::Log` is by the traits it calls, so it needs no GitFolder. It implements LogOps in
   memory, and makes oplog's decisions by calling the same pure functions the real one calls (check_ref_moves,
   check_ref_names, check_protected_moves, decide_recovery, recovery_outcome), which move to wuji-types for it (house
-  rule 1):
+  rule 1). `recover_fold`, the one fold over the open intents that recover and recover_kind both run (over
+  GitRefs), lives in wuji-types too, so oplog and LogMemory call one copy; it is a move of oplog's two copies, with
+  no new behaviour (Kong via gitio #26483):
   - **apply.** It refuses a bad move and a bad ref name with the real one's checks, in the real one's order, before
     anything is recorded. It checks each move's old value with read_ref and moves the refs with update_refs, all or
     none, and records the op. A key already done answers Repeated with its record. A move whose old value does not hold

@@ -36,7 +36,7 @@ minutes; moot-sized runs only when Bob says.
   what was seen), and for step 3 the op log lines of the killed op and its repeat. Written to
   `$ACCEPT_REPORT` (`make accept` always sets it; unset, the drive falls back to
   `$CARGO_TARGET_DIR/accept/report.txt`) and printed. The drive exits 0 only when every step that ran passed.
-- Steps 1-3 always run. Step 4 runs when `ACCEPT_AGENT` names an agent command; step 5 only when Bob says
+- Steps 1-3 always run, and step 6 (standalone Wuji, ADR 0158) once it is built. Step 4 runs when `ACCEPT_AGENT` names an agent command; step 5 only when Bob says
   (`ACCEPT_MOOT_COPY`). Unset: the step's block reads NOT RUN with the variable to set. Done is a report Bob reads
   with 1-4 PASS (and 5 when he asks for it).
 
@@ -49,6 +49,7 @@ minutes; moot-sized runs only when Bob says.
 | ACCEPT-3 nothing lost, nothing twice | 03-kill.md | ACCEPT-1's verbs; `ccwuji log` (built) |
 | ACCEPT-4 the agent test | 04-agent.md | WO-cli-4 undo; the agent verbs |
 | ACCEPT-5 disk | 05-disk.md | `ccwuji disk`, `ccwuji snapshot` (WO-cli-5); Bob's word |
+| ACCEPT-6 standalone Wuji: sparse checkouts sharing dependencies, either order, immediate parent only, no Dan or Ting | 06-standalone.md | WO-cli-checkout (SPEC-checkouts) |
 
 Every verb the Done list needs is on main (WO-cli-4, -5 and -6 published by 2026-11-17); Steps 0-4 pass on main
 eabaf943. Step 5's drive is WO-cli-accept-5.
