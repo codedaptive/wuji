@@ -10,6 +10,8 @@ mod resolve_first_runs;
 mod resolve_finishes;
 mod resolve_receipts_tests;
 mod resolve_base_tests;
+mod resolve_partners_tests;
+mod resolve_partners_conflict_tests;
 mod resolve_unusual;
 mod resolve_refusals;
 mod resolve_move_refusal_tests;

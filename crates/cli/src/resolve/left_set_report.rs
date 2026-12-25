@@ -1,18 +1,28 @@
-//! A resolve's report when the resolve left the request on the zone tip without the partners its record named.
+use ::join::LeftPartner;
+use wuji_types::write_json_string;
 
+use crate::json::write_json_strings;
 use crate::report::{OutValue, Report};
 
-/// `report` with a line saying the request left its set's merge and stands on the zone tip without `partners`
-/// (named in order, ", " between them), so its unit tests run without them and the set's tests run it with them
-/// after ccwuji join; a `left_partners` field; and next "ccwuji join". Everything else as given.
-pub(crate) fn left_set_report(report: Report, partners: &[String]) -> Report {
+pub(crate) fn left_set_report(report: Report, partners: &[LeftPartner]) -> Report {
     let mut lines = report.lines;
-    lines.push(format!(
-        "the request has left its set's merge: it stands on the zone tip without partners {}; its unit tests run \
-         without them, and the set's tests run it with them after ccwuji join",
-        partners.join(", ")
-    ));
+    lines.push(
+        "the request has left its set's merge: it stands on the zone tip without its partners; its unit tests run \
+         without them, and the set's tests run it with them after ccwuji join"
+            .to_string(),
+    );
+    let mut objects = Vec::new();
+    for partner in partners {
+        let files: Vec<String> = partner.files.iter().map(|file| file.display().to_string()).collect();
+        lines.push(format!("partner {} left: {}", partner.zone, files.join(", ")));
+        let mut object = String::from("{\"zone\":");
+        write_json_string(&mut object, &partner.zone);
+        object.push_str(",\"files\":");
+        write_json_strings(&mut object, &files);
+        object.push('}');
+        objects.push(object);
+    }
     let mut fields = report.fields;
-    fields.push(("left_partners".to_string(), OutValue::Texts(partners.to_vec())));
+    fields.push(("left_partners".to_string(), OutValue::Raw(objects)));
     Report { lines, fields, next: "ccwuji join".to_string(), ..report }
 }

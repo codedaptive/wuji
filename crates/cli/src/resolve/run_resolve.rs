@@ -7,8 +7,8 @@ use wuji_system::System;
 use wuji_types::JoinRunError;
 
 use super::{
-    left_partners, left_set_report, resolve_move_refusal_report, resolve_refusal_report, resolve_report,
-    run_zone_resolve, ResolveOutcome,
+    resolve_move_refusal_report, resolve_partners_report, resolve_refusal_report, resolve_report, run_zone_resolve,
+    ResolveOutcome,
 };
 use crate::config::with_receipts;
 use crate::folder::move_folder_with_config;
@@ -47,7 +47,7 @@ pub fn run_resolve(context: &ShellContext) -> Report {
 fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Report, Report> {
     let (finished_move, finish_written) =
         finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
-    let recorded = read_request_base(run.folder).map_err(|why| {
+    read_request_base(run.folder).map_err(|why| {
         let (report, moved) = (failure_report(VERB, &why), moved_before(false, finish_written, &run.request_ref));
         Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
     })?;
@@ -70,7 +70,8 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
     })?;
     if let ::join::JoinAnswer::Rebased { from, to, folder_tree, .. } = &answer {
         let done = format!("rebased: {} moved from {from} to {to}", run.request_ref);
-        rewrite_record_to(run, VERB, Ok(base.as_ref().map(recorded_base_of)), Some(&done), moved.as_deref())?;
+        let rewritten = base.as_ref().map(|resolved| recorded_base_of(&resolved.base));
+        rewrite_record_to(run, VERB, Ok(rewritten), Some(&done), moved.as_deref())?;
         move_folder_with_config(&run.git, log, run.config, folder, from, to, folder_tree.as_ref(), actor, run.folders_wait)
         .map_err(|error| {
             let report = resolve_move_refusal_report(&error, snapshot_ref, &taken.commit, vec![done], moved.as_deref());
@@ -91,7 +92,9 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
         snapshot_commit: taken.commit,
         answer,
     });
-    let left = left_partners(base.as_ref(), &recorded);
-    let report = if left.is_empty() { report } else { left_set_report(report, &left) };
+    let report = match &base {
+        Some(resolved) => resolve_partners_report(report, resolved),
+        None => report,
+    };
     Ok(with_settled(report, &settled, "zone"))
 }
