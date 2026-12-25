@@ -30,7 +30,7 @@ fn guard_hotfix_evidence_allows_origin_move() {
         actor: "test".into(), reason: "hotfix".into(), at: 1_700_000_000,
         moves: vec![wuji_types::RefMove { refname: "refs/heads/main".into(), old: Some(g.f.base.clone()), new: g.new.clone() }],
     };
-    oplog::append_op_record_in(oplog_files::Files::at(&g.f.common).store(), &oplog::intent_record(&op)).unwrap();
+    crate::support::with_store(&g.f.common, |store| oplog::append_op_record_in(store, &oplog::intent_record(&op))).unwrap();
     g.env.push((wuji_types::WUJI_OP_ENV.into(), "hotfix-guard-test".into()));
     let output = g.hook(&["--json", "guard-hook", "reference-transaction", "prepared"], &line(&g, "refs/heads/main"));
     assert_eq!(output.status.code(), Some(0), "{output:?}");

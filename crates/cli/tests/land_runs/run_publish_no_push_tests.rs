@@ -189,7 +189,7 @@ fn no_push_after_a_push_on_run_pushed_and_closed_its_intent_done_reports_pushed(
     let (f, squash) = landed();
     raw(&f.git, &["push", "-q", "origin", &format!("{}:refs/heads/main", squash.commit)]);
     open_push_intent(&f, &squash);
-    oplog::close_intent_in(oplog_files::Files::at(&f.common).store(), OPEN_PUSH_OP_ID, IntentClose::Done).unwrap();
+    crate::support::with_store(&f.common, |store| oplog::close_intent_in(store, OPEN_PUSH_OP_ID, IntentClose::Done)).unwrap();
     assert_eq!(local(&f, MAIN), Some(f.base.clone()));
     let report = no_push(&f, 0, "published");
     assert!(report.flag("pushed"));
