@@ -17,10 +17,17 @@ pub(crate) fn replay_commit<G: ?Sized + GitRepo + GitObjects + GitHistory>(
     let parent = match info.parents.as_slice() {
         [parent] => parent,
         [] => return Err(JoinError::RootCommit(commit.clone())),
+        [first, ..] if git.commit_info(first)?.tree == info.tree => first,
         _ => return Err(JoinError::MergeCommit(commit.clone())),
     };
     if info.author.date.as_deref() == Some("") {
         return Err(JoinError::EmptyAuthorDate(commit.clone()));
+    }
+    if info.parents.len() > 1 {
+        let mut parents = info.parents.clone();
+        parents[0] = running_tip.clone();
+        let new = git.commit_tree(&git.commit_info(running_tip)?.tree, &parents, &info.message, Some(&info.author), None)?;
+        return Ok(Settled { answer: Step::Clean(new), settled: Vec::new() });
     }
     let merged = git.merge_tree(onto, Some(parent), running_tip, commit)?;
     let Settled { answer, settled } = settle_in(git, running_tip, merged, receipts)?;
