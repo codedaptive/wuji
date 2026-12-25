@@ -4,7 +4,7 @@ use crate::support::{folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::record::record_path;
 use folders::{disk, folder_unsaved, make_zone_folder_waiting};
-use wuji_types::{FolderError, FolderKind, GitError, Presence, SkipKind, UnsavedCounts, UnsavedOrSkipped};
+use wuji_types::{FolderError, FolderKind, GitError, ListedRecord, Presence, SkipKind, UnsavedCounts, UnsavedOrSkipped};
 use std::io::ErrorKind;
 use system_memory::Method;
 use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo};
@@ -51,9 +51,10 @@ fn disk_skips_a_listed_folder_that_answers_gone() {
     assert!(!report.folders.iter().any(|folder| folder.path == m.folder));
     assert_eq!(report.skipped.len(), 1);
     assert_eq!(report.skipped[0].path, m.folder);
-    assert_eq!(report.skipped[0].record.kind, FolderKind::Request);
-    assert_eq!(report.skipped[0].record.zone, "red");
-    assert_eq!(report.skipped[0].record.request.as_deref(), Some("one"));
+    let ListedRecord::Folder(record) = &report.skipped[0].record else { panic!("{:?}", report.skipped[0]) };
+    assert_eq!(record.kind, FolderKind::Request);
+    assert_eq!(record.zone, "red");
+    assert_eq!(record.request.as_deref(), Some("one"));
     assert!(matches!(&report.skipped[0].kind, SkipKind::Gone { evidence }
         if Some(evidence.ancestor.as_path()) == m.folder.parent()));
 }
@@ -70,9 +71,10 @@ fn disk_skips_a_listed_folder_that_answers_unreachable() {
     assert!(!report.folders.iter().any(|folder| folder.path == m.folder));
     assert_eq!(report.skipped.len(), 1);
     assert_eq!(report.skipped[0].path, m.folder);
-    assert_eq!(report.skipped[0].record.kind, FolderKind::Request);
-    assert_eq!(report.skipped[0].record.zone, "red");
-    assert_eq!(report.skipped[0].record.request.as_deref(), Some("one"));
+    let ListedRecord::Folder(record) = &report.skipped[0].record else { panic!("{:?}", report.skipped[0]) };
+    assert_eq!(record.kind, FolderKind::Request);
+    assert_eq!(record.zone, "red");
+    assert_eq!(record.request.as_deref(), Some("one"));
     assert!(matches!(&report.skipped[0].kind, SkipKind::Unreachable { why }
         if why.to_lowercase().contains("permission denied")));
 }
@@ -88,9 +90,10 @@ fn disk_skips_a_present_folder_it_cannot_read_as_unreadable() {
     assert!(!report.folders.iter().any(|folder| folder.path == m.folder));
     assert_eq!(report.skipped.len(), 1);
     assert_eq!(report.skipped[0].path, m.folder);
-    assert_eq!(report.skipped[0].record.kind, FolderKind::Request);
-    assert_eq!(report.skipped[0].record.zone, "red");
-    assert_eq!(report.skipped[0].record.request.as_deref(), Some("one"));
+    let ListedRecord::Folder(record) = &report.skipped[0].record else { panic!("{:?}", report.skipped[0]) };
+    assert_eq!(record.kind, FolderKind::Request);
+    assert_eq!(record.zone, "red");
+    assert_eq!(record.request.as_deref(), Some("one"));
     assert!(matches!(&report.skipped[0].kind, SkipKind::Unreadable { why }
         if why.to_lowercase().contains("permission denied")), "{:?}", report.skipped[0].kind);
     m.f.git.fail_once("status_paths", GitError::refusal(vec![], "permission denied"));

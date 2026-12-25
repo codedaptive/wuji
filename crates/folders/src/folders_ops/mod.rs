@@ -1,6 +1,7 @@
 mod folder_setup;
 mod folders;
 mod folders_make_attempts_waiting;
+mod folders_make_checkout_folder_waiting;
 mod folders_make_request_folder_on_waiting;
 mod folders_make_request_folder_waiting;
 mod folders_make_zone_folder_waiting;
@@ -10,6 +11,7 @@ mod new;
 use folder_setup::folder_setup;
 pub use folders::Folders;
 use folders_make_attempts_waiting::folders_make_attempts_waiting;
+use folders_make_checkout_folder_waiting::folders_make_checkout_folder_waiting;
 use folders_make_request_folder_on_waiting::folders_make_request_folder_on_waiting;
 use folders_make_request_folder_waiting::folders_make_request_folder_waiting;
 use folders_make_zone_folder_waiting::folders_make_zone_folder_waiting;

@@ -2,8 +2,12 @@
 use super::maintenance_support::{edit_volume, records, refs, Removal, BRANCH, SNAP};
 use crate::support::{folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
-use folders::{disk, folder_unsaved, make_request_folder_waiting, make_zone_folder_waiting, sweep_build};
-use wuji_types::{FolderError, FolderKind, FsEntryKind, ProtectedRef, UnsavedCounts, UnsavedOrSkipped};
+use folders::{
+    disk, folder_unsaved, make_checkout_folder_waiting, make_request_folder_waiting, make_zone_folder_waiting, sweep_build,
+};
+use wuji_types::{
+    CheckoutRecord, FolderError, FolderKind, FsEntryKind, ListedRecord, ProtectedRef, UnsavedCounts, UnsavedOrSkipped,
+};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -63,18 +67,20 @@ fn disk_lists_only_live_wuji_folders_measures_literal_bytes_and_mtimes_and_count
     assert_eq!(z.files_bytes, 50 + 17);
     assert_eq!(z.build_bytes, 7);
     assert_eq!(z.newest, Some(2_100_000_000));
-    assert_eq!(z.record.kind, FolderKind::Zone);
-    assert_eq!(z.record.zone, "red");
-    assert_eq!(z.record.request, None);
-    assert_eq!(z.record.base, m.f.head);
+    let ListedRecord::Folder(record) = &z.record else { panic!("{:?}", z.record) };
+    assert_eq!(record.kind, FolderKind::Zone);
+    assert_eq!(record.zone, "red");
+    assert_eq!(record.request, None);
+    assert_eq!(record.base, m.f.head);
     let req = report.folders.iter().find(|folder| folder.path == m.folder).unwrap();
     assert_eq!(req.files_bytes, 38);
     assert_eq!(req.build_bytes, 0);
     assert_eq!(req.newest, Some(1_000_000_000));
-    assert_eq!(req.record.kind, FolderKind::Request);
-    assert_eq!(req.record.zone, "red");
-    assert_eq!(req.record.request.as_deref(), Some("one"));
-    assert_eq!(req.record.base, m.f.head);
+    let ListedRecord::Folder(record) = &req.record else { panic!("{:?}", req.record) };
+    assert_eq!(record.kind, FolderKind::Request);
+    assert_eq!(record.zone, "red");
+    assert_eq!(record.request.as_deref(), Some("one"));
+    assert_eq!(record.base, m.f.head);
     assert_eq!(report.store_bytes, before_store + 13, "adding linked folders must not multiply shared object bytes");
     assert_eq!(report.refs, vec![("refs/heads".into(), 1), ("refs/heads/req".into(), 2), ("refs/heads/zone".into(), 1), ("refs/tags".into(), 1), ("refs/wuji/snap".into(), 2)]);
     assert_eq!(report.sweep.bytes, 0, "old request has no target; future-touched zone is not idle");
@@ -82,6 +88,32 @@ fn disk_lists_only_live_wuji_folders_measures_literal_bytes_and_mtimes_and_count
     assert_eq!(records(&m.f), before_log);
     let link = m.f.files.entry(&zone.join("link")).unwrap().unwrap();
     assert_eq!((link.kind, link.target), (FsEntryKind::Link, Some(PathBuf::from("../external-large"))));
+}
+
+#[test]
+fn disk_lists_a_checkout_with_its_checkout_record() {
+    for gone in [false, true] {
+        let f = Fixture::new();
+        set_ref(f.git, "refs/heads/topic", None, &f.head);
+        let path = f.top.join("checkout");
+        make_checkout_folder_waiting(
+            &setup(&f, &path), folder_log!(f), "refs/heads/topic", "refs/heads/fix-a", &["kit/zone".into()], &f.head,
+            FOLDERS_WAIT,
+        ).unwrap();
+        if gone { f.files.remove_tree(&path).unwrap(); }
+        let report = disk(f.git, &*f.files, NOW, 1, &[], &[], &[]).unwrap();
+        let folders = report.folders.into_iter().map(|folder| (folder.path, folder.record)).collect::<Vec<_>>();
+        let skipped = report.skipped.into_iter().map(|folder| (folder.path, folder.record)).collect::<Vec<_>>();
+        let listed = vec![(path, ListedRecord::Checkout(CheckoutRecord {
+            branch: "refs/heads/fix-a".into(),
+            parent: "refs/heads/topic".into(),
+            base: f.head.clone(),
+            paths: vec!["kit/zone".into()],
+            actor: "folder-integration-caller".into(),
+        }))];
+        let expected = if gone { (vec![], listed) } else { (listed, vec![]) };
+        assert_eq!((folders, skipped), expected, "gone={gone}");
+    }
 }
 
 #[test]

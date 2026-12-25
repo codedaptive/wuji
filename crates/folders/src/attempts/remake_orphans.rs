@@ -9,7 +9,7 @@ use wuji_types::{
 use super::remade_commit::remade_commit;
 use super::{orphan_attempts, remake_plan, Remake, Snap};
 use crate::make::{
-    git_cone_at, make_branch, not_a_folder, read_folder_record, refill_cone, with_folder_record, with_folders_lock,
+    git_cone_at, make_branch, refill_cone, required_record, with_folder_record, with_folders_lock,
 };
 use crate::plan::is_whole;
 use crate::presence::folder_presence;
@@ -108,8 +108,7 @@ fn prepare<G: GitRepo + GitRefs + GitFolder + GitObjects + ?Sized>(git: &G, fs: 
             }
         }
         let git_dir = git.git_dir(&remake.folder).map_err(FolderError::Git)?;
-        let record = read_folder_record(fs, &git_dir)?
-            .ok_or_else(|| not_a_folder(&remake.folder, "a worktree with no Wuji folder record"))?;
+        let record = required_record(fs, &git_dir, &remake.folder)?.record;
         folder_cone(git, &remake, &record)?;
         checked.push((remake, git_dir));
     }

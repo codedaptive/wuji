@@ -1,9 +1,10 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder, GitRepo};
 use wuji_types::{FolderError, FolderRecord, Oid, Worktree};
 
-use crate::make::{not_a_folder, read_folder_record};
+use crate::make::required_record;
+use crate::teardown::folder_head;
 
 pub(crate) fn folder_state<G: GitRepo + GitFolder + ?Sized>(
     git: &G,
@@ -13,14 +14,8 @@ pub(crate) fn folder_state<G: GitRepo + GitFolder + ?Sized>(
     admin_dir: &Path,
     gone: bool,
 ) -> Result<(String, Oid, FolderRecord), FolderError> {
-    let (head, tip, record_dir): (_, _, PathBuf) = if gone {
-        (worktree.branch.clone(), worktree.head.clone(), admin_dir.to_path_buf())
-    } else {
-        let (head, tip) = git.head(folder).map_err(FolderError::Git)?;
-        (head, tip, git.git_dir(folder).map_err(FolderError::Git)?)
-    };
-    let head = head.ok_or_else(|| not_a_folder(folder, "its HEAD names no branch"))?;
-    let tip = tip.ok_or_else(|| not_a_folder(folder, "its branch has no commit"))?;
-    let record = read_folder_record(fs, &record_dir)?.ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
+    let record_dir = if gone { admin_dir.to_path_buf() } else { git.git_dir(folder).map_err(FolderError::Git)? };
+    let record = required_record(fs, &record_dir, folder)?.record;
+    let (head, tip) = folder_head(git, folder, worktree, gone)?;
     Ok((head, tip, record))
 }

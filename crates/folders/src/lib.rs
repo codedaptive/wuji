@@ -26,11 +26,12 @@ pub use drop_request::drop_request_set_aside;
 pub use folders_ops::Folders;
 pub use force_remove::force_remove_set_aside;
 pub use make::{
-    make_request_folder_on_waiting, make_request_folder_waiting, make_zone_folder_waiting, read_recorded_base,
-    read_zone_merge, rewrite_request_base, set_zone_merge, set_zone_paths_waiting, FolderSetup,
+    make_checkout_folder_waiting, make_request_folder_on_waiting, make_request_folder_waiting,
+    make_zone_folder_waiting, read_checkout_record, read_recorded_base, read_zone_merge, rewrite_checkout_base,
+    rewrite_request_base, set_zone_merge, set_zone_paths_waiting, FolderSetup,
 };
 pub use moves::{move_folder_with_receipts, restart_zone_waiting};
-pub use need::{need_records, need_waiting};
+pub use need::{need_checkout_waiting, need_records, need_waiting};
 pub use presence::folder_presence;
 pub use remove::{remove_every_folder, remove_set_aside, uninit_folder_checks};
 pub use sweep::{sweep_build, sweep_refs, sweep_set_aside};

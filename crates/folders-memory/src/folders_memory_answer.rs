@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 use wuji_types::{
-    AttemptsStopped, BuildDirClone, ConeSet, DiskReport, Dropped, FolderError, FolderLeft, FolderRecord, NeedLog,
-    Needed, Oid, Presence, RecordedBase, RemakeStopped, Removed, Restarted, SetAside, SetAsideLeft, SetAsideSwept,
-    SweepBuildOutcome, SweptRefs, UnsavedOrSkipped,
+    AttemptsStopped, BuildDirClone, CheckoutRecord, ConeSet, DiskReport, Dropped, FolderError, FolderLeft,
+    FolderRecord, NeedLog, Needed, Oid, Presence, RecordedBase, RemakeStopped, Removed, Restarted, SetAside,
+    SetAsideLeft, SetAsideSwept, SweepBuildOutcome, SweptRefs, UnsavedOrSkipped,
 };
 
 #[derive(Debug)]
@@ -18,13 +18,16 @@ pub enum FoldersMemoryAnswer {
     ForceRemoveSetAside(Result<(Dropped, Vec<SetAside>), FolderError>),
     KeepSetAside(Result<(Oid, Oid, Vec<SetAside>), FolderError>),
     MakeAttemptsWaiting(Result<Vec<FolderRecord>, AttemptsStopped>),
+    MakeCheckoutFolderWaiting(Result<CheckoutRecord, FolderError>),
     MakeRequestFolderOnWaiting(Result<FolderRecord, FolderError>),
     MakeRequestFolderWaiting(Result<FolderRecord, FolderError>),
     MakeZoneFolderWaiting(Result<FolderRecord, FolderError>),
     MoveFolderWithReceipts(Result<(), FolderError>),
     NarrowWaiting(Result<ConeSet, FolderError>),
+    NeedCheckoutWaiting(Result<CheckoutRecord, FolderError>),
     NeedRecords(Result<NeedLog, FolderError>),
     NeedWaiting(Result<Needed, FolderError>),
+    ReadCheckoutRecord(Result<Option<CheckoutRecord>, FolderError>),
     ReadFolderRecord(Result<Option<FolderRecord>, FolderError>),
     ReadRecordedBase(Result<Option<RecordedBase>, FolderError>),
     ReadZoneMerge(Result<Option<RecordedBase>, FolderError>),
@@ -33,6 +36,7 @@ pub enum FoldersMemoryAnswer {
     RemoveEveryFolder(Result<(Vec<(PathBuf, Removed)>, Vec<SetAside>), FolderError>),
     RemoveSetAside(Result<(Removed, Vec<SetAside>), FolderError>),
     RestartZoneWaiting(Result<Restarted, FolderError>),
+    RewriteCheckoutBase(Result<CheckoutRecord, FolderError>),
     RewriteRequestBase(Result<FolderRecord, FolderError>),
     SetZoneMerge(Result<(), FolderError>),
     SetZonePathsWaiting(Result<FolderRecord, FolderError>),

@@ -1,9 +1,8 @@
 use wuji_api::{GitFolder, GitRefs, GitRepo, LogOps};
 use wuji_types::{FolderError, FolderRecord, Oid, RequestPartner};
 
-use super::attach_head::attach_head;
 use super::check_before_make::check_before_make;
-use super::make_branch::make_branch;
+use super::make_on_new_branch::make_on_new_branch;
 use super::{record_new_folder, FolderSetup, MadeFolder};
 
 pub(crate) fn make_or_refill<G: GitRepo + GitRefs + GitFolder + ?Sized, L: LogOps + ?Sized>(
@@ -19,9 +18,7 @@ pub(crate) fn make_or_refill<G: GitRepo + GitRefs + GitFolder + ?Sized, L: LogOp
         let git_dir = git.git_dir(&setup.path).map_err(FolderError::Git)?;
         return Ok(MadeFolder { git_dir, refill: true });
     }
-    make_branch(git, log, &setup.actor, branch, tip)?;
-    git.worktree_add(&setup.path, tip, None).map_err(FolderError::Git)?;
-    attach_head(git, &setup.path, branch)?;
+    make_on_new_branch(setup, log, branch, tip)?;
     let git_dir = record_new_folder(git, setup.fs, &setup.path, &wanted, partners)?;
     Ok(MadeFolder { git_dir, refill: false })
 }
