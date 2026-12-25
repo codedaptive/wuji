@@ -13,10 +13,11 @@ fn fresh() -> (GitMemory, ()) {
     (GitMemory::new(top()), ())
 }
 
-fn fresh_bare() -> (GitMemory, ()) {
-    let git = GitMemory::new(top());
+fn fresh_bare() -> (GitMemory, Arc<system_memory::Memory>) {
+    let files = Arc::new(system_memory::Memory::new());
+    let git = GitMemory::new(top()).with_files(files.clone());
     git.make_bare();
-    (git, ())
+    (git, files)
 }
 
 fn pair() -> (GitMemory, GitMemory, String, ()) {
