@@ -18,11 +18,3 @@ fn done_list() {
     let (path, passed) = steps::run_drive();
     assert!(passed, "the acceptance drive did not pass; the report is at {}", path.display());
 }
-
-#[test]
-#[ignore = "acceptance: make accept"]
-fn standalone_drive() {
-    let block = steps::run_step(&steps::STANDALONE, &|name| std::env::var_os(name));
-    println!("{}", report::format_report("standalone", std::slice::from_ref(&block)));
-    assert_eq!(block.verdict, report::Verdict::Pass);
-}

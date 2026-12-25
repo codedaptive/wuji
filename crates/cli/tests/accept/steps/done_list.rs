@@ -1,3 +1,3 @@
-use super::{StepSpec, AGENT, DISK, FLOW, GUARD, KILL, SHELL};
+use super::{StepSpec, AGENT, DISK, FLOW, GUARD, KILL, SHELL, STANDALONE};
 
-pub const DONE_LIST: [StepSpec; 6] = [SHELL, FLOW, GUARD, KILL, AGENT, DISK];
+pub const DONE_LIST: [StepSpec; 7] = [SHELL, FLOW, GUARD, KILL, AGENT, DISK, STANDALONE];
