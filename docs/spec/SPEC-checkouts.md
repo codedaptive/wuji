@@ -75,6 +75,9 @@ replace them.
     in the parent's tip removes it keeping nothing, and its changes found on the parent by content (SPEC-cli 05's
     patch-id and tree tests, from the record's `base`) keep the tip as above, with Kept's `on` as `Zone`. Neither:
     NotJoined, naming the branch and the parent.
+  - **Remove's locks.** cli holds `join-<parent>` and the checkout's own branch lock (below, "Locks"), then
+    `folders`. folders' teardown takes the folder's own lock under `folders`, as for a request folder
+    (SPEC-folders WO-folders-1 "The order"), so cli takes no folder lock of its own.
   - A kept ref is kept as a dropped one is: sweep never takes one unasked, `disk` reports it in its namespace, it
     goes only by name with `ccwuji sweep --ref`, and `uninit` names it before deleting it with every ref under
     `refs/wuji/` (SPEC-folders "Dropped refs are kept", SPEC-cli 09). A caller that wants a copy that outlives
@@ -84,6 +87,14 @@ replace them.
 status, save, snapshot, save-push, absorb, need, join, resolve and undo run in a checkout as they run in a request
 folder (SPEC-cli 02, 03, 04), with these differences:
 - **The actor** is the checkout's branch name without `refs/heads/`, from the record.
+- **Locks** (ADR 0174). A branch moves only under its own join lock, `join-<branch_lock_key>` (SPEC-oplog). A
+  checkout's branch is moved by its own verbs and also by a child checkout's join, which holds this branch's lock as
+  its `join-<parent>`. So a verb that moves or deletes the checkout's own branch (save, save-push's save, absorb,
+  undo, resolve, join, `folder remove`) holds the checkout's own branch lock as well as `join-<parent>`.
+  - A run that holds two join locks takes them in the byte order of their keys, and takes one lock once when the two
+    keys are equal. Keys can collide, so ancestry gives no safe order, but a fixed order of keys does: no two runs
+    wait for each other.
+  - Both come before `folders` and any folder's lock, as `join-<zone>` does (SPEC-folders WO-folders-1 "The order").
 - **save** commits every change in the checkout's cone, under the save rules the config gives (cap, refused patterns,
   formatter), or their defaults with no config. A checkout has no paths of its own to keep edits inside: what a change
   may touch is the caller's.
@@ -103,14 +114,18 @@ folder (SPEC-cli 02, 03, 04), with these differences:
 - `--with` (partners) is refused in a checkout: exit 2, usage, `a checkout has no partners; --with is not a checkout
   verb`.
 - **disk and sweep** list a checkout with the line `<path> is a checkout of <parent> on <branch>` (ADR 0169).
+- **Branch names in lines** are short, without `refs/heads/`, in every checkout line: disk's and sweep's, `folder
+  new`'s made line, ParentMissing's `<parent> does not exist`, the actor. The record keeps the full ref names.
 - **Usage names one verb** (ADR 0172). The answer of `folder new`, of an upkeep verb and of every agent verb run in
   a checkout prints that verb's own usage forms and no other verb's, a usage refusal included. It never prints the
   `folder` group's other subcommands or the full verb list. Only `ccwuji help` lists every verb. Until removal it
   keeps the zone and landing verbs, in the group marked as leaving (SPEC-cli 08, ADR 0166).
 
 ## join in a checkout
-The caller holds lock `join-<parent>`, `<parent>` being the parent's branch name without `refs/heads/`, read through
-the lock name rule as a zone's join lock is (SPEC-oplog), and has run oplog recover. join reads the parent's tip.
+The caller holds lock `join-<key>`, `<key>` being `branch_lock_key` of the parent's branch name without
+`refs/heads/` (SPEC-oplog "A branch's join lock", ADR 0174), so every valid parent names its lock and `folder new`
+accepts no parent its verbs then refuse. It has run oplog recover. join reads the parent's tip. This lock is
+`join-<parent>` everywhere in this file.
 - **The entry point** (ADR 0165) is join's `join_checkout_settling(git, log, fs, folder, parent_ref, branch_ref,
   base, actor, receipts) -> Result<Settled<BaseJoinAnswer>, JoinRunError>`, JoinOps' `join_checkout` (SPEC-api). It
   takes no zone, partners or origin. join writes no record. The caller writes the record's new base from the
@@ -179,7 +194,7 @@ no evidence, judges no rule and knows no batch: what is ready to publish is the 
   - **The remote** is `--remote`, else the config's `remote`. Neither: exit 2, outcome `bad-config`, `no remote is
     named, so push has nowhere to push; nothing ran`, next `ccwuji push <branch> --remote <name>, or ccwuji init
     --remote <name> --replace`.
-  - **The tip.** Under lock `join-<branch>` (the lock name rule, SPEC-oplog), after recover, the branch's tip is read;
+  - **The tip.** Under lock `join-<branch>` (the branch's `branch_lock_key`, SPEC-oplog, ADR 0174), after recover, the branch's tip is read;
     the lock is released before the push, as save-push's is. `<branch>` not a local branch: exit 3, `<branch> does
     not exist`, nothing ran.
   - **The push** is push_branch with {kind `push`, `refs/heads/<branch>`, the tip, kept None}. The branch keeps its
