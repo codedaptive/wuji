@@ -35,6 +35,7 @@ dependencies = [
  "snapshot",
  "testkit",
  "toml_edit",
+ "verbs",
  "wuji-api",
  "wuji-system",
  "wuji-types",
@@ -69,6 +70,14 @@ dependencies = [
  "git-memory",
  "oplog-memory",
  "system-memory",
+ "wuji-api",
+ "wuji-types",
+]
+
+[[package]]
+name = "folders-memory"
+version = "1.3.1"
+dependencies = [
  "wuji-api",
  "wuji-types",
 ]
@@ -156,6 +165,14 @@ dependencies = [
  "snapshot-memory",
  "system-memory",
  "toml_edit",
+ "wuji-api",
+ "wuji-types",
+]
+
+[[package]]
+name = "land-memory"
+version = "1.3.1"
+dependencies = [
  "wuji-api",
  "wuji-types",
 ]
@@ -374,6 +391,19 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "verbs"
+version = "1.3.1"
+dependencies = [
+ "git-memory",
+ "join-memory",
+ "oplog-memory",
+ "snapshot-memory",
+ "system-memory",
+ "wuji-api",
+ "wuji-types",
+]
 
 [[package]]
 name = "windows-link"
