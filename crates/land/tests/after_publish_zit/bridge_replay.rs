@@ -7,7 +7,7 @@ use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs};
-use wuji_types::{MappedCommit, MappedReplay, Oid, Receipts, ReplayResult, Settled, ZoneMove, ZoneResolved};
+use wuji_types::{ContinueLine, MappedCommit, MappedReplay, Oid, Receipts, ReplayResult, Settled, ZoneMove, ZoneResolved};
 
 fn bridge_history() -> (GitMemory, Oid, Oid, Oid, Oid, Oid) {
     let (git, base, origin, first) = setup();
@@ -99,6 +99,7 @@ fn resolve_zone_replay_carries_bridge_and_keeps_staged_resolutions() {
     assert_eq!(resolve_zone_replay(&git, &log, &join, &fs, folder, &original, ACTOR, &receipts, &[]).unwrap().answer,
         ZoneResolved::FilesWritten { written: vec![a.clone(), b.clone(), c.clone()], skipped: vec![], gitlinks: vec![] });
     join.set_answer(JoinMemoryAnswer::ReadMarkedFiles(Ok(vec![])));
+    join.set_answer(JoinMemoryAnswer::ContinueLine(Ok(ContinueLine { replay: vec![bridge.clone(), tip.clone()], not_replayed: vec![] })));
     join.set_answer(JoinMemoryAnswer::ResolvedCommitOf(Ok(first_new.clone())));
     join.set_answer(JoinMemoryAnswer::ReplayMappedContinued(Ok(Settled { answer: MappedReplay {
         result: ReplayResult::Clean(new_tip.clone()),
@@ -108,7 +109,7 @@ fn resolve_zone_replay_carries_bridge_and_keeps_staged_resolutions() {
     }, settled: vec![] })));
     let answer = resolve_zone_replay(&git, &log, &join, &fs, folder, &resolved_tree, ACTOR, &receipts, &[]).unwrap();
     assert_eq!(answer.answer, ZoneResolved::Moved { zone_move: ZoneMove::Moved { zone: "b".into(),
-        old: tip.clone(), new: new_tip.clone(), rebase: vec![] }, folder_tree: resolved_tree.clone() });
+        old: tip.clone(), new: new_tip.clone(), rebase: vec![] }, folder_tree: resolved_tree.clone(), not_replayed: vec![] });
     assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(new_tip.clone()));
     assert_eq!(git.read_ref(&format!("refs/wuji/replayed/b/{first}")).unwrap(), Some(first_new.clone()));
     assert_eq!(git.read_ref(&format!("refs/wuji/replayed/b/{bridge}")).unwrap(), Some(bridge_new));
@@ -117,6 +118,7 @@ fn resolve_zone_replay_carries_bridge_and_keeps_staged_resolutions() {
     assert_eq!(join.calls(), vec![
         JoinCall::WriteConflictedFiles { folder: folder.to_path_buf(), tree: original, files: vec![a.clone(), b.clone(), c.clone()] },
         JoinCall::ReadMarkedFiles { folder: folder.to_path_buf(), files: vec![a, b, c] },
+        JoinCall::ContinueLine { commit: first.clone(), remaining: vec![bridge.clone(), tip.clone()], tip: tip.clone() },
         JoinCall::ResolvedCommitOf { commit: first.clone(), replayed_tip: origin.clone(), resolved_tree },
         JoinCall::ReplayMappedContinued { onto: origin.clone(), commit: first, resolved: first_new,
             replayed_tip: origin, remaining: vec![bridge, tip] },
@@ -154,6 +156,7 @@ fn resolve_zone_replay_rewrites_markers_from_new_tree_on_reconflict() {
     assert_eq!(resolve_zone_replay(&git, &log, &join, &fs, folder, &original, ACTOR, &receipts, &[]).unwrap().answer,
         ZoneResolved::FilesWritten { written: vec![a.clone(), b.clone()], skipped: vec![], gitlinks: vec![] });
     join.set_answer(JoinMemoryAnswer::ReadMarkedFiles(Ok(vec![])));
+    join.set_answer(JoinMemoryAnswer::ContinueLine(Ok(ContinueLine { replay: vec![bridge.clone(), tip.clone()], not_replayed: vec![] })));
     join.set_answer(JoinMemoryAnswer::ResolvedCommitOf(Ok(first_new.clone())));
     let mapped = vec![MappedCommit { source: first.clone(), replayed: first_new.clone() },
         MappedCommit { source: bridge.clone(), replayed: bridge_new.clone() }];
@@ -162,7 +165,7 @@ fn resolve_zone_replay_rewrites_markers_from_new_tree_on_reconflict() {
             tree: conflicted_tree.clone(), files: vec![a.clone()] }, mapped: mapped.clone(),
     }, settled: vec![] })));
     let answer = resolve_zone_replay(&git, &log, &join, &fs, folder, &first_tree, ACTOR, &receipts, &[]).unwrap();
-    let ZoneResolved::Paused(next) = answer.answer else { panic!("expected second pause") };
+    let ZoneResolved::Paused { pause: next, .. } = answer.answer else { panic!("expected second pause") };
     assert_eq!(next.commit, tip);
     assert_eq!(next.replayed_tip, bridge_new);
     assert_eq!(next.files, vec![a.clone()]);
@@ -175,6 +178,7 @@ fn resolve_zone_replay_rewrites_markers_from_new_tree_on_reconflict() {
     assert_eq!(resolve_zone_replay(&git, &log, &join, &fs, folder, &first_tree, ACTOR, &receipts, &[]).unwrap().answer,
         ZoneResolved::FilesWritten { written: vec![a.clone()], skipped: vec![], gitlinks: vec![] });
     join.set_answer(JoinMemoryAnswer::ReadMarkedFiles(Ok(vec![])));
+    join.set_answer(JoinMemoryAnswer::ContinueLine(Ok(ContinueLine { replay: vec![], not_replayed: vec![] })));
     join.set_answer(JoinMemoryAnswer::ResolvedCommitOf(Ok(new_tip.clone())));
     join.set_answer(JoinMemoryAnswer::ReplayMappedContinued(Ok(Settled { answer: MappedReplay {
         result: ReplayResult::Clean(new_tip.clone()),
@@ -182,7 +186,7 @@ fn resolve_zone_replay_rewrites_markers_from_new_tree_on_reconflict() {
     }, settled: vec![] })));
     let answer = resolve_zone_replay(&git, &log, &join, &fs, folder, &final_tree, ACTOR, &receipts, &[]).unwrap();
     assert_eq!(answer.answer, ZoneResolved::Moved { zone_move: ZoneMove::Moved { zone: "b".into(),
-        old: tip.clone(), new: new_tip.clone(), rebase: vec![] }, folder_tree: final_tree.clone() });
+        old: tip.clone(), new: new_tip.clone(), rebase: vec![] }, folder_tree: final_tree.clone(), not_replayed: vec![] });
     assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(new_tip.clone()));
     assert_eq!(git.read_ref(&format!("refs/wuji/replayed/b/{first}")).unwrap(), Some(first_new.clone()));
     assert_eq!(git.read_ref(&format!("refs/wuji/replayed/b/{bridge}")).unwrap(), Some(bridge_new.clone()));
@@ -191,11 +195,13 @@ fn resolve_zone_replay_rewrites_markers_from_new_tree_on_reconflict() {
     assert_eq!(join.calls(), vec![
         JoinCall::WriteConflictedFiles { folder: folder.to_path_buf(), tree: original, files: vec![a.clone(), b.clone()] },
         JoinCall::ReadMarkedFiles { folder: folder.to_path_buf(), files: vec![a.clone(), b] },
+        JoinCall::ContinueLine { commit: first.clone(), remaining: vec![bridge.clone(), tip.clone()], tip: tip.clone() },
         JoinCall::ResolvedCommitOf { commit: first.clone(), replayed_tip: origin.clone(), resolved_tree: first_tree },
         JoinCall::ReplayMappedContinued { onto: origin.clone(), commit: first, resolved: first_new,
             replayed_tip: origin.clone(), remaining: vec![bridge, tip.clone()] },
         JoinCall::WriteConflictedFiles { folder: folder.to_path_buf(), tree: conflicted_tree, files: vec![a.clone()] },
         JoinCall::ReadMarkedFiles { folder: folder.to_path_buf(), files: vec![a] },
+        JoinCall::ContinueLine { commit: tip.clone(), remaining: vec![], tip: tip.clone() },
         JoinCall::ResolvedCommitOf { commit: tip.clone(), replayed_tip: bridge_new.clone(), resolved_tree: final_tree },
         JoinCall::ReplayMappedContinued { onto: origin, commit: tip, resolved: new_tip,
             replayed_tip: bridge_new, remaining: vec![] },

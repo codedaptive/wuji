@@ -33,3 +33,5 @@ mod zone_moves;
 mod published_zone_squash;
 #[path = "after_publish_zit/bridge_replay.rs"]
 mod bridge_replay;
+#[path = "after_publish_zit/bridge_continue.rs"]
+mod bridge_continue;
