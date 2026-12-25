@@ -1,5 +1,4 @@
-// codechi:test zit
-//! Non-request branches do not have snapshot refs, even when similar names exist.
+// codechi:test zut
 
 use super::snapshot_of;
 use crate::test_ref_pairs::refs;
