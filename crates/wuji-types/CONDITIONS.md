@@ -681,6 +681,12 @@
 - Name the parent's symlink `build` and directory `build/out` and say nothing was copied — src/system/ancestor_link_why_tests.rs::ancestor_link_why_names_the_side_the_link_and_the_dir [parent's]
 - Name the folder's symlink `a/b` and directory `a/b/out` and say nothing was copied — src/system/ancestor_link_why_tests.rs::ancestor_link_why_names_the_side_the_link_and_the_dir [folder's]
 
+## link_target_path
+
+- On Unix, keep the target's bytes as given, non-UTF-8 included — src/system/link_target_path_tests.rs::link_target_path_turns_the_link_bytes_into_its_path [non-UTF-8]
+- On Windows, turn each `/` into `\` — src/system/link_target_path_tests.rs::link_target_path_turns_the_link_bytes_into_its_path [slashes]
+- On Windows, refuse a non-UTF-8 target with `InvalidData` — src/system/link_target_path_tests.rs::link_target_path_turns_the_link_bytes_into_its_path [non-UTF-8]
+
 ## Display for JoinError
 
 - Display Git arguments, exit code and stderr — src/join/join_error_display_tests.rs::git_shows_args_code_and_stderr

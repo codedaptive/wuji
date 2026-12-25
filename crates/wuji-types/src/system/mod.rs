@@ -6,6 +6,7 @@ mod child_end;
 mod child_exit;
 mod entry_facts;
 mod fs_entry_kind;
+mod link_target_path;
 mod measure_entry;
 mod tree_size;
 
@@ -15,6 +16,8 @@ mod ancestor_link_why_tests;
 mod ancestor_refusal_tests;
 #[cfg(test)]
 mod build_dir_outcome_tests;
+#[cfg(test)]
+mod link_target_path_tests;
 #[cfg(test)]
 mod measure_entry_tests;
 
@@ -26,5 +29,6 @@ pub use child_end::ChildEnd;
 pub use child_exit::ChildExit;
 pub use entry_facts::EntryFacts;
 pub use fs_entry_kind::FsEntryKind;
+pub use link_target_path::link_target_path;
 pub use measure_entry::measure_entry;
 pub use tree_size::TreeSize;
