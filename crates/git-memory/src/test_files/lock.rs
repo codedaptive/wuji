@@ -10,6 +10,7 @@ impl TestFiles {
             clock: self.clock.lock().unwrap_or_else(PoisonError::into_inner),
             stamps: self.stamps.lock().unwrap_or_else(PoisonError::into_inner),
             marks: self.marks.lock().unwrap_or_else(PoisonError::into_inner),
+            unreadable: self.unreadable.lock().unwrap_or_else(PoisonError::into_inner),
         }
     }
 }

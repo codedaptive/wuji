@@ -9,4 +9,5 @@ pub(super) struct Guards<'a> {
     pub clock: MutexGuard<'a, u64>,
     pub stamps: MutexGuard<'a, BTreeMap<PathBuf, u64>>,
     pub marks: MutexGuard<'a, BTreeSet<PathBuf>>,
+    pub unreadable: MutexGuard<'a, BTreeSet<PathBuf>>,
 }
