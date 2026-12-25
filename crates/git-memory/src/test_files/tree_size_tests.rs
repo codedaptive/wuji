@@ -25,6 +25,39 @@ fn tree_size() {
         (vec!["out", "late"], 5, Some(6)),
         (vec!["out", "a", "late"], 3, Some(6)),
     ] {
-        assert_eq!(g.tree_size(Path::new("root"), &skip), TreeSize { bytes, newest }, "{skip:?}");
+        assert_eq!(g.tree_size(Path::new("root"), &skip).unwrap(), TreeSize { bytes, newest }, "{skip:?}");
     }
+}
+
+#[test]
+fn tree_size_with_unreadable_folder() {
+    let rows: [(&str, &str, &str, &[&str], Option<&str>); 4] = [
+        ("included child", "root/out", "root", &[], Some("root/out: ")),
+        ("skipped child", "root/out", "root", &["out"], None),
+        ("measured child", "root/out", "root/out", &[], Some("root/out: ")),
+        ("measured root", "root", "root", &[], Some("root: ")),
+    ];
+    let mut failures = Vec::new();
+    for (name, unreadable, path, skip, expected_prefix) in rows {
+        if std::panic::catch_unwind(|| {
+            let files = TestFiles::default();
+            let mut g = files.lock();
+            g.dirs.insert("root".into());
+            g.dirs.insert("root/out".into());
+            g.files.insert("root/a".into(), vec![1, 2]);
+            g.files.insert("root/out/b".into(), vec![3]);
+            g.unreadable.insert(unreadable.into());
+            let result = g.tree_size(Path::new(path), skip);
+            if let Some(prefix) = expected_prefix {
+                let error = result.unwrap_err();
+                assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied, "{name}");
+                assert!(error.to_string().starts_with(prefix), "{name}: {error}");
+            } else {
+                assert_eq!(result.unwrap(), TreeSize { bytes: 2, newest: None }, "{name}");
+            }
+        }).is_err() {
+            failures.push(name);
+        }
+    }
+    assert!(failures.is_empty(), "failed rows: {failures:?}");
 }
