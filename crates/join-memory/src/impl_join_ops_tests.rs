@@ -230,6 +230,7 @@ fn join_on_base_with_origin() {
         ("partners-conflicted", BaseJoinAnswer::PartnersConflicted { zone: "land".into(), files: vec!["c.txt".into()] }),
         ("nothing-to-join", BaseJoinAnswer::NothingToJoin { base: base_on("land") }),
     ];
+    let mut expected = Vec::new();
     for (label, answer) in rows {
         let joined = Settled { answer: BaseJoinWith { answer, as_zone: vec![] }, settled: vec![PathBuf::from("s.txt")] };
         join.set_answer(Answer::JoinOnBaseWithOrigin(Ok(joined.clone())));
@@ -237,11 +238,11 @@ fn join_on_base_with_origin() {
             .join_on_base_with_origin(Path::new("folder"), "join", REQUEST, &base_on("land"), Some(&oid("3")), &[name("land")], "bob", &r)
             .unwrap();
         assert_eq!(answered, joined, "{label}");
-        let expected = JoinCall::JoinOnBaseWithOrigin {
+        expected.push(JoinCall::JoinOnBaseWithOrigin {
             folder: "folder".into(), zone: "join".into(), request_ref: "refs/heads/request".into(), base: base_on("land"),
             origin_tip: Some(oid("3")), names: vec![name("land")], actor: "bob".into(),
-        };
-        assert_eq!(join.calls().last(), Some(&expected), "{label}");
+        });
+        assert_eq!(join.calls(), expected, "{label}");
     }
 }
 

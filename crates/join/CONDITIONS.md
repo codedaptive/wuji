@@ -119,12 +119,13 @@
 - Refuse an empty request on an unchanged zone — src/join_on_base_with_origin_settling_tests.rs::nothing_to_join_rows["c-still"]
 - Refuse an empty request on a moved zone — src/join_on_base_with_origin_settling_tests.rs::nothing_to_join_rows["c-moved"]
 - Retain the joined answer when there are no commits since the base — src/join_on_base_with_origin_settling_tests.rs::nothing_to_join_rows["keep"]
+- Join onto the unchanged zone when no commits follow the partner merge — src/join_on_base_with_origin_settling_tests.rs::nothing_to_join_rows["no-commits-on-partners"]
 - Return already joined with a partner record — tests/partner_base/nothing_to_join.rs::partner_form_nothing_to_join_rows["a"]
 - Refuse an empty partner-based request without moving anything — tests/partner_base/nothing_to_join.rs::partner_form_nothing_to_join_rows["b"]
 - Refuse an empty request when its recorded partner has entered the zone — tests/partner_base/nothing_to_join.rs::partner_form_nothing_to_join_rows["b-dropped"]
-- Return already joined without partners — tests/nothing_to_join.rs::partner_free_form_nothing_to_join_rows["a"]
-- Refuse an empty request on an unchanged zone without partners — tests/nothing_to_join.rs::partner_free_form_nothing_to_join_rows["c-still"]
-- Refuse an empty request on a moved zone without partners — tests/nothing_to_join.rs::partner_free_form_nothing_to_join_rows["c-moved"]
+- Return already joined without partners — tests/partner_base/nothing_to_join.rs::partner_free_form_nothing_to_join_rows["a"]
+- Refuse an empty request on an unchanged zone without partners — tests/partner_base/nothing_to_join.rs::partner_free_form_nothing_to_join_rows["c-still"]
+- Refuse an empty request on a moved zone without partners — tests/partner_base/nothing_to_join.rs::partner_free_form_nothing_to_join_rows["c-moved"]
 
 - Already joined takes priority over replay — src/decide_base_join_tests.rs::decides_each_rule_in_order["in zone, base unchanged"]
 - Already joined takes priority over a moved zone — src/decide_base_join_tests.rs::decides_each_rule_in_order["in zone, zone moved"]
@@ -982,12 +983,13 @@ These rows name tests of join_on_base_with_origin_settling and of the helpers it
 - Refuse an empty request on an unchanged zone — src/join_on_base_with_origin_settling_tests.rs::nothing_to_join_rows["c-still"]
 - Refuse an empty request on a moved zone — src/join_on_base_with_origin_settling_tests.rs::nothing_to_join_rows["c-moved"]
 - Retain the joined answer when there are no commits since the base — src/join_on_base_with_origin_settling_tests.rs::nothing_to_join_rows["keep"]
+- Join onto the unchanged zone when no commits follow the partner merge — src/join_on_base_with_origin_settling_tests.rs::nothing_to_join_rows["no-commits-on-partners"]
 - Return already joined with a partner record — tests/partner_base/nothing_to_join.rs::partner_form_nothing_to_join_rows["a"]
 - Refuse an empty partner-based request without moving anything — tests/partner_base/nothing_to_join.rs::partner_form_nothing_to_join_rows["b"]
 - Refuse an empty request when its recorded partner has entered the zone — tests/partner_base/nothing_to_join.rs::partner_form_nothing_to_join_rows["b-dropped"]
-- Return already joined without partners — tests/nothing_to_join.rs::partner_free_form_nothing_to_join_rows["a"]
-- Refuse an empty request on an unchanged zone without partners — tests/nothing_to_join.rs::partner_free_form_nothing_to_join_rows["c-still"]
-- Refuse an empty request on a moved zone without partners — tests/nothing_to_join.rs::partner_free_form_nothing_to_join_rows["c-moved"]
+- Return already joined without partners — tests/partner_base/nothing_to_join.rs::partner_free_form_nothing_to_join_rows["a"]
+- Refuse an empty request on an unchanged zone without partners — tests/partner_base/nothing_to_join.rs::partner_free_form_nothing_to_join_rows["c-still"]
+- Refuse an empty request on a moved zone without partners — tests/partner_base/nothing_to_join.rs::partner_free_form_nothing_to_join_rows["c-moved"]
 
 - Already joined takes priority over replay, and this test's other rows under join_on_base_with_origin_settling — src/decide_base_join_tests.rs::decides_each_rule_in_order
 - Record the zone move before the request move with both original tips — src/zone_request_op_tests.rs::every_field_is_set_with_the_zone_move_first

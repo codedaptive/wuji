@@ -19,7 +19,7 @@ fn assert_nothing_moved(git: &GitMemory, log: &LogMemory<'_, GitMemory>, fs: &Me
 #[test]
 fn nothing_to_join_rows() {
     let mut failures = Vec::new();
-    for label in ["a", "b", "b-dropped", "c-still", "c-moved", "keep"] {
+    for label in ["a", "b", "b-dropped", "c-still", "c-moved", "keep", "no-commits-on-partners"] {
         let row = std::panic::catch_unwind(|| {
         let git = GitMemory::new("/repo");
         let fs = Memory::new();
@@ -27,7 +27,7 @@ fn nothing_to_join_rows() {
         let root = commit(&git, &[], "root", &[("root", "root")]);
         let zone = commit(&git, &[&root], "zone", &[("root", "root"), ("zone", "zone")]);
         let partner = commit(&git, &[&root], "partner", &[("root", "root"), ("partner", "partner")]);
-        let has_partner = matches!(label, "a" | "b" | "b-dropped");
+        let has_partner = matches!(label, "a" | "b" | "b-dropped" | "no-commits-on-partners");
         let base = if has_partner {
             set_ref(&git, "refs/heads/zone/other", &partner);
             let partners = vec![Partner { zone: "other".into(), request: None, tip: partner.clone() }];
@@ -39,7 +39,7 @@ fn nothing_to_join_rows() {
             RequestBase { base: zone.clone(), partners: vec![] }
         };
         let tree = git.commit_info(&base.base).unwrap().tree;
-        let tip = if label == "keep" { base.base.clone() } else {
+        let tip = if matches!(label, "keep" | "no-commits-on-partners") { base.base.clone() } else {
             git.commit_tree(&tree, &[base.base.clone()], "empty", None, None).unwrap()
         };
         let zone_tip = match label {
@@ -58,12 +58,27 @@ fn nothing_to_join_rows() {
             &base, None, &[], "actor", &Receipts(&|_| false),
         ).unwrap();
         let answer = if matches!(label, "a" | "keep") {
-            BaseJoinAnswer::Plain(JoinAnswer::Joined { zone_ref: "refs/heads/zone/join".into(), request_tip: tip })
+            BaseJoinAnswer::Plain(JoinAnswer::Joined { zone_ref: "refs/heads/zone/join".into(), request_tip: tip.clone() })
+        } else if label == "no-commits-on-partners" {
+            BaseJoinAnswer::ZoneJoined {
+                zone_ref: "refs/heads/zone/join".into(),
+                request_ref: "refs/heads/request/one".into(),
+                from: zone_tip.clone(),
+                request_from: base.base.clone(),
+                to: zone_tip.clone(),
+            }
         } else {
             BaseJoinAnswer::NothingToJoin { base: base.clone() }
         };
+        if label == "no-commits-on-partners" {
+            assert!(!matches!(&result.answer.answer, BaseJoinAnswer::NothingToJoin { .. }), "{label}");
+        }
         assert_eq!(result, Settled { answer: BaseJoinWith { answer, as_zone: vec![] }, settled: vec![] }, "{label}");
-        assert_nothing_moved(&git, &log, &fs, before_refs, before_log, root, label);
+        if label == "no-commits-on-partners" {
+            assert_eq!(git.read_ref("refs/heads/request/one").unwrap(), Some(zone_tip), "{label}");
+        } else {
+            assert_nothing_moved(&git, &log, &fs, before_refs, before_log, root, label);
+        }
         });
         if row.is_err() { failures.push(label); }
     }

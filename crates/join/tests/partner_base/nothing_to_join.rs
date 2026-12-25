@@ -1,15 +1,8 @@
 // codechi:test zit
 use super::support::*;
 use oplog_memory::LogMemory;
-use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{BaseJoinAnswer, BaseJoinWith, JoinAnswer, Oid, Receipts, Settled};
-
-fn assert_nothing_moved(f: &Fixture, log: &Log<'_>, refs: Vec<(Oid, String)>, count: usize, snap: Oid, label: &str) {
-    assert_eq!(f.refs(), refs, "{label}");
-    assert_eq!(log.read_valued_log().unwrap().records.len(), count, "{label}");
-    assert!(!f.state_exists(), "{label}");
-    assert_eq!(f.git.read_ref("refs/wuji/snap/keep").unwrap(), Some(snap), "{label}");
-}
+use wuji_api::{GitObjects, LogOps};
+use wuji_types::{BaseJoinAnswer, BaseJoinWith, JoinAnswer, Receipts, RequestBase, Settled};
 
 #[test]
 fn partner_form_nothing_to_join_rows() {
@@ -44,6 +37,39 @@ fn partner_form_nothing_to_join_rows() {
         };
         assert_eq!(actual, Settled { answer: BaseJoinWith { answer, as_zone: vec![] }, settled: vec![] }, "{label}");
         assert_nothing_moved(&f, &log, before_refs, before_log, root, label);
+        });
+        if row.is_err() { failures.push(label); }
+    }
+    assert!(failures.is_empty(), "failed rows: {failures:?}");
+}
+
+#[test]
+fn partner_free_form_nothing_to_join_rows() {
+    let mut failures = Vec::new();
+    for label in ["a", "c-still", "c-moved"] {
+        let row = std::panic::catch_unwind(|| {
+        let f = Fixture::new();
+        let zone = f.commit(&[("file", b"zone")], None, "zone");
+        let request = f.commit(&[("file", b"zone")], Some(&zone), "empty");
+        let zone_tip = match label {
+            "a" => f.commit(&[("file", b"advanced")], Some(&request), "zone after request"),
+            "c-moved" => f.commit(&[("file", b"advanced")], Some(&zone), "zone advanced"),
+            _ => zone.clone(),
+        };
+        f.place(&zone_tip, &request);
+        f.update("refs/wuji/snap/keep", &zone);
+        let base = RequestBase { base: zone.clone(), partners: vec![] };
+        let log = LogMemory::new(&f.git);
+        let before_refs = f.refs();
+        let before_log = log.read_valued_log().unwrap().records.len();
+        let actual = f.join(&log, &base);
+        let answer = if label == "a" {
+            BaseJoinAnswer::Plain(JoinAnswer::Joined { zone_ref: ZONE_REF.into(), request_tip: request })
+        } else {
+            BaseJoinAnswer::NothingToJoin { base }
+        };
+        assert_eq!(actual, answer, "{label}");
+        assert_nothing_moved(&f, &log, before_refs, before_log, zone, label);
         });
         if row.is_err() { failures.push(label); }
     }
