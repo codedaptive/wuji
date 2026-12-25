@@ -33,13 +33,10 @@ pub(crate) fn base_answer_part(answer: &BaseJoinAnswer, request_ref: &str, moved
             ],
             exit: ExitCode::Done,
             outcome: "joined",
-            next: "wait for the zone's tests",
+            next: "nothing to do: the request is on the zone",
         },
         BaseJoinAnswer::Rebased { from, to, base, .. } => AnswerPart {
-            lines: vec![
-                rebased_onto_merge_line(request_ref, from, to, &base.base, moved),
-                "the unit tests must run again on the new merge".to_string(),
-            ],
+            lines: vec![rebased_onto_merge_line(request_ref, from, to, &base.base, moved)],
             fields: vec![
                 text("from", from),
                 text("to", to),
@@ -48,7 +45,7 @@ pub(crate) fn base_answer_part(answer: &BaseJoinAnswer, request_ref: &str, moved
             ],
             exit: ExitCode::Done,
             outcome: "rebased",
-            next: "run the unit tests, then ccwuji join",
+            next: "ccwuji join",
         },
         BaseJoinAnswer::PartnersConflicted { .. } => return None,
         BaseJoinAnswer::NothingToJoin { .. } => return None,

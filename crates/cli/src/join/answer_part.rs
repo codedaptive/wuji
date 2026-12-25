@@ -4,7 +4,7 @@ use super::{then_moved, AnswerPart};
 use verbs::report::{ExitCode, OutValue};
 
 pub fn answer_part(answer: &JoinAnswer, request_ref: &str, moved: Option<&str>) -> Option<AnswerPart> {
-    const JOINED_NEXT: &str = "wait for the zone's tests";
+    const JOINED_NEXT: &str = "nothing to do: the request is on the zone";
     Some(match answer {
         JoinAnswer::Joined { zone_ref, request_tip } => AnswerPart {
             lines: vec![match moved {
@@ -26,14 +26,10 @@ pub fn answer_part(answer: &JoinAnswer, request_ref: &str, moved: Option<&str>) 
             next: JOINED_NEXT,
         },
         JoinAnswer::Rebased { from, to, .. } => AnswerPart {
-            lines: vec![
-                format!(
-                    "rebased: {request_ref} moved from {from} to {to}, replayed onto the zone; the folder moved with \
-                     it{}",
-                    then_moved(moved)
-                ),
-                "the unit tests must run again".to_string(),
-            ],
+            lines: vec![format!(
+                "rebased: {request_ref} moved from {from} to {to}, replayed onto the zone; the folder moved with it{}",
+                then_moved(moved)
+            )],
             fields: vec![text("from", from), text("to", to)],
             exit: ExitCode::Done,
             outcome: "rebased",

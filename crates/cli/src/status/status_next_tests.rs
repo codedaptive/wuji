@@ -50,7 +50,7 @@ const ONE_PER_PHASE: [(bool, bool, bool, bool, &str); 5] = [
     (false, true, true, true, "ccwuji resolve"),
     (false, false, false, true, "ccwuji save \"<sentence>\""),
     (false, false, true, false, "ccwuji join"),
-    (false, false, true, true, "wait for the zone's tests"),
+    (false, false, true, true, "nothing to do: the request is on the zone"),
 ];
 
 #[test]

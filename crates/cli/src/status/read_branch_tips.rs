@@ -4,7 +4,6 @@
 //! tests crates/cli/tests/status_need_runs/{status,need}.rs cover, with the ccwuji binary as a child process in a
 //! request folder made by the landing verbs in a throwaway repository (tests running real git set
 //! GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
-//! - status in a clean, saved and joined folder reads both tips and gives next "wait for the zone's tests";
 //! - saved with work of its own and not joined, status gives next ccwuji join;
 //! - with the zone moved on, status says the zone has commits this request has not taken in and gives next ccwuji join;
 //! - a missing request branch or a missing zone branch: status (and need) refuse with missing_branch_report's wording,

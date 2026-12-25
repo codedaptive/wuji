@@ -47,12 +47,12 @@ fn each_path_is_reported_added_or_already_needed_with_its_gap() {
             &["kit/b"],
             &[],
             &["kit/b"],
-            "wait for the zone's tests",
+            "nothing to do: the request is on the zone",
             expected(
                 "already-done",
                 &["kit/b was already needed by this folder", "kit/b is outside the work order: recorded as a gap"],
                 vec![item("kit/b", false, true)],
-                "wait for the zone's tests",
+                "nothing to do: the request is on the zone",
             ),
         ),
         (

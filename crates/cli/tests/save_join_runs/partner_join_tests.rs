@@ -275,7 +275,7 @@ fn partner_join_moved_remerges_and_rewrites_record() {
     let web = f.advance("refs/heads/zone/web", &[("web/w.txt", b"web moved\n")]);
     f.commit_request("src/core/c.txt", b"request work\n");
     let report = json::check(f.app("join"), "join", 0, "rebased");
-    assert_eq!(report.text("next"), "run the unit tests, then ccwuji join");
+    assert_eq!(report.text("next"), "ccwuji join");
     assert_eq!(f.zone(), f.base);
     let tip = f.tip(REQUEST);
     assert_eq!(f.local().rev_parse("HEAD").unwrap(), Some(tip.clone()));

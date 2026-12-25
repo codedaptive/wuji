@@ -54,13 +54,13 @@ fn joined_part(line: &str) -> AnswerPart {
         fields: vec![text("zone_ref", ZONE), text("from", ONE), text("to", THREE), text("request_from", TWO)],
         exit: ExitCode::Done,
         outcome: "joined",
-        next: "wait for the zone's tests",
+        next: "nothing to do: the request is on the zone",
     }
 }
 
 fn rebased_part(line: &str) -> AnswerPart {
     AnswerPart {
-        lines: vec![line.to_string(), "the unit tests must run again on the new merge".to_string()],
+        lines: vec![line.to_string()],
         fields: vec![
             text("from", TWO),
             text("to", THREE),
@@ -72,7 +72,7 @@ fn rebased_part(line: &str) -> AnswerPart {
         ],
         exit: ExitCode::Done,
         outcome: "rebased",
-        next: "run the unit tests, then ccwuji join",
+        next: "ccwuji join",
     }
 }
 
@@ -92,7 +92,7 @@ fn base_answer_part_cases() {
                 fields: vec![text("zone_ref", ZONE), text("request_tip", THREE)],
                 exit: ExitCode::Done,
                 outcome: "joined",
-                next: "wait for the zone's tests",
+                next: "nothing to do: the request is on the zone",
             }),
         ),
         (
@@ -139,11 +139,11 @@ fn base_answer_part_cases() {
                 fields: vec![text("zone_ref", ZONE), text("from", THREE), text("to", THREE), text("request_from", TWO)],
                 exit: ExitCode::Done,
                 outcome: "joined",
-                next: "wait for the zone's tests",
+                next: "nothing to do: the request is on the zone",
             }),
         ),
         (
-            "rebased onto a new merge stops for the unit tests",
+            "rebased onto a new merge gives join next",
             rebased(),
             None,
             Some(rebased_part(
@@ -177,8 +177,7 @@ fn base_answer_part_cases() {
                     "rebased: refs/heads/req/core/fix-1 moved from 2222222222222222222222222222222222222222 to \
                      3333333333333333333333333333333333333333, replayed onto the zone; the folder moved with it; \
                      refs/heads/req/core/fix-1 moved as the work was saved first"
-                        .to_string(),
-                    "the unit tests must run again".to_string(),
+                        .to_string()
                 ],
                 fields: vec![text("from", TWO), text("to", THREE)],
                 exit: ExitCode::Done,

@@ -51,8 +51,7 @@ fn a_rebase_keeping_partners_reports_the_new_merge_with_the_moved_tail() {
                  2222222222222222222222222222222222222222, replayed onto a new merge \
                  3333333333333333333333333333333333333333 of the zone with its partners; the folder moved with it; \
                  the snapshot ref moved as the work was saved first"
-                    .to_string(),
-                "the unit tests must run again".to_string(),
+                    .to_string()
             ],
             owner: None,
             next: "ccwuji join".to_string(),
