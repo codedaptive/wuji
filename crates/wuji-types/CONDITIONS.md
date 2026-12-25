@@ -981,10 +981,6 @@
 - NothingToJoin differs when the base commit differs — src/join/base_join_answer_tests.rs::nothing_to_join_carries_its_base["another base commit"]
 - NothingToJoin differs when the partners differ — src/join/base_join_answer_tests.rs::nothing_to_join_carries_its_base["other partners"]
 - NothingToJoin differs from PartnersConflicted — src/join/base_join_answer_tests.rs::nothing_to_join_carries_its_base["partners conflicted"]
-- PartnerFirst equals another carrying the same partners — src/join/base_join_answer_tests.rs::partner_first_carries_its_partners["the same partners"]
-- PartnerFirst differs when a partner's files differ — src/join/base_join_answer_tests.rs::partner_first_carries_its_partners["other files"]
-- PartnerFirst differs when a partner's request differs — src/join/base_join_answer_tests.rs::partner_first_carries_its_partners["other request"]
-- PartnerFirst differs from PartnersConflicted — src/join/base_join_answer_tests.rs::partner_first_carries_its_partners["partners conflicted"]
 
 ## JOIN_STATE
 
