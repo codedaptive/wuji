@@ -1,6 +1,6 @@
 //! Config setup through Cargo's actual ccwuji binary, shared by the test fixtures. No private cli API or codec.
 use std::{path::Path, process::{Command, Stdio}};
-use super::{Config, OwnDir};
+use super::{Config, OwnDir, CHILD_ENV};
 use crate::json::check;
 
 /// Supplies every fixture option through `init --replace`, then `rule`, init's evidence rule flags as given
@@ -26,13 +26,10 @@ pub fn write_fixture_rule(root: &Path, config: &Config, rule: &[&str]) -> Result
         words.extend(["--formatter-timeout".into(), formatter.timeout_seconds.to_string()]);
     }
     words.extend(rule.iter().map(|word| word.to_string()));
-    // TMPDIR, TMP and TEMP are a throwaway folder outside `root`, a repository: what the child leaves there would
-    // show in `root` as untracked. It lives until output() has waited for the child.
     let tmp = OwnDir::new();
-    let output = Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear()
+    let output = Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
         .env("TMP", &tmp.0).env("TEMP", &tmp.0)
-        .env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(&words).output()
         .map_err(|error| format!("init fixture: {error}"))?;
     if !output.status.success() { return Err(format!("init fixture failed: {output:?}")); }
