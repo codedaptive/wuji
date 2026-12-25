@@ -30,6 +30,7 @@
 - A missing checkpoint remote refuses save-push — src/save_push/no_remote_report_tests.rs::no_remote_report_refuses_before_anything_runs
 - A sentence is optional and paths require one — src/save_push/save_push_args_tests.rs::save_push_args_accepts_optional_sentence_and_requires_one_for_paths[no-args,sentence,paths,path-alone,equals-path-alone,two-words]
 - First push, save then repeat, unsaved paths, retry, divergence and a rebased checkpoint — tests/save_push_runs/checkpoints.rs::save_push_checkpoints_and_retries[first,saved-repeat,unsaved,retry,diverged,rebased]
+- Undo after a save then a save-push takes back the save and leaves the pushed checkpoint — tests/save_push_runs/checkpoints.rs::save_push_checkpoints_and_retries[undo]
 - Missing remote or a path without a sentence leaves the head and log alone — tests/save_push_runs/checkpoints.rs::save_push_checkpoints_and_retries[no-remote,path-alone]
 - Remote and local hook refusal and remote verification mismatch — tests/save_push_runs/checkpoints.rs::save_push_hook_and_verification_outcomes[remote-hook,local-hook,check-mismatch]
 - Decode an absent, present or non-string checkpoint remote — src/config/decode_config_tests.rs::checkpoint_remote_is_optional_and_must_be_a_string
