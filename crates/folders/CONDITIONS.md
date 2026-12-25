@@ -120,6 +120,8 @@
 - Keep a store refusal as the refusal, with made equal to the attempts stored before it and checkouts listing each earlier checkout failure in attempt order — tests/folders/folder_locks.rs::attempt_store_refusal_carries_all_earlier_checkout_failures_in_order
 - After a store refusal with clean earlier makes, return made equal to those makes and an empty checkouts list — tests/folders/folder_locks.rs::attempt_store_refusal_after_two_clean_makes_counts_two_made_with_no_checkouts
 - With every store step finished and checkouts failing, return refusal None, made equal to the attempt count, and each failed checkout in attempt order — tests/folders/folder_locks.rs::attempt_checkout_refusal_after_every_store_step_counts_all_three_made
+- A folders-lock release failure after the work ran returns refusal Lock with the release error, made equal to the attempts made, no checkout failures, and every made attempt checked out — tests/folders/folder_locks.rs::attempt_release_failure_after_work_checks_out_every_made_attempt
+- A store refusal followed by a folders-lock release failure keeps the store refusal as the refusal — tests/folders/folder_locks.rs::attempt_release_failure_after_store_refusal_keeps_the_store_refusal
 - Write the decimal attempt number as a string immediately after kind — src/record/encode_folder_record_tests.rs::attempt_record_writes_its_number_right_after_kind
 
 ## remake_orphans
@@ -162,6 +164,7 @@
 - A non-sparse checkout with a folder in its cone returns Git without changing index, branch or log — tests/folders/root_files.rs::remake_of_an_orphan_with_a_folder_in_its_cone_whose_folder_is_not_sparse_fails_as_git_with_nothing_changed
 - A locked second orphan returns Lock with the first remade and the second branch absent and index tree unchanged — tests/folders/folder_locks.rs::a_locked_second_orphan_reports_the_first_remade_and_leaves_the_second_unchanged
 - Remake a request whose record holds only top-level files with an empty cone and only those files on disk — tests/folders/root_files.rs::remake_of_an_orphan_whose_record_has_only_top_level_files_remakes_it_with_only_the_top_level_files_checked_out
+- Refuse an orphan on an unreachable volume with FolderUnreachable before any change — tests/folders/attempts_remake_refusals.rs::remake_refuses_an_orphan_on_an_unmounted_volume_without_changes
 
 ## make_request_folder_on_waiting
 
@@ -223,7 +226,7 @@
 - Untracked files alone do not prevent refill — src/make/skip_refill_tests.rs::untracked_only_is_refilled
 - Skip refill for an unmerged index — src/make/skip_refill_tests.rs::conflicted_only_skips_the_refill
 - Conflicts still prevent refill with both changed and untracked files — src/make/skip_refill_tests.rs::conflicted_with_changed_and_untracked_skips_the_refill
-- Return the same record during a conflicted rebase without touching the index, conflict file, rebase or log — tests/held/repeat.rs::same_record_repeat_during_conflicted_rebase_preserves_unmerged_index_and_work
+- Return the same record during a conflicted rebase without touching the index, conflict file, rebase or log — tests/folders/repeat.rs::same_record_repeat_during_conflicted_rebase_preserves_unmerged_index_and_work
 - Finish an interrupted sparse fill without another worktree, record rewrite or branch op — tests/folders/repeat.rs::repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops[true]
 - Preserve edits and untracked files on a further sparse refill — tests/folders/repeat.rs::repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops[true]
 - Finish an interrupted whole fill without changing the record or log — tests/folders/whole.rs::repeat_finishes_interrupted_whole_zone_and_request_fill[true]
@@ -256,6 +259,7 @@
 - Write the full unsigned 64-bit volume without rounding — src/record/encode_record_and_partners_tests.rs::encode_record_and_partners_cases["volume max"]
 - Repeat make with needed paths keeps the record and cone without another operation — tests/folders/need.rs::need_widens_cone_and_record_repeat_is_inert_and_repeated_make_keeps_needed_paths
 - Refill a request with a needed file using its parent in the cone — tests/folders/need.rs::need_on_a_nested_file_adds_its_parent_folder_to_the_cone_and_keeps_the_file_in_the_record
+- Refuse an entry error other than NotFound at the path with Io and make nothing — tests/folders/make.rs::make_request_refuses_an_unreadable_destination_without_making_a_worktree
 
 ## make_zone_folder_waiting
 
@@ -375,13 +379,15 @@
 - Write the record before waiting for the checkout lock; return Lock with the cone unchanged when the wait expires — tests/folders/folder_locks.rs::set_zone_paths_and_move_wait_without_holding_store_lock
 - A request returns DifferentFolder with the original path and record — src/make/zone_paths_record_tests.rs::a_zone_record_takes_the_new_paths_and_any_other_is_refused["request record"]
 - Leave a refused request's record and cone unchanged — tests/folders/zone_paths.rs::a_request_folder_is_refused_as_a_different_folder_with_record_and_cone_unchanged
-- Unmerged entries return NotSaved before changing record, index, cone or files — tests/held/zone_paths.rs::a_zone_folder_with_unmerged_entries_is_refused_as_not_saved_with_record_cone_and_files_unchanged
+- Unmerged entries return NotSaved before changing record, index, cone or files — tests/folders/zone_paths.rs::a_zone_folder_with_unmerged_entries_is_refused_as_not_saved_with_record_cone_and_files_unchanged
 - A plain worktree returns NotAFolder without creating a record or checking out files — tests/folders/zone_paths.rs::a_plain_worktree_with_no_record_is_refused_as_not_a_folder_without_a_record_written
 - Preserve the supplied path and reason in NotAFolder — src/make/not_a_folder_tests.rs::not_a_folder_preserves_path_and_reason["zone/request"]
 - Keep relative components, spaces and reason whitespace in NotAFolder — src/make/not_a_folder_tests.rs::not_a_folder_preserves_path_and_reason["../other zone"]
 - Announce the folder lock and holder once while waiting without the store lock — tests/folders/folder_locks.rs::set_zone_paths_and_move_wait_without_holding_store_lock
 - When the zone has moved since its base, put the nested file's parent in the cone and keep the file path in the record — tests/folders/zone_paths.rs::set_zone_paths_naming_a_nested_file_added_after_the_base_sets_its_parent["zone moved since base"]
 - When the index holds a nested file absent from HEAD, put the nested file's parent in the cone and keep the file path in the record — tests/folders/zone_paths.rs::set_zone_paths_naming_a_nested_file_added_after_the_base_sets_its_parent["index ahead of HEAD"]
+- When the index holds a nested file the target tree lacks, put the nested file's parent in the cone and keep the file path in the record — tests/folders/zone_paths.rs::set_zone_paths_naming_a_nested_file_added_after_the_base_sets_its_parent["index holds the file, target lacks it"]
+- When the target tree holds a nested file HEAD and the index lack, put the nested file's parent in the cone and keep the file path in the record — tests/folders/zone_paths.rs::set_zone_paths_naming_a_nested_file_added_after_the_base_sets_its_parent["target holds the file, HEAD and index lack it"]
 
 ## FolderError::fmt
 
@@ -505,9 +511,9 @@
 - Keep the zone branch under refs/wuji/dropped/zone/<zone>/<op-id>/branch — src/plan/dropped_zone_ref_tests.rs::dropped_zone_ref_names_or_refuses[("red", Some("refs/wuji/dropped/zone/red/op-3/branch"))]
 - Refuse a dropped zone ref with a slash in the zone — src/plan/dropped_zone_ref_tests.rs::dropped_zone_ref_names_or_refuses[("bad/name", None)]
 - Refuse a dropped zone ref with no zone name — src/plan/dropped_zone_ref_tests.rs::dropped_zone_ref_names_or_refuses[("", None)]
-- With a forty-zero HEAD keep the branch tip under refs/wuji/dropped/<zone>/<request>/<op>/branch — tests/held/force_remove_zero_head.rs::force_remove_zero_head[saved=true, branch_present=true]
-- With a forty-zero HEAD keep the branch tip under refs/wuji/dropped/<zone>/<request>/<op>/branch — tests/held/force_remove_zero_head.rs::force_remove_zero_head[saved=false, branch_present=true]
-- With a forty-zero HEAD keep the snapshot under refs/wuji/dropped/<zone>/<request>/<op>/snapshot — tests/held/force_remove_zero_head.rs::force_remove_zero_head[saved=false, branch_present=false]
+- With a forty-zero HEAD keep the branch tip under refs/wuji/dropped/<zone>/<request>/<op>/branch — tests/folders/force_remove_zero_head.rs::force_remove_zero_head[saved=true, branch_present=true]
+- With a forty-zero HEAD keep the branch tip under refs/wuji/dropped/<zone>/<request>/<op>/branch — tests/folders/force_remove_zero_head.rs::force_remove_zero_head[saved=false, branch_present=true]
+- With a forty-zero HEAD keep the snapshot under refs/wuji/dropped/<zone>/<request>/<op>/snapshot — tests/folders/force_remove_zero_head.rs::force_remove_zero_head[saved=false, branch_present=false]
 
 ## remove_every_folder
 
@@ -519,9 +525,7 @@
 - Return each path in removal order with no kept ref and set aside only present folders — tests/folders/remove_every.rs::remove_every_orders_folders_preserves_refs_and_finishes_set_aside
 - Return the recorded volume and matching ancestor evidence for a gone attempt — tests/folders/remove_every.rs::remove_every_orders_folders_preserves_refs_and_finishes_set_aside
 - Remove worktree entries while preserving all refs and closing each intent as moved — tests/folders/remove_every.rs::remove_every_orders_folders_preserves_refs_and_finishes_set_aside
-- Reach worktree removal inside the worker before the operation can return — tests/held/remove_every.rs::remove_every_crash_worker
-- A kill after worktree removal leaves an open folder-remove intent with no ref moves — tests/held/remove_every.rs::remove_every_recovers_after_real_worker_kill
-- After recovery a repeat removes the remaining entries without changing refs — tests/held/remove_every.rs::remove_every_recovers_after_real_worker_kill
+- After recovery a repeat removes the remaining entries without changing refs — tests/folders/remove_every.rs::remove_every_recovers_an_open_folder_remove_intent
 - After recovery closes an open folder-remove intent, remove only the remaining folders — tests/folders/remove_every.rs::remove_every_recovers_an_open_folder_remove_intent
 - Preflight every folder and return FolderUnreachable naming the path and reason before any removal — tests/folders/remove_every.rs::remove_every_unreachable_is_preflighted_before_any_removal
 - A status failure returns Git and leaves the folder in place — tests/folders/set_aside_status_error.rs::set_aside_status_error_returns_git_and_leaves_the_folder
@@ -813,7 +817,7 @@
 - Finish an interrupted directory deletion and remove its record — tests/folders/set_aside.rs::sweep_finishes_an_interrupted_deletion
 - Leave an open intent's files and record untouched and unreported — tests/folders/set_aside.rs::sweep_leaves_an_open_intents_folder_alone
 - Delete earlier set-aside attempts after a bulk refusal without disturbing the remaining worktrees — tests/folders/remove_every.rs::remove_every_refusal_names_request_and_keeps_later_folders
-- Clear the interrupted worker's leftover files after recovery closes its intent — tests/held/remove_every.rs::remove_every_recovers_after_real_worker_kill
+- Clear the interrupted worker's leftover files after recovery closes its intent — tests/folders/remove_every.rs::remove_every_recovers_an_open_folder_remove_intent
 - If the common directory cannot be read return Git and read or delete nothing — tests/folders/set_aside.rs::sweep_leaves_set_aside_untouched_when_common_dir_fails
 
 ## HeldFolder::reason
@@ -851,6 +855,7 @@
 - Report zero savings and zero counts with no folders or refs — src/disk/sweep_figure_tests.rs::no_folders_and_no_refs_free_nothing
 - Saturate the sum of idle build bytes at u64::MAX — src/disk/sweep_figure_tests.rs::the_build_sum_saturates
 - Saturate the combined build and object estimate at u64::MAX — src/disk/sweep_figure_tests.rs::build_plus_refs_bytes_saturates
+- Count in the sweep figure's refs exactly those sweep_refs deletes, including a gone or unmounted joined folder's branch and snapshot ref — tests/folders/disk_unreadable_folder.rs::disk_sweep_figure_counts_refs_of_gone_and_unmounted_joined_folders
 
 ## folder_unsaved
 
@@ -892,28 +897,6 @@
 - Return refs/wuji/snap/<zone>/<request> — src/plan/snap_ref_tests.rs::names_refs_wuji_snap_zone_request
 - Refuse an invalid zone naming it — src/plan/snap_ref_tests.rs::refuses_a_bad_zone
 - Refuse an invalid request naming it — src/plan/snap_ref_tests.rs::refuses_a_bad_request
-
-## sparse_paths
-
-- Return the sorted unique union of work-order and needed paths — src/plan/sparse_paths_tests.rs::unions_sorts_and_dedupes
-- Accept either list alone — src/plan/sparse_paths_tests.rs::either_list_alone_is_enough
-- Strip every trailing slash — src/plan/sparse_paths_tests.rs::removes_every_trailing_slash
-- Collapse equivalent spellings repeated within and across lists — src/plan/sparse_paths_tests.rs::same_path_in_both_lists_appears_once
-- Keep dots inside filenames and directory names — src/plan/sparse_paths_tests.rs::dots_inside_a_name_are_kept
-- Keep a carriage return inside a path — src/plan/sparse_paths_tests.rs::keeps_a_carriage_return
-- Accept a lone dot for the whole tree — src/plan/sparse_paths_tests.rs::takes_a_lone_dot_as_the_whole_tree[(&["."], &["."])]
-- Normalize a dot with trailing slashes to a lone dot — src/plan/sparse_paths_tests.rs::takes_a_lone_dot_as_the_whole_tree[(&["./"], &["."])]
-- Keep the whole-tree entry alongside other paths — src/plan/sparse_paths_tests.rs::takes_a_lone_dot_as_the_whole_tree[(&[".", "src"], &[".", "src"])]
-- Refuse two empty lists for a request — src/plan/sparse_paths_tests.rs::refuses_an_empty_union
-- Refuse an empty path even beside a valid path — src/plan/sparse_paths_tests.rs::refuses_an_empty_path
-- Refuse absolute paths including the root slash — src/plan/sparse_paths_tests.rs::refuses_an_absolute_path
-- Refuse NUL naming its path — src/plan/sparse_paths_tests.rs::refuses_nul
-- Refuse a newline in either list naming the path — src/plan/sparse_paths_tests.rs::refuses_a_line_break_in_either_list
-- Refuse a trailing newline in a nested component — src/plan/sparse_paths_tests.rs::refuses_a_line_break_in_a_later_component
-- Refuse a parent component — src/plan/sparse_paths_tests.rs::refuses_dot_dotdot_and_empty_components[".."]
-- Refuse a dot component inside a longer path — src/plan/sparse_paths_tests.rs::refuses_dot_dotdot_and_empty_components["a/./b"]
-- Refuse an empty interior component — src/plan/sparse_paths_tests.rs::refuses_dot_dotdot_and_empty_components["a//b"]
-- Name an invalid needed path even when the work-order paths are valid — src/plan/sparse_paths_tests.rs::a_refusal_in_the_needed_list_names_its_path
 
 ## zone_branch
 
@@ -1005,12 +988,13 @@
 - Keep both tries even when the supplied tree equals old — src/moves/move_attempts_tests.rs::index_tree_equal_to_old_still_gives_both_tries
 - Accept a completed files move — src/moves/moved_or_refused_tests.rs::moved_is_ok
 - Finish a resolved checkout at new without logging another op or losing unrelated local edits — tests/folders/index_tree_moves.rs::after_a_resolve_index_and_files_reach_new_with_other_edits_kept_and_no_op_logged
+- Keep an untracked file outside both trees, with its bytes, through a resolved move, and leave it the only untracked path — tests/folders/index_tree_moves.rs::after_a_resolve_index_and_files_reach_new_with_other_edits_kept_and_no_op_logged
 - On an index-tree retry replace a matched receipt and reach the target tree — tests/folders/index_tree_moves.rs::a_receipt_in_the_way_on_the_index_tree_retry_is_taken_in_only_when_the_matcher_names_it[true]
 - On an index-tree retry refuse an unmatched receipt and preserve its local bytes — tests/folders/index_tree_moves.rs::a_receipt_in_the_way_on_the_index_tree_retry_is_taken_in_only_when_the_matcher_names_it[false]
 - Leave a completed resolved move intact on repeat instead of resetting the index — tests/folders/index_tree_moves.rs::a_repeat_after_a_completed_move_finishes_with_no_refusal_and_changes_nothing
 - Finish an interrupted move from the supplied index tree without another log entry — tests/folders/index_tree_moves.rs::killed_between_set_index_and_the_move_finishes_once_on_repeat
 - Take in identical untracked content on the first move — tests/folders/index_tree_moves.rs::identical_untracked_file_is_taken_in_on_first_move
-- Replace ignored obstructions with target bytes but keep unrelated ignored work — tests/held/moves.rs::ignored_obstruction_is_replaced_by_the_target_blob_while_unrelated_ignored_work_survives
+- Replace ignored obstructions with target bytes but keep unrelated ignored work — tests/folders/moves.rs::ignored_obstruction_is_replaced_by_the_target_blob_while_unrelated_ignored_work_survives
 - Move the branch and log the move when only a matching receipt obstructs it — tests/folders/move_receipts.rs::move_folder_with_receipts_handles_untracked_paths_in_the_way["receipt"]
 - Leave an ordinary obstruction intact and refuse without moving the branch — tests/folders/move_receipts.rs::move_folder_with_receipts_handles_untracked_paths_in_the_way["ordinary file"]
 - Name only the ordinary obstruction when both kinds block and leave the receipt absent — tests/folders/move_receipts.rs::move_folder_with_receipts_handles_untracked_paths_in_the_way["receipt and ordinary file"]
@@ -1070,24 +1054,8 @@
 - Return NotSaved naming a zone with tracked edits — src/moves/restart_zone_waiting_tests.rs::tracked_or_untracked_work_refuses_the_restart[UnsavedCounts { tracked: 1, untracked: 0 }]
 - Return NotSaved naming a zone with untracked work — src/moves/restart_zone_waiting_tests.rs::tracked_or_untracked_work_refuses_the_restart[UnsavedCounts { tracked: 0, untracked: 1 }]
 - Return Plan naming the configured origin when it does not contain the start — src/moves/restart_zone_waiting_tests.rs::a_commit_outside_the_configured_origin_refuses_the_restart
-
-## check_need_paths
-
-- Keep clean relative paths unchanged — src/need/need_path_tests.rs::a_clean_path_comes_back_as_is
-- Preserve a leading dot in a component name — src/need/need_path_tests.rs::a_dot_name_is_kept
-- Strip a trailing slash — src/need/need_path_tests.rs::a_trailing_slash_is_removed
-- Keep cleaned paths in input order — src/need/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["a", "b/c", "d/"]]
-- Deduplicate after cleaning at the first occurrence — src/need/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["b", "a/", "a"]]
-- Return valid paths alongside all refusals in their respective input orders — src/need/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["../x", "a", ".", "b", "a/"]]
-- An empty input gives two empty lists — src/need/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&[]]
-- Report the same refused spelling only once — src/need/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["../x", "../x"]]
-- Give a whole-tree reason for dot — src/need/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["."]]
-- Name the original slash-terminated spelling on refusal — src/need/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["./"]]
-- Return a refused parent path as given — src/need/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["../x"]]
-- Pair the original line-breaking path with its reason — src/need/check_need_paths_tests.rs::check_need_paths_cleans_dedupes_and_refuses_each[&["a\nb"]]
-- Identify the escaped line break in the path error — src/need/need_path_tests.rs::a_line_break_is_refused
-- Pass through the sparse path component refusal — src/need/need_path_tests.rs::a_sparse_paths_refusal_passes_through
-- Refuse the whole tree even after trimming trailing slashes — src/need/need_path_tests.rs::the_whole_tree_is_refused["."]
+- restart_zone_waiting passes over a remote-marked Done when it looks for a repeat, and answers with the newest local Done's key — src/moves/restart_repeat_guard_tests.rs::restart_repeat_guard_reads_the_log_only_for_a_possible_repeat["remote done newer"]
+- restart_repeat_key answers with the newest local Done that moves the zone ref, and gives none when only a remote-marked Done moves it — src/moves/restart_repeat_key_tests.rs::restart_repeat_key_uses_the_last_completed_zone_move[(vec![remote], None)]
 
 ## gaps
 
@@ -1493,6 +1461,8 @@
 - remove_every_folder: Return StepRefused naming the folder when a failed op has no specific refusal
 - remove_every_folder: Return StepRefused naming the folder and key when an op repeats without running its step
 - remove_every_folder: Propagate an oplog failure rather than returning partial success
+- remove_every_folder: Reach worktree removal inside the worker before the operation can return
+- remove_every_folder: A kill after worktree removal leaves an open folder-remove intent with no ref moves
 - remove_set_aside: Use the recorded base when it is an ancestor of the request but not of the merge base
 - remove_set_aside: Fall back to the merge base when the recorded base is not an ancestor of the request
 - remove_set_aside: Without a common ancestor neither content nor merge establishes a join
