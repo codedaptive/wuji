@@ -2,9 +2,8 @@
 
 use crate::join_state::JoinState;
 use crate::recorded_join_state::recorded_join_state;
-use crate::JoinRunError;
 use std::path::PathBuf;
-use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove, ValuedRecord};
+use wuji_types::{JoinRunError, Oid, OpPhase, OpRecord, OpResult, RefMove, ValuedRecord};
 
 fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).unwrap()

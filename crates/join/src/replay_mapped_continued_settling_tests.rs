@@ -1,6 +1,7 @@
 // codechi:test zut
 use super::replay_commit_tests::commit;
-use crate::{replay_mapped_continued_settling, JoinError, Receipts};
+use crate::replay_mapped_continued_settling;
+use wuji_types::{JoinError, Receipts};
 use git_memory::GitMemory;
 
 #[test]

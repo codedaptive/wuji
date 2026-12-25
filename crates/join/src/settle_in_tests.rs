@@ -1,11 +1,9 @@
 // codechi:test zut
 use super::replay_commit_tests::{commit, tree};
 use crate::settle_in::settle_in;
-use crate::Settled;
-use crate::{JoinError, Receipts};
 use git_memory::GitMemory;
 use std::path::PathBuf;
-use wuji_types::{GitError, MergeTreeOutcome, Oid};
+use wuji_types::{GitError, JoinError, MergeTreeOutcome, Oid, Receipts, Settled};
 
 fn paths(names: &[&str]) -> Vec<PathBuf> {
     names.iter().map(PathBuf::from).collect()

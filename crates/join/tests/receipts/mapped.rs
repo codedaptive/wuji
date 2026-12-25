@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::{paths, support::*};
-use join::{Receipts, ReplayResult};
+use wuji_types::{Receipts, ReplayResult};
 
 macro_rules! mapped_cases {
     ($( $name:ident: ($by_id:expr, $twice:expr) ),+ $(,)?) => {$ (

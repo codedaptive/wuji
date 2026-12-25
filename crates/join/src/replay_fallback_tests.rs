@@ -2,10 +2,9 @@
 use super::replay_commit_tests::{commit, tree};
 use crate::remembering::Remembering;
 use crate::replay_fallback::replay_fallback;
-use crate::{MappedCommit, MappedReplay, Receipts, ReplayResult};
 use git_memory::GitMemory;
 use system_memory::Memory;
-use wuji_types::Oid;
+use wuji_types::{MappedCommit, MappedReplay, Oid, Receipts, ReplayResult};
 
 fn replay(git: &GitMemory, base: &Oid, tip: &Oid, onto: &Oid) -> MappedReplay {
     replay_fallback(git, base, tip, onto, Remembering::On(&Memory::new()), &Receipts(&|_| false)).unwrap().answer

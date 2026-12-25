@@ -2,8 +2,7 @@ use wuji_api::GitObjects;
 use super::lines::{line_origins, new_side};
 use wuji_types::line_diff;
 use super::{hunk_home, kind_why, text_why, HomedHunk, HunkPlace, Left, PathText, Plan};
-use crate::JoinRunError;
-use wuji_types::{Oid, TreeEntryError};
+use wuji_types::{JoinRunError, Oid, TreeEntryError};
 use std::path::Path;
 
 pub(crate) fn absorb_plan<G: ?Sized + GitObjects>(

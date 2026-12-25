@@ -1,11 +1,9 @@
 use wuji_api::{GitRepo, GitObjects, GitHistory};
 use super::{folded_tree, HomedHunk, PathText, RewriteRound};
-use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_commit::replay_commit;
 use crate::step::Step;
-use crate::{JoinError, JoinRunError};
-use wuji_types::{MergeTreeOutcome, Oid};
+use wuji_types::{JoinError, JoinRunError, MergeTreeOutcome, Oid, Receipts};
 use std::path::{Path, PathBuf};
 
 pub(crate) fn absorb_rewrite<G: ?Sized + GitRepo + GitObjects + GitHistory>(

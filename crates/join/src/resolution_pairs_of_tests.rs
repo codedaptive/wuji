@@ -2,8 +2,7 @@
 
 use crate::resolution_pair::ResolutionPair;
 use crate::resolution_pairs_of::resolution_pairs_of;
-use crate::JoinRunError;
-use wuji_types::{Oid, OpPhase, OpRecord, OpResult, ValuedRecord};
+use wuji_types::{JoinRunError, Oid, OpPhase, OpRecord, OpResult, ValuedRecord};
 
 fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).unwrap()

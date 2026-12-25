@@ -1,9 +1,9 @@
 // codechi:test zit
-use join::{paused_join, JoinRunError, PausedJoin};
+use join::{paused_join, PausedJoin};
 use std::path::{Path, PathBuf};
 use system_memory::Memory;
 use wuji_api::FileSystem;
-use wuji_types::Oid;
+use wuji_types::{JoinRunError, Oid};
 
 const GIT_DIR: &str = "/wuji-paused-join/.git";
 

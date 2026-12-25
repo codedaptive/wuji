@@ -36,8 +36,6 @@ mod decode_request_base_tests;
 mod decode_resolution_tests;
 #[path = "decode_resolution_value_tests.rs"]
 mod decode_resolution_value_tests;
-#[path = "dropped_as_emptied_tests.rs"]
-mod dropped_as_emptied_tests;
 #[path = "encode_join_state_tests.rs"]
 mod encode_join_state_tests;
 #[path = "encode_request_base_tests.rs"]
@@ -56,6 +54,8 @@ mod fill_remembered_tests;
 mod folder_tree_values_tests;
 #[path = "join_answer_display_tests.rs"]
 mod join_answer_display_tests;
+#[path = "join_new_tests.rs"]
+mod join_new_tests;
 #[path = "join_on_base_with_origin_settling_tests.rs"]
 mod join_on_base_with_origin_settling_tests;
 #[path = "join_settling_tests.rs"]
@@ -90,6 +90,8 @@ mod read_git_replay_tests;
 mod read_marked_files_tests;
 #[path = "rebase_op_tests.rs"]
 mod rebase_op_tests;
+#[path = "record_first_partners_tests.rs"]
+mod record_first_partners_tests;
 #[path = "recorded_base_tests.rs"]
 mod recorded_base_tests;
 #[path = "release_op_tests.rs"]

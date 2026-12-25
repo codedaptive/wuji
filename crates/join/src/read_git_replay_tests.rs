@@ -1,7 +1,6 @@
 // codechi:test rit
 use crate::read_git_replay::read_git_replay;
-use crate::JoinError;
-use wuji_types::{Oid, RefUpdate, ReplayOutcome};
+use wuji_types::{JoinError, Oid, RefUpdate, ReplayOutcome};
 
 const NEW: &str = "2222222222222222222222222222222222222222";
 const OTHER_NEW: &str = "3333333333333333333333333333333333333333";

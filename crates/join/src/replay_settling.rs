@@ -1,9 +1,6 @@
 use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory};
-use crate::Receipts;
 use crate::replay_in::replay_in;
-use crate::Settled;
-use crate::{JoinError, ReplayResult};
-use wuji_types::Oid;
+use wuji_types::{JoinError, Oid, Receipts, ReplayResult, Settled};
 
 pub fn replay_settling<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
     git: &G,

@@ -10,15 +10,16 @@ mod partner_side;
 mod set_partners;
 mod release;
 mod partner_order;
+mod partner_remerge_order;
 use support::*;
 use author_name::AUTHOR_NAME;
 use author_email::AUTHOR_EMAIL;
 use author_date::AUTHOR_DATE;
-use join::{BaseJoinAnswer, JoinAnswer, PartnerMerge, Receipts, RequestBase};
+use join::{BaseJoinAnswer, JoinAnswer, PartnerMerge, RequestBase};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitHistory, GitObjects, GitRefs, LogOps};
-use wuji_types::{OpPhase, RefMove};
+use wuji_types::{OpPhase, Receipts, RefMove};
 
 #[test]
 fn partner_merge_is_deterministic_and_omits_ancestors() {

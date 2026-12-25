@@ -1,10 +1,9 @@
 // codechi:test zut
 use super::replay_commit_tests::{author, commit, tree, MESSAGE};
 use crate::resolved_commit_of_in::resolved_commit_of_in;
-use crate::JoinError;
 use git_memory::GitMemory;
 use wuji_api::GitObjects;
-use wuji_types::{CommitInfo, GitError, Oid};
+use wuji_types::{CommitInfo, GitError, JoinError, Oid};
 
 fn setup(git: &GitMemory, date: &str) -> (Oid, Oid, Oid) {
     let base = commit(git, &[], "base", &[]);

@@ -1,5 +1,5 @@
 // codechi:test zut
-use crate::test_git::{none, oid, test_git};
+use crate::test_git::{none::none, oid::oid, test_git};
 use crate::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use std::path::{Path, PathBuf};
 use wuji_api::JoinOps;

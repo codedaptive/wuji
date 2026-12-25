@@ -1,9 +1,6 @@
 use wuji_api::GitObjects;
-use crate::Receipts;
 use crate::settle_in::settle_in;
-use crate::Settled;
-use crate::JoinError;
-use wuji_types::{MergeTreeOutcome, Oid};
+use wuji_types::{JoinError, MergeTreeOutcome, Oid, Receipts, Settled};
 
 pub fn settle_receipts<G: ?Sized + GitObjects>(
     git: &G,

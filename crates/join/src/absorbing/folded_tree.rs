@@ -2,8 +2,7 @@ use wuji_api::GitObjects;
 use super::lines::apply_hunks;
 use wuji_types::LineHunk;
 use super::{HomedHunk, PathText};
-use crate::JoinRunError;
-use wuji_types::Oid;
+use wuji_types::{JoinRunError, Oid};
 
 pub(crate) fn folded_tree<G: ?Sized + GitObjects>(
     git: &G,

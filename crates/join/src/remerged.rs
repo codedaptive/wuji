@@ -5,11 +5,10 @@ use crate::base_join_read::BaseJoinRead;
 use crate::make_partner_merge_settling::make_partner_merge_settling;
 use crate::pause::pause;
 use crate::rebased::rebased;
-use crate::Receipts;
+use crate::record_first_partners::record_first_partners;
 use crate::replayed_step::replayed_step;
-use crate::Settled;
-use crate::{BaseJoinAnswer, JoinRunError, PartnerMerge, RequestBase};
-use wuji_types::Oid;
+use crate::{BaseJoinAnswer, PartnerMerge, RequestBase};
+use wuji_types::{JoinRunError, Oid, Receipts, Settled};
 use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]
@@ -25,8 +24,8 @@ pub(crate) fn remerged<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory, 
     actor: &str,
     receipts: &Receipts,
 ) -> Result<Settled<BaseJoinAnswer>, JoinRunError> {
-    let merged =
-        make_partner_merge_settling(git, &read.zone_tip, &read.current, receipts).map_err(JoinRunError::Replay)?;
+    let partners = record_first_partners(&read.recorded, &read.current);
+    let merged = make_partner_merge_settling(git, &read.zone_tip, &partners, receipts).map_err(JoinRunError::Replay)?;
     let new = match merged.answer {
         PartnerMerge::Conflicted { zone, files } => {
             return Ok(Settled { answer: BaseJoinAnswer::PartnersConflicted { zone, files }, settled: merged.settled })

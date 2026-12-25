@@ -1,6 +1,6 @@
 use wuji_api::FileSystem;
 use crate::join_state_path::join_state_path;
-use crate::JoinRunError;
+use wuji_types::JoinRunError;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn write_join_state(fs: &dyn FileSystem, git_dir: &Path, text: &str) -> Result<PathBuf, JoinRunError> {

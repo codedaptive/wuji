@@ -1,9 +1,9 @@
 // codechi:test zut
 use super::replay_commit_tests::commit;
-use crate::{cut_partner_side, JoinRunError, PartnerName, PartnerSide};
+use crate::{cut_partner_side, PartnerName, PartnerSide};
 use git_memory::GitMemory;
 use wuji_api::GitRefs;
-use wuji_types::{GitError, Oid, RefUpdate};
+use wuji_types::{GitError, JoinRunError, Oid, RefUpdate};
 
 #[test]
 fn cut_partner_side_answers_none_for_invalid_and_unknown_pins() {

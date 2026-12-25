@@ -3,10 +3,9 @@
 use crate::join_state::JoinState;
 use crate::restore_refusal::restore_refusal;
 use crate::restore_step::RestoreStep;
-use crate::JoinRunError;
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
-use wuji_types::{Oid, OpPhase, OpRecord, OpResult, ValuedRecord};
+use wuji_types::{JoinRunError, Oid, OpPhase, OpRecord, OpResult, ValuedRecord};
 
 type Read = Result<(PathBuf, Option<JoinState>), JoinRunError>;
 

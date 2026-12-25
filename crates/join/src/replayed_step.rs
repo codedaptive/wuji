@@ -1,11 +1,9 @@
 use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory};
 use crate::after_replay::after_replay;
 use crate::after_replay_step::AfterReplayStep;
-use crate::Receipts;
 use crate::replay_settling::replay_settling;
-use crate::Settled;
-use crate::{JoinRunError, RequestBase};
-use wuji_types::Oid;
+use crate::RequestBase;
+use wuji_types::{JoinRunError, Oid, Receipts, Settled};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn replayed_step<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(

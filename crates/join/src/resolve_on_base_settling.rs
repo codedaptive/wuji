@@ -6,17 +6,15 @@ use crate::finish_resolve::finish_resolve;
 use crate::join_state_path::join_state_path;
 use crate::read_join_state::read_join_state;
 use crate::read_marked_files::read_marked_files;
-use crate::Receipts;
 use crate::record_and_finish::record_and_finish;
 use crate::record_and_pause::record_and_pause;
 use crate::remove_join_state::remove_join_state;
 use crate::resolve_step::ResolveStep;
 use crate::save_join_state::save_join_state;
-use crate::Settled;
 use crate::state_base_after::state_base_after;
 use crate::write_conflicted_files::write_conflicted_files;
-use crate::{JoinAnswer, JoinRunError, RequestBase};
-use wuji_types::Oid;
+use crate::{JoinAnswer, RequestBase};
+use wuji_types::{JoinRunError, Oid, Receipts, Settled};
 use std::path::Path;
 
 pub fn resolve_on_base_settling<

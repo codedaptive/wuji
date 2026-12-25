@@ -1,7 +1,7 @@
 use wuji_api::FileSystem;
 use crate::decode_join_state::decode_join_state;
 use crate::join_state::JoinState;
-use crate::JoinRunError;
+use wuji_types::JoinRunError;
 use std::io::{Error, ErrorKind};
 use std::path::Path;
 

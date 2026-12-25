@@ -1,10 +1,10 @@
 use git_memory::GitMemory;
-use join::{JoinAnswer, Partner, Receipts, RequestBase, Settled};
+use join::{JoinAnswer, Partner, RequestBase};
 use oplog_memory::LogMemory;
 use std::{path::Path, sync::Arc};
 use system_memory::Memory;
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{Oid, Person, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{Oid, Person, Receipts, RefUpdate, Settled, UpdateRefsOutcome};
 
 pub const ZONE: &str = "zit-zone";
 pub const ZONE_REF: &str = "refs/heads/zone/zit-zone";

@@ -2,11 +2,10 @@
 mod continued;
 mod support;
 
-use join::{JoinError, ReplayResult};
 use std::path::PathBuf;
 use support::*;
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRepo};
-use wuji_types::{GitError, MergeTreeOutcome, Oid};
+use wuji_types::{GitError, JoinError, MergeTreeOutcome, Oid, ReplayResult};
 
 #[test]
 fn clean_range_of_two_maps_each_commit_to_its_replayed_commit_and_the_last_to_the_tip() {

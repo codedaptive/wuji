@@ -2,12 +2,11 @@
 use crate::remembering::Remembering;
 use crate::replay_commit::replay_commit;
 use crate::step::Step;
-use crate::{JoinError, Receipts};
 use git_memory::GitMemory;
 use std::path::PathBuf;
 use system_memory::Memory;
 use wuji_api::GitObjects;
-use wuji_types::{CommitInfo, GitError, Oid, Person};
+use wuji_types::{CommitInfo, GitError, JoinError, Oid, Person, Receipts};
 
 pub(super) fn tree(git: &GitMemory, files: &[(&str, &str)]) -> Oid {
     let entries: Vec<_> = files.iter().map(|(path, text)| {

@@ -1,11 +1,7 @@
 use wuji_api::{GitRepo, GitRefs, GitObjects, GitHistory};
-use crate::dropped_as_emptied::dropped_as_emptied;
-use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_commits::replay_commits;
-use crate::Settled;
-use crate::{JoinError, MappedCommit, MappedReplay};
-use wuji_types::{onto_found, Oid};
+use wuji_types::{dropped_as_emptied, onto_found, JoinError, MappedCommit, MappedReplay, Oid, Receipts, Settled};
 
 pub(crate) fn replay_mapped_continued_in<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
     git: &G,
@@ -24,7 +20,9 @@ pub(crate) fn replay_mapped_continued_in<G: ?Sized + GitRepo + GitRefs + GitObje
         _ => return Err(JoinError::MergeCommit(commit.clone())),
     };
     let resolved_tree = git.commit_info(resolved)?.tree;
-    let start = if dropped_as_emptied(git, replayed_tip, &resolved_tree, parent, &info.tree)? {
+    let start = if dropped_as_emptied(&resolved_tree, &git.commit_info(replayed_tip)?.tree, &info.tree, || {
+        git.commit_info(parent).map(|info| info.tree)
+    })? {
         replayed_tip
     } else {
         resolved

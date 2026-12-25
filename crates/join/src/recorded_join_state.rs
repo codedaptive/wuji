@@ -5,8 +5,7 @@
 use crate::decode_join_state::decode_join_state;
 use crate::join_state::JoinState;
 use crate::join_state_name::JOIN_STATE;
-use crate::JoinRunError;
-use wuji_types::{OpPhase, ValuedRecord};
+use wuji_types::{JoinRunError, OpPhase, ValuedRecord};
 
 /// The state `op` recorded, as wuji-join.json held it before the resolve's final run. NotAResolveOp unless the op
 /// is a done join-rebase op with exactly one ref move and a JOIN_STATE value (the first one is taken). The value

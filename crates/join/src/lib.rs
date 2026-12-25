@@ -38,7 +38,6 @@ mod decode_join_state_string;
 mod decode_request_base;
 mod decode_resolution;
 mod decode_resolution_value;
-mod dropped_as_emptied;
 mod encode_join_state;
 mod encode_request_base;
 mod encode_resolution;
@@ -94,6 +93,7 @@ mod rebase_op;
 mod rebased;
 mod record_and_finish;
 mod record_and_pause;
+mod record_first_partners;
 mod recorded_base;
 mod recorded_base_type;
 mod record_resolutions;
@@ -199,7 +199,6 @@ pub use restored_join::RestoredJoin;
 pub use settle_receipts::settle_receipts;
 pub use tree_refusal::tree_refusal;
 pub use write_conflicted_files::write_conflicted_files;
-pub use wuji_types::{JoinError, JoinRunError, MappedCommit, MappedReplay, MarkedFile, OpenRequest, Receipts, ReplayResult, Settled};
 
 #[cfg(test)]
 mod not_unicode_path;

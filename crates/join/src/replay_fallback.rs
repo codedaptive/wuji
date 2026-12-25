@@ -1,10 +1,7 @@
 use wuji_api::{GitRepo, GitObjects, GitHistory};
-use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_commits::replay_commits;
-use crate::Settled;
-use crate::{JoinError, MappedReplay};
-use wuji_types::Oid;
+use wuji_types::{JoinError, MappedReplay, Oid, Receipts, Settled};
 
 pub(crate) fn replay_fallback<G: ?Sized + GitRepo + GitObjects + GitHistory>(
     git: &G,

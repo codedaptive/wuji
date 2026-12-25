@@ -5,8 +5,8 @@ use crate::record_resolutions::record_resolutions;
 use crate::resolved_folder_tree::resolved_folder_tree;
 use crate::save_join_state::save_join_state;
 use crate::state_base_after::state_base_after;
-use crate::{JoinAnswer, JoinRunError, RequestBase};
-use wuji_types::Oid;
+use crate::{JoinAnswer, RequestBase};
+use wuji_types::{JoinRunError, Oid};
 use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]

@@ -1,8 +1,7 @@
 use wuji_api::{GitObjects, GitFolder};
 use crate::classify_conflicted::classify_conflicted;
 use crate::conflicted_entry::ConflictedEntry;
-use crate::JoinRunError;
-use wuji_types::Oid;
+use wuji_types::{JoinRunError, Oid};
 use std::path::{Path, PathBuf};
 
 type Sorted = (Vec<PathBuf>, Vec<PathBuf>, Vec<PathBuf>);

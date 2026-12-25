@@ -1,6 +1,5 @@
 use wuji_api::GitObjects;
-use crate::JoinError;
-use wuji_types::Oid;
+use wuji_types::{JoinError, Oid};
 
 pub(crate) fn resolved_commit_of_in<G: ?Sized + GitObjects>(
     git: &G,

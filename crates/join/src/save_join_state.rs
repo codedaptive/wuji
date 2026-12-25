@@ -2,7 +2,7 @@ use wuji_api::FileSystem;
 use crate::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
 use crate::write_join_state::write_join_state;
-use crate::JoinRunError;
+use wuji_types::JoinRunError;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn save_join_state(fs: &dyn FileSystem, git_dir: &Path, state: &JoinState) -> Result<PathBuf, JoinRunError> {

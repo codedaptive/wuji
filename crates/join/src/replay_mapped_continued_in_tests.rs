@@ -1,9 +1,8 @@
 // codechi:test zut
 use super::replay_commit_tests::commit;
 use crate::replay_mapped_continued_in::replay_mapped_continued_in;
-use crate::{JoinError, MappedCommit, MappedReplay, Receipts, ReplayResult};
 use git_memory::GitMemory;
-use wuji_types::Oid;
+use wuji_types::{JoinError, MappedCommit, MappedReplay, Oid, Receipts, ReplayResult};
 
 #[test]
 fn maps_the_conflicted_commit_to_where_the_replay_goes_on_then_the_remaining() {

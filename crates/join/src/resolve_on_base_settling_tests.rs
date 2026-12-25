@@ -4,14 +4,14 @@ use super::replay_commit_tests::{commit, tree};
 use super::restore_join_state_tests::recorded_op;
 use crate::decode_join_state::decode_join_state;
 use crate::encode_join_state::encode_join_state;
-use crate::{resolve_on_base_settling, JoinRunError, Receipts};
+use crate::resolve_on_base_settling;
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;
 use std::io::{Error, ErrorKind};
 use std::path::Path;
 use system_memory::{Memory, Method};
 use wuji_api::{FileSystem, GitRefs};
-use wuji_types::GitError;
+use wuji_types::{GitError, JoinRunError, Receipts};
 
 #[test]
 fn resolve_reports_ref_read_and_post_move_cleanup_failures() {

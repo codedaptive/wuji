@@ -1,8 +1,7 @@
 use wuji_api::FileSystem;
 use crate::encode_resolution::encode_resolution;
 use crate::resolution_path::resolution_path;
-use crate::JoinRunError;
-use wuji_types::Oid;
+use wuji_types::{JoinRunError, Oid};
 use std::path::Path;
 
 pub(crate) fn write_resolution(

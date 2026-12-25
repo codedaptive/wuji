@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::*;
-use join::{MarkedFile, ReplayResult};
+use wuji_types::{MarkedFile, ReplayResult};
 use wuji_api::FileSystem;
 
 #[test]

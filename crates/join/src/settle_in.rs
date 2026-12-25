@@ -1,8 +1,5 @@
 use wuji_api::GitObjects;
-use crate::Receipts;
-use crate::Settled;
-use crate::JoinError;
-use wuji_types::{MergeTreeOutcome, Oid, TreeWithPathsAnswerError};
+use wuji_types::{JoinError, MergeTreeOutcome, Oid, Receipts, Settled, TreeWithPathsAnswerError};
 use std::path::PathBuf;
 
 pub(crate) fn settle_in<G: ?Sized + GitObjects>(

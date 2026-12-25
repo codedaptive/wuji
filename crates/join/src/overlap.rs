@@ -1,6 +1,7 @@
 use wuji_api::GitHistory;
 use crate::pair_overlaps::pair_overlaps;
-use crate::{JoinError, OpenRequest, OverlapPair};
+use crate::OverlapPair;
+use wuji_types::{JoinError, OpenRequest};
 
 pub fn overlap<G: ?Sized + GitHistory>(git: &G, requests: &[OpenRequest]) -> Result<Vec<OverlapPair>, JoinError> {
     let changed = requests

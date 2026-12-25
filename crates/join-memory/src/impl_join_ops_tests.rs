@@ -1,5 +1,5 @@
 // codechi:test zut
-use crate::test_git::{commit, none, oid, set_ref, test_git};
+use crate::test_git::{commit::commit, none::none, oid::oid, set_ref::set_ref, test_git};
 use crate::{JoinMemory, JoinMemoryAnswer as Answer};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
@@ -49,11 +49,11 @@ fn replay_mapped_continued() {
 fn settle_receipts() {
     let (git, r) = (test_git(), Receipts(&none));
     let join = JoinMemory::new(&git);
+    let as_given = Settled { answer: MergeTreeOutcome::Clean(oid("a")), settled: vec![] };
+    assert_eq!(join.settle_receipts(&oid("1"), MergeTreeOutcome::Clean(oid("a")), &r), Ok(as_given), "clean");
     let settled = Settled { answer: MergeTreeOutcome::Clean(oid("e")), settled: vec![PathBuf::from("c.txt")] };
     join.set_answer(Answer::SettleReceipts(Ok(settled.clone())));
     let conflicted = MergeTreeOutcome::Conflicted { tree: oid("d"), files: vec!["c.txt".into()] };
-    let as_given = Settled { answer: MergeTreeOutcome::Clean(oid("a")), settled: vec![] };
-    assert_eq!(join.settle_receipts(&oid("1"), MergeTreeOutcome::Clean(oid("a")), &r), Ok(as_given), "clean");
     assert_eq!(join.settle_receipts(&oid("1"), conflicted, &r), Ok(settled), "conflicted");
 }
 
@@ -87,6 +87,12 @@ fn panic_message(call: &dyn Fn()) -> String {
     payload.downcast_ref::<String>().cloned().unwrap_or_default()
 }
 
+struct Row<'a> {
+    name: &'static str,
+    expected: &'static str,
+    call: &'a dyn Fn(),
+}
+
 #[test]
 fn no_answer_left_panics_naming_the_method() {
     let (git, r) = (test_git(), Receipts(&none));
@@ -94,21 +100,51 @@ fn no_answer_left_panics_naming_the_method() {
     set_ref(&git, TOPIC, &tip);
     let join = JoinMemory::new(&git);
     let f = Path::new("f");
-    let rows: [(&str, &dyn Fn()); 8] = [
-        ("JoinMemory: no answer set for replay_mapped", &|| drop(join.replay_mapped(&base, TOPIC, &onto, &r))),
-        ("JoinMemory: no answer set for replay_mapped_by_id", &|| drop(join.replay_mapped_by_id(&base, &tip, &onto, &r))),
-        ("JoinMemory: no answer set for replay_mapped_continued",
-            &|| drop(join.replay_mapped_continued(&onto, &tip, &tip, &tip, &[], &r))),
-        ("JoinMemory: no answer set for resolved_commit_of", &|| drop(join.resolved_commit_of(&tip, &tip, &tip))),
-        ("JoinMemory: no answer set for replay_range_start_with_origin",
-            &|| drop(join.replay_range_start_with_origin(&tip, None, &tip, None))),
-        ("JoinMemory: no answer set for settle_receipts", &|| {
-            drop(join.settle_receipts(&onto, MergeTreeOutcome::Conflicted { tree: tip.clone(), files: vec![] }, &r))
-        }),
-        ("JoinMemory: no answer set for read_marked_files", &|| drop(join.read_marked_files(f, &[]))),
-        ("JoinMemory: no answer set for write_conflicted_files", &|| drop(join.write_conflicted_files(f, &tip, vec![]))),
+    let rows = [
+        Row {
+            name: "replay_mapped",
+            expected: "JoinMemory: no answer set for replay_mapped",
+            call: &|| drop(join.replay_mapped(&base, TOPIC, &onto, &r)),
+        },
+        Row {
+            name: "replay_mapped_by_id",
+            expected: "JoinMemory: no answer set for replay_mapped_by_id",
+            call: &|| drop(join.replay_mapped_by_id(&base, &tip, &onto, &r)),
+        },
+        Row {
+            name: "replay_mapped_continued",
+            expected: "JoinMemory: no answer set for replay_mapped_continued",
+            call: &|| drop(join.replay_mapped_continued(&onto, &tip, &tip, &tip, &[], &r)),
+        },
+        Row {
+            name: "resolved_commit_of",
+            expected: "JoinMemory: no answer set for resolved_commit_of",
+            call: &|| drop(join.resolved_commit_of(&tip, &tip, &tip)),
+        },
+        Row {
+            name: "replay_range_start_with_origin",
+            expected: "JoinMemory: no answer set for replay_range_start_with_origin",
+            call: &|| drop(join.replay_range_start_with_origin(&tip, None, &tip, None)),
+        },
+        Row {
+            name: "settle_receipts",
+            expected: "JoinMemory: no answer set for settle_receipts",
+            call: &|| {
+                drop(join.settle_receipts(&onto, MergeTreeOutcome::Conflicted { tree: tip.clone(), files: vec![] }, &r))
+            },
+        },
+        Row {
+            name: "read_marked_files",
+            expected: "JoinMemory: no answer set for read_marked_files",
+            call: &|| drop(join.read_marked_files(f, &[])),
+        },
+        Row {
+            name: "write_conflicted_files",
+            expected: "JoinMemory: no answer set for write_conflicted_files",
+            call: &|| drop(join.write_conflicted_files(f, &tip, vec![])),
+        },
     ];
-    for (expected, call) in rows {
-        assert_eq!(panic_message(call), expected);
+    for Row { name, expected, call } in rows {
+        assert_eq!(panic_message(call), expected, "{name}");
     }
 }

@@ -1,8 +1,7 @@
 use wuji_api::{FileSystem, GitRepo, GitObjects};
 use crate::read_resolution::read_resolution;
 use crate::resolution_key_at::resolution_key_at;
-use crate::JoinError;
-use wuji_types::{GitError, Oid, TreeEntryKind};
+use wuji_types::{GitError, JoinError, Oid, TreeEntryKind};
 use std::path::{Path, PathBuf};
 
 pub(crate) fn fill_remembered<G: ?Sized + GitRepo + GitObjects>(

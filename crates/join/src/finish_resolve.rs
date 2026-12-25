@@ -8,8 +8,8 @@ use crate::op_applied::op_applied;
 use crate::rebase_op::rebase_op;
 use crate::remove_join_state::remove_join_state;
 use crate::state_base_after::state_base_after;
-use crate::{JoinAnswer, JoinRunError};
-use wuji_types::Oid;
+use crate::JoinAnswer;
+use wuji_types::{JoinRunError, Oid};
 use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]

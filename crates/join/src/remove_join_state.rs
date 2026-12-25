@@ -1,5 +1,5 @@
 use wuji_api::FileSystem;
-use crate::JoinRunError;
+use wuji_types::JoinRunError;
 use std::path::Path;
 
 pub(crate) fn remove_join_state(fs: &dyn FileSystem, path: &Path) -> Result<(), JoinRunError> {

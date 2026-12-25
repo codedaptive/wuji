@@ -1,9 +1,8 @@
 // codechi:test rit
 
 use crate::tree_refusal::tree_refusal;
-use crate::JoinRunError;
 use std::path::PathBuf;
-use wuji_types::{GitError, TreeWithPathsAnswerError, TreeWithPathsRefusal};
+use wuji_types::{GitError, JoinRunError, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 
 fn p(path: &str) -> PathBuf {
     PathBuf::from(path)
