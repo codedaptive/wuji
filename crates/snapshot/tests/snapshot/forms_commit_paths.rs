@@ -1,10 +1,10 @@
 // codechi:test rit
 use crate::support::{blob, op_records, write, Fixture};
-use snapshot::{commit_paths, CommitPathsError as Error, CommitPathsFailure::Paths, CommitPathsOutcome};
+use snapshot::commit_paths;
 use std::{io, path::Path};
 use system_memory::Method;
 use wuji_api::{GitFolder, GitObjects, GitRefs};
-use wuji_types::{GitError, IndexTreeError, TreeWithPathsRefusal};
+use wuji_types::{CommitPathsError as Error, CommitPathsFailure::Paths, CommitPathsOutcome, GitError, IndexTreeError, TreeWithPathsRefusal};
 
 #[test]
 fn commit_paths_refuses_outside_paths_before_git() {

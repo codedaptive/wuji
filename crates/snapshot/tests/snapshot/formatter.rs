@@ -1,13 +1,13 @@
 // codechi:test rit
 use crate::support::{argv, assert_snapshot_written, blob, formatter, op_records, read_ref, tree_names, write, Fixture};
 use snapshot::{
-    folder_saved_state, run_in_group, snapshot_folder_formatted, Formatter, FormatterResult, GroupRunEnd, RefusedFile,
+    folder_saved_state, run_in_group, snapshot_folder_formatted, Formatter, FormatterResult, RefusedFile,
     SnapshotError, DEFAULT_SIZE_CAP,
 };
 use std::{ffi::OsString, io, path::{Path, PathBuf}, time::Duration};
 use system_memory::{Answer, Memory, Method, RunCall};
 use wuji_api::{GitFolder, Runner};
-use wuji_types::{ChildExit, GitError, OplogError};
+use wuji_types::{ChildExit, GitError, GroupRunEnd, OplogError};
 
 struct AfterFormat<'a, F: Fn()> {
     memory: &'a Memory,
