@@ -2,7 +2,7 @@ use std::path::Path;
 
 use folders::Folders;
 use gitio::Git;
-use oplog::OpCaller;
+use wuji_types::OpCaller;
 use verbs::args::{usage_report, UsageError};
 use verbs::config::{snapshot_settings_for, Config, SnapshotSettings};
 use verbs::context::{repository_error, repository_report};

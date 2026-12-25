@@ -14,7 +14,7 @@ pub(super) fn caller<T>(
     let files = oplog_files::Files::at(&common);
     let log = oplog::Log::new(git, files.store());
     match log.with_lock(&LockName::Join(ZONE.into()), ACTOR, || {
-            log.recover().map_err(JoinRunError::Oplog)?;
+            log.recover().map_err(|stop| JoinRunError::Oplog(stop.error))?;
             work(&log)
         },
     ) {
