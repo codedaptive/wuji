@@ -14,5 +14,6 @@ pub fn join_settling<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory, L:
     actor: &str,
     receipts: &Receipts,
 ) -> Result<Settled<JoinAnswer>, JoinRunError> {
-    join_recording(git, log, fs, folder, zone, request_ref, actor, None, None, receipts)
+    let zone_ref = format!("refs/heads/zone/{zone}");
+    join_recording(git, log, fs, folder, &zone_ref, request_ref, actor, None, None, None, receipts)
 }
