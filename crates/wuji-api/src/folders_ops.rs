@@ -77,7 +77,7 @@ pub trait FoldersOps {
     fn rewrite_request_base(&self, folder: &Path, base: &RecordedBase) -> Result<FolderRecord, FolderError>;
     fn set_zone_merge(&self, folder: &Path, merge: Option<&RecordedBase>) -> Result<(), FolderError>;
     fn set_zone_paths_waiting(
-        &self, folder: &Path, paths: &[String], wait: LockWait<'_>,
+        &self, folder: &Path, paths: &[String], target: Option<&Oid>, wait: LockWait<'_>,
     ) -> Result<FolderRecord, FolderError>;
     fn sweep_build(&self, now: u64, idle_days: u64) -> Result<SweepBuildOutcome, FolderError>;
     fn sweep_refs(
