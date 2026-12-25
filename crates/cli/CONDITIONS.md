@@ -24,13 +24,14 @@
 - Push fields are ordered and absent values are null — src/save_push/push_fields_tests.rs::push_fields_are_ordered_and_absent_values_are_null[empty,named]
 - Changed and untracked paths are sorted and deduplicated; conflicted paths are excluded — src/save_push/unsaved_paths_tests.rs::unsaved_paths_combines_changed_and_untracked_in_order[empty,ordered-deduplicated]
 - A sentence save and a no-sentence push compose ordered fields, lines, and next — src/save_push/save_push_report_tests.rs::save_push_report_composes_save_unsaved_and_push_in_order[saved,tip]
+- A git failure reading the tip or the unsaved paths keeps the save's answer and names the read, exit 5 — src/save_push/read_failure_report_tests.rs::read_failure_report_keeps_the_save_and_names_the_read[saved,tip]
 - A refused or busy save stops the push while retaining its report — src/save_push/stopped_report_tests.rs::stopped_report_preserves_the_save_answer_and_appends_push_fields[refusal,busy]
 - An attempt folder refuses save-push — src/save_push/save_push_attempt_refusal_tests.rs::save_push_attempt_refusal_leaves_work_untouched
 - An attempt folder saves and pushes nothing — tests/save_push_runs/checkpoints.rs::save_push_checkpoints_and_retries[attempt]
 - A missing checkpoint remote refuses save-push — src/save_push/no_remote_report_tests.rs::no_remote_report_refuses_before_anything_runs
 - A sentence is optional and paths require one — src/save_push/save_push_args_tests.rs::save_push_args_accepts_optional_sentence_and_requires_one_for_paths[no-args,sentence,paths,path-alone,equals-path-alone,two-words]
 - First push, save then repeat, unsaved paths, retry, divergence and a rebased checkpoint — tests/save_push_runs/checkpoints.rs::save_push_checkpoints_and_retries[first,saved-repeat,unsaved,retry,diverged,rebased]
-- Undo after a save then a save-push takes back the save and leaves the pushed checkpoint — tests/save_push_runs/checkpoints.rs::save_push_checkpoints_and_retries[undo]
+- Undo after a save then a save-push takes back the save, leaves the work unsaved and the pushed checkpoint in place, and the next save-push moves the remote branch back and keeps the undone commit at the kept ref — tests/save_push_runs/checkpoints.rs::save_push_checkpoints_and_retries[undo]
 - Missing remote or a path without a sentence leaves the head and log alone — tests/save_push_runs/checkpoints.rs::save_push_checkpoints_and_retries[no-remote,path-alone]
 - Remote and local hook refusal and remote verification mismatch — tests/save_push_runs/checkpoints.rs::save_push_hook_and_verification_outcomes[remote-hook,local-hook,check-mismatch]
 - Read --checkpoint-remote once and reject a duplicate — src/init/read_once_flag_tests.rs::each_once_flag_is_read_once_and_others_are_not[--checkpoint-remote]

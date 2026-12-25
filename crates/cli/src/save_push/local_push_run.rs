@@ -1,13 +1,13 @@
 use std::path::PathBuf;
 
-use verbs::report::{failure_report, Report};
 use gitio::Git;
-use wuji_api::GitFolder;
+use verbs::report::Report;
+use wuji_api::{GitFolder, GitRefs};
 
-use super::{unsaved_paths, PushRun};
+use super::{read_failure_report, unsaved_paths, PushRun};
 use crate::join::{finish_pending_move, RequestRun};
 use crate::save::{save_local, save_rule_for, save_step_failure};
-use crate::status::ref_tip;
+use crate::status::missing_branch_report;
 
 const VERB: &str = "save-push";
 
@@ -16,7 +16,8 @@ pub(crate) fn local_push_run(
     log: &oplog::Log<'_, Git>,
     args: Option<(&str, Vec<PathBuf>)>,
     remote: &str,
-) -> Result<PushRun, Report> {
+) -> Result<Result<PushRun, Report>, Report> {
+    let refname = &run.request_ref;
     let (tip, local, finished) = match args {
         Some((sentence, named)) => {
             let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &named);
@@ -25,17 +26,22 @@ pub(crate) fn local_push_run(
         }
         None => {
             let (finished, _) = finish_pending_move(run, log, VERB, &|error| save_step_failure(&error, None))?;
-            (ref_tip(&run.git, &run.request_ref, false, VERB)?, None, finished)
+            match run.git.read_ref(refname) {
+                Ok(Some(tip)) => (tip, None, finished),
+                Ok(None) => return Err(missing_branch_report(VERB, refname, false)),
+                Err(error) => {
+                    let why = error.to_string();
+                    return Ok(Err(read_failure_report(None, finished.as_ref(), None, remote, refname, &why)));
+                }
+            }
         }
     };
-    let paths =
-        run.git.status_paths(&run.folder.toplevel).map_err(|error| failure_report(VERB, &error.to_string()))?;
-    Ok(PushRun {
-        local,
-        finished,
-        remote: remote.to_string(),
-        refname: run.request_ref.clone(),
-        tip,
-        unsaved: unsaved_paths(&paths),
-    })
+    let paths = match run.git.status_paths(&run.folder.toplevel) {
+        Ok(paths) => paths,
+        Err(error) => {
+            let why = error.to_string();
+            return Ok(Err(read_failure_report(local.as_ref(), finished.as_ref(), Some(&tip), remote, refname, &why)));
+        }
+    };
+    Ok(Ok(PushRun { local, finished, remote: remote.to_string(), refname: refname.clone(), tip, unsaved: unsaved_paths(&paths) }))
 }

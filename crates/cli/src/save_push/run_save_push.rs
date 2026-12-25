@@ -48,7 +48,8 @@ pub fn run_save_push(context: &ShellContext) -> Report {
             None,
             || local_push_run(&run, log, args, remote),
         )) {
-            Ok(push_run) => push_run,
+            Ok(Ok(push_run)) => push_run,
+            Ok(Err(report)) => return report,
             Err(report) => return stopped_report(report, &facts(Some(run.request_ref.as_str()))),
         };
         let answer = land::push_checkpoint(&run.git, log, remote, &run.request_ref, &push_run.tip, &run.target.actor);
