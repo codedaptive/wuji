@@ -4,7 +4,7 @@ use crate::landing::{
     PushStepError,
 };
 use std::path::Path;
-use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
+use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
 use wuji_types::{
     op_label, HeldLockError, HotfixRefusal, LockName, Oid, Op, OplogError, PublishError, RemoteIntentOutcome,
 };
@@ -12,7 +12,7 @@ use wuji_types::{
 pub(crate) fn push_guarded_origin<
     G: ?Sized + GitRefs + GitObjects + GitHistory + GitRemote,
     L: ?Sized + LogOps,
-    G2: ?Sized + GitRepo + GitRefs + GitObjects,
+    G2: ?Sized + GitRepo + GitRefs + GitObjects + GitFolder,
     L2: LogOps,
 >(
     git: &G,
@@ -58,7 +58,7 @@ pub(crate) fn push_guarded_origin<
 fn push_locked<
     G: ?Sized + GitRefs + GitObjects + GitRemote,
     L: ?Sized + LogOps,
-    G2: ?Sized + GitRefs + GitObjects,
+    G2: ?Sized + GitRefs + GitObjects + GitFolder,
     L2: ?Sized + LogOps,
 >(
     git: &G,
@@ -79,6 +79,10 @@ fn push_locked<
             refusal: HotfixRefusal::Guard(text),
         }
         .into());
+    }
+    let paths = crate::attached_checkouts(origin_git, &push.refs.origin_branch).map_err(PublishError::Git)?;
+    if !paths.is_empty() {
+        return Err(PublishError::CheckedOut { branch: push.refs.origin_branch.clone(), paths }.into());
     }
     let op = publish_push_op(push.refs, lease, push.new, push.change_id, log.new_op_id(), push.actor, log.unix_now());
     match log.open_remote_intent(&op, &push.refs.remote).map_err(PublishError::Oplog)? {
