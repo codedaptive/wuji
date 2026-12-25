@@ -1,5 +1,6 @@
 use wuji_api::{check_restore_ref_names, read_ref_value, OplogStore};
-use super::{local_records_in, OpCaller};
+use super::local_records_in;
+use wuji_types::OpCaller;
 use wuji_types::{
     caller_op, find_done_in, plan_restore, refuse_evidence_moves, ApplyOutcome, OplogError, ProtectedRef,
 };
