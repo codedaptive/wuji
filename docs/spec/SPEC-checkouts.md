@@ -16,8 +16,9 @@ replace them.
 - The record is its own type, `CheckoutRecord` in wuji-types, stored where a folder record is (kind `checkout`). It
   holds `branch` (the checkout's own full ref name, `refs/heads/...`), `parent` (a full ref name as well, as join's
   `parent_ref` and `branch_ref` take them; ADR 0165), `base` (the parent commit the
-  checkout's own work sits on: the cut's parent tip, then each rebase's), `paths` (the sparse paths, as given) and
-  `actor`. It holds no zone, request or partners. `need` appends to `paths`.
+  checkout's own work sits on: the cut's parent tip, then each rebase's), `paths` (the sparse paths, as given),
+  `actor`, and `volume` when the record has one, written as a folder record writes it (SPEC-folders WO-folders-8).
+  It holds no zone, request or partners. `need` appends to `paths`.
 - **Reading it** (ADR 0163). `FoldersOps::read_checkout_record(git_dir) -> Result<Option<CheckoutRecord>,
   FolderError>` reads it; `read_folder_record` answers `Ok(None)` for a checkout's git dir, so every reader of zone,
   request and attempt records passes over a checkout as it passes over a folder Wuji did not make. Two readers must
@@ -58,9 +59,10 @@ replace them.
 - The existing `folder request`, `folder zone` and `folder attempts` stay until a later contract replaces them. A
   checkout is not one of them, and their verbs refuse a checkout by its kind.
 - **Upkeep in a checkout** (ADR 0166): `folder remove`, `folder widen` and `folder narrow` take a checkout as they
-  take a request folder. narrow sets the cone back to the record's `paths`. `folder keep`, `drop`, `refresh`,
-  `restart` and `release` refuse a checkout by its kind (FolderError::CheckoutFolder; exit 3, naming the kind),
-  since each acts on zones, attempts or partners.
+  take a request folder. narrow sets the cone back to the record's `paths`. `folder keep`, `folder drop`,
+  `folder refresh`, `folder restart` and `folder release` refuse a checkout by its kind (FolderError::CheckoutFolder;
+  exit 3, naming the kind), since each acts on zones, attempts or partners. `folder remove --drop` is remove's, and
+  takes a checkout.
   - **What remove keeps for a checkout** (ADR 0173). Wherever removing a request folder keeps a ref under
     `refs/wuji/dropped/<zone>/<request>/<op id>/` (a branch joined only by content, `--drop`, `--force`), removing a
     checkout keeps the same ref under `refs/wuji/kept/<branch name>/<op id>/` instead: the branch tip at `branch`,
@@ -69,6 +71,20 @@ replace them.
     dropped namespace, and the verbs that write that namespace leave with request and zone folders (ADR 0168). This
     is the namespace a checkout's save-push keeps its remote copies under (ADR 0162), here kept locally, with the
     op id as one more name part. The answer and the JSON name the ref, as a request folder's do (SPEC-cli 05).
+  - **Joined, for a checkout,** is judged against its parent and nothing else (ADR 0175). The branch tip contained in
+    the parent's tip removes it keeping nothing. Its changes found on the parent by content (SPEC-cli 05's patch-id
+    and tree tests, from the record's `base`) keep the tip as above, with Kept's `on` as `ContentOn::Parent`, a
+    wuji-types arm only a checkout's removal answers. The line is `removed <path>: its changes are on <parent>; its
+    branch tip is kept at <ref>`, with `<parent>` short, and JSON `kept` is {ref, on: `parent`}. Neither: NotJoined,
+    naming the branch and the parent. No zone appears in a checkout's construction or answer: ContentOn's `Zone`
+    and `Origin` arms are a request folder's, and leave with request folders (SPEC-separation).
+  - **uninit** reads a checkout as it reads a request folder (SPEC-cli 09 check 1). A present checkout with unsaved
+    work is named. A gone one is named when its snapshot `refs/wuji/checkout-snap/<branch name>` holds a tree its
+    own branch's tip lacks and is not held elsewhere (SPEC-folders uninit_folder_checks). The checkout's branch is
+    outside Wuji's names, so uninit leaves it. The snapshot ref is what it would delete.
+  - **Remove's locks.** cli holds `join-<parent>` and the checkout's own branch lock (below, "Locks"), then
+    `folders`. folders' teardown takes the folder's own lock under `folders`, as for a request folder
+    (SPEC-folders WO-folders-1 "The order"), so cli takes no folder lock of its own.
   - A kept ref is kept as a dropped one is: sweep never takes one unasked, `disk` reports it in its namespace, it
     goes only by name with `ccwuji sweep --ref`, and `uninit` names it before deleting it with every ref under
     `refs/wuji/` (SPEC-folders "Dropped refs are kept", SPEC-cli 09). A caller that wants a copy that outlives
@@ -78,6 +94,14 @@ replace them.
 status, save, snapshot, save-push, absorb, need, join, resolve and undo run in a checkout as they run in a request
 folder (SPEC-cli 02, 03, 04), with these differences:
 - **The actor** is the checkout's branch name without `refs/heads/`, from the record.
+- **Locks** (ADR 0174). A branch moves only under its own join lock, `join-<branch_lock_key>` (SPEC-oplog). A
+  checkout's branch is moved by its own verbs and also by a child checkout's join, which holds this branch's lock as
+  its `join-<parent>`. So a verb that moves or deletes the checkout's own branch (save, save-push's save, absorb,
+  undo, resolve, join, `folder remove`) holds the checkout's own branch lock as well as `join-<parent>`.
+  - A run that holds two join locks takes them in the byte order of their keys, and takes one lock once when the two
+    keys are equal. Keys can collide, so ancestry gives no safe order, but a fixed order of keys does: no two runs
+    wait for each other.
+  - Both come before `folders` and any folder's lock, as `join-<zone>` does (SPEC-folders WO-folders-1 "The order").
 - **save** commits every change in the checkout's cone, under the save rules the config gives (cap, refused patterns,
   formatter), or their defaults with no config. A checkout has no paths of its own to keep edits inside: what a change
   may touch is the caller's.
@@ -97,14 +121,22 @@ folder (SPEC-cli 02, 03, 04), with these differences:
 - `--with` (partners) is refused in a checkout: exit 2, usage, `a checkout has no partners; --with is not a checkout
   verb`.
 - **disk and sweep** list a checkout with the line `<path> is a checkout of <parent> on <branch>` (ADR 0169).
+- **Branch names in lines** are short, without `refs/heads/`, in every checkout line: disk's and sweep's, `folder
+  new`'s made line, ParentMissing's `<parent> does not exist`, the actor. The record keeps the full ref names.
 - **Usage names one verb** (ADR 0172). The answer of `folder new`, of an upkeep verb and of every agent verb run in
   a checkout prints that verb's own usage forms and no other verb's, a usage refusal included. It never prints the
   `folder` group's other subcommands or the full verb list. Only `ccwuji help` lists every verb. Until removal it
   keeps the zone and landing verbs, in the group marked as leaving (SPEC-cli 08, ADR 0166).
 
 ## join in a checkout
-The caller holds lock `join-<parent>`, `<parent>` being the parent's branch name without `refs/heads/`, read through
-the lock name rule as a zone's join lock is (SPEC-oplog), and has run oplog recover. join reads the parent's tip.
+The caller holds lock `join-<key>`, `<key>` being `branch_lock_key` of the parent's branch name without
+`refs/heads/` (SPEC-oplog "A branch's join lock", ADR 0174), so every valid parent names its lock and `folder new`
+accepts no parent its verbs then refuse. It has run oplog recover. join reads the parent's tip. This lock is
+`join-<parent>` everywhere in this file.
+- **The checkout's own unsaved work** is saved first, never a refusal, as SPEC-cli 03 item 1 says for a request
+  folder. The subject is `<branch name>: work saved at join`, the branch short, as the actor is, with no Wuji
+  trailer ("save" above). Its snapshot is taken on every join, and whatever it moved is named in every answer,
+  refusals included, as that item says.
 - **The entry point** (ADR 0165) is join's `join_checkout_settling(git, log, fs, folder, parent_ref, branch_ref,
   base, actor, receipts) -> Result<Settled<BaseJoinAnswer>, JoinRunError>`, JoinOps' `join_checkout` (SPEC-api). It
   takes no zone, partners or origin. join writes no record. The caller writes the record's new base from the
@@ -119,12 +151,18 @@ the lock name rule as a zone's join lock is (SPEC-oplog), and has run oplog reco
   parent`.
 - **Parent moved:** the checkout's own commits are replayed onto the parent's tip by WO-join-2's rule (the range from
   the later of the record's base and merge_base(parent tip, checkout tip); no commit the parent already holds; no
-  origin clip, since a checkout has none). Clean: one op moves the checkout's branch, the folder moves with it
+  origin clip, since a checkout has none). A record's base that is not an ancestor of the checkout's tip (a branch
+  moved by hand) falls back to merge_base alone, as SPEC-join's replay range says (ADR 0060). Clean: one op moves the checkout's branch, the folder moves with it
   (move_folder_with_receipts), the record's base becomes the parent tip, and join stops: Rebased, `rebased: <branch>
   moved from <old> to <new>, replayed onto <parent> at <parent tip>`, next `ccwuji join`. The parent is not moved.
 - **Conflict:** nothing moves; the conflict state is written; the files are listed; next `ccwuji resolve`, as WO-join-3.
 - **Repeat:** a checkout whose tip the parent already holds answers Joined and moves nothing.
 - **NothingToJoin** (ADR 0151) holds as for a request.
+- **A tip behind its base.** No Wuji verb leaves a checkout's tip below its record's base, but a branch moved by
+  hand can be. Such a checkout has no commits since its base, so NothingToJoin does not apply, and its replay range
+  falls back to merge_base (above). When the parent is an ancestor of the tip, the parent fast-forwards to the tip,
+  as a parent at the base does. It gains only commits the base's history already holds. Nothing moves backward,
+  nothing is lost, and `ccwuji undo` puts the parent back. A parent that already holds the tip is the repeat above.
 - **Immediate parent only.** A join moves the parent or the checkout's own branch, and nothing else: never a branch
   above the parent, never a sibling. No verb moves a checkout onto its parent's new tip by itself: that is the
   checkout's own next join.
@@ -173,7 +211,7 @@ no evidence, judges no rule and knows no batch: what is ready to publish is the 
   - **The remote** is `--remote`, else the config's `remote`. Neither: exit 2, outcome `bad-config`, `no remote is
     named, so push has nowhere to push; nothing ran`, next `ccwuji push <branch> --remote <name>, or ccwuji init
     --remote <name> --replace`.
-  - **The tip.** Under lock `join-<branch>` (the lock name rule, SPEC-oplog), after recover, the branch's tip is read;
+  - **The tip.** Under lock `join-<branch>` (the branch's `branch_lock_key`, SPEC-oplog, ADR 0174), after recover, the branch's tip is read;
     the lock is released before the push, as save-push's is. `<branch>` not a local branch: exit 3, `<branch> does
     not exist`, nothing ran.
   - **The push** is push_branch with {kind `push`, `refs/heads/<branch>`, the tip, kept None}. The branch keeps its

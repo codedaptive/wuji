@@ -40,12 +40,15 @@ asserted, never timing. Every check reads state with plain git. The step always 
 6. **Publishing the parent** (ADR 0162). A throwaway bare repository is added as git remote `pub`. After case 2,
    `ccwuji push main --remote pub` answers `pushed`, and `git ls-remote pub refs/heads/main` reads `main`'s tip; a
    second run answers `already-pushed`. Then a second clone of `pub`, outside Wuji:
-   - **Ahead.** It commits on top of the remote `main` and pushes it. `ccwuji push main --remote pub` answers exit 0,
-     `remote-ahead`, and the remote still holds the second clone's commit.
+   - **Ahead.** It commits on top of the remote `main` and pushes it. Wuji takes nothing in from a remote, so a
+     commit this repository has never fetched cannot be shown to contain local `main`'s tip (SPEC-land 08 counts it
+     as Diverged). The user first fetches it with plain git, `git fetch pub main`. `ccwuji push main --remote pub`
+     then answers exit 0, `remote-ahead`, and the remote still holds the second clone's commit.
    - **Diverged.** It commits on `main`'s first parent, so the new commit does not contain local `main`'s tip, and
      force-moves the remote `main` there. `ccwuji push main --remote pub` answers exit 3, `remote-diverged`, and the
      remote still holds that commit.
-   No ref under `refs/wuji/evidence/` is on the remote, and no local ref moved in this case.
+   No ref under `refs/wuji/evidence/` is on the remote. No local branch and no ref under `refs/wuji/` moved in this
+   case. Only the user's `git fetch` moved a remote-tracking ref.
 7. **Facts only.** No answer in cases 1-6 has a line or a next that tells the caller to run, wait for or judge tests
    (ADR 0156), and none names a zone, request or work order. A usage refusal counts as an answer here, and it names
    only its own verb's forms (SPEC-checkouts "The agent verbs in a checkout", ADR 0172). `ccwuji help` is not run

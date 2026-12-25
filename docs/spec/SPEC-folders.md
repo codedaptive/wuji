@@ -586,11 +586,16 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
 - **uninit_folder_checks(git) -> Result<Vec<FolderLeft>, FolderError>** (ADR 0096). This is the read for SPEC-cli 09
   check 1 that no file can answer. It reads every folder with a Wuji record by its presence (WO-folders-8) and changes
   nothing. Two findings:
-  - `FolderLeft::GoneSnapshot { path, snapshot_ref, snapshot }`: a gone request or attempt folder whose snapshot
-    ref (`refs/wuji/snap/...` or `refs/wuji/trysnap/...`) holds a tree its branch tip lacks, read as remove reads
-    it (remove_folder's gone check, ADR 0072). Its last snapshot may hold work no branch keeps. cli then applies
-    SPEC-cli 09's "held elsewhere" to `snapshot`. A folder whose branch is gone (git lists its HEAD as all zeros)
-    reads no tip, so any snapshot it has is named here.
+  - `FolderLeft::GoneSnapshot { path, snapshot_ref, snapshot }`: a gone request, attempt or checkout folder whose
+    snapshot ref (`refs/wuji/snap/...`, `refs/wuji/trysnap/...` or a checkout's `refs/wuji/checkout-snap/<branch
+    name>`) holds a tree its branch tip lacks. The snapshot's tree is compared with the tip's tree as remove's gone
+    check compares them (ADR 0072). That comparison is all uninit shares with remove: it only reads, and refuses
+    nothing for where a folder's HEAD points. A request or attempt folder's tip is its HEAD as git lists it. A
+    checkout's tip is the tip of its record's branch, from its CheckoutRecord, never its parent: its saved commits
+    are on its branch, which uninit does not delete, and what uninit would lose is the snapshot ref
+    (SPEC-checkouts). Its last snapshot may hold work no branch keeps. cli then applies SPEC-cli 09's "held
+    elsewhere" to `snapshot`. A folder with no tip to read (a request or attempt folder whose HEAD git lists as all
+    zeros, or a checkout whose record's branch no longer exists) has any snapshot it holds named here.
   - `FolderLeft::Unreachable { path, why }`: a folder whose presence is Unreachable. Its files cannot be read, so
     whether it holds work cannot be told.
   A present folder is not read here: cli reads it with snapshot's folder_saved_state, since folders does not depend
