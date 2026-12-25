@@ -83,6 +83,7 @@ pub(crate) use head_refs_for::head_refs_for;
 pub(crate) use head_refusal::head_refusal;
 pub(crate) use join_reads::JoinReads;
 pub(crate) use joined::Joined;
+pub(crate) use joined_by_content::joined_by_content;
 pub(crate) use kind_head_step::kind_head_step;
 pub(crate) use listed_worktree::listed_worktree;
 pub(crate) use listed_wuji_folders::listed_wuji_folders;

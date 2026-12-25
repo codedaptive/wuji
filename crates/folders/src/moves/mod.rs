@@ -13,6 +13,7 @@ mod restart_head_moved;
 mod restart_repeat_guard;
 mod restart_repeat_key;
 mod restart_zone_waiting;
+mod zone_folders;
 
 #[cfg(test)]
 mod branch_move_for_tests;
@@ -34,6 +35,8 @@ mod restart_head_moved_tests;
 mod restart_repeat_guard_tests;
 #[cfg(test)]
 mod restart_repeat_key_tests;
+#[cfg(test)]
+mod zone_folders_tests;
 
 pub(crate) use branch_move::BranchMove;
 pub(crate) use move_attempt::MoveAttempt;

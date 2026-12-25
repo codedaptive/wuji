@@ -15,7 +15,7 @@ fn each_method_answers_what_the_test_set_for_it() {
         folders.set_answer(row.answer);
         calls.push((row.name, row.call));
     }
-    assert_eq!(calls.len(), 33);
+    assert_eq!(calls.len(), 37);
     for (name, call) in calls.into_iter().rev() {
         let shown = call(&folders);
         assert!(shown.contains(&format!("why: \"{name}\"")), "{name}: {shown}");

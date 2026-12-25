@@ -3,7 +3,7 @@ use std::path::Path;
 use wuji_api::{FileSystem, GitFolder, GitRepo};
 use wuji_types::{FolderError, FolderRecord, FsEntryKind, git_path};
 
-use super::{not_a_folder, read_folder_record};
+use super::{not_a_folder, required_record};
 
 pub fn existing_folder<G: GitRepo + GitFolder + ?Sized>(
     git: &G,
@@ -26,10 +26,7 @@ pub fn existing_folder<G: GitRepo + GitFolder + ?Sized>(
         .any(|w| fs.realpath_forgiving(&w.path) == wanted);
     if listed {
         let git_dir = git.git_dir(&git_path(path)).map_err(FolderError::Git)?;
-        return match read_folder_record(fs, &git_dir)? {
-            Some(record) => Ok(Some(record)),
-            None => Err(not_a_folder(path, "a worktree with no Wuji folder record")),
-        };
+        return required_record(fs, &git_dir, path).map(|read| Some(read.record));
     }
     if kind.is_none() {
         return Ok(None);

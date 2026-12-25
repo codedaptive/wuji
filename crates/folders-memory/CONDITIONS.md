@@ -96,6 +96,12 @@ Setter and reader names: set_answer, calls.
 - Answer the answer set for make_attempts_waiting — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [make_attempts_waiting]
 - Panic naming make_attempts_waiting when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [make_attempts_waiting]
 
+## FoldersOps::make_checkout_folder_waiting (FoldersMemory)
+
+- Record the call with its arguments — src/calls_tests.rs::calls [make_checkout_folder_waiting]
+- Answer the answer set for make_checkout_folder_waiting — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [make_checkout_folder_waiting]
+- Panic naming make_checkout_folder_waiting when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [make_checkout_folder_waiting]
+
 ## FoldersOps::make_request_folder_on_waiting (FoldersMemory)
 
 - Record the call with its arguments — src/calls_tests.rs::calls [make_request_folder_on_waiting]
@@ -126,6 +132,12 @@ Setter and reader names: set_answer, calls.
 - Answer the answer set for narrow_waiting — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [narrow_waiting]
 - Panic naming narrow_waiting when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [narrow_waiting]
 
+## FoldersOps::need_checkout_waiting (FoldersMemory)
+
+- Record the call with its arguments — src/calls_tests.rs::calls [need_checkout_waiting]
+- Answer the answer set for need_checkout_waiting — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [need_checkout_waiting]
+- Panic naming need_checkout_waiting when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [need_checkout_waiting]
+
 ## FoldersOps::need_records (FoldersMemory)
 
 - Record the call — src/calls_tests.rs::calls [need_records]
@@ -137,6 +149,12 @@ Setter and reader names: set_answer, calls.
 - Record the call with its arguments — src/calls_tests.rs::calls [need_waiting]
 - Answer the answer set for need_waiting — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [need_waiting]
 - Panic naming need_waiting when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [need_waiting]
+
+## FoldersOps::read_checkout_record (FoldersMemory)
+
+- Record the call with its arguments — src/calls_tests.rs::calls [read_checkout_record]
+- Answer the answer set for read_checkout_record — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [read_checkout_record]
+- Panic naming read_checkout_record when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [read_checkout_record]
 
 ## FoldersOps::read_folder_record (FoldersMemory)
 
@@ -179,6 +197,12 @@ Setter and reader names: set_answer, calls.
 - Record the call with its arguments — src/calls_tests.rs::calls [restart_zone_waiting]
 - Answer the answer set for restart_zone_waiting — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [restart_zone_waiting]
 - Panic naming restart_zone_waiting when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [restart_zone_waiting]
+
+## FoldersOps::rewrite_checkout_base (FoldersMemory)
+
+- Record the call with its arguments — src/calls_tests.rs::calls [rewrite_checkout_base]
+- Answer the answer set for rewrite_checkout_base — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [rewrite_checkout_base]
+- Panic naming rewrite_checkout_base when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [rewrite_checkout_base]
 
 ## FoldersOps::rewrite_request_base (FoldersMemory)
 

@@ -3,8 +3,8 @@ use std::path::Path;
 use wuji_api::{FileSystem, GitFolder, GitRepo, LogOps};
 
 use super::{sparse_listed, unlisted_cone};
-use wuji_types::{sparse_paths, ConeSet, FolderError, FolderKind, LockWait, PlanError};
-use crate::make::{folder_id, not_a_folder, read_record_and_partners, with_folder_lock};
+use wuji_types::{sparse_paths, ConeSet, FolderError, FolderKind, ListedRecord, LockWait, PlanError};
+use crate::make::{folder_id, not_a_folder, read_listed_record, with_folder_lock};
 use crate::plan::{cone_folders, is_whole};
 
 pub fn widen_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(
@@ -24,13 +24,18 @@ pub fn widen_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let id = folder_id(&git_dir)?;
     with_folder_lock(log, &id, &format!("folder:widen:{id}"), wait, || {
-        let record = read_record_and_partners(fs, &git_dir)?
-            .ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?
-            .record;
-        if let FolderKind::Attempt(_) = record.kind {
-            return Err(FolderError::DifferentFolder { path: folder.to_path_buf(), existing: record });
-        }
-        let tree = git.head(folder).map_err(FolderError::Git)?.1.unwrap_or(record.base);
+        let (record, _) = read_listed_record(fs, &git_dir)?
+            .ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji folder record"))?;
+        let base = match record {
+            ListedRecord::Checkout(record) => record.base,
+            ListedRecord::Folder(record) => match record.kind {
+                FolderKind::Attempt(_) => {
+                    return Err(FolderError::DifferentFolder { path: folder.to_path_buf(), existing: record })
+                }
+                FolderKind::Zone | FolderKind::Request => record.base,
+            },
+        };
+        let tree = git.head(folder).map_err(FolderError::Git)?.1.unwrap_or(base);
         let cone = cone_folders(&asked, |path| match git.path_kind(&tree, Path::new(path)) {
             Ok(None) => Err(FolderError::Plan(PlanError {
                 reason: format!("widen path {path:?} is not in the repository at {tree}"),

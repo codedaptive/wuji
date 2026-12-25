@@ -60,6 +60,7 @@
 - Return Lock when an attempt lock remains held past the wait bound — tests/folders/attempts_drop_keep_refusals.rs::drop_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[second folder locked]
 - With no attempts, orphans or saved entries the drop plan has no folder to remove and no branch to delete — src/attempts/drop_plan_tests.rs::no_attempts_plan_nothing
 - With no attempts the unsaved check names no folder — src/attempts/unsaved_attempts_tests.rs::no_attempts_leave_nothing
+- Refuse a checkout on an attempt branch as CheckoutFolder naming its path, with nothing changed — tests/folders/checkout_refusals.rs::zone_request_and_attempt_functions_refuse_a_checkout_by_its_kind_and_change_nothing["drop_attempts_set_aside"]
 
 ## keep_set_aside
 
@@ -104,6 +105,7 @@
 - Tear down a registered but gone attempt using its absence evidence — tests/folders/attempts_keep.rs::a_gone_dropped_attempt_is_torn_down_with_its_absence_evidence_in_the_op
 - Return Lock when an attempt lock remains held past the wait bound — tests/folders/attempts_drop_keep_refusals.rs::keep_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[second folder locked]
 - Retry a repeated keep key once with the fresh op id appended — tests/folders/attempts_keep.rs::keeping_the_same_tip_again_after_new_attempts_runs_under_a_key_with_its_own_op_id
+- Refuse a checkout on an attempt branch as CheckoutFolder naming its path, with nothing changed — tests/folders/checkout_refusals.rs::zone_request_and_attempt_functions_refuse_a_checkout_by_its_kind_and_change_nothing["keep_set_aside"]
 
 ## make_attempts_waiting
 
@@ -138,6 +140,7 @@
 
 ## remake_orphans
 
+- Refuse a checkout on an orphaned attempt branch as CheckoutFolder naming its path — tests/folders/checkout_refusals.rs::remake_orphans_refuses_a_checkout_on_an_orphaned_attempt_branch
 - Identify a folder with a missing try branch by number and path — src/attempts/orphan_attempts_tests.rs::a_folder_whose_branch_is_gone_is_listed_with_its_k
 - Process orphan folders in numeric order regardless of worktree order — src/attempts/orphan_attempts_tests.rs::orphans_are_listed_in_k_order_whatever_the_input_order
 - Skip folders with live branches — src/attempts/orphan_attempts_tests.rs::a_folder_whose_branch_is_present_is_not_listed
@@ -185,6 +188,15 @@
 - Release the folder lock before the op that creates the branch — tests/folders/attempts_remake_refusals.rs::a_folder_lock_release_failure_comes_before_the_branch_op_and_leaves_an_orphan_the_repeat_remakes
 - A folder lock release failure after setting the index leaves the current folder orphaned, reports only completed folders, and a repeat remakes it — tests/folders/attempts_remake_refusals.rs::a_folder_lock_release_failure_comes_before_the_branch_op_and_leaves_an_orphan_the_repeat_remakes
 - The planner given no orphans plans no remake, even when a snapshot is given — src/attempts/remake_plan_tests.rs::no_orphans_plan_nothing
+
+## make_checkout_folder_waiting
+
+- Make the branch at the start commit in one logged op with HEAD on it — tests/folders/checkout.rs::make_checkout_folder_is_sparse_to_its_paths_on_its_own_branch_and_leaves_the_parent
+- Check out only the given paths and the root files — tests/folders/checkout.rs::make_checkout_folder_is_sparse_to_its_paths_on_its_own_branch_and_leaves_the_parent
+- Record the full branch and parent names, the start as base, the paths and the actor, and answer that record — tests/folders/checkout.rs::make_checkout_folder_is_sparse_to_its_paths_on_its_own_branch_and_leaves_the_parent
+- Leave the parent branch where it was — tests/folders/checkout.rs::make_checkout_folder_is_sparse_to_its_paths_on_its_own_branch_and_leaves_the_parent
+- An existing branch returns BranchExists naming its full ref, with the branch unmoved and no folder made — tests/folders/checkout.rs::make_checkout_folder_refuses_an_existing_branch_and_a_missing_parent_before_writing[(true, "refs/heads/topic")]
+- A missing parent returns ParentMissing naming its full ref, with no branch or folder made — tests/folders/checkout.rs::make_checkout_folder_refuses_an_existing_branch_and_a_missing_parent_before_writing[(false, "refs/heads/gone")]
 
 ## make_request_folder_on_waiting
 
@@ -292,6 +304,7 @@
 - A failed free-space probe returns DiskProbe with the nearest existing ancestor and reason — tests/folders/guards.rs::make_refuses_a_plain_worktree_or_failed_space_probe_before_creating_a_branch[request=true, plain=false]
 - A non-UTF-8 admin name returns NotAFolder — src/make/folder_id_tests.rs::folder_id_uses_the_admin_directory_name[non-UTF-8: Unix 0xff, Windows 0xd800]
 - A record removed between store and checkout returns RemovedMeanwhile without filling the folder — tests/folders/folder_locks.rs::make_refuses_a_record_lost_before_checkout_without_filling[Make::Request]
+- Refuse a path that holds a checkout as CheckoutFolder naming it, with nothing changed — tests/folders/checkout_refusals.rs::zone_request_and_attempt_functions_refuse_a_checkout_by_its_kind_and_change_nothing["make_request_folder_waiting"]
 
 ## make_zone_folder_waiting
 
@@ -351,8 +364,16 @@
 - Notify once for each lock whose wait starts with its name and holder — tests/folders/folder_locks.rs::make_notifies_once_per_held_lock_and_stops_at_that_step[Make::Zone, LockName::Folders]
 - Notify once for each lock whose wait starts with its name and holder — tests/folders/folder_locks.rs::make_notifies_once_per_held_lock_and_stops_at_that_step[Make::Zone, LockName::Folder("A")]
 
+## read_checkout_record
+
+- Return the record make_checkout_folder_waiting stored — tests/folders/checkout.rs::make_checkout_folder_is_sparse_to_its_paths_on_its_own_branch_and_leaves_the_parent
+- Decode every checkout record as it was encoded, with or without a volume — src/record/decode_checkout_record_tests.rs::decode_checkout_record_inverts_encode
+- Accept the keys in any order with whitespace between them — src/record/decode_checkout_record_tests.rs::decode_checkout_record_accepts
+- Refuse a missing, unknown or repeated key, another kind, a bad base and a value of the wrong type, naming it — src/record/decode_checkout_record_tests.rs::decode_checkout_record_refuses
+
 ## read_folder_record
 
+- Return None for a checkout's record — tests/folders/checkout.rs::make_checkout_folder_is_sparse_to_its_paths_on_its_own_branch_and_leaves_the_parent
 - Return Record naming the file for malformed record text — tests/folders/disk_unreadable_folder.rs::disk_returns_the_record_error_of_a_listed_folder_present_or_gone
 - Read the stored zone and request records with their own paths, parents and bases — tests/folders/make.rs::missing_zone_and_request_branches_are_logged_and_folders_have_exact_records_and_cones
 - Read a request record without exposing partner metadata in the folder fields — tests/folders/partner_base.rs::make_request_folder_on_cases[true]
@@ -383,13 +404,21 @@
 - Return None for a missing record — tests/folders/record_reads.rs::read_zone_merge_is_none_without_a_record_and_an_error_for_a_malformed_merge
 - Return Record rather than None for a malformed merge key — tests/folders/record_reads.rs::read_zone_merge_is_none_without_a_record_and_an_error_for_a_malformed_merge
 
+## rewrite_checkout_base
+
+- Replace only the base, keep the volume and answer the new record — src/make/rewrite_checkout_base_tests.rs::rewrite_checkout_base_cases["checkout"]
+- A request record returns DifferentFolder naming the path and that record, and is left as it was — src/make/rewrite_checkout_base_tests.rs::rewrite_checkout_base_cases["request"]
+- A worktree without a record returns NotAFolder and none is written — src/make/rewrite_checkout_base_tests.rs::rewrite_checkout_base_cases["no record"]
+
 ## rewrite_request_base
 
+- Name the checkout's path in CheckoutFolder — src/make/checkout_refusal_tests.rs::checkout_refusal_is_checkout_folder_naming_the_path
 - Replace only base and partners without moving the request branch — tests/folders/partner_base.rs::rewrite_request_base_cases[second.clone()]
 - Rewriting to the zone tip with no partners removes the key without moving the branch — tests/folders/partner_base.rs::rewrite_request_base_cases[RecordedBase { base: f.head.clone(), partners: vec![] }]
 - A zone returns ZoneFolder with its record unchanged — tests/folders/partner_base.rs::rewrite_request_base_cases
 - An attempt returns AttemptFolder naming its path and number without rewriting it — tests/folders/record_reads.rs::rewrite_request_base_refuses_an_attempt_and_a_worktree_without_a_record
 - A worktree without a record returns NotAFolder — tests/folders/record_reads.rs::rewrite_request_base_refuses_an_attempt_and_a_worktree_without_a_record
+- Refuse a checkout as CheckoutFolder naming its path, with nothing changed — tests/folders/checkout_refusals.rs::zone_request_and_attempt_functions_refuse_a_checkout_by_its_kind_and_change_nothing["rewrite_request_base"]
 
 ## set_zone_merge
 
@@ -409,6 +438,7 @@
 - Write the merge after the existing volume — src/record/encode_record_and_partners_tests.rs::encode_record_and_partners_cases["zone volume and merge"]
 - Changing the merge moves neither HEAD nor checked-out files — tests/folders/zone_paths.rs::set_zone_merge_moves_neither_head_nor_index_nor_files
 - A worktree with no record returns NotAFolder — tests/folders/zone_paths.rs::a_plain_worktree_with_no_record_is_refused_as_not_a_folder_without_a_record_written
+- Refuse a checkout as CheckoutFolder naming its path, with nothing changed — tests/folders/checkout_refusals.rs::zone_request_and_attempt_functions_refuse_a_checkout_by_its_kind_and_change_nothing["set_zone_merge"]
 
 ## set_zone_paths_waiting
 
@@ -442,6 +472,7 @@
 - A record removed before checkout returns RemovedMeanwhile and leaves the cone untouched — tests/folders/zone_paths.rs::a_record_removed_before_the_checkout_is_removed_meanwhile_with_the_cone_untouched
 - A failed cone change returns Git with the updated record available for repeat — tests/folders/zone_paths.rs::an_interrupted_cone_change_keeps_the_new_record_and_the_repeat_sets_the_cone_without_rewriting_it
 - A failed status read returns Git before any record change — tests/folders/zone_paths.rs::set_zone_paths_status_failure_returns_git_without_changing_the_record
+- Refuse a checkout as CheckoutFolder naming its path, with nothing changed — tests/folders/checkout_refusals.rs::zone_request_and_attempt_functions_refuse_a_checkout_by_its_kind_and_change_nothing["set_zone_paths_waiting"]
 
 ## drop_request_set_aside
 
@@ -490,6 +521,16 @@
 - A folder lock held past the wait bound refuses before anything is set aside — tests/folders/drop.rs::drop_is_refused_on_a_held_folder_lock_with_nothing_set_aside
 - Return RemovedRefsLeft when a source ref moves after teardown — tests/folders/drop.rs::drop_with_a_snapshot_ref_moved_in_teardown_is_removed_refs_left_and_keeps_the_files_for_sweep
 - Propagate a malformed partner record instead of overlooking a possible holder — tests/folders/drop.rs::drop_refuses_a_malformed_partner_record_without_changes
+- Keep an unjoined saved checkout's branch tip under refs/wuji/kept/<branch name>/<op id>/branch — tests/folders/checkout.rs::drop_request_set_aside_keeps_a_checkouts_tips_under_refs_wuji_kept["unjoined, saved"]
+- Keep an unjoined unsaved checkout's branch and snapshot under refs/wuji/kept/<branch name>/<op id>/ — tests/folders/checkout.rs::drop_request_set_aside_keeps_a_checkouts_tips_under_refs_wuji_kept["unjoined, unsaved"]
+- A saved checkout its parent contains keeps nothing — tests/folders/checkout.rs::drop_request_set_aside_keeps_a_checkouts_tips_under_refs_wuji_kept["contained, saved"]
+- Keep the branch of a checkout its parent holds only by content — tests/folders/checkout.rs::drop_request_set_aside_keeps_a_checkouts_tips_under_refs_wuji_kept["on the parent by content, saved"]
+- Name a request's kept ref under refs/wuji/dropped/<zone>/<request>/<op id>/ — src/plan/kept_ref_tests.rs::kept_ref_names_each_owner_or_refuses["request"]
+- Name a zone's kept ref under refs/wuji/dropped/zone/<zone>/<op id>/ — src/plan/kept_ref_tests.rs::kept_ref_names_each_owner_or_refuses["zone"]
+- Name a checkout's kept ref under refs/wuji/kept/<branch name>/<op id>/ — src/plan/kept_ref_tests.rs::kept_ref_names_each_owner_or_refuses["checkout"]
+- Keep the slashes of a checkout's branch name in its kept ref — src/plan/kept_ref_tests.rs::kept_ref_names_each_owner_or_refuses["checkout name with a slash"]
+- Refuse to name a kept ref for a checkout branch outside refs/heads/ — src/plan/kept_ref_tests.rs::kept_ref_names_each_owner_or_refuses["checkout on a tag"]
+- Refuse to name a kept ref for a checkout branch with an empty name — src/plan/kept_ref_tests.rs::kept_ref_names_each_owner_or_refuses["checkout with no name"]
 
 ## force_remove_set_aside
 
@@ -520,6 +561,9 @@
 - Report a ref race after teardown as RemovedRefsLeft — tests/folders/force_remove.rs::force_with_the_branch_moved_in_teardown_is_removed_refs_left_and_keeps_the_files
 - Report a malformed folder record rather than deleting its folder — tests/folders/force_remove.rs::force_refuses_a_malformed_record_without_deleting_the_folder
 - Without a branch keep any snapshot of a gone request — tests/folders/force_remove.rs::ff_fs_force_gone_snapshot_without_branch
+- Keep an unjoined unsaved checkout's branch and snapshot under refs/wuji/kept/<branch name>/<op id>/ in one folder-drop op that deletes its branch and checkout-snap ref — tests/folders/checkout.rs::force_remove_set_aside_keeps_an_unjoined_unsaved_checkouts_branch_and_snapshot_under_refs_wuji_kept
+- Name a checkout's kept branch and snapshot under refs/wuji/kept/<branch name>/<op id>/ — src/force_remove/force_kept_tests.rs::force_kept_keeps_the_branch_tip_and_the_snapshot_whenever_there_are_any["checkout tip and snapshot"]
+- Keep nothing for a checkout with no branch tip and no snapshot — src/force_remove/force_kept_tests.rs::force_kept_keeps_the_branch_tip_and_the_snapshot_whenever_there_are_any["checkout neither"]
 
 ## remove_every_folder
 
@@ -686,6 +730,14 @@
 - Leave the sibling and record for sweeping when the ref transaction fails after the step — tests/folders/set_aside.rs::remove_whose_refs_moved_after_the_step_leaves_the_files_for_the_sweep
 - Recover a completed repeat with no kept ref when the contained branch disappears — tests/folders/removal.rs::repeat_whose_contained_branch_goes_meanwhile_answers_from_the_record_with_nothing_kept
 - If restoring the folder fails remove the record and return Io naming the sibling — tests/folders/set_aside.rs::failed_put_back_names_the_set_aside_folder_and_keeps_it
+- Remove a checkout contained in its parent with its branch and checkout-snap ref in one folder-remove op — tests/folders/checkout.rs::remove_set_aside_removes_a_checkout_its_branch_and_its_snapshot_ref_in_one_op["snapshot ref"]
+- Name the checkout-snap ref by the whole branch name, slashes included — tests/folders/checkout.rs::remove_set_aside_removes_a_checkout_its_branch_and_its_snapshot_ref_in_one_op["branch name with a slash"]
+- Delete only the branch of a checkout with no snapshot ref — tests/folders/checkout.rs::remove_set_aside_removes_a_checkout_its_branch_and_its_snapshot_ref_in_one_op["no snapshot ref"]
+- Remove the entry, branch and checkout-snap ref of a gone checkout — tests/folders/checkout.rs::remove_set_aside_removes_a_checkout_its_branch_and_its_snapshot_ref_in_one_op["folder gone"]
+- Refuse an unsaved checkout as NotRemovedUnsaved without changes — tests/folders/checkout.rs::remove_set_aside_refuses_a_checkout_whose_work_would_be_lost_without_changes["unsaved"]
+- Refuse a checkout its parent does not contain as NotJoined naming its branch and its parent, without changes — tests/folders/checkout.rs::remove_set_aside_refuses_a_checkout_whose_work_would_be_lost_without_changes["not in its parent"]
+- Refuse a checkout whose parent branch is gone as ParentMissing naming the parent, without changes — tests/folders/checkout.rs::remove_set_aside_refuses_a_checkout_whose_work_would_be_lost_without_changes["parent gone"]
+- Remove a checkout its parent holds by content and keep its tip under refs/wuji/kept/<branch name>/<op id>/branch, answering Kept on Zone — tests/folders/checkout.rs::remove_set_aside_removes_a_checkout_its_parent_holds_by_content_and_keeps_its_tip_under_refs_wuji_kept
 
 ## uninit_folder_checks
 
@@ -802,6 +854,7 @@
 - Accept a named dropped ref at its own id — src/sweep/extra_ref_verdict_tests.rs::a_dropped_ref_is_an_ordinary_extra_ref["present"]
 - Skip a missing dropped ref — src/sweep/extra_ref_verdict_tests.rs::a_dropped_ref_is_an_ordinary_extra_ref["absent"]
 - Refuse a protected dropped ref naming its protector — src/sweep/extra_ref_verdict_tests.rs::a_dropped_ref_is_an_ordinary_extra_ref["protected"]
+- Accept a named ref under refs/wuji/kept/ as an ordinary extra ref — src/sweep/extra_ref_verdict_tests.rs::a_kept_ref_is_an_ordinary_extra_ref
 - Order closed snapshots before joined branches and their snapshots, with extras last — src/sweep/sweep_pick_tests.rs::closed_snapshot_refs_then_joined_then_extras
 - Insert stale replay records between closed snapshots and joined branches — src/sweep/sweep_pick_tests.rs::a_stale_replayed_ref_comes_after_closed_snapshots_and_before_joined_and_extras
 - Key the folder-sweep-refs op by its id and record the actor, time and ref count — src/sweep/sweep_refs_op_tests.rs::deletes_each_ref_from_where_it_was_read
@@ -916,6 +969,9 @@
 - Return Git when finding the common directory or listing refs fails — tests/folders/disk_unreadable_folder.rs::disk_returns_git_instead_of_a_partial_report_when_listing_or_estimation_fails
 - Return Git when the merge-base query for a leftover fails — tests/folders/disk_unreadable_folder.rs::disk_returns_git_instead_of_a_partial_report_when_listing_or_estimation_fails
 - Return Git when measuring objects reachable only from selected refs fails — tests/folders/disk_unreadable_folder.rs::disk_returns_git_instead_of_a_partial_report_when_listing_or_estimation_fails
+- List a checkout as ListedRecord::Checkout with its record — tests/folders/disk_cases.rs::disk_lists_a_checkout_with_its_checkout_record[gone=false]
+- Skip a gone checkout, carrying its record as ListedRecord::Checkout — tests/folders/disk_cases.rs::disk_lists_a_checkout_with_its_checkout_record[gone=true]
+- Read a folder's or a checkout's record with its volume, and None without a record — src/make/read_listed_record_tests.rs::read_listed_record_cases
 
 ## folder_unsaved
 
@@ -963,6 +1019,12 @@
 - Turn sparse checkout off and report the whole tree as changed when narrowing a sparse zone to dot — tests/folders/whole.rs::narrow_sparse_zone_to_dot_turns_it_whole_and_keeps_edits_and_record
 - Return NotAFolder if the worktree lacks a record — tests/folders/widen_narrow.rs::widen_and_narrow_refuse_a_worktree_with_no_record_as_not_a_folder
 - Return Lock if the folder lock stays held past the wait bound — tests/folders/widen_narrow.rs::widen_and_narrow_under_a_held_folder_lock_are_refused_naming_the_holder_with_the_cone_unchanged
+- Use the checkout record's paths instead of caller paths — src/cone/narrow_cone_tests.rs::each_kind_of_folder_narrows_to_its_own_cone_or_is_refused["checkout: its record's paths, the caller's ignored"]
+- Honor a checkout record that holds the whole tree — src/cone/narrow_cone_tests.rs::each_kind_of_folder_narrows_to_its_own_cone_or_is_refused["checkout whose record holds the whole tree"]
+- Return Plan for a checkout record with no paths — src/cone/narrow_cone_tests.rs::each_kind_of_folder_narrows_to_its_own_cone_or_is_refused["checkout whose record names no path"]
+- Restore a widened checkout's cone to its record's paths, a needed path included, without rewriting the record — tests/folders/widen_narrow.rs::checkout_widen_and_narrow_restore_the_records_paths["narrow ignores the caller's paths"]
+- Repeating narrow on a checkout reports unchanged — tests/folders/widen_narrow.rs::checkout_widen_and_narrow_restore_the_records_paths["narrow again"]
+- Turn sparse checkout off in a sparse checkout whose record holds dot, and report a repeat unchanged — tests/folders/widen_narrow.rs::checkout_narrow_with_a_whole_record_turns_sparse_off
 
 ## widen_waiting
 
@@ -984,6 +1046,8 @@
 - Check a missing path even in a whole folder before reporting unchanged — tests/folders/whole.rs::widen_of_a_whole_folder_refuses_a_path_not_in_the_repository
 - Return NotAFolder for a worktree without a record — tests/folders/widen_narrow.rs::widen_and_narrow_refuse_a_worktree_with_no_record_as_not_a_folder
 - Return Lock if the folder lock stays held past the wait bound — tests/folders/widen_narrow.rs::widen_and_narrow_under_a_held_folder_lock_are_refused_naming_the_holder_with_the_cone_unchanged
+- Widen a checkout by a file's parent without rewriting its record — tests/folders/widen_narrow.rs::checkout_widen_and_narrow_restore_the_records_paths["widen adds a path"]
+- Repeating a covered path on a checkout reports unchanged — tests/folders/widen_narrow.rs::checkout_widen_and_narrow_restore_the_records_paths["widen again"]
 
 ## move_folder_with_receipts
 
@@ -1079,6 +1143,19 @@
 - Set the cone against the new tree even when a path changes kind — tests/folders/restart.rs::restart_sets_the_cone_by_the_start_tree_when_a_file_became_a_folder
 - Disable sparse checkout for a whole-tree restart — tests/folders/restart.rs::restart_with_dot_turns_the_folder_whole_and_with_no_paths_leaves_the_top_level_files
 - Use the empty cone for a restart with no paths — tests/folders/restart.rs::restart_with_dot_turns_the_folder_whole_and_with_no_paths_leaves_the_top_level_files
+- Refuse a checkout on the zone's branch as CheckoutFolder naming its path, with nothing changed — tests/folders/checkout_refusals.rs::zone_request_and_attempt_functions_refuse_a_checkout_by_its_kind_and_change_nothing["restart_zone_waiting"]
+- Pass over a checkout on any branch but the zone's — src/moves/zone_folders_tests.rs::zone_folders_passes_over_a_checkout_unless_it_is_on_the_zone_branch
+
+## need_checkout_waiting
+
+- Append each new path to the checkout record's paths in the order given — src/need/add_checkout_paths_tests.rs::add_checkout_paths_appends_new_paths_and_skips_held_ones
+- Skip a path the checkout record already holds — src/need/add_checkout_paths_tests.rs::add_checkout_paths_appends_new_paths_and_skips_held_ones
+- Answer the checkout's record with the new path appended, as stored, and widen the cone by it — tests/folders/checkout_need.rs::need_checkout_answers_the_record_with_the_added_paths_and_widens_the_cone["new path"]
+- A repeat answers the same record and leaves the cone as it was — tests/folders/checkout_need.rs::need_checkout_answers_the_record_with_the_added_paths_and_widens_the_cone["repeat"]
+- A repeat after an interruption between the record write and the sparse add finishes the cone from the record's paths — tests/folders/checkout_need.rs::repeated_checkout_need_finishes_interrupted_sparse_add
+- Record a top-level file without changing the cone — tests/folders/checkout_need.rs::need_checkout_answers_the_record_with_the_added_paths_and_widens_the_cone["top-level file"]
+- Record dot and turn the checkout whole — tests/folders/checkout_need.rs::need_checkout_answers_the_record_with_the_added_paths_and_widens_the_cone["whole tree"]
+- Write no need log line — tests/folders/checkout_need.rs::need_checkout_answers_the_record_with_the_added_paths_and_widens_the_cone
 
 ## need_records
 
@@ -1173,6 +1250,7 @@
 - Match zone, request and path together when deciding whether a missing line needs repair — tests/folders/need.rs::need_appends_a_line_unless_a_mending_repeat_finds_its_own["another path's line"]
 - Log a new addition even when a prior request with the same name logged that path — tests/folders/need.rs::need_appends_a_line_unless_a_mending_repeat_finds_its_own["a new need after an earlier request of that name"]
 - Return Lock before writing if folders stays held past the wait bound — tests/folders/need.rs::need_past_the_folders_wait_bound_is_refused_before_anything_is_written
+- Refuse a checkout as CheckoutFolder naming its path, with nothing changed — tests/folders/checkout_refusals.rs::zone_request_and_attempt_functions_refuse_a_checkout_by_its_kind_and_change_nothing["need_waiting"]
 
 ## folder_presence
 
@@ -1333,6 +1411,10 @@
 - remake_orphans: Return Git if setting the index or restoring the sparse cone fails: spec silent; a git failure passed up as Git
 - remake_orphans: Return BranchExists if a conflicting try branch appears before recreation: spec silent; it names BranchExists only for a request asked again on another base (WO-folders-7)
 - remake_orphans: Return Oplog if recreating the branch cannot be logged: spec silent; an op log failure passed up as Oplog
+- make_checkout_folder_waiting: Return Plan for a branch or parent not named refs/heads/<name>, before anything is read: guard; SPEC-checkouts names full ref names but no refusal for another name
+- make_checkout_folder_waiting: A Wuji folder already at the path returns DifferentFolder, and any other non-empty path NotAFolder, before the branch is made: no checkout case; the same path check is tested through make_request_folder_waiting
+- make_checkout_folder_waiting: A free disk below the floor returns BelowFloor before the branch is made: no checkout case; the same check is tested through make_request_folder_waiting
+- make_checkout_folder_waiting: A record removed before the folder is filled returns RemovedMeanwhile: no checkout case
 - make_request_folder_on_waiting: A missing zone branch returns ZoneBranchMissing even with an explicit base: SPEC-folders:642-646 does not specify a missing zone with an explicit base.
 - make_request_folder_on_waiting: A failed partner record read returns Io naming the record path: The make contract does not name this record I/O mapping.
 - make_request_folder_waiting: An existing empty directory outside the worktree list accepts a new request: The spec does not name adoption of an unlisted empty directory.
@@ -1385,6 +1467,7 @@
 - remove_set_aside: Return Io naming the Git lock file if reading or deleting it fails: error path; the spec names Io only for the lock file's write-back
 - remove_set_aside: Return RefMoved with the actual tip if a repeat finds the branch at a different commit: spec silent on the RefMoved answer
 - remove_set_aside: Return RefMoved if even the op-id-qualified retry is repeated: guard, spec silent
+- remove_set_aside: Refuse a checkout whose HEAD is on another branch than its record's as NotAFolder: guard, spec silent for a checkout
 - uninit_folder_checks: Return Git if listing worktrees or reading a snapshot ref or tree fails: error path
 - finish_set_aside: A missing record after successful deletion counts as success: spec silent
 - finish_set_aside: A record deletion failure reports the set-aside path and names the record in the reason: error path; spec silent on a record that cannot be removed

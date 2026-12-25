@@ -8,10 +8,11 @@ use super::folder_state::folder_state;
 use super::step_check::step_check;
 use super::unsaved_refusal::unsaved_refusal;
 use super::{head_refusal, recorded_removed, FolderRefs, JoinReads, Joined, SavedState};
-use wuji_types::{ContentOn, FolderError, FolderKind, Removed, SetAside, snap_ref};
+use wuji_types::{ContentOn, FolderError, FolderKind, Removed, SetAside, snap_ref, Worktree};
 use crate::drop_request::{gone_snapshot_differs, locate_folder};
-use crate::make::not_a_folder;
-use crate::teardown::{FolderLocks, name_set_aside, Teardown};
+use crate::make::{not_a_folder, read_checkout_record};
+use crate::plan::KeptOwner;
+use crate::teardown::{checkout_removal, FolderLocks, FolderRemoval, name_set_aside, Teardown};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn remove_folder<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + ?Sized, L: LogOps>(
@@ -29,36 +30,79 @@ pub(crate) fn remove_folder<G: GitRepo + GitRefs + GitHistory + GitFolder + GitO
     let Some(admin_dir) = worktree.admin_dir.clone() else {
         return Err(not_a_folder(folder, "git keeps no admin folder for it, so it is not a Wuji folder"));
     };
-    let (head, tip, record) = folder_state(git, fs, folder, &worktree, &admin_dir, gone.is_some())?;
-    let (request, snap_name, snap_tip) = match (record.kind, &record.request) {
+    let FolderRemoval { branch, tip, snap, keep } = match read_checkout_record(fs, &admin_dir)? {
+        Some(record) => checkout_removal(git, log, folder, &worktree, gone.is_some(), &record, &state)?,
+        None => request_removal(
+            git, log, fs, folder, &worktree, &admin_dir, gone.is_some(), &state, receipts, origin,
+        )?,
+    };
+    let teardowns = name_set_aside(log, vec![Teardown {
+        path: worktree.path,
+        admin_dir,
+        gone: gone.clone(),
+        set_aside: None,
+    }]);
+    let snap = snap.as_ref().map(|(name, oid)| (name.as_str(), oid));
+    let keep = keep.as_ref().map(|(owner, on)| (owner, *on));
+    let (aside, kept) = delete_folder_refs(
+        git,
+        log,
+        fs,
+        folder,
+        FolderRefs { branch: &branch, tip: &tip, snap, keep },
+        actor,
+        &teardowns,
+        locks.wait,
+    )?;
+    match gone {
+        Some(evidence) => Ok((Removed::Gone { evidence, kept }, aside)),
+        None => Ok((Removed::Present { kept }, aside)),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn request_removal<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + ?Sized, L: LogOps>(
+    git: &G,
+    log: &L,
+    fs: &dyn FileSystem,
+    folder: &Path,
+    worktree: &Worktree,
+    admin_dir: &Path,
+    gone: bool,
+    state: &SavedState<'_>,
+    receipts: &dyn Fn(&Path) -> bool,
+    origin: &str,
+) -> Result<FolderRemoval, FolderError> {
+    let (head, tip, record) = folder_state(git, fs, folder, worktree, admin_dir, gone)?;
+    let (request, snap) = match (record.kind, &record.request) {
         (FolderKind::Attempt(k), _) => {
             return Err(FolderError::AttemptFolder {
                 path: folder.to_path_buf(),
                 k,
             })
         }
-        (FolderKind::Zone, _) => (String::new(), String::new(), None),
+        (FolderKind::Zone, _) => (String::new(), None),
         (FolderKind::Request, Some(request)) => {
             let snap_name = snap_ref(&record.zone, request).map_err(FolderError::Plan)?;
             let snap_tip = git.read_ref(&snap_name).map_err(FolderError::Git)?;
-            (request.clone(), snap_name, snap_tip)
+            (request.clone(), snap_tip.map(|oid| (snap_name, oid)))
         }
         (FolderKind::Request, None) => return Err(not_a_folder(folder, "its record names no request")),
     };
     head_refusal(folder, &record, &request, &head)?;
-    if gone.is_none() {
+    if !gone {
         if let Some(err) = unsaved_refusal(folder, state.saved, state.refused, state.cap) {
             return Err(err);
         }
     }
-    if gone_snapshot_differs(git, gone.is_some(), snap_tip.as_ref(), &tip)? {
+    if gone_snapshot_differs(git, gone, snap.as_ref().map(|(_, oid)| oid), &tip)? {
         return Err(FolderError::NotRemovedUnsaved {
             path: folder.to_path_buf(),
             refused: vec![],
             cap: None,
         });
     }
-    let keep = match step_check(
+    let on = match step_check(
         git,
         folder,
         &record,
@@ -75,28 +119,8 @@ pub(crate) fn remove_folder<G: GitRepo + GitRefs + GitHistory + GitFolder + GitO
         Joined::ByContent(on) => Some(on),
         Joined::Merged => Some(ContentOn::Zone),
         Joined::Contained => None,
-    }
-    .map(|on| (record.zone.as_str(), request.as_str(), on));
+    };
     attempts_refusal(git, folder, &record.zone, &request)?;
-    let teardowns = name_set_aside(log, vec![Teardown {
-        path: worktree.path,
-        admin_dir,
-        gone: gone.clone(),
-        set_aside: None,
-    }]);
-    let snap = snap_tip.as_ref().map(|oid| (snap_name.as_str(), oid));
-    let (aside, kept) = delete_folder_refs(
-        git,
-        log,
-        fs,
-        folder,
-        FolderRefs { branch: &head, tip: &tip, snap, keep },
-        actor,
-        &teardowns,
-        locks.wait,
-    )?;
-    match gone {
-        Some(evidence) => Ok((Removed::Gone { evidence, kept }, aside)),
-        None => Ok((Removed::Present { kept }, aside)),
-    }
+    let keep = on.map(|on| (KeptOwner::Request { zone: record.zone, request }, on));
+    Ok(FolderRemoval { branch: head, tip, snap, keep })
 }

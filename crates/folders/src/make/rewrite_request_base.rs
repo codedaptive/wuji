@@ -2,8 +2,7 @@ use std::path::Path;
 
 use wuji_api::{FileSystem, GitRepo};
 
-use super::read_record_and_partners::read_record_and_partners;
-use super::{not_a_folder, write_folder_record};
+use super::{required_record, write_folder_record};
 use wuji_types::{FolderError, FolderKind, FolderRecord, RecordedBase};
 use crate::plan::check_partner;
 use crate::record::RecordRead;
@@ -13,9 +12,7 @@ pub fn rewrite_request_base<G: GitRepo + ?Sized>(git: &G, fs: &dyn FileSystem, f
         check_partner(partner).map_err(FolderError::Plan)?;
     }
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
-    let Some(RecordRead { record: existing, volume, .. }) = read_record_and_partners(fs, &git_dir)? else {
-        return Err(not_a_folder(folder, "a worktree with no Wuji folder record"));
-    };
+    let RecordRead { record: existing, volume, .. } = required_record(fs, &git_dir, folder)?;
     match existing.kind {
         FolderKind::Zone => {
             return Err(FolderError::ZoneFolder {

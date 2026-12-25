@@ -1,7 +1,4 @@
-// codechi:test rit
-//! extra_ref_verdict: refs/heads/, refs/wuji/ (but refs/wuji/dropped/) and refs/remotes/ names are refused even when
-//! absent; a protected ref is refused naming its protector; an absent ref is skipped; a present one is accepted with
-//! its id. A dropped ref is an ordinary extra ref: present accepted, absent skipped, protected refused.
+// codechi:test zut
 
 use wuji_types::ProtectedRef;
 
@@ -89,6 +86,20 @@ fn a_dropped_ref_is_an_ordinary_extra_ref() {
     let rows = [
         ("present", KEPT, vec![], ExtraRef::Accept(oid(B))),
         ("absent", "refs/wuji/dropped/z/r/op-2/branch", vec![], ExtraRef::Skip),
+        ("protected", KEPT, vec![guard(KEPT, "forge")], ExtraRef::Refuse("is protected by forge".to_string())),
+    ];
+    for (case, refname, protected, expected) in rows {
+        assert_eq!(extra_ref_verdict(refname, &input, &protected), expected, "{case}");
+    }
+}
+
+#[test]
+fn a_kept_ref_is_an_ordinary_extra_ref() {
+    const KEPT: &str = "refs/wuji/kept/fix-a/op-1/branch";
+    let input = refs(&[(A, "refs/wuji/kept/fix-a/op-1/snapshot"), (B, KEPT)]);
+    let rows = [
+        ("present", KEPT, vec![], ExtraRef::Accept(oid(B))),
+        ("absent", "refs/wuji/kept/fix-a/op-2/branch", vec![], ExtraRef::Skip),
         ("protected", KEPT, vec![guard(KEPT, "forge")], ExtraRef::Refuse("is protected by forge".to_string())),
     ];
     for (case, refname, protected, expected) in rows {

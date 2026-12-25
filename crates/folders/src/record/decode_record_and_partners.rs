@@ -1,10 +1,14 @@
 use wuji_types::{FolderKind, FolderRecord, Oid, RecordError, attempt_number};
 
+use super::record_fields::record_fields;
+use super::record_members::record_members;
 use super::record_merge::record_merge;
 use super::record_partners::record_partners;
 use super::record_volume::record_volume;
+use super::take_string::take_string;
+use super::take_strings::take_strings;
 use super::RecordRead;
-use super::{parse_record_json, JsonError, RecordJsonValue};
+use super::RecordJsonValue;
 
 /// The keys of a record, in the order encode_record_and_partners writes them; "attempt" is present on attempt
 /// records only, "volume" on records with a volume only, "partners" on request records with partners only, "merge"
@@ -29,12 +33,8 @@ pub(crate) fn decode_record_and_partners(
 }
 
 fn record(text: &str) -> Result<RecordRead, String> {
-    let members = parse_record_json(text).map_err(|e| match e {
-        JsonError::EndOfInput => "the text ends before the record is complete".to_string(),
-        JsonError::Invalid(reason) => reason,
-    })?;
     let [kind, attempt, zone, request, base, work_order_paths, needed_paths, parent, volume, partners, merge] =
-        fields(members)?;
+        record_fields(record_members(text)?, &KEYS)?;
     let kind = kind_named(take_string(kind, "kind")?, attempt)?;
     let request = take_optional_string(request, "request")?;
     match (kind, &request) {
@@ -67,21 +67,6 @@ fn record(text: &str) -> Result<RecordRead, String> {
     })
 }
 
-/// One slot per name in KEYS, holding that key's value or None when absent; refuses an unknown key and a
-/// key given twice.
-fn fields(members: Vec<(String, RecordJsonValue)>) -> Result<[Option<RecordJsonValue>; 11], String> {
-    let mut slots: [Option<RecordJsonValue>; 11] = Default::default();
-    for (name, value) in members {
-        let Some(i) = KEYS.iter().position(|k| *k == name) else {
-            return Err(format!("unknown key {name:?}"));
-        };
-        if slots[i].replace(value).is_some() {
-            return Err(format!("key {name:?} appears twice"));
-        }
-    }
-    Ok(slots)
-}
-
 /// The kind `name` names; `attempt` is the "attempt" key's value, which only an attempt record may have.
 fn kind_named(name: String, attempt: Option<RecordJsonValue>) -> Result<FolderKind, String> {
     match (name.as_str(), attempt) {
@@ -98,27 +83,11 @@ fn kind_named(name: String, attempt: Option<RecordJsonValue>) -> Result<FolderKi
     }
 }
 
-fn take_string(slot: Option<RecordJsonValue>, name: &str) -> Result<String, String> {
-    match slot {
-        Some(RecordJsonValue::String(s)) => Ok(s),
-        Some(_) => Err(format!("{name} is not a string")),
-        None => Err(format!("missing key {name:?}")),
-    }
-}
-
 fn take_optional_string(slot: Option<RecordJsonValue>, name: &str) -> Result<Option<String>, String> {
     match slot {
         Some(RecordJsonValue::String(s)) => Ok(Some(s)),
         Some(RecordJsonValue::Null) => Ok(None),
         Some(_) => Err(format!("{name} is not a string or null")),
-        None => Err(format!("missing key {name:?}")),
-    }
-}
-
-fn take_strings(slot: Option<RecordJsonValue>, name: &str) -> Result<Vec<String>, String> {
-    match slot {
-        Some(RecordJsonValue::Strings(items)) => Ok(items),
-        Some(_) => Err(format!("{name} is not an array of strings")),
         None => Err(format!("missing key {name:?}")),
     }
 }
