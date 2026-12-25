@@ -1,6 +1,5 @@
 // codechi:test zut
-use super::find_local_done;
-use wuji_types::{MarkedRecord, OpPhase, OpRecord};
+use wuji_types::{find_local_done_in, MarkedRecord, OpPhase, OpRecord};
 
 fn marked(op_id: &str, key: &str, phase: OpPhase, remote: Option<&str>) -> MarkedRecord {
     MarkedRecord {
@@ -28,6 +27,6 @@ fn finds_the_first_local_done_with_the_key() {
         ("two local dones", vec![local(), marked("later", "k", Done, None)], Some("local")),
     ];
     for (name, records, expected) in cases {
-        assert_eq!(find_local_done(&records, "k").map(|m| m.record.op_id.as_str()), expected, "{name}");
+        assert_eq!(find_local_done_in(&records, "k").map(|m| m.record.op_id.as_str()), expected, "{name}");
     }
 }

@@ -1,7 +1,7 @@
 use crate::{held_oplog::held_oplog, intent::intent, LogMemory};
 use wuji_api::{GitHistory, GitRefs};
 use wuji_types::{
-    ApplyOutcome, Op, OpPhase, OpResult, OplogError, ProtectedRef, RefMove, RefUpdate,
+    ApplyOutcome, Op, OpResult, OplogError, ProtectedRef, RefMove, RefUpdate,
     UpdateRefsOutcome, ValuedOutcome,
 };
 
@@ -11,11 +11,7 @@ pub(crate) fn apply_core<G: ?Sized + GitRefs + GitHistory>(
 ) -> Result<ValuedOutcome, OplogError> {
     log.check_failure(method)?;
     held_oplog(log, &op.key, || {
-        let done = log.lock().records.iter().find(|entry| {
-            !entry.is_remote_marked()
-                && entry.record.key == op.key
-                && entry.record.phase == OpPhase::Done
-        }).cloned();
+        let done = wuji_types::find_local_done_in(&log.lock().records, &op.key).cloned();
         if let Some(entry) = done {
             return Ok(ValuedOutcome {
                 outcome: ApplyOutcome::Repeated(entry.record), values: entry.values,

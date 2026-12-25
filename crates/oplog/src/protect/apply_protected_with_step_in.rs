@@ -3,7 +3,7 @@ use wuji_types::{
     check_ref_moves, check_ref_names, close_record, ApplyOutcome, Op, OpPhase, OpResult,
     OplogError, ProtectedRef, ValuedOutcome,
 };
-use crate::apply::{find_local_done, hold_oplog, transact_and_close};
+use crate::apply::{hold_oplog, transact_and_close};
 use crate::store::{append_marked_record, intent_record, read_marked_log_in, unix_seconds};
 
 pub fn apply_protected_with_step_in<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(
@@ -15,7 +15,7 @@ pub fn apply_protected_with_step_in<G: ?Sized + wuji_api::GitRefs + wuji_api::Gi
     step: impl FnOnce() -> Result<(), OplogError>,
 ) -> Result<ValuedOutcome, OplogError> {
     hold_oplog(store, &op.key, || {
-        if let Some(done) = find_local_done(&read_marked_log_in(store)?.records, &op.key) {
+        if let Some(done) = wuji_types::find_local_done_in(&read_marked_log_in(store)?.records, &op.key) {
             return Ok(ValuedOutcome {
                 outcome: ApplyOutcome::Repeated(done.record.clone()),
                 values: done.values.clone(),

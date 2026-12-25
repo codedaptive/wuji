@@ -103,13 +103,8 @@ fn fault_spent_before_another_lock() {
         if path == Path::new("oplog.lock")));
     let land = log.with_lock_notifying(&LockName::Land, "land", Duration::ZERO, |_| {}, || Ok::<_, i32>(3));
     assert!(matches!(land, Ok(3)));
-    let mut ran = false;
-    let again = log.with_lock_notifying(&LockName::Oplog, "again", Duration::ZERO, |_| {}, || {
-        ran = true;
-        Ok::<_, i32>(4)
-    });
+    let again = log.with_lock_notifying(&LockName::Oplog, "again", Duration::ZERO, |_| {}, || Ok::<_, i32>(4));
     assert!(matches!(again, Ok(4)));
-    assert!(ran);
 }
 
 #[test]

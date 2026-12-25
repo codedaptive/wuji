@@ -1,6 +1,6 @@
 use wuji_api::OplogStore;
 use wuji_types::{check_ref_names, ApplyOutcome, Op, OplogError, ValuedOutcome};
-use super::{find_local_done, transact_and_close};
+use super::transact_and_close;
 use crate::store::{append_marked_record, intent_record, read_marked_log_in};
 
 pub(crate) fn apply_held<G: ?Sized + wuji_api::GitRefs>(
@@ -9,7 +9,7 @@ pub(crate) fn apply_held<G: ?Sized + wuji_api::GitRefs>(
     op: &Op,
     values: &[(String, String)],
 ) -> Result<ValuedOutcome, OplogError> {
-    if let Some(done) = find_local_done(&read_marked_log_in(store)?.records, &op.key) {
+    if let Some(done) = wuji_types::find_local_done_in(&read_marked_log_in(store)?.records, &op.key) {
         return Ok(ValuedOutcome {
             outcome: ApplyOutcome::Repeated(done.record.clone()),
             values: done.values.clone(),

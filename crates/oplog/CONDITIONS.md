@@ -115,9 +115,9 @@
 - Pick the first done for the exact key — src/apply/find_done_record_tests.rs::finds_the_done_record_with_the_key[5]
 - Empty log, other keys, intents and failures yield none — src/apply/find_done_record_tests.rs::finds_the_done_record_with_the_key[3]
 
-## find_local_done
+## find_local_done_in (wuji_types, as oplog uses it)
 
-- Answer the first done record with the key and no remote mark, passing over remote, failed, intent and other-key records — src/apply/find_local_done_tests.rs
+- Answer the first done record with the key and no remote mark, passing over remote, failed, intent and key-prefix records — src/apply/find_local_done_tests.rs
 
 ## new_op_id_in
 
