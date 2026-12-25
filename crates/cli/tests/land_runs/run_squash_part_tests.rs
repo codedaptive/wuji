@@ -221,7 +221,7 @@ fn lock_case(name: wuji_types::LockName) {
     commit(&root, "r2", "src/a/y", "held\n");
     let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "squash-part-holder".into(), since: 123 };
     crate::support::join_wait(&root.join(".git"), 0);
-    let held = oplog::acquire_lock_in(oplog_files::Files::at(&root.join(".git")).store(), &name, &holder).unwrap();
+    let held = crate::support::with_store(&root.join(".git"), |store| oplog::acquire_lock_in(store, &name, &holder)).unwrap();
     let before = refs(&root);
     let report = check(squash(&root, &["--without", "r2"]), "squash", 4, "busy");
     assert_eq!(report.number("holder_pid"), u64::from(holder.pid));

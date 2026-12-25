@@ -41,10 +41,10 @@ fn after_publish_skips_a_listed_folder_gone_at_its_read() {
                 f.zone.clone()
             } else if recorded {
                 let folder = f.root.join("gone-request");
-                let files = oplog_files::Files::at(&f.common);
-                let log = oplog::Log::new(&f.git, files.store());
-                log.recover().unwrap();
-                folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "peer", "gone-request", &["src".into()], wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+                crate::support::with_op_log(&f.git, &f.common, |log| {
+                    log.recover().unwrap();
+                    folders::make_request_folder_waiting(&setup(&f.git, &folder), log, "peer", "gone-request", &["src".into()], wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+                });
                 folder
             } else {
                 let folder = f.root.join("detached");

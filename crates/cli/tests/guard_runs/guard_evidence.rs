@@ -15,14 +15,13 @@ fn record(g: &Guard, name: &str, commit: &Oid) -> String {
     check(g.ccwuji(&words), "evidence", 0, "recorded").text("ref").to_string()
 }
 
-/// An open intent `op_id` moving main from the base to `new`, appended to the op log as apply_protected opens one.
 fn open_intent(g: &Guard, op_id: &str, new: &Oid) {
     let op = Op {
         op_id: op_id.into(), key: op_id.into(), kind: "publish-origin".into(), actor: "guard-validation".into(),
         reason: "an origin move opened by the test".into(), at: 1_700_000_000,
         moves: vec![RefMove { refname: MAIN.into(), old: Some(g.f.base.clone()), new: new.clone() }],
     };
-    oplog::append_op_record_in(oplog_files::Files::at(&g.f.common).store(), &oplog::intent_record(&op)).unwrap();
+    crate::support::with_store(&g.f.common, |store| oplog::append_op_record_in(store, &oplog::intent_record(&op))).unwrap();
 }
 
 #[test]
