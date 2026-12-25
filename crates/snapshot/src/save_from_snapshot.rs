@@ -2,7 +2,7 @@ use wuji_api::{GitFolder, GitHistory, GitObjects, GitRepo, LogOps};
 use crate::save_head::save_head;
 use crate::save_message::save_message;
 use crate::save_snapshot_onto::save_snapshot_onto;
-use crate::{SaveError, SaveRule, SavedWithSnapshot, SnapshotError, SnapshotOutcome, SnapshotTarget};
+use wuji_types::{SaveError, SaveRule, SavedWithSnapshot, SnapshotError, SnapshotOutcome, SnapshotTarget};
 use wuji_types::{Oid};
 
 pub fn save_from_snapshot<G, L>(

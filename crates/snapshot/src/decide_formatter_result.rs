@@ -1,4 +1,4 @@
-use crate::formatter_result::FormatterResult;
+use wuji_types::FormatterResult;
 use wuji_types::GroupRunEnd;
 
 pub(crate) fn decide_formatter_result(end: GroupRunEnd) -> FormatterResult {

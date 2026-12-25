@@ -1,6 +1,6 @@
 use wuji_api::{GitFolder, GitObjects};
 use crate::keeps_save_trailers::keeps_save_trailers;
-use crate::{SaveError, SnapshotError};
+use wuji_types::{SaveError, SnapshotError};
 use wuji_types::{HookedCommitOutcome, Oid};
 
 pub(crate) fn hooked_save_commit<G>(

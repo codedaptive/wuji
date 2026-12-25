@@ -1,5 +1,5 @@
 use crate::candidate_size::candidate_size;
-use crate::SnapshotError;
+use wuji_types::SnapshotError;
 use std::path::Path;
 use wuji_api::FileSystem;
 use wuji_types::FsEntryKind;

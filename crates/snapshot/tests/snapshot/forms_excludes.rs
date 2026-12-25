@@ -1,10 +1,10 @@
 // codechi:test rit
 use crate::support::{argv, blob, formatter, read_file, remove, tree_names, write, Fixture};
-use snapshot::{folder_saved_state, snapshot_folder, snapshot_folder_formatted, FormatterResult, RefusedFile};
+use snapshot::{folder_saved_state, snapshot_folder, snapshot_folder_formatted};
 use std::{path::PathBuf, time::Duration};
 use system_memory::{Answer, RunCall};
 use wuji_api::GitFolder;
-use wuji_types::Oid;
+use wuji_types::{FormatterResult, Oid, RefusedFile};
 
 const CAP: u64 = 7;
 

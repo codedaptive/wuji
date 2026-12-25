@@ -1,5 +1,5 @@
 use super::Fixture;
-use snapshot::Formatter;
+use wuji_types::Formatter;
 use std::{path::PathBuf, time::Duration};
 use system_memory::Answer;
 

@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::snapshot_trailers::snapshot_trailers;
-use crate::SnapshotTarget;
+use wuji_types::SnapshotTarget;
 
 #[test]
 fn request_then_zone() {

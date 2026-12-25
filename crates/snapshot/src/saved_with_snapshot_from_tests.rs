@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::saved_with_snapshot_from::saved_with_snapshot_from;
-use crate::{RefusedFile, SaveOutcome, SavedChange, SavedPath, SavedWithSnapshot, SnapshotOutcome};
+use wuji_types::{RefusedFile, SaveOutcome, SavedChange, SavedPath, SavedWithSnapshot, SnapshotOutcome};
 use wuji_types::Oid;
 use wuji_types::ChangeId;
 use std::path::PathBuf;

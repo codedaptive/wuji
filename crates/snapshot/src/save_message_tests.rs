@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::save_message::save_message;
-use crate::SnapshotError;
+use wuji_types::SnapshotError;
 
 fn reason(sentence: &str) -> String {
     match save_message(sentence) {

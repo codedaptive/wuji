@@ -1,8 +1,8 @@
 // codechi:test zit
 use crate::cap_candidate::CapCandidate;
 use crate::cap_refusals::cap_refusals;
-use crate::default_size_cap::DEFAULT_SIZE_CAP;
-use crate::refused_file::RefusedFile;
+use wuji_types::DEFAULT_SIZE_CAP;
+use wuji_types::RefusedFile;
 use std::path::PathBuf;
 
 fn candidate(path: &str, size: u64, in_head: bool) -> CapCandidate {

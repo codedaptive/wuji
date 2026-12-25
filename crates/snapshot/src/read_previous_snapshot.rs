@@ -1,6 +1,6 @@
 use wuji_api::{GitObjects, GitRefs};
 use crate::previous_snapshot::PreviousSnapshot;
-use crate::SnapshotError;
+use wuji_types::SnapshotError;
 
 pub(crate) fn read_previous_snapshot<G>(
     git: &G,

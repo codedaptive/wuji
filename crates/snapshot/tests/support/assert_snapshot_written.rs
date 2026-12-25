@@ -1,7 +1,6 @@
 use super::{op_records, read_ref, Fixture};
-use snapshot::SnapshotOutcome;
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{OpPhase, OpResult, Oid, RefMove};
+use wuji_types::{OpPhase, OpResult, Oid, RefMove, SnapshotOutcome};
 
 pub fn assert_snapshot_written(f: &Fixture, saved: &SnapshotOutcome, head: &Oid) {
     assert!(saved.written);

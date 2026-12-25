@@ -1,8 +1,8 @@
 // codechi:test rit
 use crate::support::{assert_snapshot_written, blob, commit, op_records, read_file, read_ref, tree_names, write, Fixture};
-use snapshot::{folder_saved_state, snapshot_folder, SnapshotError, DEFAULT_SIZE_CAP};
+use snapshot::{folder_saved_state, snapshot_folder};
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{GitError, OpPhase, OpResult, OplogError, RefMove};
+use wuji_types::{GitError, OpPhase, OpResult, OplogError, RefMove, SnapshotError, DEFAULT_SIZE_CAP};
 
 #[test]
 fn first_snapshot_saves_tree_parent_trailers_ref_and_attributed_op() {

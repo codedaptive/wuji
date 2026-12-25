@@ -1,13 +1,13 @@
 // codechi:test rit
 use crate::support::{argv, assert_snapshot_written, blob, formatter, op_records, read_ref, tree_names, write, Fixture};
-use snapshot::{
-    folder_saved_state, run_in_group, snapshot_folder_formatted, Formatter, FormatterResult, RefusedFile,
-    SnapshotError, DEFAULT_SIZE_CAP,
-};
+use snapshot::{folder_saved_state, run_in_group, snapshot_folder_formatted};
 use std::{ffi::OsString, io, path::{Path, PathBuf}, time::Duration};
 use system_memory::{Answer, Memory, Method, RunCall};
 use wuji_api::{GitFolder, Runner};
-use wuji_types::{ChildExit, GitError, GroupRunEnd, OplogError};
+use wuji_types::{
+    ChildEnd, ChildExit, Formatter, FormatterResult, GitError, GroupRunEnd, OplogError, RefusedFile, SnapshotError,
+    DEFAULT_SIZE_CAP,
+};
 
 struct AfterFormat<'a, F: Fn()> {
     memory: &'a Memory,
@@ -19,6 +19,20 @@ impl<F: Fn()> Runner for AfterFormat<'_, F> {
         let exit = self.memory.run(program, argv, folder, limit);
         (self.act)();
         exit
+    }
+
+    fn start_detached(&self, program: &Path, argv: &[OsString], folder: &Path) -> io::Result<()> {
+        let started = self.memory.start_detached(program, argv, folder);
+        (self.act)();
+        started
+    }
+
+    fn run_attached(
+        &self, program: &Path, argv: &[OsString], folder: &Path, input: Option<&[u8]>,
+    ) -> io::Result<ChildEnd> {
+        let end = self.memory.run_attached(program, argv, folder, input);
+        (self.act)();
+        end
     }
 }
 

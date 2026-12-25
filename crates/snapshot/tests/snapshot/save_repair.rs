@@ -1,8 +1,8 @@
 // codechi:test rit
 use crate::support::{blob, op_records, read_file, read_ref, remove, tree_names, write, Fixture};
-use snapshot::{save, SaveError, SaveRule, SnapshotError, DEFAULT_SIZE_CAP};
+use snapshot::save;
 use wuji_api::{GitFolder, GitObjects, GitRefs};
-use wuji_types::{GitError, OpPhase, OpResult, StatusPaths};
+use wuji_types::{GitError, OpPhase, OpResult, SaveError, SaveRule, SnapshotError, StatusPaths, DEFAULT_SIZE_CAP};
 
 #[test]
 fn a_save_after_index_not_set_repairs_the_stale_index_with_no_commit_ref_or_log_movement() {

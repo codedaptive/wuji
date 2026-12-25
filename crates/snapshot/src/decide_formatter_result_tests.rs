@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::decide_formatter_result::decide_formatter_result;
-use crate::formatter_result::FormatterResult;
+use wuji_types::FormatterResult;
 use wuji_types::GroupRunEnd;
 use std::time::Duration;
 

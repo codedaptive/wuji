@@ -1,4 +1,4 @@
-use crate::{SnapshotError, SnapshotTarget};
+use wuji_types::{SnapshotError, SnapshotTarget};
 use wuji_types::Oid;
 use wuji_types::{ChangeId, WujiTrailers};
 

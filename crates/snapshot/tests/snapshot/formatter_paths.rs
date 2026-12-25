@@ -1,9 +1,10 @@
 // codechi:test rit
 use crate::support::{argv, assert_snapshot_written, blob, formatter, read_file, remove, tree_names, write, Fixture};
-use snapshot::{snapshot_folder_formatted, FormatterResult, RefusedFile};
+use snapshot::snapshot_folder_formatted;
 use std::{path::PathBuf, time::Duration};
 use system_memory::{Answer, RunCall};
 use wuji_api::GitFolder;
+use wuji_types::{FormatterResult, RefusedFile};
 
 #[test]
 fn formatter_gets_only_regular_saved_changes_not_deleted_refused_excluded_or_replaced_by_folder_paths() {
