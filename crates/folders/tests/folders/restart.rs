@@ -1,11 +1,11 @@
 // codechi:test zit
 use super::maintenance_support::records;
-use crate::support::{commit, folder_log, setup, write, Fixture};
+use crate::support::{commit, commit_paths, folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
-use folders::{make_zone_folder_waiting, restart_zone_waiting};
-use wuji_types::{FolderError, Oid, OpPhase, RestartZone};
+use folders::{make_zone_folder_waiting, read_zone_merge, restart_zone_waiting, set_zone_merge};
+use wuji_types::{FolderError, Oid, OpPhase, RecordedBase, RequestPartner, RestartZone};
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo};
 
@@ -60,6 +60,49 @@ fn restart_keeps_the_old_tip_moves_the_zone_and_reuses_the_operation() {
     assert_eq!(second.kept_ref, first.kept_ref);
     assert_eq!(second.op_id, first.op_id);
     assert_eq!(done_restarts(&f), done_before + 1);
+}
+
+#[test]
+fn restart_clears_the_zone_merge_the_folder_stood_on() {
+    let f = Fixture::new();
+    let (folder, start) = restart_setup(&f);
+    let dir = f.git.git_dir(&folder).unwrap();
+    let merge = RecordedBase { base: f.head.clone(), partners: vec![RequestPartner {
+        zone: "partner".into(), request: None, tip: f.head.clone(),
+    }] };
+    set_zone_merge(f.git, &*f.files, &folder, Some(&merge)).unwrap();
+    assert_eq!(read_zone_merge(&*f.files, &dir).unwrap(), Some(merge));
+    let paths = zone_paths();
+    restart_zone_waiting(f.git, folder_log!(f), &*f.files, &restart_of(&start, &paths, None), FOLDERS_WAIT).unwrap();
+    assert_eq!(read_zone_merge(&*f.files, &dir).unwrap(), None);
+}
+
+#[test]
+fn restart_sets_the_cone_by_the_start_tree_when_a_file_became_a_folder() {
+    let f = Fixture::new();
+    let (folder, second) = restart_setup(&f);
+    let removed = commit_paths(f.git, &second, &[("needed/file", None)], "remove the file");
+    let start = commit_paths(f.git, &removed, &[("needed/file/inner", Some(b"inner\n"))], "add a folder there");
+    set_ref(f.git, "refs/heads/main", Some(&second), &start);
+    let paths = ["kit/zone".into(), "needed/file".into()];
+    restart_zone_waiting(f.git, folder_log!(f), &*f.files, &restart_of(&start, &paths, None), FOLDERS_WAIT).unwrap();
+    assert_eq!(f.git.sparse_list(&folder).unwrap(), [PathBuf::from("kit/zone"), PathBuf::from("needed/file")]);
+    assert_eq!(f.files.read(&folder.join("needed/file/inner")).unwrap(), Some(b"inner\n".to_vec()));
+}
+
+#[test]
+fn restart_with_dot_turns_the_folder_whole_and_with_no_paths_leaves_the_top_level_files() {
+    for (paths, whole) in [(vec![".".to_string()], true), (vec![], false)] {
+        let f = Fixture::new();
+        let (folder, start) = restart_setup(&f);
+        restart_zone_waiting(f.git, folder_log!(f), &*f.files, &restart_of(&start, &paths, None), FOLDERS_WAIT).unwrap();
+        assert_eq!(f.git.is_sparse(&folder).unwrap(), !whole, "{paths:?}");
+        if !whole { assert!(f.git.sparse_list(&folder).unwrap().is_empty()); }
+        for file in ["kit/zone/file", "other/file"] {
+            assert_eq!(f.files.entry(&folder.join(file)).unwrap().is_some(), whole, "{paths:?}: {file}");
+        }
+        assert!(f.files.entry(&folder.join("Cargo.toml")).unwrap().is_some(), "{paths:?}");
+    }
 }
 
 #[test]
