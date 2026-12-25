@@ -16,6 +16,7 @@ mod repo;
 mod resolve;
 mod runnable;
 mod set_mtime;
+mod set_unreadable;
 mod sparse_worktree;
 mod stamp;
 mod test_files;
@@ -71,6 +72,9 @@ mod runnable_tests;
 
 #[cfg(test)]
 mod set_mtime_tests;
+
+#[cfg(test)]
+mod set_unreadable_tests;
 
 #[cfg(test)]
 mod stamp_tests;

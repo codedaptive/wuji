@@ -28,6 +28,11 @@ impl FileSystemOwner for Owner {
     fn set_mtime(&self, path: &Path, secs: u64) {
         self.files.set_mtime(path, secs);
     }
+
+    fn make_unreadable(&self, path: &Path) -> bool {
+        self.files.set_unreadable(path);
+        true
+    }
 }
 
 fn owner() -> Owner {

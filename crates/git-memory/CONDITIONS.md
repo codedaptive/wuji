@@ -728,6 +728,8 @@
 - Stamp a link when it is made — src/test_files/make_link_tests.rs::make_link
 - Count a link's own time toward newest — src/test_files/tree_size_tests.rs::tree_size
 - Count a folder's time toward newest with no bytes, leaving out the root and skipped folders — src/test_files/tree_size_tests.rs::tree_size
+- Refuse measure_tree with PermissionDenied naming an unreadable folder at or below the path, not one under a skipped name — src/test_files/tree_size_tests.rs::tree_size_with_unreadable_folder
+- Mark a folder unreadable, through a link its target, and mark nothing for a file or a missing path — src/test_files/set_unreadable_tests.rs::set_unreadable
 
 ## TestFiles::write_whole_executable
 
