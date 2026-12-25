@@ -1,5 +1,5 @@
 // codechi:test zit
-use crate::support::{blob, op_records, read_file, read_ref, set_ref, write, Fixture};
+use crate::support::{blob, op_records, read_file, read_ref, request_target, set_ref, write, Fixture};
 use snapshot::{folder_saved_state, save, snapshot_folder};
 use wuji_api::{GitFolder, GitObjects, GitRefs};
 use wuji_types::{OpPhase, OpResult, SaveRule, StatusPaths, DEFAULT_SIZE_CAP};
@@ -10,10 +10,8 @@ fn attempts_have_independent_snapshot_chains_and_saved_reads_only_the_selected_r
     let files = &*f.files;
     let request = snapshot_folder(f.git, &f.log, files, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
     let request_ref = read_ref(&f, &f.refname);
-    let mut target = f.target.clone();
-    target.attempt = Some(3);
-    let mut other = f.target.clone();
-    other.attempt = Some(4);
+    let target = request_target("snapshot-zone", Some(3));
+    let other = request_target("snapshot-zone", Some(4));
     let selected_ref = "refs/wuji/trysnap/snapshot-zone/request-17/3";
     assert!(!folder_saved_state(f.git, files, &target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
     write(&f, "root.txt", b"attempt three content\n");
@@ -71,8 +69,7 @@ fn attempt_saves_move_only_the_try_branch_and_inherit_the_requests_change_id_wit
             set_ref(f.git, name, None, &seed);
         }
         f.git.put_on_branch(&f.top, &branch_ref, None).unwrap();
-        let mut target = f.target.clone();
-        target.attempt = Some(k);
+        let target = request_target("snapshot-zone", Some(k));
         write(&f, "root.txt", b"attempt saved change\n");
         let saved = save(f.git, &f.log, files, &target, "Save attempt", &[], DEFAULT_SIZE_CAP, &SaveRule::default()).unwrap();
         assert!(saved.written);
