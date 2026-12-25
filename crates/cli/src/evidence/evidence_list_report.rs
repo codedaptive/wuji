@@ -84,12 +84,10 @@ fn entry_line(entry: &EvidenceEntry) -> String {
     }
 }
 
-/// How next records the missing items: each named through land::evidence_items_text when any has '|'
-/// (evidence_names_text).
 fn missing_next(missing: &[(&str, &'static str)], commit: &Oid) -> String {
     let names: Vec<String> = missing.iter().map(|(name, _)| name.to_string()).collect();
     match evidence_names_text(&names) {
-        None => format!("record each missing name once it holds: ccwuji evidence add <name> {commit} --actor <name>"),
+        None => format!("record each missing name: ccwuji evidence add <name> {commit} --actor <name>"),
         Some(text) => format!("record {text} with ccwuji evidence add <name> {commit} --actor <name>"),
     }
 }

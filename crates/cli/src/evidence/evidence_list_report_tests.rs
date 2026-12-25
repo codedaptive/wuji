@@ -11,7 +11,7 @@ const COMMIT: &str = "abcdef0123456789abcdef0123456789abcdef01";
 const TREE: &str = "0123456789abcdef0123456789abcdef01234567";
 const NO_RULE_NEXT: &str =
     "set one with ccwuji init --require-land <name> --require-publish <name> --replace, or --require-none";
-const ADD_NEXT: &str = "record each missing name once it holds: ccwuji evidence add <name> \
+const ADD_NEXT: &str = "record each missing name: ccwuji evidence add <name> \
                         abcdef0123456789abcdef0123456789abcdef01 --actor <name>";
 
 fn approval() -> EvidenceEntry {
