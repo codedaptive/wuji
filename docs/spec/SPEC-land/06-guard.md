@@ -181,7 +181,9 @@ calling the binary; the decision is a pure function in land.
   the guard with only the hotfix names recorded.
 - Refusal text: why (only Wuji moves <ref>), who owns it (the landing surface), what to do (`ccwuji join`, or
   ask for a landing). On a protected branch the next is `ccwuji promote <branch> <commit>` and the owner whoever
-  publishes this repository. Exit non-zero, so git aborts the transaction or the push.
+  publishes this repository. A refusal for missing `publish` evidence says what to do as `record the evidence
+  with ccwuji evidence add <name> <commit>, or ask for a landing`: a VCS step only, never a judgement of when the
+  commit is proven (ADR 0156). Exit non-zero, so git aborts the transaction or the push.
 - So a direct `git update-ref`, `git commit` on those branches, and `git push` to them are each refused, and
   Wuji's own move goes through.
 

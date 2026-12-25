@@ -70,7 +70,7 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | `releases` | list the release lines found, locally and on the policy's remotes (ADR 0131) |
 | `guard install\|status` | the git hooks that keep integration, origin and the protected branches to Wuji; install's `--protect <branch>` lists a protected branch |
 | `guard-hook <name>` | run by git's hooks, not by hand; a refusal is exit 3, and git stops the push or the ref update it was preparing |
-| `bisect <last pass> <failed> --timeout <s> -- <command>...` | find the landing that broke a test |
+| `bisect <last pass> <failed> --timeout <s> -- <command>...` | find the first landing where the given command fails |
 | `backup`, `restore-backup <host>` | make a backup; restore from one |
 
 **Setup**
@@ -91,16 +91,16 @@ It changes nothing and reads no repository, as every help does; `--json` is the 
 `next` "ccwuji init", the steps as its `lines` and `topic` "operator" in place of `verbs`. The text, in this
 order, each step one command and one line on what it does:
 1. Set up once: `ccwuji init --origin main --integration integration --remote origin --zone <zone>=<path>...
-   --require-land approval --require-publish tests-passed --actor <you>`, then `ccwuji guard install --actor <you>`.
+   --require-land approval --require-publish <label> --actor <you>`, then `ccwuji guard install --actor <you>`.
 2. One folder per zone: `ccwuji folder zone <zone> <path> --actor <you>`.
 3. One folder per piece of work, handed to an agent: `ccwuji folder request <zone> <request> <path> --paths
    <path>... --actor <you>`. The agent then runs only its agent verbs.
 4. Review a zone's work as one change: `ccwuji squash <zone> --actor <you>`; read it; `ccwuji evidence add approval
    <change ID> --actor <you>`.
 5. Land it: `ccwuji would-merge <change ID> --actor <you>`, then `ccwuji land <commit> --actor <you>`.
-6. Test integration, record it, publish: run your tests on integration; `ccwuji evidence add tests-passed <commit>
+6. Record the evidence, publish: for each label your publish rule names, `ccwuji evidence add <label> <commit>
    --actor <you>`; `ccwuji publish --actor <you>`; `ccwuji after-publish <zone> --actor <you>`.
-7. When something goes wrong: tests failed, `ccwuji back-out --actor <you>`; a ref in the wrong place, `ccwuji log`
+7. When something goes wrong: a landing to take out, `ccwuji back-out --actor <you>`; a ref in the wrong place, `ccwuji log`
    then `ccwuji restore <op id> <ref> --actor <you>`; a command killed part way, run it again; another machine's
    work, `ccwuji backup` and `ccwuji restore-backup <host>`.
 The last line is `next: ccwuji init`. The program help's last group lists `help operator` with the line "the

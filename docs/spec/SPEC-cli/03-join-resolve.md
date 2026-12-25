@@ -17,10 +17,12 @@
      origin conflicted`, then whether item 1 saved the work and that nothing was joined. Its owner is the zone's
      coordinator, next `cd <folder>, then ccwuji resolve --actor <name>, then cd <request folder>, then ccwuji
      join` (01), where `<request folder>` is the folder join ran in. Every form below refuses alike.
-   - Joined (fast-forward of the zone): `next: wait for the zone's tests`. A repeat answers the same. The zone's
-     folder follows the zone branch to the new tip (06 "Zone folders follow their branch", ADR 0057).
+   - Joined (fast-forward of the zone): `next: nothing to do: the request is on the zone`. A repeat answers the same.
+     The zone's folder follows the zone branch to the new tip (06 "Zone folders follow their branch", ADR 0057).
    - Rebased (the zone had moved): the cli moves the folder (folders move_folder_with_receipts with join's old and new tips),
-     prints that the unit tests must run again, `next: ccwuji join`.
+     prints the request's move (`rebased: <ref> moved from <old> to <new>, replayed onto the zone`), `next: ccwuji
+     join`. No answer of any verb tells the caller to run, wait for or judge tests (ADR 0156): what to test after a
+     move is the caller's decision.
    - Lock files (SPEC-join WO-join-5, ADR 0080). Any answer that rebased the request may list paths that kept the
      zone's version: a join, a set member's join, a resolve that completes, release_partners, and the cut with
      `--with`. Each gets one line, `<path> kept the zone's version (merge=wuji-regenerate): regenerate it here`,
@@ -41,8 +43,8 @@
      rewritten to {the zone's tip before the join, no partners} before the folder moves from the old
      request tip to the new one. When the request had no own commits and the zone did not move, the answer says
      so; it does not say "moved from X to X". Rebased (a partner or the zone moved): the request is replayed onto a
-     new merge M', and the record is rewritten to M' and its partners before the folder moves. Next is "run the
-     unit tests, then ccwuji join". When no partners are left, the request was replayed onto the zone and the answer
+     new merge M', and the record is rewritten to M' and its partners before the folder moves. Next is "ccwuji
+     join". When no partners are left, the request was replayed onto the zone and the answer
      says that. PartnersConflicted: exit 3, naming the partner and the files, nothing moved.
      NothingToJoin (ADR 0151), on any join, with partners or without: the request has commits of its own since its
      base, but its tip's tree equals the base's tree (M's for a set member, else the zone commit its record names),
@@ -155,7 +157,8 @@
   - The record is rewritten to the base resolve answers, {the partner merge resolve made, its partners}, before the
     folder moves. The answer names the partners kept, one line each, `partner <zone>[/<request>] kept: the request
     stands on the merge <M> with it` (JSON `partners`, each {zone[, request], tip}), and next is `ccwuji join`.
-  - When that merge conflicts, the resolve stands. The answer says the partners were left, then names each partner
+  - When that merge conflicts, the resolve stands. The answer says the partners were left, in the line `the request
+    has left its set's merge: it stands on the zone tip without its partners` (nothing about tests), then names each partner
     zone with its files, `partner <zone> left: <files>` (JSON `left_partners`, each {zone, files}); the record is
     rewritten to {the zone tip the pause replayed onto, no partners}, and the exit is 0. The next is `ccwuji join`.
     While the zone and those partners still conflict, that join answers PartnersConflicted, as above (exit 3,

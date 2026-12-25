@@ -99,8 +99,8 @@ branches beyond it (14, ADR 0103) carry no evidence rule: promote checks none.
   guard lets only Wuji's own op create a record. A local record already there stands. A remote commit without the
   `publish` evidence is not taken in: `OriginUnevidenced {found, names}` (ADR 0038), exit 3. The local origin
   branch stays and nothing is backed out, so the landing stays in flight. The answer names `found` as published
-  without evidence and the `publish` names it lacks; next: record them (`ccwuji evidence add <name> <found>`) once
-  it is proven, or ask whoever pushed it, then `ccwuji publish` again, which meets the moved remote with its
+  without evidence and the `publish` names it lacks; next: record them (`ccwuji evidence add <name> <found>`), or
+  ask whoever pushed it, then `ccwuji publish` again, which meets the moved remote with its
   evidence and answers OriginMoved as usual.
 - Nothing else is gated: squash, would-merge, rereview and after-publish read and write as before.
 
