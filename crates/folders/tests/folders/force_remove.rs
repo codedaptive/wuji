@@ -164,6 +164,22 @@ fn force_refuses_an_unlisted_path_and_a_worktree_without_a_record() {
 }
 
 #[test]
+fn force_refuses_a_malformed_record_without_deleting_the_folder() {
+    let m = Removal::new();
+    m.snapshot();
+    let record = folders::record::record_path(&m.git_dir);
+    m.f.files.write_whole(&record, b"not json").unwrap();
+    let before_refs = refs(m.f.git);
+    let error = force(&m.f, &m.folder, FOLDERS_WAIT).unwrap_err();
+    assert!(matches!(&error, FolderError::Record { path, .. } if *path == record), "{error:?}");
+    assert!(m.f.git.worktree_list().unwrap().iter().any(|w| w.path == m.folder));
+    assert!(m.f.files.entry(&m.folder).unwrap().is_some());
+    assert!(set_aside_files(&m.f).is_empty());
+    assert!(siblings(&m.f, &m.folder).is_empty());
+    assert_eq!(refs(m.f.git), before_refs);
+}
+
+#[test]
 fn force_is_refused_on_a_held_folder_lock_with_nothing_set_aside() {
     let m = Removal::new();
     m.snapshot();
