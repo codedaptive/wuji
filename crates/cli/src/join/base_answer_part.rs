@@ -51,6 +51,7 @@ pub(crate) fn base_answer_part(answer: &BaseJoinAnswer, request_ref: &str, moved
             next: "run the unit tests, then ccwuji join",
         },
         BaseJoinAnswer::PartnersConflicted { .. } => return None,
+        BaseJoinAnswer::NothingToJoin { .. } => return None,
     })
 }
 
