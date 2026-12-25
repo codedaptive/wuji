@@ -37,6 +37,17 @@ it depends on wuji-types and wuji-api only (below).
   snapshot_ops suite on Snapshot over git-memory and system-memory, and snapshot-memory's run it on
   SnapshotMemory.
 
+## Wave 5: snapshot for verbs (ADR 0142)
+- **SnapshotOps grows by what verbs calls** (SPEC-api "Wave 5", its SnapshotOps table): save, save_from_snapshot,
+  snapshot_folder, snapshot_folder_formatted, folder_saved_state and saved_paths, beside wave 4's commit_paths.
+  Each is one call of the function on `Snapshot`, made by `Snapshot::new(git, log, fs, runner)` from wave 5, with
+  the log bound by LogOps and the runner by Runner. run_in_group stays out of the trait.
+- **What moves to wuji-types** (SPEC-api, wuji-types "wave 5"): the pure snapshot_ref_name, refused_paths,
+  refusing_pattern, sentence_refusal and left_out_by_folder, DEFAULT_SIZE_CAP, and the types verbs names. snapshot
+  imports them from wuji-types.
+- **SnapshotMemory** answers each new method from what the test set, as it answers wave 4's (SPEC-api).
+- **Unchanged.** Every snapshot function's behaviour and snapshot's own tests.
+
 ## WO-snapshot-1: take a snapshot
 - No snapshot form takes a `Git`: each is given the folder, which must be the folder's top, and runs git there.
 - `snapshot_folder(folder, &SnapshotTarget{zone, request, actor}, extra_folders, size_cap)`: the caller (cli, land)

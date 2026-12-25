@@ -33,9 +33,10 @@ check-cross:
 
 script-test:
 	@sh "$(CURDIR)/scripts/test_one_tests.sh"
+	@sh "$(CURDIR)/scripts/clean_tests.sh"
 
 clean:
-	$(CARGO) clean
+	CARGO_TARGET_DIR="$(CURDIR)/cargo-target" $(CARGO) clean
 
 test:
 	@$(MAKE) --no-print-directory test-group GROUP=$(GROUP)

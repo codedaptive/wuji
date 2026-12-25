@@ -1,11 +1,13 @@
-# SPEC api: wuji-types, wuji-api and their implementations (ADR 0107 wave 1, ADR 0120 wave 2, ADR 0122 wave 3, ADR 0132 wave 4)
+# SPEC api: wuji-types, wuji-api and their implementations (ADR 0107 wave 1, ADR 0120 wave 2, ADR 0122 wave 3, ADR 0132 wave 4, ADR 0142 wave 5)
 
 These crates are the bottom of the layers in SPEC-layers.
 - `wuji-types` holds the data every crate passes around.
 - `wuji-api` holds the traits the logic crates reach git (wave 1), the op log's store (wave 2), the op log itself,
-  the file system and processes (wave 3), and join and snapshot (wave 4) through.
+  the file system and processes (wave 3), join and snapshot (wave 4), and folders and land (wave 5) through.
 - `join-memory` and `snapshot-memory` are join's and snapshot's stand-ins, for land's tests (wave 4); join's
   `Join` and snapshot's `Snapshot` are the real ones.
+- `folders-memory` and `land-memory` are folders' and land's stand-ins, for verbs' tests (wave 5); folders'
+  `Folders` and land's `Land` are the real ones.
 - `git-memory` is the git traits' stand-in.
 - `oplog-files` is the op log store's real implementation, and `oplog-memory` its stand-in (wave 2). From wave 3
   oplog-memory also holds the op log's stand-in, `LogMemory`, and oplog's `Log` is the op log's real one.
@@ -14,7 +16,7 @@ These crates are the bottom of the layers in SPEC-layers.
 
 wuji-types, wuji-api and git-memory belong to the gitio zone; oplog-files and oplog-memory to the oplog zone;
 wuji-system and system-memory to the folders zone (ADR 0122); join-memory to the join zone and snapshot-memory to
-the snapshot zone (ADR 0132).
+the snapshot zone (ADR 0132); folders-memory to the folders zone and land-memory to the land zone (ADR 0142).
 Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a process or the clock.
 
 ## wuji-types (data)
@@ -57,7 +59,8 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
   re-exports ("The re-export", below), as it does wave 2's.
   - **What stays in oplog.** read_wuji_trailers and write_wuji_trailers, for land and cli until their waves. In
     wave 3 folders' remake_orphans, join's partner_side and snapshot's save_snapshot_onto call `trailers` or
-    `with_trailers` and the pure part themselves. OpRecord's JSON encode and decode, the op log's own format.
+    `with_trailers` and the pure part themselves. OpRecord's JSON encode and decode, the op log's own format,
+    until wave 5 moves them here with encode_marked_record (below).
   - **The lock rules move (wave 3, Orc #19376).** LogMemory needs them too (house rule 1), so these move from
     oplog's locks module to wuji-types as pure free functions, since a type in wuji-types takes no inherent impl from
     oplog:
@@ -133,6 +136,72 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
   Their sibling tests move with them as wuji-types zuts. join, snapshot and oplog re-export what moved under
   today's names, as wave 4's members are built, until the set after wave 4 that removes every re-export ("The
   re-export", below). land imports all of it from wuji-types.
+- **What moves in from folders, land, join, snapshot and oplog (wave 5, ADR 0143).** verbs depends on wuji-types
+  and wuji-api only (SPEC-cli "Wave 5"), so every item it names from below the traits lives here. Each type moves
+  with the impls it has (Display, Error, Clone, Eq, From, as today) and with every type it holds (a variant's
+  payload, a field's type) that is not there already, such as folders' BelowFloor with FolderError (ADR 0147);
+  each function moves with what it calls; and the sibling tests of what moves become wuji-types zuts by their
+  conditions, in the same set.
+  - **The types and constants** in the wave 5 methods' arguments and answers (the tables below), and every other
+    type and constant cli's code names from those crates today, as the set's survey lists them:
+    - from join: AbsorbAnswer, AsZone, BaseJoinAnswer, BaseJoinWith, Fold, JoinAnswer, Joining, Left, LeftPartner,
+      OverlapPair, Partner, PartnerMerge, PartnerName, PartnerSide, PausedJoin, ReleaseAnswer, RequestBase,
+      ResolutionsPutBack, ResolvedBase, RestoredJoin, JOIN_STATE and FOLDER_TREE, and join's RecordedBase as
+      `OpBase` (below);
+    - from snapshot: Formatter, FormatterResult, FormatterRun, RefusedFile, RefusedPath, SaveError, SaveOutcome,
+      SaveRule, SavedChange, SavedPath, SavedState, SavedWithSnapshot, SnapshotError, SnapshotOutcome,
+      SnapshotTarget and DEFAULT_SIZE_CAP;
+    - from folders: AttemptsStopped, ConeSet, ContentOn, DiskReport, Dropped (drop_request's; the crate-private
+      one in attempts stays), FolderDisk, FolderError, FolderKind, FolderLeft, FolderRecord, HeldFolder, HeldReason,
+      LockWait, NeedLog, NeedRecord, Needed, PlanError, Presence, RecordedBase, RemakeStopped, Removed,
+      RequestPartner, RestartZone, Restarted, SetAside, SetAsideLeft, SetAsideSwept, SkipKind, SkippedFolder,
+      SweepBuildOutcome, SweepEstimate, SweptRefs, UnsavedCounts and UnsavedOrSkipped; DEFAULT_BUILD_DIR,
+      DEFAULT_FLOOR_BYTES and TRYSNAP_REF_PREFIX. FolderSetup stays in folders: the make methods build it (below);
+    - from land: AfterPublishError, Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember,
+      BisectAnswer, BisectError, BisectNotFound, BisectReport, ChainError, CheckedPublish, CommitFilesAnswer,
+      CommitFilesError, Culprit, CulpritError, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceFile,
+      EvidenceGap, EvidenceRecord, EvidenceRule, EvidenceStage, GuardChainState, GuardError, GuardFile, GuardHook,
+      GuardRemoved, GuardState, GuardVerdict, HookState, HookedCommitFilesCommitError, HookedCommitSquashError,
+      HooksPathError, HotfixJudged, HotfixOutcome, HotfixRefusal, HotfixRule, LandError, LandRefs,
+      LandingRequest, LandingStateError, OriginEvidence, Probe, ProbeOutcome, PromoteError, Promoted,
+      PublishAnswer, PublishError, PublishJudged, PublishOutcome, PublishRecordedError, RecordEvidenceAnswer,
+      RefFacts, RereviewAnswer, RereviewError, Restored, ResolvedLandAnswer, SharedHooksPath, Squash, SquashAnswer,
+      SquashError, SquashPart, SquashPartAnswer, SquashPartError, SquashRequestAnswer, SquashRequestError,
+      TestCommand, WithdrawAnswer, WithdrawError, WouldMerge, WouldMergeWith, ZoneMove, ZonePauseError,
+      ZoneReplayPause, ZoneReplayState, ZoneRequests, ZoneResolveError and ZoneResolved;
+    - from oplog: HistoryFilter, OpCaller and JOIN_WAIT_DEFAULT. LockRequest stays in oplog: verbs takes its locks
+      through LogOps' with_lock_notifying, whose arguments are the request's parts;
+    - from gitio: MergeRules, which verbs' Config holds (ADR 0147). gitio's `Git::with_merge_rules` takes it from
+      here.
+  - **Every pure function verbs calls**, with the private functions it calls. A pure function is never a trait
+    method: verbs reaches it here, and a stand-in would have nothing to stand in for (house rules 1 and 3):
+    - from join: recorded_base and tree_refusal;
+    - from snapshot: snapshot_ref_name, refused_paths, refusing_pattern, sentence_refusal and left_out_by_folder;
+    - from folders: attempt_branch, attempt_path, attempts_of, check_need_paths, gaps, request_branch,
+      requests_made, snap_ref, sparse_paths and zone_branch;
+    - from land: guard_decide_with_packs, with guard_decide, guard_decide_with_evidence and
+      guard_decide_with_hotfix, which it calls; decide_chained_hook, decode_zone_replay_state, evidence_items_text,
+      is_evidence_name and squash_part_refs_joined;
+    - from oplog: encode_marked_record, history_matches, find_undo_target, plan_restore, find_done_record and
+      recovery_close_valued. encode_marked_record is the op log's line format, so that format moves whole with it:
+      OpRecord's JSON encode and decode, the valued and marked forms included, so it keeps one home. Where one of
+      them does what an item moved in an earlier wave does (find_done_record beside wave 4's find_done_in), one
+      function stays and its callers call it.
+  - **What LogMemory needs to answer alike** (ADR 0147). LogMemory answers undo and restore as oplog's Log does
+    (below), so the pure steps of undo_in and restore_in move too, and Log and LogMemory each call them in the
+    twins' order: plan_undo, value_as_of_op with its done_moves walk, value_after_move, zero_oid_like,
+    refuse_evidence_moves with EVIDENCE_PREFIX, name_moves and caller_op. The same holds for any other pure step a
+    wave 5 LogOps twin takes that LogMemory needs: it moves, and neither crate keeps a copy (house rule 1).
+  - **One name, one item.** wuji-types exports at its root, so two moved items cannot share a name. join's
+    `RecordedBase` (what a join op recorded: Recorded, NotRecorded or Unreadable) becomes `OpBase`; folders'
+    `RecordedBase` (a folder record's base) keeps its name.
+  - **No re-export.** The crates the items leave import them from wuji-types, as land, verbs and cli do ("The
+    re-export", below).
+  - **Who writes and who deletes** (ADR 0147). gitio's member writes each item in wuji-types with its sibling
+    tests as zuts. The crate the item leaves deletes its copy and that copy's sibling tests in the same set, and
+    calls the item from wuji-types. A case in that crate's zits that calls only moved pure functions is a zut of
+    what moved: it moves with them to wuji-types. A case that drives the crate's own functions through the
+    stand-ins stays where it is, its imports changed. A case a wuji-types zut already proves is deleted.
 - **`realpath_forgiving` moves in from gitio (wave 3)** as its pure walk:
   `realpath_forgiving(path: &Path, canonicalize: impl Fn(&Path) -> io::Result<PathBuf>) -> PathBuf`. It answers as
   gitio's answers today (SPEC-gitio): the longest prefix `canonicalize` accepts, in git's form (`git_path`), with the
@@ -179,8 +248,8 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
 - **Later waves.** join's `ReplayGit` and `ReplayGitFake` are replaced by these traits and git-memory in wave 3,
   and deleted there. The op log's store traits join wuji-api in wave 2 (below). The trait each logic crate gives
   the crates above it joins wuji-api with its first users (ADR 0122): the op log's (LogOps) in wave 3, whose crates
-  call it; join's and snapshot's in wave 4, when land moves; folders' in wave 5, when `verbs` does. No trait comes
-  before a caller of it.
+  call it; join's and snapshot's in wave 4, when land moves; folders' and land's in wave 5, when `verbs` does. No
+  trait comes before a caller of it.
 - **Dependencies:** wuji-types and std.
 
 ## wuji-api (interface): the op log's store (wave 2)
@@ -203,6 +272,11 @@ object safe.
 - **OplogStore.** `wuji_api::OplogStore<'a> {log, locks, pids, process, clock, entropy}`, each field a public `&'a
   dyn` of its trait, Copy. It is everything oplog's logic asks of the store, passed as one value. A caller that
   must give its own probe builds one with `OplogStore { pids, ..store }`.
+  - **The old folder (wave 5, ADR 0147).** It gains `old_folder_left: Option<&'a Path>`, the pre-rename store
+    folder when it is there and the new one is not (SPEC-oplog "The rename's move"), so the refs step's twin reads
+    it from the store, not from a path. oplog-files fills it when `Files::at(common)` is made, from its
+    old_folder_left(common), which the program makes after it runs move_store_folder; `Files::of_lock` and
+    oplog-memory's store give None, oplog-memory's unless the test sets a folder.
 - **What is not here.** The callers' trait over oplog's own functions is LogOps, below (wave 3).
 
 ## wuji-api (interface): the op log for its callers (wave 3)
@@ -247,7 +321,8 @@ repository: the implementation holds the git handle and the store, so no method 
   It lives in oplog, the logic it calls.
 - **Where the store comes from.** The program builds it as oplog-files gives it (`Files::at(common).store()`). oplog
   re-exports oplog-files' `Files` with its path forms, so land, not converted until wave 4, builds a Log with no new
-  allowlist line.
+  allowlist line. From wave 5 the program takes `Files` from oplog-files itself, and the re-export goes with the
+  path forms (SPEC-oplog "Wave 5").
 - **The stand-in: `oplog_memory::LogMemory`** (below).
 
 ## wuji-api (interface): files and processes (wave 3)
@@ -281,6 +356,7 @@ folders, snapshot and join reach the disk and other programs only through these 
   | `realpath_forgiving(path) -> PathBuf` | wuji-types' realpath_forgiving with this file system's canonicalize: std's in wuji-system; in system-memory, its tree's, which resolves each link and `..` in the prefix that exists and answers NotFound past it. It never fails |
   | `write_whole_executable(path, bytes) -> io::Result<()>` (wave 4) | write_whole, the file executable from the moment it appears: on Unix the temp file gets mode 0o755 through its open handle before the rename, as land's guard sets its hooks today (HOOK_MODE); elsewhere as write_whole, since git for Windows runs a hook with its own sh |
   | `runnable(path) -> bool` (wave 4) | whether git would run the file: a regular file, or a link to one, with an exec bit on Unix, any such file elsewhere; nothing there, a broken link or a folder is false. It never fails, as land's chain_file_runnable today |
+  | `write_link(path, target: &[u8]) -> io::Result<()>` (set fs-write-link, ADR 0147) | a symbolic link at `path` naming `target`, the link blob's bytes as git stores them, for git-memory's writers of a 120000 entry. A file or link already there is replaced. A folder there is refused as write_whole refuses one (IsADirectory), with nothing removed. Parent folders are made as write_whole makes them. On Unix the target is the bytes as given. On Windows the target must be UTF-8 (else InvalidData, nothing written), each `/` becomes `\`, and the link is a folder link when the target, read from the link's folder, is a folder now, else a file link, as git for Windows makes them. In system-memory a new link's time is 0 and a replaced node's time stays, as write_whole's are there ("Times and measure"). Its contract case: entry answers a link with that target, unfollowed; a file there is replaced; a folder there is refused and left as it was. The wuji-system rows also run on Windows and Linux (rule 18) |
 
 - **`Runner`.** `run(program: &Path, argv: &[OsString], folder: &Path, limit: Duration) -> io::Result<ChildExit>`:
   run_formatter_child's call and answer. The program runs in `folder` with its output captured, in its own process
@@ -331,8 +407,20 @@ folders, snapshot and join reach the disk and other programs only through these 
     refs) and answers it.
     read_marked_log answers every record with its mark and values, in order. host_name answers the name the test
     set, `memory` by default.
-- **What a test can set.** A lock held by a named holder; an open intent; the clock; the host name; one failure of a
-  named method with a given OplogError. None of these is part of the contract suite.
+  - **Wave 5's methods (ADR 0147).** undo and restore take the twins' steps in the twins' order over its records
+    without a remote mark, calling the pure steps wuji-types holds (above): a done key answers Repeated; then
+    find_undo_target, or for restore the ref-name check; each current value read through its git; the plan; the
+    evidence refusal; caller_op with an op id from its counter and its clock's time; then the protected apply as
+    above. check_restore_ref_names and read_ref_value have no twin: oplog's Log calls them over its git, and
+    LogMemory makes the same calls over its own (name_moves and check_ref_names with the git's
+    check_ref_format; read_ref, its error OplogError::Git). move_old_refs is refused FolderNotMoved when the test
+    set an old folder, and otherwise moves the old refs its git holds as the twin does. lock_path answers
+    lock_file_name's answer as a relative path, as its Held `path` is (above), and BadName as the real one does,
+    so the contract suite compares the file name and BadName, never the folder. clear_dead_locks clears the held
+    locks whose holder its probe stand-in calls dead, judged as the twin judges.
+- **What a test can set.** A lock held by a named holder; an open intent; the clock; the host name; the old store
+  folder (wave 5); one failure of a named method with a given OplogError. None of these is part of the contract
+  suite.
 - **Dependencies:** wuji-api and wuji-types.
 
 ## wuji-system (implementation): the file system and processes (wave 3)
@@ -441,6 +529,233 @@ join and snapshot directly until its own wave.
   manifest line (creator) and its jin.toml zone paths (orc), as wave 3's did.
 - **Dependencies:** wuji-api and wuji-types.
 
+## wuji-api (interface): folders and land, and the traits' growth, for verbs (wave 5, ADR 0142)
+
+verbs (SPEC-cli "Wave 5") reaches folders only through `FoldersOps` and land only through `LandOps`, and join,
+snapshot, the op log, the disk and other programs through JoinOps, SnapshotOps, LogOps, FileSystem and Runner, each
+grown by what verbs calls.
+- **One method per function verbs calls.** Each new method has the arguments and answer of the function it calls,
+  in the function's own shapes, without the handles the implementation holds. Each is named as the function is,
+  less `_settling`, as in wave 4; `_waiting` stays. A method whose work or step is a closure is `where Self:
+  Sized`; the rest are object safe, a `&dyn Fn` argument (a receipts check, a LockWait's notify) included. Nothing
+  else is a method ("no caller, no method").
+- **The tables** (below) are the functions the set's survey found (SPEC-cli "Wave 5", "The method lists come from a
+  survey"), on develop 26c05c0c0 with each lane's drop-reexports member: for each of folders, land, join, snapshot
+  and oplog, the public functions that cli's code calls outside its tests. A function that only tests call gets no
+  method. A pure function gets none either: it moves to wuji-types (above). A function the program calls to build
+  a handle stays a function (the next two items). `Join::new`, `Snapshot::new`, `Folders::new`, `Land::new` and
+  `Log::new` are the program's.
+- **Bound to one repository.** As LogOps and JoinOps are, so no method takes a git, a log, a FileSystem or a Runner.
+  - The real ones live in the logic they call.
+  - `folders::Folders<'a, G: ?Sized, L>` is made by `Folders::new(git: &'a G, log: &'a L, fs: &'a dyn
+    FileSystem)`. folders takes no Runner (SPEC-folders "Wave 3").
+  - `land::Land<'a, G: ?Sized, L, G2: ?Sized, L2, J: ?Sized, S: ?Sized>` is made by `Land::new(git, log, origin:
+    Option<(&'a G2, &'a L2)>, join: &'a J, snapshot: &'a S, fs, runner)`. Its publish and hotfix methods use the
+    origin it holds.
+  - `join::Join` is made by `Join::new(git, log, fs)` and `snapshot::Snapshot` by `Snapshot::new(git, log, fs,
+    runner)` from wave 5, since save and the snapshot take a log and the formatted snapshot a Runner.
+  - Each is bound by the traits its functions need, and each method is one call of its function. The existing
+    `Join`, `Snapshot` and `Log` gain one method per new function in the same way.
+- **The guarded origin is found before Land is made.** land's `local_origin` and `origin_guarded` stay public
+  functions that the program calls (SPEC-land "Wave 4"), not methods: the program needs their answer to build the
+  handles that Land is made with.
+- **The op log's folder is moved before the Log is made.** oplog-files' move_store_folder moves the store's folder
+  under its new name, so it runs before there is a Log over it. The program runs it before it builds the Log, as
+  it finds the guarded origin before it makes Land. verbs then runs the rename's other steps, LogOps'
+  move_old_refs and LandOps' rewrite_old_guard_hooks, so the rename keeps its order: folders, then refs (SPEC-oplog
+  "The rename's move"). The time verbs needs comes from LogOps' unix_now, so verbs calls no oplog-files function.
+- **An unused argument goes.** join's release_partners_settling never reads its `zone`, and folders'
+  force_remove_set_aside never reads its `_saved`. From wave 5 neither the method nor the function takes it, since
+  the function's one caller outside its tests changes in the set.
+- **The make methods take the setup's values.** folders' make forms take a FolderSetup, which holds the git and the
+  FileSystem. Their methods take its other parts, `path, floor_bytes, sweep, actor`, before the function's own
+  arguments, and build the FolderSetup from them and the handles (SPEC-folders "Wave 5").
+- **FileSystem and Runner grow only by a need.** A need of verbs that no method meets gets a method on the trait
+  whose subject it is (SPEC-cli "Wave 5"), with platform code and no decision in it, as wave 4's
+  write_whole_executable. Its system-memory form and contract case come with it.
+- **The stand-ins** are `folders_memory::FoldersMemory` and `land_memory::LandMemory`, below. JoinMemory,
+  SnapshotMemory, LogMemory and system-memory gain the new methods by their own rules: LogMemory and system-memory
+  hold state and answer as the real ones do; JoinMemory and SnapshotMemory answer what the test set.
+- **Still to come.** WO-land-15's release-line functions join LandOps' table by the same rule when that order
+  joins, since verbs' add-release and releases call them (SPEC-cli 10).
+- **FileSystem and Runner, from cli's own platform calls** (ADR 0144). cli's survey on its zone at develop
+  26c05c0c0 found 103 calls into std::fs, std::process, std::env and the clock outside its tests, and none into
+  libc or windows-sys. Each goes one of four ways:
+  - **A method that exists.** The 56 a FileSystem, LogOps or Clock method already does, and the 12 reads as text:
+    `read` and verbs' own UTF-8 step, answering InvalidData as std's read_to_string does. The savings log's line is
+    `append_line`, which also syncs it.
+  - **A new method,** in the table below (FileSystem 5, Runner 2), each with its system-memory form and contract
+    case: the 10 file calls no method does, the 8 strict canonicalizes and the one single-level create, and the 10
+    child processes other than the exit.
+  - **A handle the program passes.** The time cli reads directly and the process id go through wave 2's `Clock`
+    and `ThisProcess`, which verbs takes as it takes its other handles. A verb in a repository reads the time
+    through LogOps' unix_now instead, as disk and sweep do today.
+  - **The program's** (SPEC-cli "Wave 5"): the working folder, the temp folder, this binary's path, the
+    environment, stdin, the terminal and the exit.
+
+| FileSystem method (wave 5) | What it does |
+|---|---|
+| `write_new(path, bytes, mode: Option<u32>) -> io::Result<()>` | a file that must not exist yet: created exclusively (AlreadyExists when anything is at `path`), `bytes` written through the open handle, and on Unix `mode` set through that handle, the umask's default when None; elsewhere `mode` is ignored. install's temp files today |
+| `write_whole_synced(path, bytes) -> io::Result<()>` | write_whole with the temp file's data synced to disk before the rename, as the config's write does today |
+| `create_dir(path) -> io::Result<()>` | one folder level, as std's create_dir: AlreadyExists when something is there, NotFound when the parent is missing, so install names the level that failed |
+| `remove_dir(path) -> io::Result<()>` | one empty folder, as std's remove_dir: an error when it holds anything or is not there |
+| `canonicalize(path) -> io::Result<PathBuf>` | std's canonicalize: every link and `..` resolved, NotFound when any part is missing. system-memory walks its tree as for realpath_forgiving and answers NotFound past the prefix that exists |
+
+| Runner method (wave 5) | What it does |
+|---|---|
+| `start_detached(program, argv, folder) -> io::Result<()>` | starts `program` in `folder`, no shell, with stdin, stdout and stderr null, in a process group of its own (on Windows detached, in a new process group), and leaves it: never waited for or read. mootx01's start today |
+| `run_attached(program, argv, folder, input: Option<&[u8]>) -> io::Result<ChildEnd>` | runs `program` in `folder` with no limit, its stdout and stderr the process's own. With `input`, its stdin is a pipe given those bytes and then closed, and a child that exits without reading them is no error; without, it reads the process's stdin. `ChildEnd { Code(i32), Signal(i32), NoCode }`, in wuji-types: the exit code, the signal that ended it (Unix only), or neither. The repository's own hook that the guard chains to, today |
+
+The contract cases: write_new refuses a path that is there and writes one that is not; write_whole_synced answers
+as write_whole does; create_dir and remove_dir each refuse their error case and do their one level; canonicalize
+answers NotFound for a missing part and resolves a link; start_detached returns before a program that sleeps
+ends; run_attached passes its input through and gives the code, and on Unix a signal.
+
+| JoinOps method (wave 5) | Answers as join's |
+|---|---|
+| `absorb(zone, request_ref, base, tree, paths, actor) -> Result<AbsorbAnswer, JoinRunError>` | absorb |
+| `check_restore_join_state(folder, op) -> Result<(), JoinRunError>` | check_restore_join_state |
+| `join_on_base_with_origin(folder, zone, request_ref, base, origin_tip, names, actor, receipts) -> Result<Settled<BaseJoinWith>, JoinRunError>` | join_on_base_with_origin_settling |
+| `make_partner_merge(zone_tip, partners, receipts) -> Result<Settled<PartnerMerge>, JoinError>` | make_partner_merge_settling |
+| `overlap(requests) -> Result<Vec<OverlapPair>, JoinError>` | overlap |
+| `overlap_for(requests, name) -> Result<Vec<OverlapPair>, JoinError>` | overlap_for |
+| `cut_partner_side(name, pin) -> Result<Option<PartnerSide>, JoinRunError>` | cut_partner_side |
+| `partner_side(partner, joining) -> Result<PartnerSide, JoinRunError>` | partner_side |
+| `paused_join(git_dir) -> Result<Option<PausedJoin>, JoinRunError>` | paused_join |
+| `put_back_resolutions(op) -> Result<ResolutionsPutBack, JoinRunError>` | put_back_resolutions |
+| `release_partners(request_ref, base, actor, receipts) -> Result<Settled<ReleaseAnswer>, JoinRunError>` | release_partners_settling, without its unused `zone` |
+| `resolve_on_base(folder, tree, actor, receipts) -> Result<Settled<(JoinAnswer, Option<ResolvedBase>)>, JoinRunError>` | resolve_on_base_settling |
+| `restore_join_state(folder, op) -> Result<RestoredJoin, JoinRunError>` | restore_join_state |
+
+| SnapshotOps method (wave 5) | Answers as snapshot's |
+|---|---|
+| `save(target, sentence, extra_folders, size_cap, rule) -> Result<SaveOutcome, SaveError>` | save |
+| `save_from_snapshot(target, sentence, built_on, snap, rule) -> Result<SavedWithSnapshot, SaveError>` | save_from_snapshot |
+| `snapshot_folder(target, extra_folders, size_cap) -> Result<SnapshotOutcome, SnapshotError>` | snapshot_folder |
+| `snapshot_folder_formatted(target, extra_folders, size_cap, formatter) -> Result<SnapshotOutcome, SnapshotError>` | snapshot_folder_formatted |
+| `folder_saved_state(target, extra_folders, size_cap) -> Result<SavedState, SnapshotError>` | folder_saved_state |
+| `saved_paths(head_tree, tree) -> Result<Vec<SavedPath>, SnapshotError>` | saved_paths |
+
+cli also calls wave 4's `commit_paths`. snapshot's run_in_group stays out of the trait (wave 4).
+
+| LogOps method (wave 5) | Answers as oplog's, over the Log's store |
+|---|---|
+| `undo(scope, caller, protected) -> Result<ApplyOutcome, OplogError>` | undo_in |
+| `restore(op_id, refs, caller, protected) -> Result<ApplyOutcome, OplogError>` | restore_in |
+| `check_restore_ref_names(refs) -> Result<(), OplogError>` | check_restore_ref_names, over the Log's git (it has no twin) |
+| `read_ref_value(refname) -> Result<Option<Oid>, OplogError>` | read_ref_value, over the Log's git (it has no twin) |
+| `move_old_refs(actor) -> Result<Option<ApplyOutcome>, RenameError>` | move_old_refs_in, with the store's PidProbe and the store's `old_folder_left` (ADR 0147) |
+| `lock_path(name) -> Result<PathBuf, LockError>` | lock_path_in, the store's lock file for `name` (for messages) |
+| `clear_dead_locks(held) -> Result<Vec<String>, LockError>` | clear_dead_locks, with the store's PidProbe |
+
+cli's other oplog calls are wave 3's and wave 4's methods already: read_op_log, read_valued_log, read_marked_log,
+open_intent, recover, with_lock, with_lock_notifying, new_op_id and apply_protected. Their path forms go
+(SPEC-oplog "Wave 5").
+
+| FoldersOps method | Answers as folders' |
+|---|---|
+| `attempts_left(zone, request) -> Result<Vec<String>, FolderError>` | attempts_left |
+| `clone_build_dirs(parent, folder, build_dirs) -> Vec<BuildDirClone>` | clone_build_dirs |
+| `disk(now, idle_days, zones, extra_refs, protected) -> Result<DiskReport, FolderError>` | disk |
+| `drop_attempts_set_aside(zone, request, saved, actor, wait) -> Result<(Vec<u32>, Vec<SetAside>), FolderError>` | drop_attempts_set_aside |
+| `drop_request_set_aside(folder, saved, refused, cap, receipts, actor, wait) -> Result<(Dropped, Vec<SetAside>), FolderError>` | drop_request_set_aside |
+| `finish_set_aside(set_aside) -> Vec<SetAsideLeft>` | finish_set_aside |
+| `folder_presence(worktree) -> Result<Presence, FolderError>` | folder_presence (no git argument, SPEC-folders WO-folders-8 "Three answers") |
+| `folder_unsaved(folder, volume) -> Result<UnsavedOrSkipped, FolderError>` | folder_unsaved |
+| `force_remove_set_aside(folder, actor, wait) -> Result<(Dropped, Vec<SetAside>), FolderError>` | force_remove_set_aside, without its unused `_saved` |
+| `keep_set_aside(zone, request, k, saved, actor, wait) -> Result<(Oid, Oid, Vec<SetAside>), FolderError>` | keep_set_aside |
+| `make_attempts_waiting(path, floor_bytes, sweep, actor, zone, request, paths, n, wait) -> Result<Vec<FolderRecord>, AttemptsStopped>` | make_attempts_waiting |
+| `make_request_folder_on_waiting(path, floor_bytes, sweep, actor, zone, request, paths, base, wait) -> Result<FolderRecord, FolderError>` | make_request_folder_on_waiting |
+| `make_request_folder_waiting(path, floor_bytes, sweep, actor, zone, request, paths, wait) -> Result<FolderRecord, FolderError>` | make_request_folder_waiting |
+| `make_zone_folder_waiting(path, floor_bytes, sweep, actor, zone, paths, start, wait) -> Result<FolderRecord, FolderError>` | make_zone_folder_waiting |
+| `move_folder_with_receipts(folder, old, new, saved, actor, index_tree, receipts, wait) -> Result<(), FolderError>` | move_folder_with_receipts |
+| `narrow_waiting(folder, paths, wait) -> Result<ConeSet, FolderError>` | narrow_waiting |
+| `need_records() -> Result<NeedLog, FolderError>` | need_records |
+| `need_waiting(folder, paths, actor, wait) -> Result<Needed, FolderError>` | need_waiting |
+| `read_folder_record(git_dir) -> Result<Option<FolderRecord>, FolderError>` | read_folder_record |
+| `read_recorded_base(git_dir) -> Result<Option<RecordedBase>, FolderError>` | read_recorded_base |
+| `read_zone_merge(git_dir) -> Result<Option<RecordedBase>, FolderError>` | read_zone_merge |
+| `remake_orphans(zone, request, actor, wait) -> Result<Vec<PathBuf>, RemakeStopped>` | remake_orphans |
+| `remove_every_folder(actor, wait) -> Result<(Vec<(PathBuf, Removed)>, Vec<SetAside>), FolderError>` | remove_every_folder |
+| `remove_set_aside(folder, saved, refused, cap, receipts, origin, actor, wait) -> Result<(Removed, Vec<SetAside>), FolderError>` | remove_set_aside |
+| `restart_zone_waiting(request, wait) -> Result<Restarted, FolderError>` | restart_zone_waiting |
+| `rewrite_request_base(folder, base) -> Result<FolderRecord, FolderError>` | rewrite_request_base |
+| `set_zone_merge(folder, merge) -> Result<(), FolderError>` | set_zone_merge |
+| `set_zone_paths_waiting(folder, paths, wait) -> Result<FolderRecord, FolderError>` | set_zone_paths_waiting |
+| `sweep_build(now, idle_days) -> Result<SweepBuildOutcome, FolderError>` | sweep_build |
+| `sweep_refs(actor, zones, extra_refs, protected, wait) -> Result<SweptRefs, FolderError>` | sweep_refs |
+| `sweep_set_aside() -> Result<SetAsideSwept, FolderError>` | sweep_set_aside |
+| `uninit_folder_checks() -> Result<Vec<FolderLeft>, FolderError>` | uninit_folder_checks |
+| `widen_waiting(folder, paths, wait) -> Result<ConeSet, FolderError>` | widen_waiting |
+
+| LandOps method | Answers as land's |
+|---|---|
+| `read_squash(commit) -> Result<Squash, SquashError>` | read_squash |
+| `squash_with_commit_hooks(refs, zone, actor, message, receipts) -> Result<Settled<SquashAnswer>, HookedCommitSquashError>` | squash_with_commit_hooks_settling |
+| `squash_part_with_commit_hooks(refs, zone, part, actor, message, receipts) -> Result<Settled<SquashPartAnswer>, SquashPartError>` | squash_part_with_commit_hooks_settling |
+| `squash_request_with_commit_hooks(refs, zone, request, request_ref, base, actor, message, receipts) -> Result<Settled<SquashRequestAnswer>, SquashRequestError>` | squash_request_with_commit_hooks |
+| `would_merge(refs, squash, receipts) -> Result<Settled<WouldMerge>, SquashError>` | would_merge_settling |
+| `would_merge_with(refs, squash, with, receipts) -> Result<Settled<WouldMergeWith>, LandError>` | would_merge_with_settling |
+| `land_batch_checked(refs, squash, actor, rule, receipts) -> Result<Settled<EvidenceChecked<BatchLandAnswer>>, LandError>` | land_batch_checked_settling |
+| `land_batch_checked_with_resolution(refs, squash, resolution, actor, rule, receipts) -> Result<Settled<EvidenceChecked<ResolvedLandAnswer>>, LandError>` | land_batch_checked_with_resolution |
+| `back_out_batch(refs, actor) -> Result<BatchBackOutAnswer, LandError>` | back_out_batch |
+| `commit_files_with_commit_hooks(refs, paths, message, actor) -> Result<CommitFilesAnswer, HookedCommitFilesCommitError>` | commit_files_with_commit_hooks |
+| `read_landing_batch() -> Result<Option<Vec<BatchMember>>, LandingStateError>` | read_landing_batch |
+| `read_landing_requests() -> Result<Option<Vec<LandingRequest>>, LandingStateError>` | read_landing_requests |
+| `read_landing_resolutions() -> Result<Option<Vec<(String, Oid)>>, LandingStateError>` | read_landing_resolutions |
+| `publish_with_push_judged_recorded(refs, actor, push, catch_up, rule) -> Result<PublishJudged, PublishRecordedError>` | publish_with_push_judged_recorded |
+| `publish_hotfix_recorded(refs, actor, push, catch_up, rule, hotfix_rule, hotfix) -> Result<HotfixJudged, PublishRecordedError>` | publish_hotfix_recorded |
+| `after_publish_pausing(refs, published, others, actor, receipts) -> Result<(Vec<Settled<ZoneMove>>, Vec<ZoneReplayPause>), AfterPublishError>` | after_publish_pausing |
+| `after_hotfix_pausing(refs, zones, actor, receipts) -> Result<(Vec<Settled<ZoneMove>>, Vec<ZoneReplayPause>), AfterPublishError>` | after_hotfix_pausing |
+| `pause_zone_replay(folder, pause) -> Result<PathBuf, ZonePauseError>` | pause_zone_replay |
+| `resolve_zone_replay(folder, tree, actor, receipts, open_requests) -> Result<Settled<ZoneResolved>, ZoneResolveError>` | resolve_zone_replay |
+| `published_zone_squash(refs, zone) -> Result<Option<Oid>, AfterPublishError>` | published_zone_squash |
+| `check_hooks_path() -> Result<(), HooksPathError>` | check_hooks_path |
+| `check_chain(chain) -> Result<(), ChainError>` | check_chain |
+| `read_guard_file() -> Result<Option<GuardFile>, GuardError>` | read_guard_file |
+| `read_guard_chain() -> Result<Option<String>, GuardError>` | read_guard_chain |
+| `guard_status() -> Result<GuardState, GuardError>` | guard_status |
+| `guard_chain_status() -> Result<GuardChainState, GuardError>` | guard_chain_status |
+| `guard_install_chained(refs, chain: Option<&str>, protected) -> Result<(), GuardError>` | guard_install_chained |
+| `guard_uninstall() -> Result<GuardRemoved, GuardError>` | guard_uninstall |
+| `read_guard_evidence(hook, input, refs) -> Result<Vec<OriginEvidence>, GitError>` | read_guard_evidence |
+| `read_guard_packs(hook, input, refs, protected) -> Result<Vec<RefFacts>, GitError>` | read_guard_packs |
+| `rewrite_old_guard_hooks() -> Result<Vec<PathBuf>, GuardError>` | rewrite_old_guard_hooks |
+| `record_evidence(name, commit, actor, detail, file) -> Result<RecordEvidenceAnswer, EvidenceError>` | record_evidence |
+| `evidence_for(commit) -> Result<Vec<EvidenceEntry>, GitError>` | evidence_for |
+| `missing_evidence(rule, stage, commits) -> Result<Vec<EvidenceGap>, GitError>` | missing_evidence |
+| `bisect(probe_root, refs, last_pass, failed, test_command, timeout) -> Result<BisectReport, BisectError>` | bisect |
+| `culprit_resolution(commit) -> Result<Option<Oid>, BisectError>` | culprit_resolution |
+| `backup(refs, actor) -> Result<Backup, BackupError>` | backup |
+| `restore_backup(refs, host, actor) -> Result<Vec<Restored>, BackupError>` | restore_backup |
+| `promote(refs, protected, branch, commit, actor) -> Result<Promoted, PromoteError>` | promote |
+| `answer_rereview(reviewed, new) -> Result<RereviewAnswer, RereviewError>` | answer_rereview |
+| `withdraw(refs, zone, actor) -> Result<WithdrawAnswer, WithdrawError>` | withdraw |
+| `withdraw_request(refs, zone, request, actor) -> Result<WithdrawAnswer, WithdrawError>` | withdraw_request |
+
+land's after_publish_settling and back_out are called only by cli's tests, so they get no method.
+
+## folders-memory and land-memory: folders' and land's stand-ins (wave 5, ADR 0142)
+
+- **As JoinMemory is (wave 4).** Each implements its trait in memory. It moves no ref, writes no file and runs no
+  process.
+  - **The shapes the suite pins, it answers itself,** by the same pure functions folders and land use, moved to
+    wuji-types where they are not there already (house rule 1). The set's preflights name those shapes: a
+    refusal decided from the arguments alone, such as a bad name or a path outside the folder. Neither crate
+    keeps a copy of a decision.
+  - **Everything else, it answers from what the test set** for that method, in the order set. A call with no answer
+    left panics, naming the method: a verbs test that reaches folders' or land's work without saying what it
+    answers has not chosen its case.
+  - **It records every call** with its arguments, closures and receipts excepted, for the test to read back.
+- **What a test can set.** The answers, per method. None of these is part of a contract suite. The shape is
+  JoinMemory's (ADR 0147): `set_answer(<Crate>MemoryAnswer::<Method>(answer))`, the enum holding one variant per
+  trait method, each carrying that method's whole answer (`FoldersMemoryAnswer`, `LandMemoryAnswer`), queued per
+  method in the order set; and `calls() -> Vec<<Crate>Call>`, one variant per method with its arguments
+  (`FoldersCall`, `LandCall`).
+- **Zones.** folders-memory is in the folders zone and land-memory in the land zone (ADR 0142). Each needs its
+  manifest line (creator) and its jin.toml zone paths (orc).
+- **Dependencies:** wuji-api and wuji-types.
+
 ## oplog-files (implementation): the op log's store on disk (wave 2)
 
 - **What it holds.** Everything of oplog that touches the disk, a process, the clock or the random source, moved
@@ -459,7 +774,8 @@ join and snapshot directly until its own wave.
     rename's move"): it renames folders and files and nothing else. With it, `old_folder_left(common) ->
     Option<PathBuf>`, the old store folder when it is there and the new one is not, which the refs step refuses on.
 - **Files.** `oplog_files::Files::at(common: &Path) -> Files` owns one of each, and `store(&self) -> OplogStore<'_>`
-  lends them to oplog's logic. `Files::of_lock(lock_file: &Path) -> Files` is the same with its locks folder the
+  lends them to oplog's logic. From wave 5 Files::at also reads old_folder_left(common) once, and store() lends it
+  as OplogStore's `old_folder_left` (ADR 0147). `Files::of_lock(lock_file: &Path) -> Files` is the same with its locks folder the
   lock file's own folder. Only oplog-files knows the store's layout.
 - **Dependencies:** wuji-api, wuji-types, getrandom, and libc on Unix.
 
@@ -483,6 +799,14 @@ join and snapshot directly until its own wave.
   inherent methods stay until the last caller has moved to the traits, in wave 5.
 - **The `repo` field.** It stays public through the waves, since callers outside gitio read it and folders' tests
   build a Git with it. `GitRepo::repo` answers it, and the field becomes private in wave 5.
+- **Wave 5 (ADR 0142).** cli, the last caller of the inherent methods, calls only the constructors, `Git::new` and
+  `Git::with_merge_rules` (SPEC-gitio "merge rules"), and passes the Git on. Both stay public: they make and set up
+  the implementation and are no git operation, so no trait mirrors them (ADR 0147).
+  - Each inherent method that a trait method mirrors goes, and its body moves into the trait impl.
+  - The field `repo` becomes private: a caller reads it through `GitRepo::repo`, and a test builds a Git with
+    `Git::new`.
+  - `Git::new` stays inherent, as the program's constructor. `system_version` stays private, as wave 1 left it.
+  - gitio's own tests call through the traits, importing them.
 
 ## git-memory (implementation): the git stand-in
 
@@ -715,6 +1039,19 @@ join and snapshot directly until its own wave.
     conflict, receipts settled, a resolved commit, the range start past origin, written conflicted files, a
     commit of named paths. Each is join's or snapshot's own test, as today; the stand-ins answer them from what a
     land test sets.
+- **The wave 5 suites (ADR 0142):** `contract::folders_ops` and `land_ops`, with a `FoldersOwner` and a
+  `LandOwner` as JoinOwner, and new cases in join_ops, snapshot_ops, log_ops, file_system and runner for the new
+  methods.
+  - folders_ops and land_ops hold the shapes the set's preflights name for the stand-ins to answer themselves
+    (above), and nothing else.
+  - A new LogOps, FileSystem or Runner method gets a case wherever its stand-in holds state, as wave 4's did. A new
+    JoinOps or SnapshotOps method gets one only for a shape JoinMemory or SnapshotMemory answers itself.
+  - **Who runs them.** folders' tests run folders_ops against `Folders` over git-memory, LogMemory and
+    system-memory, and folders-memory's against FoldersMemory; land's run land_ops against `Land` over git-memory,
+    LogMemory, JoinMemory, SnapshotMemory and system-memory, and land-memory's against LandMemory. These are zuts of
+    each zone.
+  - **Real only, never a case.** Everything folders and land do beyond those shapes stays their own tests, as
+    today. The stand-ins answer it from what a verbs test sets.
 
 ## Tests
 
@@ -731,6 +1068,8 @@ join and snapshot directly until its own wave.
 - **wuji-system:** the file_system and runner cases, plus its real-only tests (above).
 - **system-memory:** the file_system and runner cases, plus what a test can set on it.
 - **join-memory and snapshot-memory (wave 4):** the join_ops and snapshot_ops cases, plus what a test can set on
+  them.
+- **folders-memory and land-memory (wave 5):** the folders_ops and land_ops cases, plus what a test can set on
   them.
 - **Wave 1 is done when:**
   - the five suites pass on gitio and git-memory, and the folder suite passes on gitio;
@@ -770,4 +1109,16 @@ join and snapshot directly until its own wave.
   - land depends on wuji-api and wuji-types only, so its own chain is 2 links (the plan's "from 3 links to 2");
     none of those crates' tests is deeper than 3 links; and the dependency check passes with land's four lines
     gone (SPEC-layers);
+  - the zones' tests are clean on those crates, as for wave 2.
+- **Wave 5 is done when:**
+  - folders_ops passes on folders' Folders and on FoldersMemory, land_ops on land's Land and on LandMemory, and
+    the grown traits' new cases pass where their suites run;
+  - verbs' own tests reach everything below it only through the stand-ins (SPEC-cli "Wave 5"), and cli holds only
+    the program's end-to-end tests and the dependency check;
+  - gitio's inherent methods other than `Git::new` are gone and its `repo` field is private; oplog has no path
+    form and no dependency on oplog-files (SPEC-oplog "Wave 5");
+  - verbs, folders-memory and land-memory have their CONDITIONS.md, cli's names its own functions (SPEC-layers),
+    and every crate the wave touched gains the wave's items;
+  - verbs depends on wuji-api and wuji-types only; no test outside cli is deeper than 3 links; and the dependency
+    check passes with an empty allowlist (SPEC-layers);
   - the zones' tests are clean on those crates, as for wave 2.

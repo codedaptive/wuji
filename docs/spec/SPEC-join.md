@@ -44,6 +44,18 @@ still come through the caller. Join stops after a rebase.
 - **The stand-in.** join-memory's JoinMemory, in this zone (SPEC-api). join's tests run the join_ops suite on Join
   over git-memory and system-memory, and join-memory's run it on JoinMemory over git-memory.
 
+## Wave 5: join for verbs (ADR 0142)
+- **JoinOps grows by what verbs calls** (SPEC-api "Wave 5", its JoinOps table): one method for each of the 13
+  join functions with a git or a file in them that cli's code calls today. Each is one call of the function on
+  `Join`. A function that takes a log takes it on `Join` too: `Join::new(git, log, fs)` from wave 5, with the log
+  bound by LogOps.
+- **What moves to wuji-types** (SPEC-api, wuji-types "wave 5"): the pure recorded_base and tree_refusal, and the
+  types and constants verbs names. join's RecordedBase moves as `OpBase`. join imports them from wuji-types.
+- **JoinMemory** answers each new method from what the test set, as it answers wave 4's (SPEC-api), with a case of
+  its own only for a shape it answers itself.
+- **Unchanged.** Every join function's behaviour and join's own tests. release_partners_settling loses its unused
+  `zone` argument.
+
 ## WO-join-1: replay in the store
 - `replay(base, tip, onto)`: gitio replay with `--attr-source=<onto>` when replay_available, else per commit of gitio rev_list(base, tip): merge_tree with
   `--merge-base=<parent>`, `--attr-source=<onto>`, onto the running tip; commit_tree with the original message,
@@ -304,30 +316,50 @@ still come through the caller. Join stops after a rebase.
   partner ref is JoinRunError::ZoneMissing.
 - A replay conflict pauses as WO-join-3. The paused state (wuji-join.json) gains optional `base` and `partners`
   keys, absent for a plain join, so resolve hands the caller the request's new base.
-  `resolve_on_base_settling(git, folder, tree, actor, receipts) -> Settled<(JoinAnswer, Option<RequestBase>)>` (as
-  built) returns it with Rebased.
+  `resolve_on_base_settling(git, folder, tree, actor, receipts) -> Settled<(JoinAnswer, Option<ResolvedBase>)>` (as
+  built) returns it with Rebased. `ResolvedBase {base: RequestBase, left_partners: Vec<LeftPartner>}` and
+  `LeftPartner {zone: String, files: Vec<PathBuf>}`, both exported from join: `base` is the request's new base and
+  `left_partners` the partners the resolve left, each with its files (empty when none were left; the cases below).
 - **A resolve keeps the partners** (ADR 0135). A set member's resolve that completes never leaves the request without
-  the partners its paused state records.
-  - **The unchanged case.** Its pause replays onto the zone tip without the partners, so its resolve ends with the
-    request's commits on the zone tip. resolve then makes the partner merge again: make_partner_merge over the zone
-    tip as it then stands and the recorded partners, each at its recorded side. The request is put on that merge
-    with its resolved work, and the base after is {that merge, those partners}. The resolution is kept, and resolve
-    asks for it no more. How the resolved work comes to sit on the merge is join's to settle in its preflight,
-    against these lines.
+  the partners its paused state records. Which case a pause is comes from its state:
+  - the moved case: the state's `base` names partners ({M', partners}; `base` and `partners` in wuji-join.json);
+  - the unchanged case: the state's `base` is {onto, []} and its `base_before` names partners (`base_before` and
+    `partners_before`, WO-join-7). Those are the recorded partners, each at the tip recorded there;
+  - a plain request: neither names partners, and resolve makes no merge.
+
+  A moved-case remerge whose partners were all dropped pauses as the unchanged case does. Its resolve then drops
+  them again, as below, and ends on {onto, []}.
+  - **The unchanged case.** Its pause replays onto `onto`, the zone tip it read, without the partners, so its
+    resolve ends with the request's commits on `onto`. resolve then makes the partner merge again: make_partner_merge
+    over `onto` and the recorded partners, each at its recorded side. The paused state holds no zone name, and a
+    zone that moved since the pause is a changed input for the next join. The request's resolved work is put on
+    that merge, and the base after is {that merge, those partners}. The resolution is kept, and resolve asks for it
+    no more.
   - **The moved case.** Its pause already holds {M', partners}, and resolve answers that base, as before.
   - **Unchanged inputs.** The next join with the same zone tip and the same partner sides is the unchanged case. It
-    joins without the conflict coming back, since nothing it replays meets it again.
+    joins without the conflict coming back, since nothing it replays meets it again. Except: when the request's own
+    commits edit a file a partner also changes, that join replays them onto the zone tip without the partner and
+    meets the conflict again, so it pauses again, on every join until the partner joins (Q-partner-file-loop, open
+    with Bob; built so today).
   - **Changed inputs.** A zone or partner side that moved is a moved partner: a remerge on the new inputs, never a
     reuse of the merge resolve made.
   - **A partner the zone already holds** is dropped, as make_partner_merge drops one. With none left the base after
-    is {zone tip, no partners}, and the folder holds no partner files.
-  - **The merge conflicting.** When make_partner_merge conflicts over the new zone tip, the resolve still stands, and
-    the request stays on the zone tip with base {zone tip, no partners}. The answer carries the conflict's partner
-    zone and files beside the Rebased, so the cli can say that the partners were left and why. The next join naming
-    those partners remerges and answers PartnersConflicted (exit 3, nothing moved), so the request never loops
-    through resolve.
-  - Tests: ZIT (join zone) for each case above. After a resolve in the unchanged case, the next join with the same
-    partners is ZoneJoined with no conflict, and the record still names the partners. A partner side moved after
+    is {onto, no partners}, and the folder holds no partner files.
+  - **The merge conflicting.** When make_partner_merge conflicts over `onto`, the resolve still stands, and the
+    request stays on `onto` with base {onto, no partners}. The answer carries the conflict's partner zone and files
+    beside the Rebased, so the cli can say that the partners were left and why. The next join naming those partners
+    remerges and answers PartnersConflicted (exit 3, nothing moved), so the request never loops through resolve.
+  - **The resolved work conflicting on the merge.** When the merge is made but the request's resolved work does not
+    replay cleanly onto it, the resolve still stands as the merge conflict does: no new pause, the request stays on
+    `onto` with base {onto, no partners}, and the answer carries the partners left beside the Rebased. The replay
+    meets the merge of all of them, not one partner, so each partner the merge kept is listed with the replay's
+    conflicted files; a partner the zone already holds was dropped, not left, and is not listed. The next join
+    naming those partners remerges, and a replay conflict there pauses as the moved case does. That pause's resolve
+    answers {M', partners}, so the request does not loop through resolve, except as under Unchanged inputs: own
+    commits that edit a partner's file meet the conflict again at the next join.
+  - Tests: ZIT (join zone) for each case above. After a resolve in the unchanged case the record names the
+    partners. The next join with the same partners is then ZoneJoined with no conflict, and like any ZoneJoined it
+    rewrites the record to {the zone's tip before the join, no partners} (SPEC-cli 03). A partner side moved after
     the resolve remerges onto the new side.
 - **A partner is a zone, or one open request of a zone** (ADR 0047). Partner, and RequestBase's partners, carry an
   optional request: `Partner {zone, request: Option<String>, tip}`, the tip being the side merged.
@@ -367,8 +399,10 @@ still come through the caller. Join stops after a rebase.
     (ADR 0135).
   - Anything else is a moved partner: a remerge onto the zone tip and those sides, then Rebased with the new base,
     and a stop. The remerge takes the partners the record already holds in the record's order, then the new ones
-    in the order the caller named them, so the merge's parent order is the same whatever order a caller passes. A record with no partners is no exception, so a plain request can be put on its partners' merge at
-    its join.
+    in the order the caller named them. So the record's partners keep their places however a caller lists them,
+    and one new partner always comes last. Two or more new partners follow in the caller's order, so naming them
+    in another order gives another parent order. A record with no partners is no exception, so a plain request can
+    be put on its partners' merge at its join, its partners in the caller's order.
   - Its answers, refusals, ops and pauses are join_on_base's. join_on_base is join_on_base_with over the record's
     own partners, as before.
 - **The exports for cli** (ADR 0047), in the squash that adds Partner's `request`:
@@ -406,7 +440,10 @@ request, and must finish or undo that rewrite after a kill (SPEC-cli 03). So joi
   - Before is the RequestBase passed to join_on_base. After is:
     - for a plain Rebased or a ZoneJoined: the zone tip replayed onto, with no partners;
     - after a remerge: the new merge and its partners;
-    - for resolve's final op: the paused state's base, or `{onto, []}` when the state kept none.
+    - for resolve's final op, the base the resolve answers (below): the paused state's base (the moved case); for
+      a set member's unchanged case, the partner merge resolve made over `onto` and the partners from the state's
+      `base_before`, or `{onto, []}` when that merge conflicts, the resolved work conflicts on it, or no partner is
+      left (WO-join-6 "A resolve keeps the partners"); otherwise `{onto, []}`.
   - Resolve's final op values are `[folder_tree, join_state, base_before, base_after]`, then its `resolution <key>`
     values (WO-join-5).
   - Nothing records base values in three cases, and all three keep their log byte-identical:
@@ -418,8 +455,16 @@ request, and must finish or undo that rewrite after a kill (SPEC-cli 03). So joi
   - NotRecorded: another kind, or an op lacking either value (ops older than this). NotRecorded is never an error.
   - Unreadable: a value that does not decode. Its reason starts with the key.
   - Any phase is read. An undo leaves the undone op's values in the log, so `before` stays readable.
-- **`resolve_on_base_settling` answers the base after beside every Rebased:** the state's base, or `{onto tip, []}` for a
-  plain pause. Before this change a plain Rebased answered None. Every other answer is still None.
+- **`resolve_on_base_settling` answers the base after beside every Rebased,** the same base its final op records as
+  `base_after` (above):
+  - the state's base, in the moved case;
+  - in a set member's unchanged case (`base` without partners, `base_before` with them), {the partner merge
+    resolve made over `onto`, the partners from `base_before`}. It is {onto, []} when no partner is left, the merge
+    conflicts, or the resolved work conflicts on it. A conflict's partners and files are carried beside the
+    Rebased (WO-join-6);
+  - `{onto tip, []}` for a plain pause.
+
+  Before this change a plain Rebased answered None. Every other answer is still None.
 - **`wuji-join.json` may carry `base_before` and `partners_before`,** after `base`/`partners`. They are written
   only when set, so older states read unchanged.
 - **The join-zone-request op keeps the zone ref Protected**, and goes through oplog's

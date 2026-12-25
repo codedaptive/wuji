@@ -48,8 +48,10 @@ Every workspace crate has exactly one kind.
   | system-memory | implementation |
   | join-memory | implementation |
   | snapshot-memory | implementation |
+  | folders-memory | implementation |
+  | land-memory | implementation |
   | testkit | implementation |
-  | oplog, folders, snapshot, join, land | logic |
+  | oplog, folders, snapshot, join, land, verbs | logic |
   | cli | program |
 
   - Wave 2 splits oplog's files, locks, processes, clock and random source into `oplog-files`, with `oplog-memory`
@@ -58,12 +60,14 @@ Every workspace crate has exactly one kind.
     `system-memory` its stand-in (SPEC-api, ADR 0122).
   - Wave 4 adds `join-memory` and `snapshot-memory`, the stand-ins of join's and snapshot's traits for land's tests
     (SPEC-api, ADR 0132).
-  - Wave 5 moves cli's verb logic into `verbs`, which is logic.
+  - Wave 5 moves cli's verb logic into `verbs`, which is logic, and adds `folders-memory` and `land-memory`, the
+    stand-ins of folders' and land's traits for verbs' tests (SPEC-api, SPEC-cli "Wave 5", ADR 0142).
   - Each new crate is named here in its wave.
-- **Calls between logic crates go through a trait.** land calls join and snapshot, and folders, snapshot and join
-  call the op log, each through a trait in `wuji-api` that the lower crate implements. Only the program joins
-  them. Each such trait comes with its first users (ADR 0122): LogOps in wave 3; join's and snapshot's in wave 4,
-  when land moves; folders' in wave 5, when `verbs` does.
+- **Calls between logic crates go through a trait.** verbs calls folders, snapshot, join, land and the op log; land
+  calls join and snapshot; folders, snapshot and join call the op log. Each call goes through a trait in
+  `wuji-api` that the lower crate implements. Only the program joins them. Each such trait comes with its first
+  users (ADR 0122): LogOps in wave 3; join's and snapshot's in wave 4, when land moves; folders' and land's in
+  wave 5, when `verbs` does. A trait that exists already grows by what its new users call.
 - **A crate not yet converted** that calls a converted one passes what the converted one asks for, with no new
   allowlist line: land, until wave 4, builds oplog's Log from what oplog gives it (SPEC-api), and takes a FileSystem
   or Runner it needs from its own caller as an argument (`&dyn`, from wuji-api, which land may depend on). There
@@ -71,6 +75,10 @@ Every workspace crate has exactly one kind.
   In wave 4 the program builds what land is given: the git handles, a Log for each repository land moves refs in
   (the guarded origin's included), the Join, the Snapshot and the System. land builds none of them, and has no path
   forms; every caller of land changes in the wave's set (SPEC-land "Wave 4").
+  In wave 5 the program builds what verbs is given: the git handles, the op log's store from oplog-files and the
+  Log over it, the guarded origin's handles as land's two functions find it, the System, and the Folders, Join,
+  Snapshot and Land over those. verbs builds none of them. No crate keeps a path form or a form kept for an
+  unconverted caller, since none is left (SPEC-cli "Wave 5").
 
 ## The dependency check
 
@@ -98,7 +106,8 @@ A test of the program, in `crates/cli/tests/layers/`, keeps the table true.
     and `snapshot -> oplog`, and adds none. land's lines stay until wave 4.
   - Wave 4 removes `land -> gitio`, `land -> join`, `land -> oplog` and `land -> snapshot`, and adds none. Only
     `oplog -> oplog-files` is left (ADR 0132).
-  - It is empty when wave 5 ends.
+  - It is empty when wave 5 ends: wave 5 removes `oplog -> oplog-files` with oplog's path forms (SPEC-oplog "Wave
+    5"), and adds none. cli, the program, may depend on any crate, so its own lines were never on it.
 - **Level.** The test runs cargo, so it is a zit of the cli zone.
 
 ## Stand-ins and contract suites

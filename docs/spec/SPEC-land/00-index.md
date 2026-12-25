@@ -63,6 +63,24 @@ From wave 4 crate `land` depends on wuji-types and wuji-api only (below). One fi
   - exec bits on real files: wuji-system's own test of write_whole_executable and runnable, on Unix;
   - a test that asserts which git calls land made: the outcome on git-memory instead, as SPEC-join "Wave 3" says.
 
+## Wave 5: land for verbs (ADR 0142)
+- **`Land` implements LandOps** (SPEC-api "Wave 5", its LandOps table): one method for each of the 42 land
+  functions with a git, a file or a process in them that cli's code calls today, each one call of the function. It
+  is made over the git, the log, the guarded origin's Option, the join, the snapshot, the FileSystem and the Runner,
+  the handles land's functions take (argument order, above). WO-land-15's release-line functions join the table
+  when that order joins.
+- **Not methods.** `local_origin` and `origin_guarded` stay public functions for the program, which calls them to
+  build the handles Land is made with ("The guarded origin", above). The pure parts verbs calls move to wuji-types
+  (SPEC-api, wuji-types "wave 5"): guard_decide_with_packs with the guard decisions it calls (guard_decide,
+  guard_decide_with_evidence, guard_decide_with_hotfix), decide_chained_hook, decode_zone_replay_state,
+  evidence_items_text, is_evidence_name and squash_part_refs_joined, with the types verbs names. land's own code
+  calls them there.
+- **land-memory** is LandMemory (SPEC-api), in the land zone. The pure refusals it answers itself come from
+  wuji-types, as land's do.
+- **Rules for every order (below), from wave 5.** "The caller (cli)" there is verbs. It holds lock `land`, runs
+  recover, reads folder records and moves folders, through LogOps and FoldersOps.
+- **Unchanged.** Every land function and land's own tests.
+
 Rules for every order:
 - `LandRefs {origin_branch, integration_branch, remote}` comes from the caller on every call. Wuji holds
   no default names. The protected branches are the origin branch and each branch guard.json's `protected` list

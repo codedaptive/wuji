@@ -21,9 +21,13 @@
 - **Order is not an input.** A partner merge's content comes from the zone tip and each partner's side. Bob's rule
   asks for a remerge only when those change. A reordered list with every side the same is unchanged inputs, so it
   joins as the unchanged case.
-- **One parent order.** The record fixes the order of the partners it holds, and new partners follow in the
-  caller's order. A remerge's parents therefore do not depend on how the caller happened to list them, and the
-  same inputs always give the same merge commit shape.
+- **One parent order for the record's partners.** The record fixes the order of the partners it holds, and new
+  partners follow in the caller's order. The record's partners therefore keep their places however the caller
+  lists them, and so does a single new partner, which comes last. Two or more new partners keep the caller's order
+  among themselves, so two callers that name them in different orders get different parent orders. This sentence
+  first claimed the whole parent order was independent of the caller. Coord-join's preflight showed it holds only
+  for at most one new partner, and the wording was narrowed the same day (Coord-join #22626). The rule did not
+  change.
 - **Callers stay simple.** An ordered comparison would make every caller copy the record's order exactly, a rule
   that fails without any warning. With the order-free comparison, join alone holds the order.
 - **Release.** `folder release` takes a request off all its partners, so the record after `released` is

@@ -117,8 +117,13 @@
   - The record is rewritten to the base resolve answers, {the partner merge resolve made, its partners}, before the
     folder moves. The answer names the partners kept, one line each (JSON `partners`), and next is `ccwuji join`.
   - When that merge conflicts, the resolve stands. The answer says the partners were left, naming the partner zone
-    and the files (JSON `left_partners`, each {zone, files}), the record is rewritten to {zone tip, no partners}, and
-    the exit is 0. The next is `ccwuji join`, whose named partners then answer PartnersConflicted, as above.
+    and the files (JSON `left_partners`, each {zone, files}), the record is rewritten to {the zone tip the pause
+    replayed onto, no partners}, and the exit is 0. The next is `ccwuji join`, whose named partners then answer
+    PartnersConflicted, as above.
+  - When the merge is made but the resolved work conflicts on it, the resolve stands the same way, exit 0. Its
+    `left_partners` lists every recorded partner, each with the replay's conflicted files, and the record is
+    rewritten to {the zone tip the pause replayed onto, no partners}. The next `ccwuji join` with those partners
+    remerges, and a replay conflict there pauses as a moved partner's does (exit 1, `ccwuji resolve`).
 - join resolve's refusals are exit 3, owned by this request; the first line names what the steps before resolve
   moved, if anything, then join's reason:
   - the request ref moved since the pause: `next: put <ref> back at <id>, then ccwuji resolve`;

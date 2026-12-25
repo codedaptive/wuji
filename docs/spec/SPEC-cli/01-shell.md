@@ -451,7 +451,11 @@ refusals whose trend tells the team where its work keeps running into trouble.
   nothing a caller sees.
 - **cli alone.** The mode lives in one cli module: cli holds the answer, the folder record, the config and, from its
   lock helpers, oplog recover's closed records, which those helpers now keep for it instead of dropping. No other
-  crate learns of MOOT, gitio still runs only git, and no dependency is added.
+  crate learns of MOOT, gitio still runs only git, and no dependency is added. From wave 5 (00 "Wave 5", ADR 0147)
+  the module stays in the program as one more rendering of the answer: verbs' answer carries the folder, zone,
+  request and actor, the closed intents and the config's `moot`, the program reads `CCWUJI_MOOT` and
+  `CODETEAM_SESSION`, decides the kinds and builds the record from those, and starts `mootx01` through
+  wuji-system's start_detached. verbs learns nothing of MOOT.
 - **Help.** `ccwuji help` adds one paragraph after the tokens-saved one: `MOOT-aware mode: with "moot": true in the
   config (ccwuji init --moot) or CCWUJI_MOOT=1, each conflict, pause, resolve, collision, recovery, undo and refusal
   is handed to MOOT (mootx01 query write_journal) when mootx01 is on PATH, without waiting for it; CCWUJI_MOOT=0

@@ -9,7 +9,10 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
   - Its plain types (Oid, GitError, the answers and requests below) live in wuji-types. gitio re-exports them, so a
     caller's `gitio::` path still works, until the set after wave 4 that removes the re-exports (SPEC-api "The
     re-export", ADR 0141).
-  - Its inherent methods and the `pub repo` field stay until wave 5 (SPEC-api). So wave 1 changes no caller.
+  - Its inherent methods and the `pub repo` field stay until wave 5 (SPEC-api). So wave 1 changes no caller. In
+    wave 5 every inherent method but `Git::new` goes into its trait impl, and `repo` becomes private (SPEC-api
+    "gitio (implementation) in wave 1", ADR 0142).
+  - This spec's sections name each operation as a method of `Git`. From wave 5 each is that trait method.
   - `push` and `range_diff` are deleted: nothing calls them. `system_version` stays private.
 
 ## Step 2: gitio asks ccvcslib (ADR 0003)
@@ -502,8 +505,9 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
   changed_files given a commit id the repository lacks answers git's failure as a GitError with code 128 and git's
   stderr. merge_tree's Conflicted tree holds, at each conflicted path, git's conflict markers with both sides' lines,
   which join reads. merge_tree merges edits to different lines of one file clean, as git does.
-- **Merge rules** (as built, WO-gitio-wz2). The rules a Git merges with are its own: `gitio::MergeRules
-  {union_tables: BTreeMap<String, String>}`, a path mapped to the name of the TOML array of tables to unite there
+- **Merge rules** (as built, WO-gitio-wz2). The rules a Git merges with are its own: `MergeRules
+  {union_tables: BTreeMap<String, String>}` (gitio's until wave 5 moves it to wuji-types, SPEC-api, ADR 0147;
+  `Git::with_merge_rules` stays a public constructor), a path mapped to the name of the TOML array of tables to unite there
   (SPEC-cli 01's `merge.union_tables`). `Git::new` starts with empty rules; `Git::with_merge_rules(rules)` replaces
   them, and cli passes the config's. `MergeRules::diagnostics()` answers one `<path>: <why>` line for each union
   refused, gathered across the Git's clones. Two rules are equal when their union_tables are; the diagnostics are

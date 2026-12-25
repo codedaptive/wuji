@@ -21,7 +21,8 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   - The log's own lock is taken with the store's probe, never one of its own.
   - A wait sleeps and measures through the store's clock, so a test on the stand-in waits no real time.
   - The refs step's twin, `move_old_refs_in(git, store, actor, old_folder_left: Option<PathBuf>)`, is refused as
-    FolderNotMoved when given a folder; oplog-files' old_folder_left gives it.
+    FolderNotMoved when given a folder; oplog-files' old_folder_left gives it. From wave 5 the twin takes it from
+    the store's `old_folder_left` (SPEC-api OplogStore, ADR 0147) and drops the argument.
 - **The path forms.** Each function that takes `common` keeps its name, arguments and answers, and is one line: its
   twin over `oplog_files::Files::at(common).store()`, with the caller's probe in the store when it takes one. They
   serve the crates whose waves have not come; oplog's own code calls only the twins. Each goes when its last caller
@@ -38,7 +39,7 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   `KillPidProbe`, `host_name`, `unix_now`, `oplog_path`, `move_store_folder` and `FolderMoved`, wuji-api's
   `PidProbe`, and the data moved to wuji-types (SPEC-api). `oplog_path(common)` is the log's place on disk, so it
   lives with LogFile in oplog-files. oplog takes `OperationLabel` from wuji-types, where it has been since wave 1;
-  `op_label` stays in oplog. So `oplog::PidState`, `oplog::PidProbe` and `oplog::KillPidProbe` below
+  `op_label` stayed in oplog until wave 4 moved it (below). So `oplog::PidState`, `oplog::PidProbe` and `oplog::KillPidProbe` below
   still name them. Each goes with the path forms.
 - **Tests.** oplog's own tests, zut and zit, reach the store only through oplog-memory and git only through
   git-memory. A test this spec names that needs real files, processes, the clock or the random source (the
@@ -64,6 +65,39 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   with_lock, recover) stay while cli calls them; each goes with its last caller outside oplog (wave 5 at the
   latest). read_wuji_trailers stays for cli.
 
+## Wave 5: the op log for verbs (ADR 0142)
+- **LogOps grows by what verbs calls** (SPEC-api "Wave 5", its LogOps table): undo, restore,
+  check_restore_ref_names, read_ref_value, move_old_refs, lock_path and clear_dead_locks, each a method on `Log`,
+  one call of its twin over the Log's store. check_restore_ref_names and read_ref_value have no twin: each is one
+  call of the function over the Log's git. LogMemory answers each new method from the state it holds, as it
+  answers wave 3's (SPEC-api oplog-memory, ADR 0147).
+- **What moves to wuji-types** (SPEC-api, wuji-types "wave 5"): the pure encode_marked_record with the whole
+  record format (OpRecord's JSON encode and decode, valued and marked forms), history_matches with HistoryFilter, find_undo_target, plan_restore, find_done_record and
+  recovery_close_valued, and OpCaller and JOIN_WAIT_DEFAULT. With them go the pure steps of undo_in and
+  restore_in that LogMemory needs to answer alike (plan_undo, value_as_of_op, value_after_move, zero_oid_like,
+  refuse_evidence_moves with EVIDENCE_PREFIX, name_moves and caller_op; ADR 0147). oplog deletes its copies and
+  their sibling tests, and calls them from wuji-types. A pure helper cli already takes from oplog's
+  re-exports (the JSON writers, zone_is_valid, decide_recovery) is called from wuji-types, where it lives. None is
+  a method.
+- **oplog-files' functions that cli calls.** cli calls move_store_folder and the system's unix_now through oplog's
+  re-exports, and verbs cannot depend on oplog-files. The time comes through LogOps' unix_now. The store folder's
+  move is a step the program runs before it builds the Log (SPEC-api "Wave 5"), and verbs then runs move_old_refs,
+  so the rename keeps its order: folders, then refs ("The rename's move").
+- **What goes.**
+  - Every path form: each function that takes `common`, `lock_path`, and the no-argument and lock-only forms of
+    new_op_id, new_change_id and release_lock. With them go the forms Wave 4 kept for cli, and read_wuji_trailers,
+    whose callers take GitObjects' `trailers` and wuji-types' pick_wuji_trailers (ADR 0122).
+  - The twins keep their `_in` names, so no other caller changes.
+  - oplog's dependency on oplog-files goes, and with it the allowlist's last line, `oplog -> oplog-files`
+    (SPEC-layers). oplog then depends on wuji-types and wuji-api only.
+  - Every re-export that "Wave 2" lists, and the `Files` re-export, go if the re-export set (ADR 0141) has not
+    already removed them.
+- **Who builds the store.** The program: `oplog_files::Files::at(common).store()`, and `Files::of_lock` where it
+  releases a lock by its file. The program also builds the store's probe for a guarded origin (SPEC-land "Wave 4"),
+  and only the program knows the store's layout.
+- **Tests.** Unchanged: oplog's tests reach the store only through oplog-memory and git only through git-memory. A
+  path form had no CONDITIONS lines of its own ("Wave 2"), so none goes with them.
+
 ## WO-oplog-1: the log and the atomic ref move
 - Store: `<git-common-dir>/wuji/oplog.jsonl`, one JSON line per record, appended with O_APPEND and fsync.
   Each append syncs the file, then its folder `<git-common-dir>/wuji/`, so a log file the append created survives
@@ -83,8 +117,8 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   apply_protected_with_values, with the caller's `step` run after the intent is appended and before the
   transaction, so a teardown that touches the disk is in the log before it starts. `values` are written in the
   intent, the done record and a failed step-refused record (SPEC-folders WO-folders-8's teardown
-  writes its evidence in the intent). A done record with the op's key answers Repeated with that record's values
-  and runs no step (repeat-safe).
+  writes its evidence in the intent). A done record with the op's key, and without a remote mark (apply, step 1),
+  answers Repeated with that record's values and runs no step (repeat-safe).
   - A step that fails closes the intent `failed` as `{outcome: step-refused, why}` (OpResult StepRefused, `why`
     the error's text), moves no ref, and returns the step's own error. The step is
     `FnOnce() -> Result<(), OplogError>`: the caller gives a git failure as Git, a file failure as Io, and any
@@ -101,7 +135,9 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
     not-moved, which is true since no ref moved (as with_lock lets the work's error win over the release's).
   - recover treats its open intent as any other (all at old: failed not-moved), and the caller's repeat runs the
     step again, so a step must be safe to repeat. folders' remove and sweep use it (SPEC-folders WO-folders-8).
-- `apply(op)`: (1) if a `done` record with this key exists, return its result and move nothing (repeat-safe);
+- `apply(op)`: (1) if a `done` record with this key exists, return its result and move nothing (repeat-safe). Only
+  a record without a remote mark counts: a remote-marked done record is a move on a remote, never an earlier run of
+  a local op (ADR 0145, WO-oplog-2 "A remote-marked record is not a step here");
   (2) append `intent` with every planned move; (3) one gitio `update_refs_labelled` transaction carrying the op
   label (`WUJI_OP=<op id>`), each move with its expected old; (4) append `done` or `failed` (failed names the
   ref not at its expected value and its actual value). It answers `ApplyOutcome`, each arm carrying the record that
@@ -163,9 +199,13 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   intents") record moves on that remote, which can name a local ref's own name (save-push's, SPEC-land 08). No
   ref in this repository moved. So undo never takes one as its op, a ref "moved since" never counts one, and
   restore reads a ref's value as of an op from the records without the mark. Every reader that finds a step by
-  the refs it moved reads the mark to pass over them (read_marked_log). The record itself is unchanged.
+  the refs it moved reads the mark to pass over them (read_marked_log). The record itself is unchanged. apply's
+  repeat check by key passes over them too (WO-oplog-1, step 1; ADR 0145), so an undo or restore whose key a done
+  remote record also carries moves its refs and is not answered Repeated. A remote intent's own repeat check is
+  remote_intent_verdict's, unchanged.
   ZIT (oplog): a done op moving a ref, then a remote intent naming the same ref closed Done; undo takes back the
-  op and is not refused as moved since, and restore to the op reads the local value.
+  op and is not refused as moved since, and restore to the op reads the local value. And: a remote intent with key
+  K closed Done, then an apply with key K moves its refs and answers Done, not Repeated.
 - Protected refs (caller supplies the list: the origin branch and each protected branch guard.json lists, SPEC-cli
   01 and SPEC-land 06; proven commits) are never moved backward; refused.
 - Evidence records (`refs/wuji/evidence/...`, SPEC-land 10) are written once and never moved, so undo and restore

@@ -43,6 +43,25 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
     git-memory's test hooks and cli's uninit leftover checks, which let each case move to the stand-ins or to its
     owner, or go. The exception ends when WO-folders-standin-held joins.
 
+## Wave 5: folders for verbs (ADR 0142)
+- **`Folders` implements FoldersOps** (SPEC-api "Wave 5", its FoldersOps table): one method for each of the 33
+  folders functions with a git or a file in them that cli's code calls today, each one call of the function. It
+  is made over the git, the log and the FileSystem. The make forms' FolderSetup is built inside the method from
+  those and the method's own arguments (`path, floor_bytes, sweep, actor` first), so the trait carries no
+  FolderSetup, and FolderSetup stays in folders.
+- **What moves to wuji-types** (SPEC-api, wuji-types "wave 5"): the pure attempt_branch, attempt_path,
+  attempts_of, check_need_paths, gaps, request_branch, requests_made, snap_ref, sparse_paths and zone_branch, the
+  constants DEFAULT_BUILD_DIR, DEFAULT_FLOOR_BYTES and TRYSNAP_REF_PREFIX, and the types verbs names. folders
+  imports them from wuji-types.
+- **What a verb passes in.** The clock reading `now` that disk and sweep_build take comes from verbs, which reads
+  it from LogOps' unix_now. The wait (LockWait) comes from verbs too. folders still reads no clock.
+- **folders-memory** is FoldersMemory (SPEC-api), in the folders zone. The pure decisions it answers itself (a bad
+  name or path judged from the arguments alone) move to wuji-types where they are not there yet, so folders and
+  FoldersMemory call one copy.
+- **Unchanged.** Every folders function, its arguments, its answers and folders' own tests, except that
+  force_remove_set_aside loses its unused `_saved` argument. Wave 5 adds the impl and the stand-in; it changes no
+  behaviour.
+
 ## WO-folders-1: make a folder
 - `make_zone_folder(zone, paths, start: Option<&Oid>)`: a missing `zone/<zone>` is created at `start` through oplog
   apply (old = absent), never by `worktree add -b`, so it is logged and undoable. Worktree on that branch,
@@ -672,6 +691,16 @@ torn down are separate questions. Only the second removes anything, and only on 
   `admin_dir` (SPEC-gitio worktree_list), since the folder cannot be asked; the branch must be joined as for a
   present folder, and then the teardown below runs.
   Unreachable: refused (FolderUnreachable, naming the folder and why), nothing changed.
+- **Never taken as gone, in every other verb** (ADR 0147). Remove's rule holds wherever a folder or a folder's
+  path is read before a change:
+  - keep_set_aside and drop_attempts_set_aside read each attempt folder's presence for its teardown before
+    anything moves. An Unreachable one is refused, FolderUnreachable naming it and why, nothing changed (as
+    built).
+  - remake_orphans reads each orphan's presence with the rest of its checks, before any folder is touched. An
+    Unreachable one is refused: `RemakeStopped { remade: [], error: FolderUnreachable }`, nothing changed. A Gone
+    one is handled as built.
+  - make's check of what is at the folder's path: an answer of the entry read other than found or not found
+    (permission, I/O) is FolderError::Io naming the path, nothing made. It is never read as nothing there.
 - **sweep_refs.** Every worktree git lists keeps its branch, whatever its presence, as before, with one exception:
   the picks count the branch of each listed Wuji folder that is Gone and joined as free, so its branch and snapshot
   ref are picked with the rest, in the one folder-sweep-refs op, and the op's step tears those folders down (the

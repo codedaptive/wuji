@@ -55,7 +55,9 @@ files, take no lock, and refuse in a repository where Wuji is not set up, as eve
 ## Text
 - **The plan first:** the version, each role's branch name and full start id, and the policy commit, then each store
   with each branch's state (`absent`, `created`, `present`, `stale`, `divergent`, or for a dry run `unknown until
-  <remote> is fetched`), then what was created, or for a dry run what a real run would create.
+  <remote> is fetched`), then what was created, or for a dry run what a real run would create. A
+  `remote-unreachable` run that settled no start id (SPEC-land 15 "The plan, always given") prints no plan, and its
+  next is the command as given.
 - **`opened`'s and `already-open`'s next** is `ccwuji releases`, the read that tells whether the line is whole.
   How work then lands onto a line waits for Q-line-stores (SPEC-land 15 "Outside this order"), which will set this
   next.

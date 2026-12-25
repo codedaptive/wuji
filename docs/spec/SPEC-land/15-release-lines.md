@@ -104,8 +104,8 @@ under `refs/tags/`, sorted by version newest first, and the first that is_ancest
        `CopyConflict`. A copy behind it (a strict ancestor) is stale, not a conflict. A copy at or ahead of it is
        present.
     3. No branch absent from any store: `AlreadyOpen`. It records the plan as finished and writes no ref.
-    4. Otherwise `LinePartlyOpen`, nothing written, with the pinned form as next: the plan's ids and its policy
-       commit.
+    4. Otherwise `LinePartlyOpen`, nothing written, with the pinned form as next: the plan's ids and the policy
+       commit this run goes on under ("The answer", the pinned form's policy commit).
   - **With no plan logged:**
     - the line record holds every branch: each copy is judged against the line record's id; an absent copy is made
       there (`Opened`), and with nothing to make the answer is `AlreadyOpen`;
@@ -119,6 +119,10 @@ under `refs/tags/`, sorted by version newest first, and the first that is_ancest
     - `<role> takes <id> from the line record: no plan for this line is logged in this clone`;
     - `<role> adopts <id> from the local copy: no plan for this line is logged in this clone`;
     - `<role> starts at <id>, new in this run: no earlier id was found`.
+
+    A role given by `--from` says `<role> takes <id> from --from`, also when that id differs from an unfinished
+    plan's or the line record's, which the run then judges as the pin. `new in this run` is only for an id this run
+    computed from the version source, with no earlier id found.
   - So `Feature` asked twice before the version source moves answers `AlreadyOpen`. It does not open the next line.
 
 ## Reading, judging and writing
@@ -193,7 +197,10 @@ under `refs/tags/`, sorted by version newest first, and the first that is_ancest
 - **Any other failure** (a remote without atomic push, a lost connection, a refused login, a declining hook) leaves
   the remote's state unknown. land's next step is always to read the remote with ls_remote, never to guess from
   git's text. That read tells only the remote's state, never why the push failed:
-  - the read fails too: `RemoteUnreachable`, the state unknown;
+  - the read fails too: `RemoteUnreachable`, the state unknown. That store's result is the push's failure with
+    git's first stderr line from the push (sent, its state unknown), and the remote intent
+    closes Failed naming no ref, since land read none (SPEC-oplog "Remote intents": a failed close says nothing of
+    the refs it does not name);
   - the read shows the line's branches as they were: `PushFailed {remote, git_line}`, git's first stderr line as
     git wrote it, with no cause named;
   - the read shows each branch the push sent at the id it sent: those branches are present, never created, since
@@ -232,7 +239,10 @@ under `refs/tags/`, sorted by version newest first, and the first that is_ancest
   differs from --policy-at <id>: remotes now <list>`.
 
 ## The answer
-- **The plan, always given:** the version; each role's branch name and full start id; the policy commit.
+- **The plan, always given:** the version; each role's branch name and full start id; the policy commit. One
+  answer has none: a run with no `--from` and no unfinished plan that cannot read a store before it settles any
+  start id answers `RemoteUnreachable` with no plan, since none was settled, and its next is the command as it was
+  given, to run again once the store answers.
 - **Each branch, per store:** `absent`, `created` (this run's write made it, or the remote answered it pushed),
   `present` (read present and only guarded, or read at the sent id after this run's push failed), `stale`,
   `divergent`, or `unknown` (a dry run only).
@@ -243,7 +253,11 @@ under `refs/tags/`, sorted by version newest first, and the first that is_ancest
   ("A push that fails").
 - **Every non-zero answer's next is the pinned form,** for example `ccwuji add-release --version 1.3 --from
   develop=<full id> --from candidate=<full id> --policy-at <full id>`, so a retry never computes the version, the
-  start ids or the policy again.
+  start ids or the policy again. Its policy commit is the one this run goes on under: `--policy-at`'s when given,
+  since giving it is the consent to go on under that policy ("A changed policy, before any write"), even when an
+  unfinished plan has another; else the unfinished plan's; else the one read at the origin branch. So
+  `LinePartlyOpen`, `RemoteUnreachable` and the conflicts all pin the same commit. The one next that is not pinned
+  is the plan-less `RemoteUnreachable` above.
 - **`line_whole_at_read`** is false whenever any remote branch was only guarded: the advertisement limit means a
   guarded sibling may be gone. It is true otherwise. Even true is not a certificate: no answer of add-release
   certifies a line whole, and it makes no read after its push to try. `releases` is the read that tells.
