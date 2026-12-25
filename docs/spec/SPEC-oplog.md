@@ -312,6 +312,9 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
 - Take over only on the same host when the pid is gone, the holder is a zombie, or the observed process
   start differs from the recorded start. If either start is unknown, only death establishes staleness.
   The same rule applies to takeover guards. Acquire returns the previous holder and WO-oplog-1 logs it.
+  The rule is one pure function, wuji-types' `decide_lock_staleness(holder, this_host, state) -> LockStaleness
+  { Stale, Held }` (SPEC-api, the lock rules; ADR 0152). oplog's lock taking, its takeover and oplog-memory's
+  clear_dead_locks all judge a holder by it, and none keeps a copy.
 - Ask the system directly, leaving a lock held on doubt (ADR 0088). Read state and start together:
   - on macOS through `proc_pidinfo(PROC_PIDTBSDINFO)`, and when that is refused, through `sysctl` `KERN_PROC_PID`
     (`kp_proc.p_stat`, where `SZOMB` is a zombie, and `p_starttime` is the start; ADR 0110);

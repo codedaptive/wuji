@@ -73,7 +73,8 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     - `LockStaleness { Stale, Held }` and `decide_lock_staleness(holder: &LockRecord, this_host: &str, state:
       PidState) -> LockStaleness` (WO-gitio-dead-name-home, ADR 0152): a holder on another host is Held, a host
       differing only by a `.local` suffix or a trailing dot counting as this one; on this host Dead and Zombie are
-      Stale, Alive with a start other than the holder's is Stale, and Alive otherwise is Held. oplog's lock taking
+      Stale, Alive with both starts known and different is Stale, and Alive otherwise is Held, so with either
+      start unknown only death or a zombie makes a holder stale (SPEC-oplog WO-oplog-3). oplog's lock taking
       and takeover and oplog-memory's clear_dead_locks all judge a holder by it.
 
     oplog's decide_lock_wait keeps its retry decision and calls lock_wait_bound for the bound. The sibling tests
