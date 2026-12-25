@@ -123,11 +123,12 @@
 - Fast-forward the parent, then answer joined on a repeat, leaving the grandparent and a sibling unmoved — tests/checkout/main.rs::parent_at_base_fast_forwards_and_repeat_is_already_joined
 - Rebase onto a moved parent, then fast-forward the parent on the next join, leaving the grandparent and a sibling unmoved — tests/checkout/main.rs::moved_parent_replays_checkout_then_fast_forwards_parent
 - Start the replay at the later of the base and the merge base — tests/checkout/main.rs::replay_starts_at_the_later_merge_base
+- Start the replay at a base later than the merge base, replaying only the checkout's commits after that base onto the parent, and record base_before (the base given) and base_after (the parent tip) on the rebase op — tests/checkout/main.rs::replay_starts_at_a_base_later_than_the_merge_base
 - Finish a conflict with resolve on the parent tip, recording base_before (the base given) and base_after (the parent tip) on resolve's final op, then fast-forward the parent — tests/checkout/main.rs::conflict_resolves_on_parent_then_fast_forwards_parent
 
 ## Join::join_checkout
 
-- Answer as join_checkout_settling with the log and file system Join holds (owner: wuji-api's "## JoinOps::join_checkout" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/join_checkout_settling_tests.rs::join_checkout_rows
+- Answer as join_checkout_settling with the log and file system Join holds (owner: wuji-api's "## JoinOps::join_checkout" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — tests/checkout/main.rs::moved_parent_replays_checkout_then_fast_forwards_parent
 
 ## join_on_base_with_origin_settling
 

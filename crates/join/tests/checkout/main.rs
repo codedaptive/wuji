@@ -3,7 +3,7 @@ use git_memory::GitMemory;
 use oplog_memory::LogMemory;
 use std::{path::{Path, PathBuf}, sync::Arc};
 use system_memory::Memory;
-use wuji_api::{FileSystem, GitObjects, GitRefs, GitRepo, LogOps};
+use wuji_api::{FileSystem, GitObjects, GitRefs, GitRepo, JoinOps, LogOps};
 use wuji_types::{recorded_base, BaseJoinAnswer, JoinAnswer, Oid, OpBase, OpPhase, Person, Receipts, RefUpdate, RequestBase, ResolvedBase, UpdateRefsOutcome};
 
 const GRANDPARENT: &str = "refs/heads/grandparent";
@@ -58,7 +58,7 @@ impl Fixture {
     }
 
     fn join(&self, log: &LogMemory<'_, GitMemory>, base: &Oid) -> BaseJoinAnswer {
-        join::join_checkout_settling(&self.git, log, &*self.files, top(), PARENT, CHECKOUT, base, ACTOR, &Receipts(&|_: &Path| false)).unwrap().answer
+        join::Join::new(&self.git, log, &*self.files).join_checkout(top(), PARENT, CHECKOUT, base, ACTOR, &Receipts(&|_: &Path| false)).unwrap().answer
     }
 
     fn refs(&self) -> Vec<(Oid, String)> {
@@ -196,4 +196,25 @@ fn conflict_resolves_on_parent_then_fast_forwards_parent() {
         zone_ref: PARENT.into(), from: f.parent.clone(), to: to.clone(),
     }));
     f.assert_only_moved(before, PARENT, &to);
+}
+
+#[test]
+fn replay_starts_at_a_base_later_than_the_merge_base() {
+    let f = Fixture::new(true, false);
+    let checkout = f.commit(&[(FILE, b"checkout\n"), ("own.txt", b"own\n")], Some(&f.checkout), "own\n");
+    assert_eq!(f.git.update_refs(&[RefUpdate {
+        refname: CHECKOUT.into(), old: Some(f.checkout.clone()), new: checkout.clone(),
+    }]).unwrap(), UpdateRefsOutcome::Updated);
+    let before = f.refs();
+    let log = LogMemory::new(&f.git);
+    let BaseJoinAnswer::Rebased { request_ref, from, to, base } = f.join(&log, &f.checkout) else { panic!("expected Rebased") };
+    assert_eq!(request_ref, CHECKOUT);
+    assert_eq!(from, checkout);
+    assert_eq!(base, RequestBase { base: f.parent.clone(), partners: vec![] });
+    let info = f.git.commit_info(&to).unwrap();
+    assert_eq!(info.parents, vec![f.parent.clone()]);
+    assert_eq!(info.message, "own\n");
+    assert_eq!(info.tree, f.tree(&[(FILE, b"base\n"), ("parent.txt", b"parent\n"), ("own.txt", b"own\n")]));
+    f.assert_only_moved(before, CHECKOUT, &to);
+    f.assert_op(&log, "join-rebase", Some((&f.checkout, &f.parent)));
 }
