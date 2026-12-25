@@ -33,6 +33,12 @@ fn run_ends_a_timed_out_programs_grandchildren() {
 
 #[cfg(unix)]
 fn process_is_gone(pid: i32) -> bool {
+    #[cfg(target_os = "linux")]
+    match std::fs::read_to_string(format!("/proc/{pid}/stat")) {
+        Ok(stat) if stat.rsplit_once(')').and_then(|(_, rest)| rest.trim_start().chars().next()) == Some('Z') => return true,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return true,
+        _ => {}
+    }
     // SAFETY: kill takes two integers and touches no memory of this process; signal 0 only asks.
     let answer = unsafe { libc::kill(pid, 0) };
     answer == -1 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)

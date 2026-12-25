@@ -119,6 +119,23 @@ fn git_refusal_after_the_rename_puts_the_folder_back_with_nothing_set_aside() {
 }
 
 #[test]
+fn failed_put_back_names_the_set_aside_folder_and_keeps_it() {
+    let m = Removal::new();
+    m.f.files.fail_once_after(Method::Rename, 1, ErrorKind::PermissionDenied.into());
+    m.f.git.fail_once("worktree_remove", GitError::refusal(vec![], "the worktree cannot be removed"));
+    let error = remove_set_aside(&m).unwrap_err();
+    let paths = siblings(&m.f, &m.folder);
+    assert_eq!(paths.len(), 1);
+    let FolderError::Io { path, source } = error else { panic!("expected Io: {error:?}") };
+    assert_eq!(path, paths[0]);
+    assert_eq!(source.kind(), ErrorKind::PermissionDenied);
+    assert!(set_aside_files(&m.f).is_empty());
+    assert!(is_folder(&m.f, &paths[0]));
+    assert!(worktrees(m.f.git).iter().any(|(path, _)| *path == m.folder));
+    assert_eq!(m.f.files.read(&m.git_dir.join("locked")).unwrap().unwrap(), b"ccwuji folder\n");
+}
+
+#[test]
 fn remove_refuses_conflicted_changed_and_untracked_paths_together() {
     let m = Removal::new();
     m.f.git.mark_unmerged(&m.folder, &["kit/zone/conflict"]).unwrap();
@@ -173,7 +190,7 @@ fn finishing(files: &Memory, names: [&str; 3]) -> [SetAside; 3] {
 }
 
 #[test]
-fn finish_deletes_links_unfollowed_and_counts_a_missing_path_as_deleted() {
+fn finish_deletes_links_unfollowed_and_a_missing_path_leaves_no_failure() {
     let files = Memory::new();
     let kept = Path::new("/finish/outside/keep");
     files.write_whole(kept, b"keep\n").unwrap();
