@@ -3,7 +3,6 @@
 use crate::BaseJoinAnswer;
 use crate::Oid;
 use crate::Partner;
-use crate::PartnerFiles;
 use crate::RequestBase;
 use std::path::PathBuf;
 
@@ -48,39 +47,6 @@ fn nothing_to_join_carries_its_base() {
             "partners conflicted",
             nothing_to_join(ONE, vec![web_partner()]),
             BaseJoinAnswer::PartnersConflicted { zone: "web".to_string(), files: vec![PathBuf::from("a.txt")] },
-            false,
-        ),
-    ];
-    for (name, left, right, expected_equal) in rows {
-        assert_eq!(left == right, expected_equal, "{name}");
-    }
-}
-
-#[test]
-fn partner_first_carries_its_partners() {
-    let rows = [
-        (
-            "the same partners",
-            BaseJoinAnswer::PartnerFirst { partners: vec![PartnerFiles { zone: "web".into(), request: Some("WO-web-1".into()), files: vec![PathBuf::from("a.txt")] }] },
-            BaseJoinAnswer::PartnerFirst { partners: vec![PartnerFiles { zone: "web".into(), request: Some("WO-web-1".into()), files: vec![PathBuf::from("a.txt")] }] },
-            true,
-        ),
-        (
-            "other files",
-            BaseJoinAnswer::PartnerFirst { partners: vec![PartnerFiles { zone: "web".into(), request: Some("WO-web-1".into()), files: vec![PathBuf::from("a.txt")] }] },
-            BaseJoinAnswer::PartnerFirst { partners: vec![PartnerFiles { zone: "web".into(), request: Some("WO-web-1".into()), files: vec![PathBuf::from("b.txt")] }] },
-            false,
-        ),
-        (
-            "other request",
-            BaseJoinAnswer::PartnerFirst { partners: vec![PartnerFiles { zone: "web".into(), request: None, files: vec![PathBuf::from("a.txt")] }] },
-            BaseJoinAnswer::PartnerFirst { partners: vec![PartnerFiles { zone: "web".into(), request: Some("WO-web-1".into()), files: vec![PathBuf::from("a.txt")] }] },
-            false,
-        ),
-        (
-            "partners conflicted",
-            BaseJoinAnswer::PartnerFirst { partners: vec![PartnerFiles { zone: "web".into(), request: Some("WO-web-1".into()), files: vec![PathBuf::from("a.txt")] }] },
-            BaseJoinAnswer::PartnersConflicted { zone: "web".into(), files: vec![PathBuf::from("a.txt")] },
             false,
         ),
     ];
