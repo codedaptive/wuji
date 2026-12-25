@@ -1,51 +1,61 @@
-// codechi:test zit
-//! left_set_report: a resolve's report gains the left-the-set line, the left_partners field and next "ccwuji join",
-//! everything else kept.
+// codechi:test zut
+use std::path::PathBuf;
+
+use ::join::LeftPartner;
 
 use super::left_set_report;
 use crate::report::{ExitCode, OutValue, Report};
 
-fn given() -> Report {
+const LEFT: &str = "the request has left its set's merge: it stands on the zone tip without its partners; its unit \
+                    tests run without them, and the set's tests run it with them after ccwuji join";
+
+type Case = (&'static str, Vec<LeftPartner>, Vec<&'static str>, Vec<&'static str>);
+
+fn report(lines: &[&str], next: &str, fields: Vec<(String, OutValue)>) -> Report {
     Report {
         verb: "resolve".to_string(),
         exit: ExitCode::Done,
         outcome: "rebased".to_string(),
-        lines: vec!["rebased: the request moved".to_string()],
+        lines: lines.iter().map(|line| line.to_string()).collect(),
         owner: None,
-        next: "run the unit tests".to_string(),
-        fields: vec![("from".to_string(), OutValue::Text("1111111111111111111111111111111111111111".to_string()))],
+        next: next.to_string(),
+        fields,
     }
+}
+
+fn left(zone: &str, files: &[&str]) -> LeftPartner {
+    LeftPartner { zone: zone.to_string(), files: files.iter().map(PathBuf::from).collect() }
 }
 
 #[test]
 fn left_set_report_cases() {
-    let cases: Vec<(&str, Vec<String>, &str)> = vec![
+    let cases: Vec<Case> = vec![
         (
-            "one partner",
-            vec!["web".to_string()],
-            "the request has left its set's merge: it stands on the zone tip without partners web; its unit tests \
-             run without them, and the set's tests run it with them after ccwuji join",
+            "one partner, one file",
+            vec![left("web", &["Cargo.toml"])],
+            vec!["rebased: the request moved", LEFT, "partner web left: Cargo.toml"],
+            vec![r#"{"zone":"web","files":["Cargo.toml"]}"#],
         ),
         (
-            "two partners in order",
-            vec!["web".to_string(), "api".to_string()],
-            "the request has left its set's merge: it stands on the zone tip without partners web, api; its unit \
-             tests run without them, and the set's tests run it with them after ccwuji join",
+            "two partners in order, two files each",
+            vec![left("web", &["Cargo.toml", "web/a.txt"]), left("api", &["Cargo.lock", "api/b.txt"])],
+            vec![
+                "rebased: the request moved",
+                LEFT,
+                "partner web left: Cargo.toml, web/a.txt",
+                "partner api left: Cargo.lock, api/b.txt",
+            ],
+            vec![
+                r#"{"zone":"web","files":["Cargo.toml","web/a.txt"]}"#,
+                r#"{"zone":"api","files":["Cargo.lock","api/b.txt"]}"#,
+            ],
         ),
     ];
-    for (name, partners, line) in cases {
-        let expected = Report {
-            verb: "resolve".to_string(),
-            exit: ExitCode::Done,
-            outcome: "rebased".to_string(),
-            lines: vec!["rebased: the request moved".to_string(), line.to_string()],
-            owner: None,
-            next: "ccwuji join".to_string(),
-            fields: vec![
-                ("from".to_string(), OutValue::Text("1111111111111111111111111111111111111111".to_string())),
-                ("left_partners".to_string(), OutValue::Texts(partners.clone())),
-            ],
-        };
-        assert_eq!(left_set_report(given(), &partners), expected, "case {name}");
+    for (name, partners, lines, objects) in cases {
+        let from = ("from".to_string(), OutValue::Text("1111111111111111111111111111111111111111".to_string()));
+        let objects = OutValue::Raw(objects.iter().map(|object| object.to_string()).collect());
+        let given = report(&["rebased: the request moved"], "run the unit tests", vec![from.clone()]);
+        let expected = report(&lines, "ccwuji join", vec![from, ("left_partners".to_string(), objects)]);
+        assert_eq!(left_set_report(given, &partners), expected, "case {name}");
     }
 }

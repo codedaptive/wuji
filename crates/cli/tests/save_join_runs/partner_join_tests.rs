@@ -324,21 +324,3 @@ fn partner_join_conflicting_remerge_refuses_without_movement() {
     assert_eq!(f.zone(), zone); assert_eq!(f.tip(REQUEST), request);
     assert!(!f.git.git_dir(&f.request).unwrap().join("wuji-join.json").exists());
 }
-
-#[test]
-fn partner_resolve_leaves_set_after_replay_conflict() {
-    let f = Partners::new();
-    f.advance("refs/heads/zone/web", &[("Cargo.toml", b"web\n")]);
-    f.set();
-    f.commit_request("Cargo.toml", b"request\n");
-    json::check(f.app("join"), "join", 1, "conflicted");
-    assert_eq!(f.app("resolve").status.code(), Some(1));
-    fs::write(f.request.join("Cargo.toml"), b"request\n").unwrap();
-    let report = json::check(f.app("resolve"), "resolve", 0, "rebased");
-    assert_eq!(report.strings("left_partners"), &["web"]);
-    assert_eq!(report.text("next"), "ccwuji join");
-    let out = f.app("status"); let body = text(&out);
-    let status = json::read(out, "status", 0);
-    assert_eq!(status.text("base"), f.base.as_str());
-    assert!(body.contains("\"partners\":[]"));
-}

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use super::program_help_lines;
 use crate::savings::savings_help_lines;
 
@@ -56,24 +56,24 @@ fn backup_and_restore_backup_share_one_row() {
 }
 
 #[test]
-fn there_are_forty_three_rows_and_no_trailing_spaces() {
+fn there_are_forty_four_rows_and_no_trailing_spaces() {
     let lines = program_help_lines();
-    assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 43);
-    assert_eq!(lines.len(), 73);
+    assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 44);
+    assert_eq!(lines.len(), 74);
     assert!(lines.iter().all(|line| !line.ends_with(' ')), "{lines:#?}");
 }
 
 #[test]
 fn the_tokens_saved_lines_follow_the_exit_codes() {
-    assert_eq!(program_help_lines()[60..69], savings_help_lines());
+    assert_eq!(program_help_lines()[61..70], savings_help_lines());
 }
 
 #[test]
 fn the_moot_paragraph_follows_the_tokens_saved_lines() {
     let lines = program_help_lines();
-    assert_eq!(lines[69], "");
-    assert!(lines[70].starts_with("MOOT-aware mode: "), "{}", lines[70]);
-    let paragraph = lines[70..].join(" ");
+    assert_eq!(lines[70], "");
+    assert!(lines[71].starts_with("MOOT-aware mode: "), "{}", lines[71]);
+    let paragraph = lines[71..].join(" ");
     let tokens = ["\"moot\": true", "ccwuji init --moot", "CCWUJI_MOOT=1", "mootx01 query write_journal", "CCWUJI_MOOT=0"];
     let at = tokens.map(|token| paragraph.find(token));
     assert!(at.iter().all(Option::is_some) && at.windows(2).all(|pair| pair[0] < pair[1]), "{paragraph}");
