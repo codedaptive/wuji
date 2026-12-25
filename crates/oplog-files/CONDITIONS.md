@@ -87,6 +87,7 @@
 
 - List exactly the published, unremoved names in sorted order — wuji-api contract::lock_files::list_is_sorted_published_names_not_removed
 - Hide temporary files left by interrupted publication — tests/lock_files.rs::list
+- With no locks folder, answer empty without creating it — tests/lock_files.rs::list
 
 ## PidProbe::pid_alive
 

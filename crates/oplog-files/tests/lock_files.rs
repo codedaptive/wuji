@@ -17,6 +17,10 @@ fn path() {
 fn list() {
     let owner = Owner::fresh();
     let locks = owner.files.store().locks;
+    let folder = owner.common.join("wuji/locks");
+    assert!(!folder.exists());
+    assert_eq!(locks.list().unwrap(), Vec::<String>::new());
+    assert!(!folder.exists());
     assert!(locks.publish("land.lock.takeover", "guard").unwrap());
     fs::write(locks.path("land.lock.123.456.0.tmp"), b"partial").unwrap();
     assert_eq!(locks.list().unwrap(), ["land.lock.takeover"]);

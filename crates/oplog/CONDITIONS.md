@@ -64,13 +64,6 @@
 - Return empty for no log — tests/oplog/history.rs::history_in
 - Refuse unreadable complete records even outside the filter — tests/oplog/history.rs::history_in
 
-## read_wuji_trailers
-
-- Read legacy change ID, zone and request fields — tests/oplog/old_trailers.rs::read_wuji_trailers["Mortar-Change-Id: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\nMortar-Zone: z\nMortar-Request: r"]
-- Prefer Wuji fields when both spellings occur — tests/oplog/old_trailers.rs::read_wuji_trailers["Wuji-Change-Id: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\nMortar-Change-Id: abc\nWuji-Zone: z\nMortar-Zone: old\nWuji-Request: r\nMortar-Request: old"]
-- Return ChangeId for a malformed ID — tests/oplog/old_trailers.rs::read_wuji_trailers
-- Return Git on parser failure — tests/oplog/old_trailers.rs::read_wuji_trailers
-
 ## write_wuji_trailers
 
 - Preserve the message and append the supplied Wuji fields — tests/oplog/old_trailers.rs::write_wuji_trailers
@@ -157,11 +150,6 @@
 - On a disk that keeps case, two dead case variants are both removed, each as its own lock — src/locks/clear_dead_locks_in_tests.rs::dead_case_variants_are_both_removed_on_a_case_keeping_disk
 - A held lock's files are skipped under any spelling the disk treats as the same file — src/locks/clear_dead_locks_in_tests.rs::a_held_lock_is_skipped_under_any_spelling_the_disk_ignores
 - A dead ticket is removed and answered under its exact listed name — src/locks/clear_dead_locks_in_tests.rs::a_dead_ticket_is_listed_and_removed_under_its_exact_name
-
-## clear_dead_locks
-
-- With no locks folder, answer Ok and empty without creating it — tests/oplog/clear_dead_locks.rs::clear_dead_locks_with_no_locks_folder_returns_empty_without_creating_it
-- A live holder answers Held with the dead lock left in place; once it is released, a second call removes the dead lock and answers its file name — tests/oplog/clear_dead_locks.rs::clear_dead_locks_refuses_a_live_holder_before_removing_any_dead_lock
 
 ## judge_lock
 

@@ -1,21 +1,15 @@
-mod close_intent;
 mod close_intent_in;
 mod intents_of_kind;
-mod open_intent;
 mod open_intent_in;
 mod open_intent_in_lines;
-mod recover;
 mod recover_in;
 mod recover_kind;
 mod recoverable_intents;
 mod settle_intent;
 mod settled_or_first_error;
 
-pub use close_intent::close_intent;
 pub use close_intent_in::close_intent_in;
-pub use open_intent::open_intent;
 pub use open_intent_in::open_intent_in;
-pub use recover::recover;
 pub use recover_in::recover_in;
 
 pub(crate) use intents_of_kind::intents_of_kind;
