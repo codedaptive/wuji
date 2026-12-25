@@ -13,10 +13,20 @@ replace them.
   other relation between branches. A checkout has no zone, no request, no work order and no level.
 - The parent can be any local branch that exists when the checkout is cut: `main`, a topic branch, or another
   checkout's branch. So checkouts nest to any depth, and each one knows only its parent.
-- The record (SPEC-folders' folder record, kind `checkout`) holds `branch` (the checkout's own full ref name),
-  `parent` (full ref name), `base` (the parent commit the checkout's own work sits on: the cut's parent tip, then each
-  rebase's), `paths` (the sparse paths, as given) and `actor`. It holds no zone, request or partners. `need` adds to
-  `paths`.
+- The record is its own type, `CheckoutRecord` in wuji-types, stored where a folder record is (kind `checkout`). It
+  holds `branch` (the checkout's own full ref name), `parent` (full ref name), `base` (the parent commit the
+  checkout's own work sits on: the cut's parent tip, then each rebase's), `paths` (the sparse paths, as given) and
+  `actor`. It holds no zone, request or partners. `need` appends to `paths`.
+- **Reading it** (ADR 0163). `FoldersOps::read_checkout_record(git_dir) -> Result<Option<CheckoutRecord>,
+  FolderError>` reads it; `read_folder_record` answers `Ok(None)` for a checkout's git dir, so every reader of zone,
+  request and attempt records passes over a checkout as it passes over a folder Wuji did not make. Two readers must
+  see checkouts too and read both:
+  - folders' listing of every Wuji folder (listed_wuji_folders), so `uninit`'s removal of every folder, `disk`,
+    `sweep` and the follow of a parent's checkout (below) include them;
+  - cli's folder context (SPEC-cli 01), which reads the checkout record before it answers that a folder is not a
+    Wuji folder (ADR 0091).
+- A parent branch gone when a checkout verb needs it is `FolderError::ParentMissing`, naming the parent: exit 3,
+  `<parent> does not exist`, nothing changed.
 
 ## ccwuji folder new
 `ccwuji folder new <path> --parent <branch> --branch <branch> --paths <path>... --actor <name>`
@@ -25,8 +35,7 @@ replace them.
   root files (the config's `root_files` when set, else the top-level files only), then the checkout. The steps, the
   two locks (`folders`, then the folder's own) and the cone rules are make_request_folder's (SPEC-folders WO-folders-1,
   ADR 0033, ADR 0109), with the branch name and the start commit given by the caller in place of naming them from a
-  zone and a request. The build-output share is make_request_folder's when the parent is checked out in a Wuji folder
-  that has build output; otherwise there is none.
+  zone and a request. A checkout has no build-output share in this contract (ADR 0163).
 - `--paths` takes `.` for the whole tree. It needs at least one path, as a request folder does.
 - **Refusals, each before anything is written (exit 3, nothing changed):**
   - `--branch` names a branch that exists: `<branch> already exists; Wuji makes a checkout only on a new branch`. Wuji
@@ -34,7 +43,7 @@ replace them.
   - `--parent` names no local branch: `<branch> does not exist`.
   - `--parent` equals `--branch`.
   - `<path>` exists and is not an empty folder.
-  - a name that is not a valid branch name (gitio check_ref_format).
+  - a name that is not a valid branch name (gitio check_ref_format; cli checks it before folders runs).
 - **Answer:** exit 0, outcome `made`, lines `made checkout <path> on <branch>, from <parent> at <commit>` and the
   sparse paths; next `make your change, then ccwuji save`. JSON `path`, `branch`, `parent`, `base`, `paths`.
 - The existing `folder request`, `folder zone` and `folder attempts` stay until a later contract replaces them. A
@@ -47,8 +56,8 @@ folder (SPEC-cli 02, 03, 04), with these differences:
 - **save** commits every change in the checkout's cone, under the save rules the config gives (cap, refused patterns,
   formatter), or their defaults with no config. A checkout has no paths of its own to keep edits inside: what a change
   may touch is the caller's.
-- **need** adds paths to the cone and to the record's `paths`. It records no gap and judges no path against any other
-  list.
+- **need** adds paths to the cone and appends them to the record's `paths`; `.` is allowed and makes the cone the
+  whole tree. It records no gap and judges no path against any other list.
 - **status** reports ancestry as facts: the branch, the parent, the base, the parent's tip, how many commits of the
   checkout's own sit above the base, and whether the parent has moved since the base. It gives no advice.
 - `--with` (partners) is refused in a checkout: exit 2, usage.
@@ -102,6 +111,42 @@ anything moves, never a move followed by a warning.
   0160): join's op lists the parent's move, so it passes, and no evidence rule is asked of it. Evidence stays a check
   of land, publish and publish-hotfix alone.
 
+## Publishing a branch (contract C3, ADR 0162)
+A branch reaches a remote by one leased push and a read-back, land's push_branch (SPEC-land 08). Publication carries
+no evidence, judges no rule and knows no batch: what is ready to publish is the caller's call.
+- **A checkout's own branch:** `ccwuji save-push` in the checkout (SPEC-cli 02). Its branch is rewritten by each
+  rebase, so the remote's earlier copy is kept at `refs/wuji/kept/<branch name>/<old id>` on the remote when it is the
+  branch's last verified push.
+- **Any local branch, fast-forward only:** `ccwuji push <branch> [--remote <name>] --actor <name>`, run anywhere in
+  the repository, a checkout or none. Its usual use is a parent after joins have moved it.
+  - **The remote** is `--remote`, else the config's `remote`. Neither: exit 2, outcome `bad-config`, `no remote is
+    named, so push has nowhere to push; nothing ran`, next `ccwuji push <branch> --remote <name>, or ccwuji init
+    --remote <name> --replace`.
+  - **The tip.** Under lock `join-<branch>` (the lock name rule, SPEC-oplog), after recover, the branch's tip is read;
+    the lock is released before the push, as save-push's is. `<branch>` not a local branch: exit 3, `<branch> does
+    not exist`, nothing ran.
+  - **The push** is push_branch with {kind `push`, `refs/heads/<branch>`, the tip, kept None}. The branch keeps its
+    name on the remote.
+  - **Answers.** `ref` below is `refs/heads/<branch>`.
+    - Pushed: exit 0, outcome `pushed`, `pushed <ref> to <remote>; <remote> holds <id>`, next `nothing to do`.
+    - AlreadyThere: exit 0, outcome `already-pushed`, `<ref> on <remote> is already at <id>`, next `nothing to do`.
+    - RemoteAhead: exit 0, outcome `remote-ahead`, `<remote> holds <ref> at <remote id>, which already contains
+      <id>; nothing was pushed`, next `nothing to do`. Wuji takes nothing in from the remote.
+    - Diverged: exit 3, outcome `remote-diverged`, `<remote> holds <ref> at <remote id>, which <branch> does not
+      contain; nothing was pushed, and the remote keeps its commits`, owner `whoever else pushed <ref> to <remote>`,
+      next `decide which line stands; Wuji pushes a branch only forward`. With no remote id (deleted while this ran):
+      `<ref> was deleted from <remote> while this ran; nothing was pushed`, next `ccwuji push <branch>`.
+    - NotVerified, RemoteRefused, LocalHookRefused, Unreachable and Failed: save-push's lines, outcomes, exits and
+      owners (SPEC-cli 02) without the `the commit is saved here; ` opening, each next `ccwuji push <branch>` after
+      its own fix.
+  - **JSON.** {verb: `push`, ok, outcome, next, branch, commit (the tip pushed), remote, ref, remote_commit (what
+    the remote holds at the end, null when not read), reason (as save-push's)}.
+  - **What it never does.** It never moves a local ref, never pushes a branch backward, never pushes without a lease,
+    and pushes no ref but the branch. A remote that guards the branch itself (a guarded origin on this machine
+    included) judges the push with its own hooks; its refusal is RemoteRefused.
+  - undo passes over a push's record, as over save-push's (marked with the remote, SPEC-oplog WO-oplog-2); the
+    remote is not moved back.
+
 ## Configuration
 - A checkout needs no zone and no landing configuration. `ccwuji init --actor <name>` alone writes a config: `--origin`,
   `--integration` and `--remote` become optional. A verb that needs one of them (the landing verbs, save-push's
@@ -116,6 +161,8 @@ anything moves, never a move followed by a warning.
   by someone else meanwhile is refused (exit 4), never overwritten.
 - A worktree that is not a Wuji folder is never written to. A move that would leave any folder's files behind its
   branch, Wuji's or not, is refused before it is made (above).
+- On a remote Wuji writes only the branch a push or save-push names, leased, and a save-push's kept ref, created
+  where it was absent. It never deletes or moves back a remote ref.
 
 ## No outside program
 No checkout verb starts or reads Dan, Ting, Jin or any program but git, with one exception: save runs the formatter
@@ -125,10 +172,13 @@ save starts none. A team setting such as `CODETEAM_SESSION` changes no answer of
 ## Orders
 | Order | What | Needs first |
 |---|---|---|
-| WO-folders-checkout | the `checkout` record kind and make_checkout_folder (branch and start given) | nothing |
+| WO-gitio-checkout-types | in wuji-types and wuji-api: CheckoutRecord, FolderError::ParentMissing, FoldersOps' make_checkout_folder and read_checkout_record | nothing |
+| WO-folders-checkout | the `checkout` record kind, make_checkout_folder (branch and start given), read_checkout_record, read_folder_record's None for a checkout, listed_wuji_folders including checkouts | WO-gitio-checkout-types |
 | WO-join-checkout | join and resolve on a parent ref in place of a zone name; no partners, no origin clip | nothing |
 | WO-cli-checkout | `folder new`, the agent verbs in a checkout, the attached-parent refusal, init's optional keys | the two above |
-| ACCEPT-6 | the standalone drive (ACCEPT 06) | WO-cli-checkout |
+| WO-land-push-branch | push_checkpoint becomes push_branch (SPEC-land 08, ADR 0162), with its LandOps row; save-push's request answers unchanged | nothing |
+| WO-cli-push | `ccwuji push`, and save-push in a checkout | WO-land-push-branch, WO-cli-checkout |
+| ACCEPT-6 | the standalone drive (ACCEPT 06) | WO-cli-checkout, WO-cli-push |
 
 ## Tests
 - ZUT: the record's encode and decode for a checkout; the refusals of `folder new` as data; the join decision (parent
@@ -137,4 +187,7 @@ save starts none. A team setting such as `CODETEAM_SESSION` changes no answer of
   join cases on a throwaway repository, with a grandparent branch left unmoved in each; a parent checked out in a
   Wuji checkout with an unsaved change is refused with nothing moved, and after a save there the join moves the
   parent and that folder follows; save in a folder left behind its branch refuses until the move is finished.
+- push (cli, ZIT, a throwaway bare remote): each answer of "Publishing a branch" with its exit and JSON; no remote
+  named is bad-config with nothing run; a branch moved by a join and then pushed is on the remote at its tip, read
+  back.
 - End to end: ACCEPT 06.

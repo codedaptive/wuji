@@ -32,7 +32,12 @@ asserted, never timing. Every check reads state with plain git. The step always 
 5. **An attached parent is refused.** The main folder is switched to `main`; a join that would move `main` answers exit
    3, `checked-out`, naming the main folder, and no ref moves. After `git switch --detach` there, the same join goes
    through.
-6. **Facts only.** No answer in cases 1-5 has a line or a next that tells the caller to run, wait for or judge tests
+6. **Publishing the parent** (ADR 0162). A throwaway bare repository is added as git remote `pub`. After case 2,
+   `ccwuji push main --remote pub` answers `pushed`, and `git ls-remote pub refs/heads/main` reads `main`'s tip; a
+   second run answers `already-pushed`. The remote's `main` is then moved by a second clone to a commit `main` lacks:
+   `ccwuji push main --remote pub` answers exit 3, `remote-diverged`, and the remote still holds the second clone's
+   commit. No ref under `refs/wuji/evidence/` is on the remote, and no local ref moved in this case.
+7. **Facts only.** No answer in cases 1-6 has a line or a next that tells the caller to run, wait for or judge tests
    (ADR 0156), and none names a zone, request or work order.
 
 ## Report

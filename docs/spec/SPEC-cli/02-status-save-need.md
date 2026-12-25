@@ -119,7 +119,10 @@ Puts the request's branch on the checkpoint remote and checks that the remote ho
 first. Bob, relayed by creator: "the command itself must make the remote push obvious"; bare `ccwuji save` stays
 local and is unchanged. Dan's checkpoints and an agent's own checkpoints both use this verb, and its words and JSON
 are the ones Dan's ADR 0196 section 32 binds to.
-- An agent verb, in a request folder only; the actor is the record's, as save's is (01). `--path` with no sentence
+- **In a checkout** (SPEC-checkouts, ADR 0162) it puts the checkout's own branch on the checkpoint remote, the same
+  way. Its lock is `join-<parent>`, as the checkout's save takes it; "this request" in the lines below reads "this
+  checkout", "the zone coordinator" reads "whoever made this checkout", and `ref` is the checkout's branch.
+- An agent verb, in a request folder or a checkout; the actor is the record's, as save's is (01). `--path` with no sentence
   is a usage error, exit 2, before anything runs. Refused before anything runs, with nothing saved or pushed:
   - In an attempt folder: exit 3, outcome `refused`, the line `save-push puts a request's branch on the remote; this
     is an attempt folder; nothing ran`, owner `this request`, next `keep or drop the attempts, then ccwuji save-push
@@ -148,8 +151,10 @@ are the ones Dan's ADR 0196 section 32 binds to.
   run and the tip could not be read, so the line is `reading <ref> before the push failed: <error>` (ADR 0154). Next
   `ccwuji save-push`. Nothing is pushed, and a commit the save step made stands. JSON `remote` and `ref` are
   given, `remote_commit` and `kept` are null, and `reason` is the error's text.
-- **The push step** runs after the lock is released. It calls land push_checkpoint (SPEC-land 08) with
-  `checkpoint_remote`, the request branch and the tip read under the lock. Its lines come next:
+- **The push step** runs after the lock is released. It calls land push_branch (SPEC-land 08) with
+  `checkpoint_remote` and the plan {kind `save-push`, the folder's branch, the tip read under the lock, kept
+  `refs/wuji/checkpoints/<zone>/<request>/` in a request folder or `refs/wuji/kept/<branch name>/` in a checkout}.
+  Its lines come next:
   - Pushed: exit 0, outcome `pushed`, `pushed <ref> to <remote>; <remote> holds <id>`. When the old checkpoint was
     kept, a line before it: `kept <remote>'s earlier <ref> at <kept ref>`.
   - AlreadyThere: exit 0, outcome `already-pushed`, `<ref> on <remote> is already at <id>`.
@@ -189,9 +194,9 @@ are the ones Dan's ADR 0196 section 32 binds to.
   - `remote_commit`: what the remote holds for `ref` at the end, null when nothing or not read.
   - `unsaved`: the unsaved paths above, [] when none.
   - `kept`: the kept ref's name when one was pushed this run, else null.
-  - `reason`: for remote-unreachable, git's whole stderr as gitio gives it (push_checkpoint's Unreachable reason),
+  - `reason`: for remote-unreachable, git's whole stderr as gitio gives it (push_branch's Unreachable reason),
     trimmed of its last line break. The plain line shows only its first line, and for a one-line stderr, as in the
-    failure example below, the two are the same. For push-failed, the error's text as push_checkpoint's Failed
+    failure example below, the two are the same. For push-failed, the error's text as push_branch's Failed
     carries it. For push-refused, the remote's why, or the hook's output. Otherwise null.
   When save-push stops before the push (the save step's own answer, or a refusal above), `remote_commit` and
   `kept` are null, and `remote` and `ref` are given when known. The attempt-folder refusal and `no-remote` run
@@ -211,7 +216,7 @@ are the ones Dan's ADR 0196 section 32 binds to.
   save-push moves it and keeps the undone commit at the kept ref, since that commit is the last verified
   checkpoint.
 - Tests:
-  - ZUT: the lines, exit code, next and JSON for each push_checkpoint answer, for a save answer that stops the
+  - ZUT: the lines, exit code, next and JSON for each push_branch answer, for a save answer that stops the
     push, for the two refusals before it, and for `--path` with no sentence.
   - ZIT (cli zone, throwaway repository and a bare remote):
     - the first `ccwuji save-push` in a freshly cut folder, with no sentence, creates the remote branch at the cut,

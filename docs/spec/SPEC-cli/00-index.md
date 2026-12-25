@@ -108,6 +108,7 @@ Neither holds version-control logic of its own: each verb is a sequence of calls
 | WO-cli-uninit: ccwuji uninit (ADR 0096) | 09-uninit.md | WO-cli-1; land guard_uninstall (SPEC-land 06) on ADR 0086's scoped read; folders remove_every_folder (SPEC-folders WO-folders-5) |
 | WO-cli-10 add-release, releases (ADR 0131) | 10-releases.md | WO-land-15 |
 | WO-cli-checkout: `folder new`, the agent verbs in a checkout, the attached-parent refusal, init's optional keys (standalone Wuji, ADR 0158) | ../SPEC-checkouts.md | WO-folders-checkout, WO-join-checkout |
+| WO-cli-push: `ccwuji push`, and save-push in a checkout (ADR 0162) | ../SPEC-checkouts.md "Publishing a branch", 02-status-save-need.md | WO-land-push-branch, WO-cli-checkout |
 
 Tests: ZUT for argument parsing, output rendering and exit-code mapping in cli; each verb's decision as data in
 verbs ("Wave 5").
