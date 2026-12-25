@@ -27,84 +27,84 @@ Setter and reader names for commit_paths: answer_commit_paths, calls.
 
 ## SnapshotMemory::save
 
-- Answer the set answers in the order set — src/impl_snapshot_ops_tests.rs::save
-- Record each call with its exact arguments — src/impl_snapshot_ops_tests.rs::save
+- Answer the set answers in the order set — src/snapshot_memory_answer_save_tests.rs::answer_save
+- Record each call with its exact arguments — src/snapshot_memory_save_calls_tests.rs::save_calls
 - Panic naming SnapshotMemory::save when no set answer is left — src/impl_snapshot_ops_tests.rs::save_with_no_answer_left_panics
 
 ## SnapshotMemory::answer_save
 
-- Append one answer to the save queue — src/impl_snapshot_ops_tests.rs::save
+- Append one answer to the save queue — src/snapshot_memory_answer_save_tests.rs::answer_save
 
 ## SnapshotMemory::save_calls
 
-- Read back every save call in order with its exact arguments — src/impl_snapshot_ops_tests.rs::save
+- Read back every save call in order with its exact arguments — src/snapshot_memory_save_calls_tests.rs::save_calls
 
 ## SnapshotMemory::save_from_snapshot
 
-- Answer the set answers in the order set — src/impl_snapshot_ops_tests.rs::save_from_snapshot
-- Record each call with its exact arguments — src/impl_snapshot_ops_tests.rs::save_from_snapshot
+- Answer the set answers in the order set — src/snapshot_memory_answer_save_from_snapshot_tests.rs::answer_save_from_snapshot
+- Record each call with its exact arguments — src/snapshot_memory_save_from_snapshot_calls_tests.rs::save_from_snapshot_calls
 - Panic naming SnapshotMemory::save_from_snapshot when no set answer is left — src/impl_snapshot_ops_tests.rs::save_from_snapshot_with_no_answer_left_panics
 
 ## SnapshotMemory::answer_save_from_snapshot
 
-- Append one answer to the save_from_snapshot queue — src/impl_snapshot_ops_tests.rs::save_from_snapshot
+- Append one answer to the save_from_snapshot queue — src/snapshot_memory_answer_save_from_snapshot_tests.rs::answer_save_from_snapshot
 
 ## SnapshotMemory::save_from_snapshot_calls
 
-- Read back every save_from_snapshot call in order with its exact arguments — src/impl_snapshot_ops_tests.rs::save_from_snapshot
+- Read back every save_from_snapshot call in order with its exact arguments — src/snapshot_memory_save_from_snapshot_calls_tests.rs::save_from_snapshot_calls
 
 ## SnapshotMemory::snapshot_folder
 
-- Answer the set answers in the order set — src/impl_snapshot_ops_tests.rs::snapshot_folder
-- Record each call with its exact arguments — src/impl_snapshot_ops_tests.rs::snapshot_folder
+- Answer the set answers in the order set — src/snapshot_memory_answer_snapshot_folder_tests.rs::answer_snapshot_folder
+- Record each call with its exact arguments — src/snapshot_memory_snapshot_folder_calls_tests.rs::snapshot_folder_calls
 - Panic naming SnapshotMemory::snapshot_folder when no set answer is left — src/impl_snapshot_ops_tests.rs::snapshot_folder_with_no_answer_left_panics
 
 ## SnapshotMemory::answer_snapshot_folder
 
-- Append one answer to the snapshot_folder queue — src/impl_snapshot_ops_tests.rs::snapshot_folder
+- Append one answer to the snapshot_folder queue — src/snapshot_memory_answer_snapshot_folder_tests.rs::answer_snapshot_folder
 
 ## SnapshotMemory::snapshot_folder_calls
 
-- Read back every snapshot_folder call in order with its exact arguments — src/impl_snapshot_ops_tests.rs::snapshot_folder
+- Read back every snapshot_folder call in order with its exact arguments — src/snapshot_memory_snapshot_folder_calls_tests.rs::snapshot_folder_calls
 
 ## SnapshotMemory::snapshot_folder_formatted
 
-- Answer the set answers in the order set — src/impl_snapshot_ops_tests.rs::snapshot_folder_formatted
-- Record each call with its exact arguments — src/impl_snapshot_ops_tests.rs::snapshot_folder_formatted
+- Answer the set answers in the order set — src/snapshot_memory_answer_snapshot_folder_formatted_tests.rs::answer_snapshot_folder_formatted
+- Record each call with its exact arguments — src/snapshot_memory_snapshot_folder_formatted_calls_tests.rs::snapshot_folder_formatted_calls
 - Panic naming SnapshotMemory::snapshot_folder_formatted when no set answer is left — src/impl_snapshot_ops_tests.rs::snapshot_folder_formatted_with_no_answer_left_panics
 
 ## SnapshotMemory::answer_snapshot_folder_formatted
 
-- Append one answer to the snapshot_folder_formatted queue — src/impl_snapshot_ops_tests.rs::snapshot_folder_formatted
+- Append one answer to the snapshot_folder_formatted queue — src/snapshot_memory_answer_snapshot_folder_formatted_tests.rs::answer_snapshot_folder_formatted
 
 ## SnapshotMemory::snapshot_folder_formatted_calls
 
-- Read back every snapshot_folder_formatted call in order with its exact arguments — src/impl_snapshot_ops_tests.rs::snapshot_folder_formatted
+- Read back every snapshot_folder_formatted call in order with its exact arguments — src/snapshot_memory_snapshot_folder_formatted_calls_tests.rs::snapshot_folder_formatted_calls
 
 ## SnapshotMemory::folder_saved_state
 
-- Answer the set answers in the order set — src/impl_snapshot_ops_tests.rs::folder_saved_state
-- Record each call with its exact arguments — src/impl_snapshot_ops_tests.rs::folder_saved_state
+- Answer the set answers in the order set — src/snapshot_memory_answer_folder_saved_state_tests.rs::answer_folder_saved_state
+- Record each call with its exact arguments — src/snapshot_memory_folder_saved_state_calls_tests.rs::folder_saved_state_calls
 - Panic naming SnapshotMemory::folder_saved_state when no set answer is left — src/impl_snapshot_ops_tests.rs::folder_saved_state_with_no_answer_left_panics
 
 ## SnapshotMemory::answer_folder_saved_state
 
-- Append one answer to the folder_saved_state queue — src/impl_snapshot_ops_tests.rs::folder_saved_state
+- Append one answer to the folder_saved_state queue — src/snapshot_memory_answer_folder_saved_state_tests.rs::answer_folder_saved_state
 
 ## SnapshotMemory::folder_saved_state_calls
 
-- Read back every folder_saved_state call in order with its exact arguments — src/impl_snapshot_ops_tests.rs::folder_saved_state
+- Read back every folder_saved_state call in order with its exact arguments — src/snapshot_memory_folder_saved_state_calls_tests.rs::folder_saved_state_calls
 
 ## SnapshotMemory::saved_paths
 
-- Answer the set answers in the order set — src/impl_snapshot_ops_tests.rs::saved_paths
-- Record each call with its exact arguments — src/impl_snapshot_ops_tests.rs::saved_paths
+- Answer the set answers in the order set — src/snapshot_memory_answer_saved_paths_tests.rs::answer_saved_paths
+- Record each call with its exact arguments — src/snapshot_memory_saved_paths_calls_tests.rs::saved_paths_calls
 - Panic naming SnapshotMemory::saved_paths when no set answer is left — src/impl_snapshot_ops_tests.rs::saved_paths_with_no_answer_left_panics
 
 ## SnapshotMemory::answer_saved_paths
 
-- Append one answer to the saved_paths queue — src/impl_snapshot_ops_tests.rs::saved_paths
+- Append one answer to the saved_paths queue — src/snapshot_memory_answer_saved_paths_tests.rs::answer_saved_paths
 
 ## SnapshotMemory::saved_paths_calls
 
-- Read back every saved_paths call in order with its exact arguments — src/impl_snapshot_ops_tests.rs::saved_paths
+- Read back every saved_paths call in order with its exact arguments — src/snapshot_memory_saved_paths_calls_tests.rs::saved_paths_calls

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::support::{blob, tree_names, write, Fixture};
 use snapshot::Snapshot;
 use wuji_api::SnapshotOps;

@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::support::{blob, formatter, tree_names, write, Fixture};
 use snapshot::Snapshot;
 use system_memory::Answer;

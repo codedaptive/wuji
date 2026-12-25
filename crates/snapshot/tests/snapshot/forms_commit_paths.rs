@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use crate::support::{blob, op_records, write, Fixture};
 use snapshot::commit_paths;
 use std::{io, path::Path};
@@ -134,4 +134,23 @@ fn commit_paths_repeats_after_a_failed_index_step_to_reapply_the_named_index_ent
     assert_eq!(blob(&f, &f.git.index_tree(&f.top).unwrap(), "root.txt"), b"committed");
     assert_eq!(blob(&f, &tree, "root.txt"), b"committed");
     assert_eq!(f.git.rev_parse("HEAD").unwrap(), Some(f.head.clone()));
+}
+
+#[test]
+fn commit_paths_refuses_every_named_path_before_reading_any() {
+    let mut failures = Vec::new();
+    for (row, names) in [
+        ("absolute", ["dir/file", "/abs"]),
+        ("parent part", ["dir/file", "other/../x"]),
+    ] {
+        let f = Fixture::new(&[]);
+        f.files.fail_entry_at(f.top.join("dir"), io::ErrorKind::PermissionDenied);
+        let result = commit_paths(f.git, &*f.files, &f.head, &names.map(Into::into), "Refused");
+        match (row, &result) {
+            ("absolute", Err(Paths(Error::Absolute { path }))) if path == Path::new("/abs") => {}
+            ("parent part", Err(Paths(Error::ParentPart { path }))) if path == Path::new("other/../x") => {}
+            _ => failures.push(format!("{row}: {result:?}")),
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
