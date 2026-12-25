@@ -54,7 +54,8 @@
 
 - Refuse a join whose zone moved sideways without logging a join-zone-request record — tests/save_join_runs/zone_moved_sideways_tests.rs::zone_moved_sideways_reports_the_protected_join_refused
 - Replay a clean range on the forced fallback to the same tree and commit messages as native replay — tests/save_join_runs/joins.rs::join_clean_replay_fallback_matches_native
-- Refuse a join whose request changes nothing beyond its partners: exit 3, outcome nothing-to-join, request, zone and partner tips, the folder record's base and the snapshot ref unmoved — tests/save_join_runs/partner_join_tests.rs::join_nothing_beyond_partners_is_refused_and_moves_nothing
+- Refuse a join whose request changes nothing beyond its partners: exit 3, outcome nothing-to-join, request, zone and partner tips, the folder record's base and the snapshot ref unmoved — tests/save_join_runs/join_nothing_tests.rs::join_nothing_beyond_partners_is_refused_and_moves_nothing
+- On a folder with no snapshot ref, a nothing-to-join refusal writes the first snapshot ref and its first line is `the snapshot ref moved as the work was saved first`; request, zone and partner tips and the folder record's base unmoved — tests/save_join_runs/join_nothing_tests.rs::join_nothing_from_an_unsaved_folder_writes_the_first_snapshot_ref
 - Name the partners, or the zone at the base's short id when there are none, with the moved line first when given — src/join/nothing_to_join_report_tests.rs::nothing_to_join_report_cases[two partners, one a request; no partners, a save moved the branch first]
 - Give no answer part for NothingToJoin, since follow_answer refuses it — src/join/base_answer_part_tests.rs::base_answer_part_cases[nothing to join gives none]
 - Report NothingToJoin reaching join_report as a failure naming it a refusal, not files-written — src/join/join_report_tests.rs::refusal_answers_are_failures[nothing-to-join]
