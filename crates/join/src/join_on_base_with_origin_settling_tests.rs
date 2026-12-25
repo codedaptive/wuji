@@ -70,9 +70,6 @@ fn nothing_to_join_rows() {
         } else {
             BaseJoinAnswer::NothingToJoin { base: base.clone() }
         };
-        if label == "no-commits-on-partners" {
-            assert!(!matches!(&result.answer.answer, BaseJoinAnswer::NothingToJoin { .. }), "{label}");
-        }
         assert_eq!(result, Settled { answer: BaseJoinWith { answer, as_zone: vec![] }, settled: vec![] }, "{label}");
         if label == "no-commits-on-partners" {
             assert_eq!(git.read_ref("refs/heads/request/one").unwrap(), Some(zone_tip), "{label}");

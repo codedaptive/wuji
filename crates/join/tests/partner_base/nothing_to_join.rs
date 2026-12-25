@@ -1,6 +1,7 @@
 // codechi:test zit
 use super::support::*;
 use oplog_memory::LogMemory;
+use std::path::Path;
 use wuji_api::{GitObjects, LogOps};
 use wuji_types::{BaseJoinAnswer, BaseJoinWith, JoinAnswer, Receipts, RequestBase, Settled};
 
@@ -62,13 +63,15 @@ fn partner_free_form_nothing_to_join_rows() {
         let log = LogMemory::new(&f.git);
         let before_refs = f.refs();
         let before_log = log.read_valued_log().unwrap().records.len();
-        let actual = f.join(&log, &base);
+        let actual = join::join_on_base_with_origin_settling(
+            &f.git, &log, &*f.files, top(), ZONE, REQUEST_REF, &base, None, &[], ACTOR, &Receipts(&|_: &Path| false),
+        ).unwrap();
         let answer = if label == "a" {
             BaseJoinAnswer::Plain(JoinAnswer::Joined { zone_ref: ZONE_REF.into(), request_tip: request })
         } else {
             BaseJoinAnswer::NothingToJoin { base }
         };
-        assert_eq!(actual, answer, "{label}");
+        assert_eq!(actual, Settled { answer: BaseJoinWith { answer, as_zone: vec![] }, settled: vec![] }, "{label}");
         assert_nothing_moved(&f, &log, before_refs, before_log, zone, label);
         });
         if row.is_err() { failures.push(label); }
