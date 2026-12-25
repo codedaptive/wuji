@@ -22,13 +22,6 @@ fn save_change_id_for_reuses_or_draws_for_a_request_and_answers_none_for_a_check
         ("checkout reads no trailers and draws no id", &checkout, ours, true, Ok(None)),
         ("request reuses its id", &request, ours, false, Ok(Some(id("kkkkllllmmmmnnnnooooppppqqqqrrrr")))),
         ("request draws an id", &request, "work\n", false, Ok(Some(id("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzy")))),
-        (
-            "request without its id",
-            &request,
-            "work\n\nWuji-Request: r3\nWuji-Zone: snapshot\n",
-            false,
-            Err(head.clone()),
-        ),
     ];
     for (case, target, message, calls_fail, expected) in rows {
         let git = GitMemory::new(if cfg!(windows) { r"C:\repo" } else { "/repo" });

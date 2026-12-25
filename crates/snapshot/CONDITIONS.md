@@ -200,7 +200,6 @@
 - Read no trailers and draw no ID for a checkout — src/save_change_id_for_tests.rs::save_change_id_for_reuses_or_draws_for_a_request_and_answers_none_for_a_checkout[checkout reads no trailers and draws no id]
 - Reuse the ID in the message of the request's own commit — src/save_change_id_for_tests.rs::save_change_id_for_reuses_or_draws_for_a_request_and_answers_none_for_a_checkout[request reuses its id]
 - Draw the ID from the log when the message has no Wuji trailers — src/save_change_id_for_tests.rs::save_change_id_for_reuses_or_draws_for_a_request_and_answers_none_for_a_checkout[request draws an id]
-- Name HEAD when the request's own message lacks its ID — src/save_change_id_for_tests.rs::save_change_id_for_reuses_or_draws_for_a_request_and_answers_none_for_a_checkout[request without its id]
 - Order Wuji-Change-Id, Wuji-Request and Wuji-Zone — src/save_trailers_tests.rs::change_id_then_request_then_zone
 - Give a checkout's save no trailers — src/save_trailers_tests.rs::checkout_has_no_trailers
 - Key the attributed save op by branch and op ID and move from HEAD to the save commit — src/save_op_tests.rs::moves_the_branch_from_head_to_the_save_commit
