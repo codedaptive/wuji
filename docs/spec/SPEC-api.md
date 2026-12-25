@@ -291,7 +291,7 @@ repository: the implementation holds the git handle and the store, so no method 
 | `apply_protected(op, protected)` | apply_protected_in |
 | `apply_protected_with_values(op, protected, values)` | apply_protected_with_values_in |
 | `apply_protected_with_step(op, protected, values, step)`, `where Self: Sized` | apply_protected_with_step_in |
-| `recover()` | recover_in |
+| `recover() -> Result<Vec<OpRecord>, RecoverStopped>` | recover_in. From wave 5 (ADR 0149) a recover that stops on an error answers `RecoverStopped { closed, error }`, a wuji-types type beside OplogError: `closed` holds every record it appended for an intent it did close (done or failed), in log order, and `error` is the first error in order, as recover answered before. A refusal before any intent is settled (the `oplog` lock held, a log that cannot be read) has `closed` empty |
 | `with_lock_waiting(name, key, wait, work)`, `where Self: Sized` | with_lock_waiting_in |
 | `with_lock_notifying(name, key, wait, notify, work)`, `where Self: Sized` | with_lock_notifying_in |
 | `open_intent(op_id)` | open_intent_in |
@@ -324,6 +324,13 @@ repository: the implementation holds the git handle and the store, so no method 
   allowlist line. From wave 5 the program takes `Files` from oplog-files itself, and the re-export goes with the
   path forms (SPEC-oplog "Wave 5").
 - **The stand-in: `oplog_memory::LogMemory`** (below).
+- **Two free functions (wave 5, ADR 0149).** `check_restore_ref_names<G: ?Sized + GitRefs>(git: &G, refs: &[String])
+  -> Result<(), OplogError>` runs wuji-types' name_moves, then check_ref_names with the git's check_ref_format.
+  `read_ref_value<G: ?Sized + GitRefs>(git: &G, refname: &str) -> Result<Option<Oid>, OplogError>` is the git's
+  read_ref, its error OplogError::Git. Log and LogMemory both answer the LogOps methods of the same names with one
+  call of these. They live in wuji-api because it is the lowest crate both reach that knows GitRefs: wuji-types is
+  std only and holds no trait (house rule 1). No other free function lives in wuji-api. Each has its own zut over
+  git-memory.
 
 ## wuji-api (interface): files and processes (wave 3)
 
@@ -397,7 +404,8 @@ folders, snapshot and join reach the disk and other programs only through these 
     real one refuses at once without notifying, so it is not called.
   - **recover** decides each open intent as the real one does (decide_recovery, then recovery_outcome for the phase
     and result it closes with): none open answers none; a
-    half-moved intent answers Mixed and stays open, as oplog leaves it.
+    half-moved intent answers Mixed and stays open, as oplog leaves it, in a RecoverStopped whose `closed` holds the
+    records of the intents it did close (wave 5, ADR 0149).
   - **Ids and time.** Op ids and change ids from a counter, each one new and well formed; unix_now from a clock the
     test sets, starting at 2026-01-01T00:00:00Z as Memory's does.
   - **Wave 4's methods.** with_lock takes the lock as the lock methods above do, without a wait. Remote intents
@@ -645,8 +653,8 @@ cli also calls wave 4's `commit_paths`. snapshot's run_in_group stays out of the
 |---|---|
 | `undo(scope, caller, protected) -> Result<ApplyOutcome, OplogError>` | undo_in |
 | `restore(op_id, refs, caller, protected) -> Result<ApplyOutcome, OplogError>` | restore_in |
-| `check_restore_ref_names(refs) -> Result<(), OplogError>` | check_restore_ref_names, over the Log's git (it has no twin) |
-| `read_ref_value(refname) -> Result<Option<Oid>, OplogError>` | read_ref_value, over the Log's git (it has no twin) |
+| `check_restore_ref_names(refs) -> Result<(), OplogError>` | wuji-api's free check_restore_ref_names over the Log's git (it has no twin; "Two free functions", above) |
+| `read_ref_value(refname) -> Result<Option<Oid>, OplogError>` | wuji-api's free read_ref_value over the Log's git (it has no twin; "Two free functions", above) |
 | `move_old_refs(actor) -> Result<Option<ApplyOutcome>, RenameError>` | move_old_refs_in, with the store's PidProbe and the store's `old_folder_left` (ADR 0147) |
 | `lock_path(name) -> Result<PathBuf, LockError>` | lock_path_in, the store's lock file for `name` (for messages) |
 | `clear_dead_locks(held) -> Result<Vec<String>, LockError>` | clear_dead_locks, with the store's PidProbe |
@@ -1061,7 +1069,8 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
 ## Tests
 
 - **wuji-types:** zut for each pure method, by its conditions.
-- **wuji-api:** the cases, run by gitio and git-memory as above. The crate has no other test.
+- **wuji-api:** the cases, run by gitio and git-memory as above, and the zut of its two free functions (wave 5). The
+  crate has no other test.
 - **gitio:** the contract cases, plus gitio's own conditions that the suite cannot hold:
   - each conversion from a ccvcslib answer;
   - hooks and signing;
