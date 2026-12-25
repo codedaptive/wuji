@@ -806,11 +806,17 @@
 
 - Give the first done record for the key — src/op/find_done_in_tests.rs::find_done_in_cases
 - Give none for an intent alone or a done record of another key — src/op/find_done_in_tests.rs::find_done_in_cases
+- Give none for an empty log — src/op/find_done_in_tests.rs::find_done_in_cases
+- Give none for a failed record with the key — src/op/find_done_in_tests.rs::find_done_in_cases
 
 ## find_local_done_in
 
 - Give the first done record for the key with no remote mark, skipping a remote-marked done ahead of it — src/op/find_local_done_in_tests.rs::find_local_done_in_cases
 - Give none for an intent alone or a done record of another key — src/op/find_local_done_in_tests.rs::find_local_done_in_cases
+- Give none for an empty log — src/op/find_local_done_in_tests.rs::find_local_done_in_cases
+- Give none for a done record only on the remote — src/op/find_local_done_in_tests.rs::find_local_done_in_cases
+- Give none for a local failed record — src/op/find_local_done_in_tests.rs::find_local_done_in_cases
+- Do not match a longer key that starts with the key — src/op/find_local_done_in_tests.rs::find_local_done_in_cases
 
 ## open_intents_in
 
@@ -889,12 +895,12 @@
 - Reject a non-string zone — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a zone that is not a string"]
 - Reject a request after the tip — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a request after the tip"]
 - Reject a non-string request — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a request that is not a string"]
-- Round-trip a partnerless base — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(TWO), partners: vec![] }]
-- Round-trip a long base ID — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(LONG), partners: vec![partner("join", ONE)] }]
-- Round-trip control bytes and Unicode in names — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(ONE), partners: vec![partner("a\nb\u{1}\"", TWO), partner("ünï", LONG)] }]
-- Round-trip empty and repeated zone names — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(THREE), partners: vec![partner("", ONE), partner("x", ONE), partner("x", TWO)] }]
-- Round-trip an escaped request beside a zone partner — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(ONE), partners: vec![request_partner("a", "r\"\n", TWO), partner("a", THREE)] }]
-- Round-trip empty and Unicode requests — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else
+- Read the written layout of a partnerless base into its RequestBase — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(TWO), partners: vec![] }]
+- Read the written layout of a long base ID into its RequestBase — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(LONG), partners: vec![partner("join", ONE)] }]
+- Read the written layout of control bytes and Unicode in names into its RequestBase — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(ONE), partners: vec![partner("a\nb\u{1}\"", TWO), partner("ünï", LONG)] }]
+- Read the written layout of empty and repeated zone names into its RequestBase — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(THREE), partners: vec![partner("", ONE), partner("x", ONE), partner("x", TWO)] }]
+- Read the written layout of an escaped request beside a zone partner into its RequestBase — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(ONE), partners: vec![request_partner("a", "r\"\n", TWO), partner("a", THREE)] }]
+- Read the written layout of empty and Unicode requests into its RequestBase — src/join/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else
 - Report base_before first when both values are unreadable — src/join/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["both bases garbled"]
 
 ## tree_refusal
@@ -924,6 +930,14 @@
 - List skipped paths separately — src/join/join_answer_display_tests.rs::files_written_lists_the_skipped_paths_under_their_own_line
 - List submodules with checkout instructions — src/join/join_answer_display_tests.rs::files_written_lists_the_submodules_with_their_step
 - List skipped paths before submodules — src/join/join_answer_display_tests.rs::files_written_lists_the_skipped_paths_then_the_submodules
+
+## DEFAULT_SIZE_CAP
+
+- Is 5,242,880 bytes — src/snapshot/default_size_cap_tests.rs::default_size_cap_is_5_242_880_bytes
+
+## BUILT_IN_FOLDERS
+
+- Is target, node_modules and .build, in that order — src/snapshot/built_in_folders_tests.rs::built_in_folders_are_target_node_modules_and_build_in_order
 
 ## snapshot_ref_name
 
@@ -1203,6 +1217,8 @@
 - Refuse a dot component inside a longer path — src/folders/sparse_paths_tests.rs::refuses_dot_dotdot_and_empty_components["a/./b"]
 - Refuse an empty interior component — src/folders/sparse_paths_tests.rs::refuses_dot_dotdot_and_empty_components["a//b"]
 - Name an invalid needed path even when the work-order paths are valid — src/folders/sparse_paths_tests.rs::a_refusal_in_the_needed_list_names_its_path
+- Refuse a path that starts with '!' or holds any of * ? [ ], naming the path, as a git pattern — src/folders/sparse_paths_tests.rs::a_refusal_in_the_needed_list_names_its_path
+- Keep a '!' that does not lead the path — src/folders/sparse_paths_tests.rs::either_list_alone_is_enough
 
 ## zone_branch
 
@@ -1315,6 +1331,7 @@
 
 - Read pause fields, paths, commit mappings and ref moves, with or without a final newline — src/land/after_publish/decode_zone_replay_state_tests.rs::decode_zone_replay_state_reads_saved_fields
 - Read files_written in each state and both tip fields for a clean run — src/land/after_publish/decode_zone_replay_state_tests.rs::decode_zone_replay_state_reads_saved_fields
+- Read each array empty or with several items, in order — src/land/after_publish/decode_zone_replay_state_tests.rs::decode_zone_replay_state_reads_saved_fields
 - Reject missing, additional or reordered keys, malformed values, unpaired tip fields, unexpected whitespace and trailing text — src/land/after_publish/decode_zone_replay_state_tests.rs::decode_zone_replay_state_refuses_text_out_of_the_layout
 
 ## BackupError
