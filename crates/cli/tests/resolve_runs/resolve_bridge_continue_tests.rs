@@ -36,13 +36,23 @@ impl Bridge {
     }
 
     fn legacy_state(&self, off_line: bool) {
-        let mut state: serde_json::Value = serde_json::from_slice(&self.paused.state_bytes()).unwrap();
-        state["remaining"] = serde_json::json!([
+        let text = String::from_utf8(self.paused.state_bytes()).unwrap();
+        let state: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let old = format!("\"remaining\":{}", serde_json::to_string(&state["remaining"]).unwrap());
+        let new = format!("\"remaining\":{}", serde_json::to_string(&[
             self.line.as_str(), self.partner_one.as_str(), self.partner_two.as_str(),
             self.bridge.as_str(), self.tip.as_str()
-        ]);
-        if off_line { state["commit"] = serde_json::json!(self.partner_two.as_str()); }
-        fs::write(&self.paused.state, serde_json::to_vec(&state).unwrap()).unwrap();
+        ]).unwrap());
+        let mut updated = text.replacen(&old, &new, 1);
+        assert_ne!(updated, text);
+        if off_line {
+            let old = format!("\"commit\":{}", serde_json::to_string(&state["commit"]).unwrap());
+            let new = format!("\"commit\":\"{}\"", self.partner_two.as_str());
+            let next = updated.replacen(&old, &new, 1);
+            assert_ne!(next, updated);
+            updated = next;
+        }
+        fs::write(&self.paused.state, updated).unwrap();
     }
 }
 
@@ -118,7 +128,7 @@ fn resolve_bridge_continue_refuses_a_partner_pause_without_changes() {
     let f = &b.paused.f;
     f.write("src/file", b"chosen resolution\n");
     f.write("src/local-only", b"untracked work\n");
-    json::read(f.app(&["--json", "snapshot"]), "snapshot", 0);
+    json::read(f.app(&["--json", "--actor", "harness", "snapshot"]), "snapshot", 0);
     let refs = raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
     let state = b.paused.state_bytes();
     let paths = ["root.txt", "src/file", "src/line", "src/last", "src/local-only", "sub/keep"];
