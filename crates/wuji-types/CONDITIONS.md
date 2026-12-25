@@ -1427,6 +1427,18 @@
 - Expose the inner oplog error as the source — src/land/backup/backup_error_error_tests.rs::oplog_source_is_the_inner_oplog_error
 - Report no source for refusals made by backup itself — src/land/backup/backup_error_error_tests.rs::refusals_backup_makes_itself_have_no_source
 
+## PushPlan
+
+- Compare equal when kind, refname, tip and kept all match — src/land/backup/push_plan_tests.rs::push_plan_equal_when_every_field_matches
+- Compare unequal when kept is Some on one side and None on the other — src/land/backup/push_plan_tests.rs::push_plan_differs_when_kept_is_some_against_none
+- Compare unequal when only kind or only refname differs — src/land/backup/push_plan_tests.rs::push_plan_differs_on_kind_and_refname
+
+## BranchPush
+
+- Carry the remote's id in RemoteAhead — src/land/backup/branch_push_tests.rs::branch_push_remote_ahead_carries_the_remote_id
+- Compare RemoteAhead unequal to Diverged with the same remote id — src/land/backup/branch_push_tests.rs::branch_push_remote_ahead_differs_from_diverged_with_the_same_id
+- Carry the pushed id and the kept ref name in Pushed — src/land/backup/branch_push_tests.rs::branch_push_pushed_carries_id_and_kept
+
 ## BisectError
 
 - Name the missing origin ref and request a local branch — src/land/bisect/bisect_error_display_tests.rs::origin_missing_names_the_ref_and_says_to_name_a_local_branch
