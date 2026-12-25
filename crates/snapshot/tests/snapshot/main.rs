@@ -2,6 +2,7 @@
 mod support;
 mod attempts;
 mod caps;
+mod checkout_target;
 mod commit_paths_cases;
 mod formatter;
 mod formatter_paths;

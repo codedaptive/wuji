@@ -25,6 +25,7 @@ mod run_formatter;
 mod run_in_group;
 mod save;
 mod save_change_id;
+mod save_change_id_for;
 mod save_from_apply;
 mod save_from_snapshot;
 mod save_head;
@@ -51,6 +52,7 @@ mod snapshot_parents;
 mod snapshot_trailers;
 mod symlinked_ancestor;
 mod take_snapshot;
+mod target_actor;
 
 pub use commit_paths::commit_paths;
 pub use folder_saved_state::folder_saved_state;
@@ -85,6 +87,8 @@ mod formatter_paths_tests;
 #[cfg(test)]
 mod keeps_save_trailers_tests;
 #[cfg(test)]
+mod save_change_id_for_tests;
+#[cfg(test)]
 mod save_change_id_tests;
 #[cfg(test)]
 mod save_from_apply_tests;
@@ -110,3 +114,5 @@ mod snapshot_op_tests;
 mod snapshot_parents_tests;
 #[cfg(test)]
 mod snapshot_trailers_tests;
+#[cfg(test)]
+mod target_actor_tests;
