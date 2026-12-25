@@ -179,7 +179,7 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
       SnapshotTarget and DEFAULT_SIZE_CAP;
     - from folders: AttemptsStopped, ConeSet, ContentOn, DiskReport, Dropped (drop_request's; the crate-private
       one in attempts stays), FolderDisk, FolderError, FolderKind, FolderLeft, FolderRecord, HeldFolder, HeldReason,
-      LockWait, NeedLog, NeedRecord, Needed, PlanError, Presence, RecordedBase, RemakeStopped, Removed,
+      ListedRecord (ADR 0167), LockWait, NeedLog, NeedRecord, Needed, PlanError, Presence, RecordedBase, RemakeStopped, Removed,
       RequestPartner, RestartZone, Restarted, SetAside, SetAsideLeft, SetAsideSwept, SkipKind, SkippedFolder,
       SweepBuildOutcome, SweepEstimate, SweptRefs, UnsavedCounts and UnsavedOrSkipped; DEFAULT_BUILD_DIR,
       DEFAULT_FLOOR_BYTES and TRYSNAP_REF_PREFIX. FolderSetup stays in folders: the make methods build it (below);
@@ -189,7 +189,7 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
       EvidenceGap, EvidenceRecord, EvidenceRule, EvidenceStage, GuardChainState, GuardError, GuardFile, GuardHook,
       GuardRemoved, GuardState, GuardVerdict, HookState, HookedCommitFilesCommitError, HookedCommitSquashError,
       HooksPathError, HotfixJudged, HotfixOutcome, HotfixRefusal, HotfixRule, LandError, LandRefs,
-      LandingRequest, LandingStateError, OriginEvidence, Probe, ProbeOutcome, PromoteError, Promoted,
+      LandingRequest, LandingStateError, Probe, ProbeOutcome, PromoteError, Promoted,
       PublishAnswer, PublishError, PublishJudged, PublishOutcome, PublishRecordedError, RecordEvidenceAnswer,
       RefFacts, RereviewAnswer, RereviewError, Restored, ResolvedLandAnswer, SharedHooksPath, Squash, SquashAnswer,
       SquashError, SquashPart, SquashPartAnswer, SquashPartError, SquashRequestAnswer, SquashRequestError,
@@ -718,6 +718,7 @@ open_intent, recover, with_lock, with_lock_notifying, new_op_id and apply_protec
 | `make_checkout_folder_waiting(path, floor_bytes, sweep, actor, parent, branch, paths, start, wait) -> Result<CheckoutRecord, FolderError>` (ADR 0165) | make_checkout_folder_waiting: make_request_folder_on_waiting's steps with the branch and start given (SPEC-checkouts) |
 | `read_checkout_record(git_dir) -> Result<Option<CheckoutRecord>, FolderError>` (ADR 0163) | read_checkout_record |
 | `rewrite_checkout_base(folder, base) -> Result<CheckoutRecord, FolderError>` (ADR 0165) | rewrite_checkout_base, as rewrite_request_base for a checkout |
+| `need_checkout_waiting(folder, paths, wait) -> Result<CheckoutRecord, FolderError>` (ADR 0167) | need_checkout_waiting: need in a checkout (SPEC-checkouts), the paths appended to the record's `paths` (`.` makes the cone whole), the record answered; no need line and no gap |
 | `move_folder_with_receipts(folder, old, new, saved, actor, index_tree, receipts, wait) -> Result<(), FolderError>` | move_folder_with_receipts |
 | `narrow_waiting(folder, paths, wait) -> Result<ConeSet, FolderError>` | narrow_waiting |
 | `need_records() -> Result<NeedLog, FolderError>` | need_records |

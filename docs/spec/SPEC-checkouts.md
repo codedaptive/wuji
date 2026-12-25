@@ -23,11 +23,18 @@ replace them.
   request and attempt records passes over a checkout as it passes over a folder Wuji did not make. Two readers must
   see checkouts too and read both:
   - folders' listing of every Wuji folder (listed_wuji_folders), so `uninit`'s removal of every folder, `disk`,
-    `sweep` and the follow of a parent's checkout (below) include them;
+    `sweep` and the follow of a parent's checkout (below) include them. It answers each folder's record as wuji-types
+    `ListedRecord { Folder(FolderRecord), Checkout(CheckoutRecord) }`, and disk's FolderDisk and SkippedFolder hold
+    that type (SPEC-folders WO-folders-8, ADR 0167);
   - cli's folder context (SPEC-cli 01), which reads the checkout record before it answers that a folder is not a
     Wuji folder (ADR 0091).
 - A parent branch gone when a checkout verb needs it is `FolderError::ParentMissing`, naming the parent: exit 3,
   `<parent> does not exist`, nothing changed.
+- A folders function that acts only on a zone, request or attempt folder, given a checkout, is refused by its kind
+  as data: `FolderError::CheckoutFolder { path }` (ADR 0167), before anything changes. Its text is `<path> is a
+  Wuji checkout, which has no zone, request or attempt` (ADR 0168). cli's folder_kind_refusal reads it: exit 3,
+  naming the kind, next `widen, narrow or remove it, or run its own verbs` (ADR 0169). widen_waiting, narrow_waiting, the removal functions and need_checkout_waiting
+  take a checkout and never answer it.
 
 ## ccwuji folder new
 `ccwuji folder new <path> --parent <branch> --branch <branch> --paths <path>... --actor <name>`
@@ -44,11 +51,16 @@ replace them.
   - `--parent` names no local branch: `<branch> does not exist`.
   - `--parent` equals `--branch`.
   - `<path>` exists and is not an empty folder.
-  - a name that is not a valid branch name (gitio check_ref_format; cli checks it before folders runs).
+- A `--branch` or `--parent` that is not a valid branch name is a usage error, before folders runs: exit 2, outcome
+  `usage`, `<name> is not a valid branch name` (gitio check_ref_format on `refs/heads/<name>`; ADR 0169).
 - **Answer:** exit 0, outcome `made`, lines `made checkout <path> on <branch>, from <parent> at <commit>` and the
   sparse paths; next `make your change, then ccwuji save`. JSON `path`, `branch`, `parent`, `base`, `paths`.
 - The existing `folder request`, `folder zone` and `folder attempts` stay until a later contract replaces them. A
   checkout is not one of them, and their verbs refuse a checkout by its kind.
+- **Upkeep in a checkout** (ADR 0166): `folder remove`, `folder widen` and `folder narrow` take a checkout as they
+  take a request folder. narrow sets the cone back to the record's `paths`. `folder keep`, `drop`, `refresh`,
+  `restart` and `release` refuse a checkout by its kind (FolderError::CheckoutFolder; exit 3, naming the kind),
+  since each acts on zones, attempts or partners.
 
 ## The agent verbs in a checkout
 status, save, snapshot, save-push, absorb, need, join, resolve and undo run in a checkout as they run in a request
@@ -57,11 +69,22 @@ folder (SPEC-cli 02, 03, 04), with these differences:
 - **save** commits every change in the checkout's cone, under the save rules the config gives (cap, refused patterns,
   formatter), or their defaults with no config. A checkout has no paths of its own to keep edits inside: what a change
   may touch is the caller's.
+  - **No Wuji trailer** (ADR 0170). The message Wuji gives git is the sentence as the subject, with no
+    `Wuji-Change-Id`, `Wuji-Request` or `Wuji-Zone`. The repository's commit-msg hook may still change it, as for
+    every save (SPEC-snapshot). Those name a request and a zone, which a checkout has not. The
+    checkout's branch and its commits are its identity. A caller that keys its own records does so by its own ID,
+    in its own records. join's replay keeps whatever a commit's message holds, as it does for every commit.
 - **need** adds paths to the cone and appends them to the record's `paths`; `.` is allowed and makes the cone the
-  whole tree. It records no gap and judges no path against any other list.
+  whole tree. It records no gap and judges no path against any other list. It is FoldersOps'
+  `need_checkout_waiting(folder, paths, wait) -> Result<CheckoutRecord, FolderError>` (ADR 0167), answering the
+  record; `Needed` and need_waiting stay a request folder's.
 - **status** reports ancestry as facts: the branch, the parent, the base, the parent's tip, how many commits of the
-  checkout's own sit above the base, and whether the parent has moved since the base. It gives no advice.
-- `--with` (partners) is refused in a checkout: exit 2, usage.
+  checkout's own sit above the base, and whether the parent has moved since the base. It gives no advice: one line
+  per fact and no next. JSON `branch`, `parent`, `base`, `parent_tip`, `commits_above_base`, `parent_moved` (ADR
+  0169).
+- `--with` (partners) is refused in a checkout: exit 2, usage, `a checkout has no partners; --with is not a checkout
+  verb`.
+- **disk and sweep** list a checkout with the line `<path> is a checkout of <parent> on <branch>` (ADR 0169).
 
 ## join in a checkout
 The caller holds lock `join-<parent>`, `<parent>` being the parent's branch name without `refs/heads/`, read through
@@ -107,11 +130,13 @@ anything moves, never a move followed by a warning.
     <why>`. The folder is then behind its branch, and its own agent verbs finish the move first, as a keep's
     unfinished move is finished (ADR 0073), by the integration folder's rule (SPEC-cli 06: the folder's index tree
     equals the tree of the old value of the last op that moved its branch). Until it is finished, save in that
-    folder refuses, exit 3, naming the files in the way, so no commit there can undo the move.
+    folder refuses, exit 3, outcome `left-behind`, naming the files in the way, so no commit there can undo the move
+    (ADR 0169).
 - **Any other worktree attached to the parent** (a worktree that is not a Wuji folder, such as the repository's
   main folder with `main` checked out): join refuses before anything moves, as ADR 0157 refuses publish: outcome
   `checked-out`, one line per path, `<parent> is checked out at <path>, so moving it would leave that checkout's
-  files behind the branch`, next `git -C <path> switch --detach, then repeat the same command`. The check is SPEC-land
+  files behind the branch`, owner `whoever works in <path>`, as publish's checked-out answer gives it (ADR 0169), next
+  `git -C <path> switch --detach, then repeat the same command`. The check is SPEC-land
   04's attached_checkouts, here for the parent.
   This keeps creator's disposition for attached checkouts (refuse, no automatic sync of a folder Wuji does not own).
   The repository's main folder is the common case: with the parent checked out there, every join into that parent
@@ -160,7 +185,17 @@ no evidence, judges no rule and knows no batch: what is ready to publish is the 
 ## Configuration
 - A checkout needs no zone and no landing configuration. `ccwuji init --actor <name>` alone writes a config: `--origin`,
   `--integration` and `--remote` become optional. A verb that needs one of them (the landing verbs, save-push's
-  remote) refuses with exit 2, bad-config, naming the key and next `ccwuji init --<key> <value> --replace`.
+  remote) refuses with exit 2, bad-config, naming the key. Its next names the real flag: `ccwuji init --origin
+  <branch> --replace`, `ccwuji init --integration <branch> --replace` or `ccwuji init --remote <name> --replace`
+  (ADR 0171).
+- In the config each of the three is optional, and one accessor for each answers that bad-config when it is absent
+  (WO-cli-config-optional).
+- A re-init that leaves out `--origin`, `--integration` or `--remote` keeps the value the config already holds, as
+  init as built keeps the other keys it is not given. Only a value given that differs from the one held needs
+  `--replace` (SPEC-cli 01).
+- Making a folder takes the config's `floor_bytes` when it is set, else DEFAULT_FLOOR_BYTES, with or without a
+  config.
+- `guard status --json` shows an absent `origin`, `integration` or `remote` as `null`.
 - The checkout verbs also run with no config at all, on the defaults (SPEC-cli 01 "Config"). They never write one.
 
 ## Safety in an existing repository
@@ -182,13 +217,15 @@ save starts none. A team setting such as `CODETEAM_SESSION` changes no answer of
 ## Orders
 | Order | What | Needs first |
 |---|---|---|
-| WO-gitio-checkout-types | in wuji-types and wuji-api: CheckoutRecord, FolderError::ParentMissing, FoldersOps' make_checkout_folder and read_checkout_record | nothing |
+| WO-gitio-checkout-types | in wuji-types and wuji-api: CheckoutRecord, ListedRecord, FolderError::ParentMissing and CheckoutFolder, FoldersOps' make_checkout_folder, read_checkout_record and need_checkout_waiting; FolderDisk and SkippedFolder hold ListedRecord; SnapshotTarget as an enum with its Checkout variant and snapshot_ref_name's checkout ref (SPEC-snapshot, ADR 0171) | nothing |
+| WO-snapshot-checkout | snapshot and save for a Checkout target: the ref `refs/wuji/checkout-snap/<branch name>`, no trailers (SPEC-snapshot, ADR 0170, ADR 0171) | WO-gitio-checkout-types |
 | WO-folders-checkout | the `checkout` record kind, make_checkout_folder (branch and start given), read_checkout_record, read_folder_record's None for a checkout, listed_wuji_folders including checkouts | WO-gitio-checkout-types |
 | WO-join-checkout | join and resolve on a parent ref in place of a zone name; no partners, no origin clip | nothing |
-| WO-cli-checkout | `folder new`, the agent verbs in a checkout, the attached-parent refusal, init's optional keys | the two above |
+| WO-cli-checkout | `folder new`, the agent verbs in a checkout, the attached-parent refusal | the two above |
+| WO-cli-config-optional | the config's `origin`, `integration` and `remote` optional (an Option each), with one accessor each that refuses bad-config naming the key; `init --actor` alone; the checkout verbs on no config | nothing |
 | WO-land-push-branch | push_checkpoint becomes push_branch (SPEC-land 08, ADR 0162), with its LandOps row; save-push's request answers unchanged | nothing |
 | WO-cli-push | `ccwuji push`, and save-push in a checkout | WO-land-push-branch, WO-cli-checkout |
-| ACCEPT-6 | the standalone drive (ACCEPT 06) | WO-cli-checkout, WO-cli-push |
+| ACCEPT-6 | the standalone drive (ACCEPT 06) | WO-cli-checkout, WO-cli-config-optional, WO-cli-push |
 
 ## Tests
 - ZUT: the record's encode and decode for a checkout; the refusals of `folder new` as data; the join decision (parent

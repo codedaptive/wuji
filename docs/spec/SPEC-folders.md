@@ -520,6 +520,9 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
       read its presence as disk did;
     - `SkippedFolder { path, record, kind: SkipKind }` for each skipped one, with `SkipKind` one of `Gone {
       evidence }`, `Unreachable { why }` and `Unreadable { why }`.
+    - `record` in both is a wuji-types `ListedRecord { Folder(FolderRecord), Checkout(CheckoutRecord) }` (ADR 0167),
+      the type listed_wuji_folders answers each folder with, so disk and sweep report checkouts (SPEC-checkouts,
+      ADR 0163).
   - What a sweep frees is figured from disk's own visit to each folder. A caller's later read that finds a measured
     folder gone or unreachable (folder_unsaved below) moves that folder to the skipped list in its own report but
     does not change the figure, which stays an upper bound. cli's disk asks for a plain sweep's figure, the refs
@@ -840,7 +843,7 @@ torn down are separate questions. Only the second removes anything, and only on 
   - Which files move, and when, is the cli's (SPEC-cli 05 `folder refresh --with`). The key is written before the
     files move onto the merge, and removed after they move back.
 - **`widen_waiting(git, log, fs, folder, paths, wait)`**: sparse_add of each path as WO-folders-1's cone rule gives it, in a request
-  or a zone folder, under the folder's lock (WO-folders-1, "Two locks", ADR 0109), with no `folders`, since widen
+  folder, a zone folder or a checkout (SPEC-checkouts "Upkeep in a checkout", ADR 0166), under the folder's lock (WO-folders-1, "Two locks", ADR 0109), with no `folders`, since widen
   writes no record; an attempt folder is refused.
   - Nothing is recorded: no `needed` entry and no needs.jsonl line. So `ccwuji stats` and status's gaps never count
     it, and save still refuses an edit to a widened path outside the request's paths. Need is an agent's widening
@@ -851,7 +854,8 @@ torn down are separate questions. Only the second removes anything, and only on 
     folder in it. Then nothing is run and the answer's `changed` is false.
 - **`narrow_waiting(git, log, fs, folder, paths, wait)`**: sparse_set, through the cone rule, to what the folder's record asks, under
   the folder's lock, reading the record under it (ADR 0109); an attempt folder is refused.
-  - For a request folder that is its work-order and needed paths. For a zone folder it is the `paths` the caller
+  - For a request folder that is its work-order and needed paths. For a checkout it is its CheckoutRecord's `paths`
+    (SPEC-checkouts), which a checkout's need has appended to. For a zone folder it is the `paths` the caller
     gives: the zone's paths as `ccwuji folder zone` computes them, with each partner zone's paths while the record
     has a `merge`.
   - A file holding an edit outside the narrowed cone stays where it is, as git leaves it. A save never takes the

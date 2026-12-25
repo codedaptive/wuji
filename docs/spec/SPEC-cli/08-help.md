@@ -27,34 +27,45 @@ The usage line `ccwuji <verb> [args] [--json] [--key <operation key>] [--actor <
 groups. Each verb gets its usage and one line, in the words below. The last line is `next: ccwuji status` (01
 "Output").
 
-**Agent verbs (run in your request folder)**
+The group names and lines say what a verb does to folders, branches and remotes. They name no team role and no
+workflow stage (standalone Wuji, contract C4, ADR 0166).
+
+**Folder verbs (run in your folder)**
 | Verb | Line |
 |---|---|
-| `status` | where you are, what you changed, whether your zone moved, anything conflicted, and the next step |
+| `status` | where you are: your branch, its parent, what you changed, whether the parent moved, anything conflicted, and the next step |
 | `save "<sentence>"` | keep your work as a commit |
-| `save-push ["<sentence>"]` | push your request's branch to the checkpoint remote and check it is there; with a sentence, save first |
-| `join` | join your request to its zone; rebased if the zone moved |
+| `save-push ["<sentence>"]` | push your branch to the checkpoint remote and check it is there; with a sentence, save first |
+| `join` | join your work into its parent branch; rebased if the parent moved |
 | `resolve` | write the conflicted files into your folder with markers; run again when fixed |
 | `need <path>...` | add paths to your folder |
 | `undo` | take back your own last step |
 | `absorb` | fold your unsaved fixes into your saved commits that last touched those lines |
 
-**Folder and upkeep verbs (for the harness)**
+**Making folders, publishing and upkeep**
 | Verb | Line |
 |---|---|
 | `init` | write this repository's Wuji config |
-| `zone set <zone>=<path>[,<path>...]` | set one zone's paths, and the root files with `--root-file`, keeping the rest of the config (ADR 0115) |
-| `folder zone\|restart\|request\|remove\|attempts\|keep\|drop\|refresh\|release\|widen\|narrow` | make, refresh and remove zone, request and attempt folders; release a request from its partners; widen a folder for one run, then narrow it |
+| `folder new <path> --parent <branch> --branch <branch> --paths <path>...` | make a sparse checkout on a new branch from its parent (SPEC-checkouts) |
+| `push <branch> [--remote <name>]` | push a branch forward to a remote under a lease and check it is there (SPEC-checkouts) |
+| `folder remove\|widen\|narrow` | remove a folder; widen a folder for one run, then narrow it back to its recorded paths |
 | `snapshot` | save the folder's state to its hidden ref |
-| `overlap <zone>` | which open requests in a zone change the same files |
 | `disk` | disk use per folder, the store, and what a sweep frees |
 | `sweep` | clear refs a sweep may drop, and idle build output with `--idle-days` |
 | `log` | the operation log |
 | `restore <op id> <ref>...` | restore refs from the operation log |
+| `guard install\|status` | the git hooks that let only Wuji's own operations move the guarded branches; install's `--protect <branch>` lists a protected branch |
+| `guard-hook <name>` | run by git's hooks, not by hand; a refusal is exit 3, and git stops the push or the ref update it was preparing |
+| `backup`, `restore-backup <host>` | make a backup; restore from one |
+| `add-release (--feature\|--major\|--version <X.Y>) [--from ...]... [--policy-at <commit>] [--dry-run]` | open a release line's branches from .wuji/release.toml, locally and on its remotes; it never moves an existing branch (ADR 0131) |
+| `releases` | list the release lines found, locally and on the policy's remotes (ADR 0131) |
 
-**Landing verbs (for the landing script)**
+**Zone and landing verbs (they leave once every caller has cut over; SPEC-separation)**
 | Verb | Line |
 |---|---|
+| `zone set <zone>=<path>[,<path>...]` | set one zone's paths, and the root files with `--root-file`, keeping the rest of the config (ADR 0115) |
+| `folder zone\|restart\|request\|attempts\|keep\|drop\|refresh\|release` | make and refresh zone, request and attempt folders; keep or drop attempts; release a request from its partners |
+| `overlap <zone>` | which open requests in a zone change the same files |
 | `squash <zone> [--message <text>]` | make a zone's squash |
 | `withdraw <zone> [--only <request>]` | withdraw a zone's squash, or one request's, before it lands |
 | `would-merge <commit or change ID> [--with ...]...` | say whether it would merge into integration |
@@ -66,12 +77,7 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 | `publish-hotfix <commit> [--no-push] [--catch-up]` | publish one commit on origin's tip, outside the batch |
 | `after-publish [<zone>] [--move <zone>]...` | bring zones onto the new origin |
 | `promote <branch> <commit>` | move a protected branch forward to a commit and push it (ADR 0103) |
-| `add-release (--feature\|--major\|--version <X.Y>) [--from ...]... [--policy-at <commit>] [--dry-run]` | open a release line's branches from .wuji/release.toml, locally and on its remotes; it never moves an existing branch (ADR 0131) |
-| `releases` | list the release lines found, locally and on the policy's remotes (ADR 0131) |
-| `guard install\|status` | the git hooks that keep integration, origin and the protected branches to Wuji; install's `--protect <branch>` lists a protected branch |
-| `guard-hook <name>` | run by git's hooks, not by hand; a refusal is exit 3, and git stops the push or the ref update it was preparing |
 | `bisect <last pass> <failed> --timeout <s> -- <command>...` | find the first landing where the given command fails |
-| `backup`, `restore-backup <host>` | make a backup; restore from one |
 
 **Setup**
 | Verb | Line |
@@ -84,12 +90,28 @@ groups. Each verb gets its usage and one line, in the words below. The last line
 The install, uninstall and `--version` rows are listed once WO-cli-install is in the same build, and the uninit row
 once WO-cli-uninit is.
 
-## The operator's flow: `ccwuji help operator` (ADR 0031)
-One documented operator flow, with a quick start as short as the agent's, so adoption needs no
-harness. `ccwuji help operator` prints it, so the flow ships in the binary and matches the installed version.
+## The operator's flow: `ccwuji help operator` (ADR 0031, ADR 0166)
+One documented flow, with a quick start as short as the folder verbs', so adoption needs nothing but git and
+ccwuji. `ccwuji help operator` prints it, so the flow ships in the binary and matches the installed version.
 It changes nothing and reads no repository, as every help does; `--json` is the usual report object (01) with
 `next` "ccwuji init", the steps as its `lines` and `topic` "operator" in place of `verbs`. The text, in this
 order, each step one command and one line on what it does:
+1. Set up once: `ccwuji init --actor <you>`. Optionally `ccwuji guard install --actor <you>`, so only Wuji's own
+   operations move the guarded branches.
+2. One sparse checkout per piece of work, each on a new branch from its parent: `ccwuji folder new <path> --parent
+   main --branch <name> --paths <path>... --actor <you>`. A checkout's own branch can be the parent of another.
+3. In each checkout: make the change, `ccwuji save "<what it does>"`, then `ccwuji join`. Checkouts that share files
+   join in either order; one whose parent moved is rebased, then joins.
+4. Publish a branch: `ccwuji push main --remote <name> --actor <you>`. It pushes only forward, under a lease, and
+   reads the remote back.
+5. When something goes wrong: a step to take back, `ccwuji undo` in that checkout; a ref in the wrong place,
+   `ccwuji log` then `ccwuji restore <op id> <ref> --actor <you>`; a command killed part way, run it again; another
+   machine's work, `ccwuji backup` and `ccwuji restore-backup <host>`.
+The last line is `next: ccwuji init`.
+
+## The zone and landing flow: `ccwuji help landing` (until removal, SPEC-separation)
+The flow `help operator` printed before ADR 0166, unchanged, printed by `ccwuji help landing` with `topic`
+"landing", for the callers still on it. It leaves with the zone and landing verbs. The text, in this order:
 1. Set up once: `ccwuji init --origin main --integration integration --remote origin --zone <zone>=<path>...
    --require-land approval --require-publish <label> --actor <you>`, then `ccwuji guard install --actor <you>`.
 2. One folder per zone: `ccwuji folder zone <zone> <path> --actor <you>`.
@@ -103,9 +125,11 @@ order, each step one command and one line on what it does:
 7. When something goes wrong: a landing to take out, `ccwuji back-out --actor <you>`; a ref in the wrong place, `ccwuji log`
    then `ccwuji restore <op id> <ref> --actor <you>`; a command killed part way, run it again; another machine's
    work, `ccwuji backup` and `ccwuji restore-backup <host>`.
-The last line is `next: ccwuji init`. The program help's last group lists `help operator` with the line "the
-operator's flow, from init to publish and recovery"; in `--json` its entry's `usage` is empty (`[]`), since it is a
-topic of `help`, whose own usage line covers it. The tables above gain one row `evidence add|list` (landing
+The last line is `next: ccwuji init`.
+
+The program help's last group lists `help operator` with the line "the operator's flow: checkouts, joins, publishing
+and recovery", and `help landing` with "the zone and landing flow, until it leaves"; in `--json` each entry's `usage`
+is empty (`[]`), since each is a topic of `help`, whose own usage line covers it. The tables above gain one row `evidence add|list` (landing
 group, after `publish-hotfix`: "record that a piece of evidence holds for a commit; list a commit's evidence and
 what the rule still needs") and `stats` (upkeep group, last in it: "how often requests needed paths outside their own, and the tokens saved").
 The program help's lines about tokens saved say the line is off unless switched on, and name the three switches in
