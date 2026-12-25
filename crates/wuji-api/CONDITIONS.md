@@ -350,7 +350,8 @@
 
 ## GitFolder::worktree_list
 
-- Mark a linked worktree whose folder is gone as prunable and keep its entry; a present folder is not prunable — wuji-api contract::folder::worktree_list_marks_a_gone_folder_prunable
+- Mark a linked worktree whose folder is gone, or whose parent is a plain file, as prunable and keep its entry; a present folder is not prunable — wuji-api contract::folder::worktree_list_marks_a_gone_folder_prunable
+- Judge prunable on the root with links followed: a worktree added through a symlinked parent, and a removed folder replaced by a link that resolves, are not prunable (unix) — wuji-api contract::folder::worktree_list_judges_prunable_through_links
 - List the linked folder with its branch and HEAD after creation and only the original after removal — wuji-api contract::folder::worktree_add_list_remove
 
 ## GitFolder::worktree_remove

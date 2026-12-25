@@ -454,6 +454,8 @@
 - Identify missing roots and detached copies — tests/typed/worktrees.rs::worktree_list_reads_moved_away_folders_relative_gitdirs_and_admin_dirs
 - Resolve relative gitdirs and report admin directories — tests/typed/worktrees.rs::worktree_list_reads_moved_away_folders_relative_gitdirs_and_admin_dirs
 - Keep a locked entry whose folder was renamed, as prunable, after git worktree prune — tests/typed/worktree_prune_locked.rs::worktree_list_keeps_a_locked_entry_through_prune
+- Mark a linked worktree whose folder is gone, or whose parent is a plain file, as prunable and keep its entry; a present folder is not prunable — wuji-api contract::folder::worktree_list_marks_a_gone_folder_prunable
+- Judge prunable on the root with links followed: a worktree added through a symlinked parent, and a removed folder replaced by a link that resolves, are not prunable (unix) — wuji-api contract::folder::worktree_list_judges_prunable_through_links
 
 ## Git::worktree_remove
 

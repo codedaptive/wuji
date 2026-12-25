@@ -836,6 +836,8 @@
 
 - With pathname, `*` and `?` and brackets never match `/`, `**` alone between `/`s or the ends matches zero or more folders, as snapshot's save rule reads it — src/wildmatch_tests.rs::wildmatch_with_pathname
 - Without pathname, `*` and `**` cross `/`, `?` and brackets match `/`, as git ls-remote reads `*/<pattern>` against `/<refname>` — src/wildmatch_tests.rs::wildmatch_without_pathname
+- `a/**/b` matches `a/b` only with pathname, as git for-each-ref matches it and git ls-remote does not (double_star_shortcut_needs_pathname) — src/wildmatch_tests.rs::wildmatch_with_pathname, src/wildmatch_tests.rs::wildmatch_without_pathname
+- `a**b` matches `a/b` only without pathname, as git ls-remote matches it and git for-each-ref does not (inner_double_star_crosses_slash_without_pathname) — src/wildmatch_tests.rs::wildmatch_with_pathname, src/wildmatch_tests.rs::wildmatch_without_pathname
 - POSIX named classes match in both modes — src/wildmatch_tests.rs::wildmatch_with_pathname, src/wildmatch_tests.rs::wildmatch_without_pathname
 
 ## MarkedRecord::is_remote_marked

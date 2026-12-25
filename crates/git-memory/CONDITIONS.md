@@ -282,14 +282,16 @@
 ## GitFolder::worktree_list
 
 - List a worktree with an all-zero HEAD as detached with no branch or commit — src/git_memory_zero_head_tests.rs::zero_head
-- Mark a linked worktree whose folder is gone as prunable and keep its entry; a present folder is not prunable — wuji-api contract::folder::worktree_list_marks_a_gone_folder_prunable
+- Mark a linked worktree whose folder is gone, or whose parent is a plain file, as prunable and keep its entry; a present folder is not prunable — wuji-api contract::folder::worktree_list_marks_a_gone_folder_prunable
+- Judge prunable on the root with links followed: a worktree added through a symlinked parent, and a removed folder replaced by a link that resolves, are not prunable (unix) — wuji-api contract::folder::worktree_list_judges_prunable_through_links
+- List a worktree added through a symlinked parent at its real path, not prunable — src/git_memory_folder_key_tests.rs::folder_through_symlink
 - List the top worktree first on refs/heads/main with no commit or separate admin directory — src/store_worktree_list_tests.rs::worktree_list
 - List linked worktrees in path order with their commit and either a full branch ref or detached status — src/store_worktree_list_tests.rs::worktree_list
 - Locate each linked admin directory under the top worktree's .git/worktrees by its admin name: the base name, or the base name plus a number when that name is taken, recorded at worktree_add — src/store_worktree_list_tests.rs::worktree_list
 - Two linked folders with one base name get Git's numbered admin names — src/store_admin_dir_tests.rs::admin_dir
 - Mark neither the top nor linked worktrees as bare — src/store_worktree_list_tests.rs::worktree_list
 - Answer each record with prunable false when no file system is attached — src/store_worktree_list_tests.rs::worktree_list_without_files
-- Mark a worktree not prunable when the file system cannot answer for its folder — src/store_worktree_list_tests.rs::worktree_list
+- Mark a worktree prunable when the file system answers an error for its folder — src/store_worktree_list_tests.rs::worktree_list
 
 ## GitFolder::worktree_remove
 
