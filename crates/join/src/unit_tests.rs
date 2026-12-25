@@ -52,6 +52,8 @@ mod file_markers_tests;
 mod fill_remembered_tests;
 #[path = "folder_tree_values_tests.rs"]
 mod folder_tree_values_tests;
+#[path = "join_checkout_settling_tests.rs"]
+mod join_checkout_settling_tests;
 #[path = "join_new_tests.rs"]
 mod join_new_tests;
 #[path = "join_on_base_with_origin_settling_tests.rs"]
@@ -70,6 +72,8 @@ mod map_steps_tests;
 mod marked_lines_tests;
 #[path = "merge_partner_in_tests.rs"]
 mod merge_partner_in_tests;
+#[path = "nothing_of_its_own_tests.rs"]
+mod nothing_of_its_own_tests;
 #[path = "op_applied_tests.rs"]
 mod op_applied_tests;
 #[path = "overlap_for_tests.rs"]
