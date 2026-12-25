@@ -1,3 +1,4 @@
+use crate::clear_dead_locks_retake::clear_dead_locks_retake;
 use crate::LogMemory;
 use wuji_api::{GitHistory, GitRefs, PidProbe};
 use wuji_types::{decide_lock_staleness, lock_file_name, LockError, LockName, LockStaleness};
@@ -26,14 +27,8 @@ pub(crate) fn clear_dead_locks<G: ?Sized + GitRefs + GitHistory>(
         }
     }
     let mut state = log.lock();
-    unheld.retain(|(_, dn, dh)| state.locks.iter().any(|(n, h)| dn == n && dh == h));
-    for (file, _, holder) in &unheld {
-        if decide_lock_staleness(holder, &state.host, state.pid_state(holder.pid)) != LockStaleness::Stale {
-            return Err(LockError::Held {
-                path: file.into(), holder: holder.clone(), removed_guards: vec![],
-            });
-        }
-    }
-    state.locks.retain(|(n, h)| !unheld.iter().any(|(_, dn, dh)| dn == n && dh == h));
-    Ok(unheld.into_iter().map(|(file, _, _)| file).collect())
+    let (files, left) =
+        clear_dead_locks_retake(unheld, &state.locks, &state.host, |pid| state.pid_state(pid))?;
+    state.locks = left;
+    Ok(files)
 }

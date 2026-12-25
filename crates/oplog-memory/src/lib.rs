@@ -13,6 +13,9 @@ mod impl_pid_probe;
 mod impl_this_process;
 mod apply_core;
 mod clear_dead_locks;
+mod clear_dead_locks_retake;
+#[cfg(test)]
+mod clear_dead_locks_retake_tests;
 mod close_intent;
 mod held_oplog;
 mod impl_log_ops;
@@ -20,6 +23,8 @@ mod intent;
 mod local_records;
 mod lock_notifying;
 mod lock_path;
+#[cfg(test)]
+mod lock_path_tests;
 mod log_memory;
 mod log_memory_check_failure;
 mod log_memory_close;
