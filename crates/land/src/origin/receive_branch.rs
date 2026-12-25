@@ -1,7 +1,7 @@
 use super::{clear_incoming, incoming_target, received_answer, OriginPush, Received};
-use crate::landing::{evidence_fetched_op, integration_op, PublishError};
+use crate::landing::{evidence_fetched_op, integration_op};
 use wuji_api::{GitRefs, LogOps};
-use wuji_types::{Oid, Op, ProtectedRef, RefMove};
+use wuji_types::{Oid, Op, ProtectedRef, PublishError, RefMove};
 
 pub(crate) fn receive_branch<G: ?Sized + GitRefs, L: ?Sized + LogOps>(
     origin_git: &G,

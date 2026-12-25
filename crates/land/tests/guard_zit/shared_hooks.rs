@@ -1,9 +1,10 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use land::{check_hooks_path, guard_status, HookState};
+use land::{check_hooks_path, guard_status};
 use std::path::Path;
 use system_memory::Memory;
 use wuji_api::FileSystem;
+use wuji_types::HookState;
 
 #[test]
 fn check_hooks_path_unset() {

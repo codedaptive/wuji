@@ -1,7 +1,7 @@
 use crate::hotfix::HotfixRun;
-use crate::landing::{landing_applied, PublishError};
+use crate::landing::landing_applied;
 use wuji_api::LogOps;
-use wuji_types::{Op, ProtectedRef};
+use wuji_types::{Op, ProtectedRef, PublishError};
 
 const BY: &str = "publish-hotfix";
 

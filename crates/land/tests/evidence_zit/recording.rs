@@ -1,13 +1,13 @@
 // codechi:test zit
 use crate::fixture::{Fixture, ACTOR};
-use land::{
-    evidence_for, missing_evidence, record_evidence, EvidenceAttachment, EvidenceEntry, EvidenceFile, EvidenceGap,
-    EvidenceRule, EvidenceStage, RecordEvidenceAnswer,
-};
+use land::{evidence_for, missing_evidence, record_evidence};
 use oplog_memory::LogMemory;
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::OpPhase;
+use wuji_types::{
+    EvidenceAttachment, EvidenceEntry, EvidenceFile, EvidenceGap, EvidenceRule, EvidenceStage, OpPhase,
+    RecordEvidenceAnswer,
+};
 
 fn file(name: &str, bytes: &[u8]) -> EvidenceFile {
     EvidenceFile { name: name.into(), bytes: bytes.to_vec() }

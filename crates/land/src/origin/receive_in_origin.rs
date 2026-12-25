@@ -1,7 +1,6 @@
 use super::{clear_incoming, receive_branch, OriginPush, Received};
-use crate::landing::PublishError;
 use wuji_api::{GitRefs, LogOps};
-use wuji_types::Oid;
+use wuji_types::{Oid, PublishError};
 
 pub(crate) fn receive_in_origin<G: ?Sized + GitRefs, L: ?Sized + LogOps>(
     origin_git: &G,

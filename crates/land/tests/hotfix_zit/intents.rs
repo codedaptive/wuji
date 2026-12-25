@@ -1,9 +1,12 @@
 // codechi:test zit
 use crate::fixture::{hotfix_rule, record, refs, rule, Fixture, ACTOR, NOT_GUARDED};
-use land::{publish_hotfix_recorded, CheckedPublish, HotfixJudged, HotfixOutcome, PublishError, PublishRecordedError};
+use land::publish_hotfix_recorded;
 use oplog_memory::LogMemory;
 use wuji_api::LogOps;
-use wuji_types::{Op, OpPhase, OpResult, RefMove, RemoteIntentOutcome};
+use wuji_types::{
+    CheckedPublish, HotfixJudged, HotfixOutcome, Op, OpPhase, OpResult, PublishError, PublishRecordedError, RefMove,
+    RemoteIntentOutcome,
+};
 
 fn open_intent(case: u8) {
     let fx = Fixture::new();

@@ -1,5 +1,5 @@
-use crate::backup::{Backup, BackupError, PushPlan};
-use wuji_types::{GitError, PushOutcome};
+use crate::backup::PushPlan;
+use wuji_types::{Backup, BackupError, GitError, PushOutcome};
 
 pub(crate) fn backup_answer(plan: PushPlan, outcomes: Vec<PushOutcome>) -> Result<Backup, BackupError> {
     if outcomes.len() != plan.push.len() {

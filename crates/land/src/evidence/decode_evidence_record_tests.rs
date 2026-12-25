@@ -1,7 +1,7 @@
 // codechi:test zut
 
-use super::{decode_evidence_record, encode_evidence_record, EvidenceAttachment, EvidenceRecord};
-use wuji_types::Oid;
+use super::{decode_evidence_record, encode_evidence_record};
+use wuji_types::{EvidenceAttachment, EvidenceRecord, Oid};
 
 const C: &str = "1111111111111111111111111111111111111111";
 const T: &str = "2222222222222222222222222222222222222222";

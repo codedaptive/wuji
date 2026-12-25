@@ -1,5 +1,4 @@
-use crate::backup::BackupError;
-use wuji_types::RemoteIntentOutcome;
+use wuji_types::{BackupError, RemoteIntentOutcome};
 
 pub(crate) fn opened_backup_intent(outcome: RemoteIntentOutcome) -> Result<(), BackupError> {
     match outcome {

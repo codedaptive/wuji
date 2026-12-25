@@ -1,10 +1,12 @@
 use crate::evidence::{
-    encode_evidence_record, evidence_refname, is_evidence_detail, is_evidence_name, read_evidence_ref, utc_time_text,
-    EvidenceAttachment, EvidenceEntry, EvidenceError, EvidenceFile, EvidenceRecord, RecordEvidenceAnswer,
+    encode_evidence_record, evidence_refname, is_evidence_detail, read_evidence_ref, utc_time_text,
 };
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{ApplyOutcome, GitError, Oid, Op, RefMove};
+use wuji_types::{
+    is_evidence_name, ApplyOutcome, EvidenceAttachment, EvidenceEntry, EvidenceError, EvidenceFile, EvidenceRecord,
+    GitError, Oid, Op, RecordEvidenceAnswer, RefMove,
+};
 
 pub fn record_evidence<G: ?Sized + GitObjects + GitRefs, L: ?Sized + LogOps>(
     git: &G,

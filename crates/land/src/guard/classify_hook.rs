@@ -3,7 +3,7 @@
 
 use super::guard_hook_script::guard_hook_script;
 use super::old_guard_hook_script::old_guard_hook_script;
-use super::HookState;
+use wuji_types::HookState;
 
 /// `existing` is the hook file's bytes, None when there is no file. Only a byte-for-byte copy of the guard's script
 /// for `name`, or of the script written for `name` before the rename, is Wuji's, so any edit makes the hook Foreign

@@ -1,6 +1,5 @@
-use crate::squash::LandRefs;
 use wuji_api::FileSystem;
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, LandRefs, Oid};
 
 pub(crate) struct HotfixRun<'a, G: ?Sized, L: ?Sized, G2: ?Sized, L2> {
     pub git: &'a G,

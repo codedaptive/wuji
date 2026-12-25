@@ -1,7 +1,7 @@
 // codechi:test zut
 
-use super::{backup_answer, Backup, BackupError, PushPlan};
-use wuji_types::{Oid, PushLease, PushOutcome, PushRef, PushRefusal};
+use super::{backup_answer, PushPlan};
+use wuji_types::{Backup, BackupError, Oid,PushLease, PushOutcome, PushRef, PushRefusal};
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 

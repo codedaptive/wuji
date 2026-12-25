@@ -1,5 +1,4 @@
-use crate::evidence::{is_evidence_name, EvidenceAttachment, EvidenceRecord};
-use wuji_types::{parse_json, JsonError, JsonValue, Oid};
+use wuji_types::{is_evidence_name, parse_json, EvidenceAttachment, EvidenceRecord, JsonError, JsonValue, Oid};
 
 const KEYS: [&str; 7] = ["name", "commit", "tree", "actor", "time", "detail", "file"];
 

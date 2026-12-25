@@ -1,7 +1,4 @@
-use wuji_types::{parse_json_string, JsonError};
-
-use super::guard_file::GuardFile;
-use crate::LandRefs;
+use wuji_types::{parse_json_string, GuardFile, JsonError, LandRefs};
 
 const KEYS: [&str; 5] = ["origin_branch", "integration_branch", "remote", "chain", "protected"];
 

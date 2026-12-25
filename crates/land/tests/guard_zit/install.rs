@@ -1,9 +1,10 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use land::{guard_install_chained, GuardError, LandRefs};
+use land::guard_install_chained;
 use std::path::Path;
 use system_memory::Memory;
 use wuji_api::FileSystem;
+use wuji_types::{GuardError, LandRefs};
 
 const NAMES: [&str; 2] = ["reference-transaction", "pre-push"];
 const OLD: [&[u8]; 2] = [

@@ -1,10 +1,10 @@
 use wuji_api::{FileSystem, GitRepo};
+use wuji_types::{GuardError, GuardState, SharedHooksPath};
 
 use super::decide_hooks_path_setting::decide_hooks_path_setting;
 use super::hooks_path_verdict::HooksPathVerdict;
 use super::read_guard_file::read_guard_file;
 use super::read_hooks::read_hooks;
-use super::{GuardError, GuardState, SharedHooksPath};
 
 pub fn guard_status<G: ?Sized + GitRepo>(git: &G, fs: &dyn FileSystem) -> Result<GuardState, GuardError> {
     let (refs, protected) = match read_guard_file(git, fs)? {

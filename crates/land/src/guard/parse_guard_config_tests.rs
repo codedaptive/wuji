@@ -1,6 +1,6 @@
 // codechi:test zut
 use super::parse_guard_config::parse_guard_config;
-use crate::LandRefs;
+use wuji_types::LandRefs;
 
 fn refused(text: &str) -> String {
     match parse_guard_config(text) {

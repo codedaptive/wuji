@@ -1,10 +1,12 @@
 use git_memory::GitMemory;
-use land::{EvidenceRule, HotfixRule, LandRefs, RecordEvidenceAnswer, Squash};
 use oplog_memory::LogMemory;
 use std::path::PathBuf;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs, GitRemote, GitRepo};
-use wuji_types::{ChangeId, Oid, PushLease, PushOutcome, PushRef, RefUpdate};
+use wuji_types::{
+    ChangeId, EvidenceRule, HotfixRule, LandRefs, Oid, PushLease, PushOutcome, PushRef, RecordEvidenceAnswer,
+    RefUpdate, Squash,
+};
 
 pub const ACTOR: &str = "zit@host";
 pub const SQUASH_REF: &str = "refs/wuji/squash/land";

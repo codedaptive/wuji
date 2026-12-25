@@ -1,5 +1,6 @@
 // codechi:test zut
-use super::{read_evidence_rule, EvidenceRule, HotfixRule};
+use super::read_evidence_rule;
+use wuji_types::{EvidenceRule, HotfixRule};
 use std::io;
 use std::path::Path;
 use system_memory::{Memory, Method};

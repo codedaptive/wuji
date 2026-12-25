@@ -1,5 +1,4 @@
-use crate::evidence::is_evidence_name;
-use wuji_types::Oid;
+use wuji_types::{is_evidence_name, Oid};
 
 pub(crate) fn incoming_target(new: &Oid, incoming: &str) -> Option<String> {
     let suffix = incoming.strip_prefix(&format!("refs/wuji/incoming/{new}/evidence/"))?;

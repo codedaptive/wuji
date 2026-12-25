@@ -1,6 +1,4 @@
-use wuji_types::{Oid, WujiTrailerError, WujiTrailers};
-
-use super::{Culprit, CulpritError};
+use wuji_types::{Culprit, CulpritError, Oid, WujiTrailerError, WujiTrailers};
 
 pub(crate) fn culprit_of_landing(
     commit: &Oid,

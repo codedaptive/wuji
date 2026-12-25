@@ -1,5 +1,6 @@
 // codechi:test zut
-use super::{decode_evidence_rule, EvidenceRule, HotfixRule};
+use super::decode_evidence_rule;
+use wuji_types::{EvidenceRule, HotfixRule};
 
 #[test]
 fn decode_evidence_rule_cases() {

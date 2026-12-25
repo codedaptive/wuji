@@ -1,8 +1,7 @@
 use wuji_api::{FileSystem, GitRepo};
+use wuji_types::{resolve_chain, GuardError};
 
 use super::list_chain_hooks::list_chain_hooks;
-use super::resolve_chain::resolve_chain;
-use super::GuardError;
 
 pub(crate) fn chain_hooks<G: ?Sized + GitRepo>(
     git: &G,

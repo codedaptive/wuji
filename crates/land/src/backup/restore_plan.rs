@@ -1,5 +1,5 @@
-use crate::backup::{local_ref, Restored};
-use wuji_types::Oid;
+use crate::backup::local_ref;
+use wuji_types::{Oid, Restored};
 
 pub(crate) fn restore_plan(prefix: &str, remote: &[(Oid, String)], local: &[(Oid, String)]) -> Vec<(String, Restored)> {
     remote

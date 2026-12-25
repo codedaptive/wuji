@@ -1,6 +1,6 @@
-use crate::evidence::{evidence_for, missing_names, EvidenceGap, EvidenceRule, EvidenceStage};
+use crate::evidence::{evidence_for, missing_names};
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{GitError, Oid};
+use wuji_types::{EvidenceGap, EvidenceRule, EvidenceStage, GitError, Oid};
 
 pub fn missing_evidence<G: ?Sized + GitObjects + GitRefs>(
     git: &G,

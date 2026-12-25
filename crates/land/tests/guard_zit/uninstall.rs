@@ -1,10 +1,11 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use land::{guard_install_chained, guard_status, guard_uninstall, GuardError, HookState, LandRefs};
+use land::{guard_install_chained, guard_status, guard_uninstall};
 use std::io::{self, ErrorKind};
 use std::path::Path;
 use system_memory::{Memory, Method};
 use wuji_api::FileSystem;
+use wuji_types::{GuardError, HookState, LandRefs};
 
 const USER: &[u8] = b"#!/bin/sh\necho user\n";
 const OLD_PRE_PUSH: &[u8] = b"#!/bin/sh\nexec mortar guard-hook pre-push \"$@\"\n";

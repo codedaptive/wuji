@@ -1,8 +1,7 @@
 // codechi:test zut
 
 use super::opened_backup_intent;
-use crate::backup::BackupError;
-use wuji_types::{MarkedRecord, OpPhase, OpRecord, OpResult, RemoteIntentOutcome};
+use wuji_types::{BackupError, MarkedRecord,OpPhase, OpRecord, OpResult, RemoteIntentOutcome};
 
 fn found(phase: OpPhase) -> MarkedRecord {
     MarkedRecord {

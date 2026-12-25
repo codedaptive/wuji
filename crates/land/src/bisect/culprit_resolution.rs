@@ -1,7 +1,7 @@
 use wuji_api::LogOps;
-use wuji_types::{GitError, Oid, OplogError};
+use wuji_types::{BisectError, GitError, Oid, OplogError};
 
-use super::{resolution_of_landing, BisectError};
+use super::resolution_of_landing;
 
 pub fn culprit_resolution<L: ?Sized + LogOps>(log: &L, commit: &Oid) -> Result<Option<Oid>, BisectError> {
     let valued = log.read_valued_log().map_err(|error| match error {

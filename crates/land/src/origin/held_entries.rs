@@ -1,4 +1,4 @@
-use crate::evidence::EvidenceEntry;
+use wuji_types::EvidenceEntry;
 
 pub(crate) fn held_entries(mut origin: Vec<EvidenceEntry>, carried: Vec<EvidenceEntry>) -> Vec<EvidenceEntry> {
     let held = origin.len();

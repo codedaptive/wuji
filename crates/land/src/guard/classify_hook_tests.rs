@@ -2,7 +2,7 @@
 //! classify_hook: missing, exact old and new guard scripts, and foreign or edited scripts.
 
 use super::classify_hook::classify_hook;
-use super::HookState;
+use wuji_types::HookState;
 
 #[test]
 fn classify_hook_cases() {
