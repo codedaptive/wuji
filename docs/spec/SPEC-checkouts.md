@@ -71,10 +71,13 @@ replace them.
     dropped namespace, and the verbs that write that namespace leave with request and zone folders (ADR 0168). This
     is the namespace a checkout's save-push keeps its remote copies under (ADR 0162), here kept locally, with the
     op id as one more name part. The answer and the JSON name the ref, as a request folder's do (SPEC-cli 05).
-  - **Joined, for a checkout,** is judged against its parent, which stands in for the zone: the branch tip contained
-    in the parent's tip removes it keeping nothing, and its changes found on the parent by content (SPEC-cli 05's
-    patch-id and tree tests, from the record's `base`) keep the tip as above, with Kept's `on` as `Zone`. Neither:
-    NotJoined, naming the branch and the parent.
+  - **Joined, for a checkout,** is judged against its parent and nothing else (ADR 0175). The branch tip contained in
+    the parent's tip removes it keeping nothing. Its changes found on the parent by content (SPEC-cli 05's patch-id
+    and tree tests, from the record's `base`) keep the tip as above, with Kept's `on` as `ContentOn::Parent`, a
+    wuji-types arm only a checkout's removal answers. The line is `removed <path>: its changes are on <parent>; its
+    branch tip is kept at <ref>`, with `<parent>` short, and JSON `kept` is {ref, on: `parent`}. Neither: NotJoined,
+    naming the branch and the parent. No zone appears in a checkout's construction or answer: ContentOn's `Zone`
+    and `Origin` arms are a request folder's, and leave with request folders (SPEC-separation).
   - **Remove's locks.** cli holds `join-<parent>` and the checkout's own branch lock (below, "Locks"), then
     `folders`. folders' teardown takes the folder's own lock under `folders`, as for a request folder
     (SPEC-folders WO-folders-1 "The order"), so cli takes no folder lock of its own.
