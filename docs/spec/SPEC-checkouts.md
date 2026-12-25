@@ -23,11 +23,17 @@ replace them.
   request and attempt records passes over a checkout as it passes over a folder Wuji did not make. Two readers must
   see checkouts too and read both:
   - folders' listing of every Wuji folder (listed_wuji_folders), so `uninit`'s removal of every folder, `disk`,
-    `sweep` and the follow of a parent's checkout (below) include them;
+    `sweep` and the follow of a parent's checkout (below) include them. It answers each folder's record as wuji-types
+    `ListedRecord { Folder(FolderRecord), Checkout(CheckoutRecord) }`, and disk's FolderDisk and SkippedFolder hold
+    that type (SPEC-folders WO-folders-8, ADR 0167);
   - cli's folder context (SPEC-cli 01), which reads the checkout record before it answers that a folder is not a
     Wuji folder (ADR 0091).
 - A parent branch gone when a checkout verb needs it is `FolderError::ParentMissing`, naming the parent: exit 3,
   `<parent> does not exist`, nothing changed.
+- A folders function that acts only on a zone, request or attempt folder, given a checkout, is refused by its kind
+  as data: `FolderError::CheckoutFolder { path }` (ADR 0167), before anything changes. cli's folder_kind_refusal
+  reads it: exit 3, naming the kind. widen_waiting, narrow_waiting, the removal functions and need_checkout_waiting
+  take a checkout and never answer it.
 
 ## ccwuji folder new
 `ccwuji folder new <path> --parent <branch> --branch <branch> --paths <path>... --actor <name>`
@@ -51,8 +57,8 @@ replace them.
   checkout is not one of them, and their verbs refuse a checkout by its kind.
 - **Upkeep in a checkout** (ADR 0166): `folder remove`, `folder widen` and `folder narrow` take a checkout as they
   take a request folder. narrow sets the cone back to the record's `paths`. `folder keep`, `drop`, `refresh`,
-  `restart` and `release` refuse a checkout by its kind (exit 3, naming the kind), since each acts on zones,
-  attempts or partners.
+  `restart` and `release` refuse a checkout by its kind (FolderError::CheckoutFolder; exit 3, naming the kind),
+  since each acts on zones, attempts or partners.
 
 ## The agent verbs in a checkout
 status, save, snapshot, save-push, absorb, need, join, resolve and undo run in a checkout as they run in a request
@@ -62,7 +68,9 @@ folder (SPEC-cli 02, 03, 04), with these differences:
   formatter), or their defaults with no config. A checkout has no paths of its own to keep edits inside: what a change
   may touch is the caller's.
 - **need** adds paths to the cone and appends them to the record's `paths`; `.` is allowed and makes the cone the
-  whole tree. It records no gap and judges no path against any other list.
+  whole tree. It records no gap and judges no path against any other list. It is FoldersOps'
+  `need_checkout_waiting(folder, paths, wait) -> Result<CheckoutRecord, FolderError>` (ADR 0167), answering the
+  record; `Needed` and need_waiting stay a request folder's.
 - **status** reports ancestry as facts: the branch, the parent, the base, the parent's tip, how many commits of the
   checkout's own sit above the base, and whether the parent has moved since the base. It gives no advice.
 - `--with` (partners) is refused in a checkout: exit 2, usage.
@@ -186,7 +194,7 @@ save starts none. A team setting such as `CODETEAM_SESSION` changes no answer of
 ## Orders
 | Order | What | Needs first |
 |---|---|---|
-| WO-gitio-checkout-types | in wuji-types and wuji-api: CheckoutRecord, FolderError::ParentMissing, FoldersOps' make_checkout_folder and read_checkout_record | nothing |
+| WO-gitio-checkout-types | in wuji-types and wuji-api: CheckoutRecord, ListedRecord, FolderError::ParentMissing and CheckoutFolder, FoldersOps' make_checkout_folder, read_checkout_record and need_checkout_waiting; FolderDisk and SkippedFolder hold ListedRecord | nothing |
 | WO-folders-checkout | the `checkout` record kind, make_checkout_folder (branch and start given), read_checkout_record, read_folder_record's None for a checkout, listed_wuji_folders including checkouts | WO-gitio-checkout-types |
 | WO-join-checkout | join and resolve on a parent ref in place of a zone name; no partners, no origin clip | nothing |
 | WO-cli-checkout | `folder new`, the agent verbs in a checkout, the attached-parent refusal, init's optional keys | the two above |
