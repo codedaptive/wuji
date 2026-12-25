@@ -58,7 +58,6 @@
 - Return Io on an attempt record read failure — tests/folders/attempts_drop_keep_refusals.rs::drop_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[unreadable record]
 - Tear down a registered but gone attempt using its absence evidence — tests/folders/attempts_drop.rs::a_gone_attempt_is_torn_down_with_its_absence_evidence_in_the_op
 - Return Lock when an attempt lock remains held past the wait bound — tests/folders/attempts_drop_keep_refusals.rs::drop_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[second folder locked]
-- Return StepRefused with the reason from a failed step record — src/make/failed_op_refusal_tests.rs::step_refused_is_step_refused_with_its_why
 - With no attempts, orphans or saved entries the drop plan has no folder to remove and no branch to delete — src/attempts/drop_plan_tests.rs::no_attempts_plan_nothing
 - With no attempts the unsaved check names no folder — src/attempts/unsaved_attempts_tests.rs::no_attempts_leave_nothing
 
@@ -105,7 +104,6 @@
 - Tear down a registered but gone attempt using its absence evidence — tests/folders/attempts_keep.rs::a_gone_dropped_attempt_is_torn_down_with_its_absence_evidence_in_the_op
 - Return Lock when an attempt lock remains held past the wait bound — tests/folders/attempts_drop_keep_refusals.rs::keep_refuses_an_attempt_it_cannot_tear_down_with_nothing_changed[second folder locked]
 - Retry a repeated keep key once with the fresh op id appended — tests/folders/attempts_keep.rs::keeping_the_same_tip_again_after_new_attempts_runs_under_a_key_with_its_own_op_id
-- Return StepRefused with the reason from a failed step record — src/make/failed_op_refusal_tests.rs::step_refused_is_step_refused_with_its_why
 
 ## make_attempts_waiting
 
@@ -136,7 +134,7 @@
 - Return Git if the initial sparse checkout or refill fails — tests/folders/attempts_make.rs::a_failed_checkout_is_listed_with_its_attempt_and_the_next_attempt_is_still_checked_out[first sparse_set]
 - Return Git if the initial sparse checkout or refill fails — tests/folders/attempts_make.rs::a_failed_checkout_is_listed_with_its_attempt_and_the_next_attempt_is_still_checked_out[refill]
 - Return RemovedMeanwhile if an attempt record disappears before checkout — tests/folders/attempts_make.rs::a_failed_checkout_is_listed_with_its_attempt_and_the_next_attempt_is_still_checked_out[record gone]
-- The planner given an empty path list and a count of one plans attempt 1 with no work-order paths; the empty list is refused before planning, not by the planner — src/attempts/plan_attempts_tests.rs::plans_one_attempt_with_an_empty_cone
+- The planner given an empty path list and a count of one plans attempt 1 with no work-order paths — src/attempts/plan_attempts_tests.rs::plans_one_attempt_with_an_empty_cone
 
 ## remake_orphans
 
@@ -297,7 +295,7 @@
 
 ## make_zone_folder_waiting
 
-- Accept a plain empty destination folder — tests/folders/make_symlink.rs::make_at_a_symlinked_path_refuses_only_a_non_empty_target["plain empty folder"]
+- Accept a plain empty destination folder — tests/folders/make_symlink.rs::ff_fs_make_plain_empty_folder
 - Use the existing tip when no start is supplied — src/make/zone_start_for_tests.rs::a_tip_alone_is_existing
 - Prefer the existing tip over a different start — src/make/zone_start_for_tests.rs::a_tip_wins_over_a_different_start
 - Check out the existing zone tip without logging a branch op — tests/folders/make.rs::existing_zone_uses_current_tip_ignores_start_and_request_is_cut_from_newest_zone_commit
@@ -328,9 +326,9 @@
 - Treat a link to the holding worktree as the folder itself — src/make/branch_holder_tests.rs::a_link_to_the_holding_worktree_is_the_folder_itself
 - BranchCheckedOut names the branch and holding worktree without a new op or worktree — tests/folders/guards.rs::branch_already_checked_out_elsewhere_refuses_naming_its_worktree_without_a_new_op
 - BelowFloor reports free bytes, floor and sweep estimate before any branch or worktree is made — tests/folders/guards.rs::caller_floor_above_free_disk_refuses_before_branch_or_worktree_creation[false]
-- Return Git for a dangling symlink — tests/folders/make_symlink.rs::make_at_a_symlinked_path_refuses_only_a_non_empty_target["dangling symlink"]
-- Return Git for a symlink to empty folder — tests/folders/make_symlink.rs::make_at_a_symlinked_path_refuses_only_a_non_empty_target["symlink to empty folder"]
-- Return NotAFolder for a symlink to non-empty folder — tests/folders/make_symlink.rs::make_at_a_symlinked_path_refuses_only_a_non_empty_target["symlink to non-empty folder"]
+- Return NotAFolder for a dangling symlink — tests/folders/make_symlink.rs::ff_fs_make_dangling
+- Return NotAFolder for a symlink to empty folder — tests/folders/make_symlink.rs::ff_fs_make_empty_target
+- Return NotAFolder for a symlink to non-empty folder — tests/folders/make_symlink.rs::ff_fs_make_nonempty_target
 - DifferentFolder names the zone when paths differ and leaves work, record and log untouched — tests/folders/repeat.rs::different_record_refuses_naming_existing_folder_without_replacing_record_or_work[false]
 - Report a failed sparse fill as Git — tests/folders/repeat.rs::repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops
 - Report a failed whole fill as Git — tests/folders/whole.rs::repeat_finishes_interrupted_whole_zone_and_request_fill
@@ -350,7 +348,8 @@
 - A listed worktree without a record returns NotAFolder — tests/folders/guards.rs::make_refuses_a_plain_worktree_or_failed_space_probe_before_creating_a_branch[request=false, plain=true]
 - A checkout lock held past the wait bound returns Lock leaving the zone record for repeat — tests/folders/folder_locks.rs::make_notifies_once_per_held_lock_and_stops_at_that_step[Make::Zone, LockName::Folder("A")]
 - A record removed before checkout returns RemovedMeanwhile without filling the zone — tests/folders/folder_locks.rs::make_refuses_a_record_lost_before_checkout_without_filling[Make::Zone]
-- Notify once for each lock whose wait starts with its name and holder — tests/folders/folder_locks.rs::make_notifies_once_per_held_lock_and_stops_at_that_step[Make::Zone, both locks]
+- Notify once for each lock whose wait starts with its name and holder — tests/folders/folder_locks.rs::make_notifies_once_per_held_lock_and_stops_at_that_step[Make::Zone, LockName::Folders]
+- Notify once for each lock whose wait starts with its name and holder — tests/folders/folder_locks.rs::make_notifies_once_per_held_lock_and_stops_at_that_step[Make::Zone, LockName::Folder("A")]
 
 ## read_folder_record
 
@@ -443,73 +442,6 @@
 - A record removed before checkout returns RemovedMeanwhile and leaves the cone untouched — tests/folders/zone_paths.rs::a_record_removed_before_the_checkout_is_removed_meanwhile_with_the_cone_untouched
 - A failed cone change returns Git with the updated record available for repeat — tests/folders/zone_paths.rs::an_interrupted_cone_change_keeps_the_new_record_and_the_repeat_sets_the_cone_without_rewriting_it
 
-## FolderError::fmt
-
-- Display Plan as the underlying plan refusal — src/make/folder_error_display_tests.rs::plan_reads_as_the_plan_refusal
-- Prefix a record decoding error with the record file path — src/make/folder_error_display_tests.rs::record_names_the_file_and_the_reason
-- Show the Git command, exit code and diagnostic — src/make/folder_error_display_tests.rs::git_reads_as_the_git_error
-- Display Oplog as the underlying log error — src/make/folder_error_display_tests.rs::oplog_reads_as_the_oplog_error
-- Identify the folders lock with the lock error — src/make/folder_error_display_tests.rs::lock_names_the_folders_lock
-- Say the folder was not made before the free-space refusal — src/make/folder_error_display_tests.rs::below_floor_says_the_folder_was_not_made
-- Name the disk probe path and failure reason — src/make/folder_error_display_tests.rs::disk_probe_names_the_path_and_reason
-- Describe a zone record by its zone — src/make/folder_text_tests.rs::zone_record_reads_as_the_zone_folder
-- Describe a request record by zone and request — src/make/folder_text_tests.rs::request_record_with_a_request_names_it
-- Describe a nameless request as a request folder for its zone — src/make/folder_text_tests.rs::request_record_with_no_request_reads_as_a_request_folder
-- Describe a named attempt by number, zone and request — src/make/folder_text_tests.rs::attempt_record_with_a_request_names_attempt_and_request
-- Describe an attempt without a request by number and zone — src/make/folder_text_tests.rs::attempt_record_with_no_request_names_the_attempt
-- For an occupied zone path identify the zone and suggest removal or another path — src/make/folder_error_display_tests.rs::different_folder_names_a_zone_folder
-- For an occupied request path identify the request and suggest removal or another path — src/make/folder_error_display_tests.rs::different_folder_names_a_request_folder
-- For an occupied attempt path name its number and request and offer another path — src/make/folder_error_display_tests.rs::different_folder_names_an_attempt_folder_and_its_request
-- For an occupied attempt path without a request give the number and zone and offer another path — src/make/folder_error_display_tests.rs::different_folder_names_an_attempt_folder_with_no_request
-- Name the non-Wuji path and the reason — src/make/folder_error_display_tests.rs::not_a_folder_names_the_path_and_reason
-- Name the folder removed before checkout and say nothing changed — src/make/folder_error_display_tests.rs::removed_meanwhile_names_the_removed_folder
-- Name the checked-out branch and holding worktree — src/make/folder_error_display_tests.rs::branch_checked_out_names_branch_and_holder
-- Name the existing branch and explain why the folder was not made — src/make/folder_error_display_tests.rs::branch_exists_names_the_branch
-- Name the missing zone branch — src/make/folder_error_display_tests.rs::zone_branch_missing_names_the_branch
-- Name the missing request branch and advise making its folder first — src/make/folder_error_display_tests.rs::request_branch_missing_names_the_branch_and_the_next_step
-- Name the missing attempt branch and explain what a prior keep leaves — src/make/folder_error_display_tests.rs::attempt_missing_names_the_branch_and_what_keep_leaves
-- List every unsaved attempt and say nothing changed — src/make/folder_error_display_tests.rs::attempts_unsaved_names_every_folder_and_nothing_changed
-- Name the blocked request and remaining attempts and explain keep, drop and orphan recovery — src/make/folder_error_display_tests.rs::attempts_remain_names_the_folder_every_attempt_and_the_next_step
-- Name a single orphan without extra separators — src/make/orphan_error_text_tests.rs::one_folder_is_named_alone
-- List orphan attempts and advise repeating keep or drop to restore snapshots — src/make/folder_error_display_tests.rs::orphan_attempt_names_every_folder_and_the_repeat_by_the_harness
-- List orphans without snapshots and advise copying work out before manual removal — src/make/folder_error_display_tests.rs::orphan_without_snapshot_names_every_folder_and_removal_by_hand
-- Name both branches and explain how to avoid losing newer request commits — src/make/folder_error_display_tests.rs::request_moved_on_names_both_branches_and_the_next_step
-- Name the attempt folder and number and direct removal to keep — src/make/folder_error_display_tests.rs::attempt_folder_names_the_folder_and_its_number
-- Name the unsaved folder and direct the caller to save before moving — src/make/folder_error_display_tests.rs::not_saved_names_the_folder_and_the_next_step
-- List the unmoved folder and every obstructing path — src/make/folder_error_display_tests.rs::move_refused_names_the_folder_and_every_path_in_the_way
-- Name the branch, actual commit and both expected move tips — src/make/folder_error_display_tests.rs::branch_elsewhere_names_where_the_branch_is_and_both_tips
-- Show no commit for an absent branch alongside both move tips — src/make/folder_error_display_tests.rs::branch_elsewhere_with_no_commit_says_so
-- With no refused files advise saving before repeating removal — src/make/not_removed_unsaved_text_tests.rs::not_removed_unsaved_with_no_refused_file_says_save
-- List files refused by the snapshot cap and its byte limit — src/make/not_removed_unsaved_text_tests.rs::not_removed_unsaved_names_the_refused_files_and_the_cap
-- Omit an unknown byte limit while naming refused files — src/make/not_removed_unsaved_text_tests.rs::not_removed_unsaved_with_no_cap_leaves_the_cap_out
-- Name both unjoined branches and advise joining before removal — src/make/folder_error_display_tests.rs::not_joined_names_both_branches_and_the_next_step
-- Identify the zone and explain that removal takes requests only — src/make/folder_error_display_tests.rs::zone_folder_names_the_zone
-- Name a moved ref and its commit and advise retrying deletion — src/make/folder_error_display_tests.rs::ref_moved_names_the_ref_and_where_it_is
-- Show no commit for a moved ref now absent — src/make/folder_error_display_tests.rs::ref_moved_with_no_commit_says_so
-- Name the moved ref, tip and removed attempts and advise retrying with the same saved attempts — src/make/folder_error_display_tests.rs::attempt_refs_left_names_the_ref_where_it_is_and_the_removed_folders
-- List all already removed folders in order while keeping every attempt branch — src/make/attempt_refs_left_text_tests.rs::names_the_ref_where_it_is_and_every_removed_folder
-- Say when no attempt folder was removed — src/make/attempt_refs_left_text_tests.rs::with_no_folder_removed_says_so
-- Show no commit for an absent ref after attempt removal — src/make/attempt_refs_left_text_tests.rs::an_absent_ref_reads_no_commit
-- Name the removed folder, moved ref and tip and explain that the branch and snapshot await sweeping — src/make/folder_error_display_tests.rs::removed_refs_left_names_the_folder_both_refs_and_where_the_moved_one_is
-- Show no commit for an absent ref after request removal — src/make/folder_error_display_tests.rs::removed_refs_left_with_no_commit_says_so
-- Name a forbidden extra ref and its reason and say nothing was swept — src/make/folder_error_display_tests.rs::extra_ref_refused_names_the_ref_and_its_reason
-- Identify a protected extra ref and explain the sweep exclusions — src/make/folder_error_display_tests.rs::extra_ref_refused_for_a_protected_ref
-- Name the unreachable folder and reason and advise reconnecting its volume before retrying — src/make/folder_error_display_tests.rs::folder_unreachable_names_the_folder_why_and_the_next_step
-- Prefix the refusing step's reason with refused by its step — src/make/folder_error_display_tests.rs::step_refused_names_the_step_s_why
-- Prefix an I/O failure with its path — src/make/folder_error_display_tests.rs::io_names_the_path_and_the_error
-
-## FolderError::source
-
-- Expose the inner plan refusal — src/make/folder_error_source_tests.rs::plan_source_is_the_plan_error
-- Expose the record error with its reason — src/make/folder_error_source_tests.rs::record_source_is_the_record_error
-- Expose the Git error with its exit code — src/make/folder_error_source_tests.rs::git_source_is_the_git_error
-- Expose the operation log error — src/make/folder_error_source_tests.rs::oplog_source_is_the_oplog_error
-- Expose the lock error — src/make/folder_error_source_tests.rs::lock_source_is_the_lock_error
-- Expose the below-floor refusal with its free byte count — src/make/folder_error_source_tests.rs::below_floor_source_is_the_below_floor_refusal
-- Expose the inner I/O error with its kind — src/make/folder_error_source_tests.rs::io_source_is_the_inner_io_error
-- Return no source for folder refusals that wrap no error — src/make/folder_error_source_tests.rs::variants_wrapping_nothing_have_no_source[FolderError::DiskProbe { .. }]
-- Return no source for attempt refusals that wrap no error — src/make/folder_error_source_tests.rs::attempt_variants_have_no_source[FolderError::RequestBranchMissing { .. }]
-
 ## drop_request_set_aside
 
 - A saved contained request returns Nothing and loses both source refs — tests/folders/drop.rs::joined_saved_drop_keeps_nothing
@@ -562,15 +494,12 @@
 - Keep the unjoined branch and unsaved snapshot under one dropped prefix with their original contents — tests/folders/force_remove.rs::remove_content_force_unsaved_unjoined_keeps_branch_and_snapshot
 - Delete both source refs and the worktree entry but return the unsaved files set aside — tests/folders/force_remove.rs::remove_content_force_unsaved_unjoined_keeps_branch_and_snapshot
 - Resolve a symlinked parent and keep even a contained request branch — tests/folders/force_remove.rs::remove_content_force_through_symlinked_parent
-- Keep a zone tip under refs/wuji/dropped/zone/<zone>/<op id>/branch — src/force_remove/force_kept_tests.rs::force_kept_preserves_each_existing_tip_and_distinct_work["zone"]
-- Keep only the request branch for a present saved folder — src/force_remove/force_kept_tests.rs::force_kept_preserves_each_existing_tip_and_distinct_work["saved"]
-- Keep both existing tips for a present unsaved folder — src/force_remove/force_kept_tests.rs::force_kept_preserves_each_existing_tip_and_distinct_work["unsaved"]
-- A gone folder with an equal snapshot tree keeps only the branch — src/force_remove/force_kept_tests.rs::force_kept_preserves_each_existing_tip_and_distinct_work["gone equal"]
-- A gone folder with a differing snapshot keeps both tips regardless of saved state — src/force_remove/force_kept_tests.rs::force_kept_preserves_each_existing_tip_and_distinct_work["gone differs"]
-- Without a branch keep the snapshot of a present unsaved request — src/force_remove/force_kept_tests.rs::force_kept_preserves_each_existing_tip_and_distinct_work["only snapshot"]
-- Without a branch keep any snapshot of a gone request — src/force_remove/force_kept_tests.rs::force_kept_preserves_each_existing_tip_and_distinct_work["gone without branch"]
-- Without a branch keep no snapshot of a present saved request — src/force_remove/force_kept_tests.rs::force_kept_preserves_each_existing_tip_and_distinct_work["saved without branch"]
-- Keep nothing when neither ref exists — src/force_remove/force_kept_tests.rs::force_kept_preserves_each_existing_tip_and_distinct_work["no refs"]
+- Keep a zone tip under refs/wuji/dropped/zone/<zone>/<op id>/branch — src/force_remove/force_kept_tests.rs::force_kept_keeps_the_branch_tip_and_the_snapshot_whenever_there_are_any["zone with tip"]
+- Keep only the request branch when there is a tip and no snapshot — src/force_remove/force_kept_tests.rs::force_kept_keeps_the_branch_tip_and_the_snapshot_whenever_there_are_any["request tip only"]
+- Keep both existing tips for a present unsaved folder — tests/folders/force_remove.rs::remove_content_force_unsaved_unjoined_keeps_branch_and_snapshot
+- A gone folder with a branch and a snapshot keeps both tips — tests/folders/force_remove.rs::ff_fs_force_gone_branch_snapshot
+- Without a branch keep the snapshot of a present unsaved request — tests/folders/force_remove.rs::ff_fs_force_present_snapshot_without_branch
+- Keep nothing when neither ref exists — tests/folders/force_remove.rs::ff_fs_force_without_branch_or_snapshot
 - With both refs absent journal a folder-drop with no moves and a key ending in the op id — src/force_remove/force_op_tests.rs::force_op_without_a_branch_moves_only_snapshot_refs["empty"]
 - With no branch and nothing kept delete only the snapshot — src/force_remove/force_op_tests.rs::force_op_without_a_branch_moves_only_snapshot_refs["saved"]
 - With no branch create the kept snapshot before deleting the attempt snapshot — src/force_remove/force_op_tests.rs::force_op_without_a_branch_moves_only_snapshot_refs["op"]
@@ -606,6 +535,7 @@
 - Earlier attempts stay removed with their set-aside records intact and all refs unchanged — tests/folders/remove_every.rs::remove_every_refusal_names_request_and_keeps_later_folders
 - Ignore listed worktrees without Wuji records and return empty lists when none qualify — tests/folders/remove_every.rs::remove_every_leaves_worktrees_without_a_folder_record
 - A folder lock held past the wait bound stops that folder before its teardown — tests/folders/remove_every.rs::remove_every_is_refused_at_a_held_folder_lock_and_keeps_that_folder_and_later_ones
+- A kill after worktree removal leaves an open folder-remove intent with no ref moves, and it is recovered — tests/folders/remove_every.rs::remove_every_recovers_an_open_folder_remove_intent
 
 ## remove_set_aside
 
@@ -730,6 +660,10 @@
 - Refuse staged changes even when working bytes match the branch and leave the folder and branch intact — tests/folders/drop.rs::drop_accepts_staged_change_remove_refuses
 - MoveRefused names the untracked path and preserves the Git lock without creating a sibling or record — tests/folders/set_aside.rs::remove_refuses_untracked_file_without_moving_folder
 - With a modules directory, a Git refusal restores the lock and leaves files in place with nothing set aside — tests/folders/set_aside.rs::remove_with_modules_runs_gits_remove_in_place_which_refuses
+- A modules link that resolves to a folder keeps the folder from being set aside — tests/folders/set_aside.rs::ff_fs_modules_link_to_folder
+- A dangling modules link does not count as a modules directory — tests/folders/set_aside.rs::ff_fs_modules_dangling
+- A modules link chain of 40 hops is followed to its folder — tests/folders/set_aside.rs::ff_fs_modules_40_hops
+- A modules link chain of 41 hops does not count as a modules directory — tests/folders/set_aside.rs::ff_fs_modules_41_hops
 - Pass the original Git error to the op log on step failure — src/teardown/step_why_tests.rs::step_why_keeps_git_and_io_and_gives_any_other_refusal_as_its_text["git"]
 - Preserve the path, kind and text of an I/O failure in the op log — src/teardown/step_why_tests.rs::step_why_keeps_git_and_io_and_gives_any_other_refusal_as_its_text["io"]
 - Log other step failures as StepRefused with the refusal text — src/teardown/step_why_tests.rs::step_why_keeps_git_and_io_and_gives_any_other_refusal_as_its_text["move refused"]
@@ -924,21 +858,14 @@
 - Delete earlier set-aside attempts after a bulk refusal without disturbing the remaining worktrees — tests/folders/remove_every.rs::remove_every_refusal_names_request_and_keeps_later_folders
 - Clear the interrupted worker's leftover files after recovery closes its intent — tests/folders/remove_every.rs::remove_every_recovers_an_open_folder_remove_intent
 - If the common directory cannot be read return Git and read or delete nothing — tests/folders/set_aside.rs::sweep_leaves_set_aside_untouched_when_common_dir_fails
-- If listing fails report the directory and error in left — tests/folders/set_aside.rs::sweep_names_each_failure_in_left_and_keeps_the_record
+- If listing fails, names each failure in left with a reason and keeps the record — tests/folders/set_aside.rs::sweep_names_each_failure_in_left_and_keeps_the_record
 - Process records in filename order and continue past a bad record — tests/folders/set_aside.rs::sweep_goes_on_past_unreadable_records
 - Report an unreadable record file in left with its path and error — tests/folders/set_aside.rs::ff_fs_sweep_invalid_utf8
 - Distinguish repeated operations sharing a key by checking the record's op id — tests/folders/set_aside.rs::sweep_deletes_a_closed_ops_folder_while_another_op_with_its_key_is_open
-- Leave the record and report its path and reason when the open-intent lookup fails — tests/folders/set_aside.rs::sweep_names_each_failure_in_left_and_keeps_the_record
+- If the open-intent lookup fails, names each failure in left with a reason and keeps the record — tests/folders/set_aside.rs::sweep_names_each_failure_in_left_and_keeps_the_record
 - For an already absent set-aside path remove only the record and report no deletion — tests/folders/set_aside.rs::sweep_drops_the_record_of_a_missing_path_and_deletes_a_link_unfollowed
 - Delete a nondirectory set-aside path as a file without following symlinks — tests/folders/set_aside.rs::sweep_drops_the_record_of_a_missing_path_and_deletes_a_link_unfollowed
-- If deletion fails keep the record and report the set-aside path and reason in left — tests/folders/set_aside.rs::sweep_names_each_failure_in_left_and_keeps_the_record
-- If record cleanup fails report the set-aside path and name the record in the reason — tests/folders/set_aside.rs::sweep_names_each_failure_in_left_and_keeps_the_record
-
-## HeldFolder::reason
-
-- Return SnapshotHoldsWork for the exact snapshot difference message — src/sweep/held_folder_reason_tests.rs::reason_reads_the_kind_from_why["its last snapshot holds work its branch lacks"]
-- Return Unreadable carrying the original git error text — src/sweep/held_folder_reason_tests.rs::reason_reads_the_kind_from_why["git read-tree abc: fatal: failed to unpack tree object abc"]
-- An empty reason yields Unreadable with empty text — src/sweep/held_folder_reason_tests.rs::reason_reads_the_kind_from_why[""]
+- If deletion fails, names each failure in left with a reason and keeps the record — tests/folders/set_aside.rs::sweep_names_each_failure_in_left_and_keeps_the_record
 
 ## disk
 
@@ -995,59 +922,6 @@
 - Leave the edit, refs and op log intact — tests/folders/disk_cases.rs::unsaved_counts_changed_and_untracked_files_without_writing
 - A timestamp-only change leaves both counts zero and the index tree unchanged — tests/folders/disk_cases.rs::unsaved_status_leaves_index_bytes_unchanged
 - Count a present folder and skip a gone one as Gone — tests/folders/disk_unreadable_folder.rs::disk_folder_unsaved_counts_present_and_skips_gone
-
-## attempt_branch
-
-- Name attempts from 1 as try/<zone>/<request>/<k> in decimal — src/plan/attempt_branch_tests.rs::names_try_zone_request_k
-- Accept attempt 4294967295 — src/plan/attempt_branch_tests.rs::names_the_largest_attempt_number
-- Refuse zero explaining that numbering starts at 1 — src/plan/attempt_branch_tests.rs::refuses_attempt_zero
-- Refuse an invalid zone naming it — src/plan/attempt_branch_tests.rs::refuses_a_bad_zone
-- Refuse a double dot in the request naming it — src/plan/attempt_branch_tests.rs::refuses_a_bad_request
-- Refuse a slash in the request naming the allowed characters — src/plan/attempt_branch_tests.rs::refuses_a_bad_request
-
-## attempt_path
-
-- Place try-<k> inside the supplied directory — src/plan/attempt_path_tests.rs::puts_attempt_k_at_try_k
-- Keep a relative directory relative — src/plan/attempt_path_tests.rs::keeps_a_relative_directory_relative
-
-## request_branch
-
-- Return the short branch name req/<zone>/<request> — src/plan/request_branch_tests.rs::names_req_zone_request
-- Refuse an invalid zone naming it — src/plan/request_branch_tests.rs::refuses_a_bad_zone
-- Refuse a request containing a double dot naming it — src/plan/request_branch_tests.rs::refuses_a_bad_request
-- Refuse an empty request with the request name error — src/plan/request_branch_tests.rs::refuses_a_bad_request
-- Distinguish a request name error from a zone name error — src/plan/check_name_tests.rs::refusal_names_what_was_checked
-
-## snap_ref
-
-- Return refs/wuji/snap/<zone>/<request> — src/plan/snap_ref_tests.rs::names_refs_wuji_snap_zone_request
-- Refuse an invalid zone naming it — src/plan/snap_ref_tests.rs::refuses_a_bad_zone
-- Refuse an invalid request naming it — src/plan/snap_ref_tests.rs::refuses_a_bad_request
-
-## zone_branch
-
-- Return zone/<zone> keeping the supplied spelling — src/plan/zone_branch_tests.rs::names_zone_slash_zone
-- Accept ASCII letters, digits, internal hyphens, underscores and dots — src/plan/check_name_tests.rs::accepts_letters_digits_and_marks["a.b-c_d9"]
-- Accept a one-letter zone — src/plan/check_name_tests.rs::accepts_letters_digits_and_marks["x"]
-- Accept exactly 100 bytes — src/plan/check_name_tests.rs::accepts_exactly_100_bytes
-- Allow lock alone and .lock inside a name rather than at the end — src/plan/check_name_tests.rs::accepts_lock_not_at_end
-- Return the name checker's reason for an empty zone or a trailing dot — src/plan/zone_branch_tests.rs::refuses_a_bad_zone
-- Refuse an empty zone naming it — src/plan/check_name_tests.rs::refuses_empty
-- Refuse a zone over 100 bytes naming it — src/plan/check_name_tests.rs::refuses_101_bytes
-- Refuse characters outside the allowed ASCII set — src/plan/check_name_tests.rs::refuses_other_characters["a/b"]
-- Refuse a leading dot or dash — src/plan/check_name_tests.rs::refuses_leading_dot_or_dash
-- Refuse a double dot — src/plan/check_name_tests.rs::refuses_double_dot
-- Refuse a final .lock or dot — src/plan/check_name_tests.rs::refuses_lock_or_dot_ending
-
-## PlanError::fmt
-
-- Prefix the reason with folder plan: and a space — src/plan/plan_error_display_tests.rs::display_prefixes_the_reason
-- Keep the formatted reason through a standard error with no source — src/plan/plan_error_display_tests.rs::is_a_std_error_with_no_source
-
-## BelowFloor::fmt
-
-- Show free, floor and estimated sweep bytes in decimal without a suffix when no reason is given — src/plan/below_floor_display_tests.rs::names_free_floor_and_sweep_bytes
-- Append a supplied sweep reason in parentheses even for zero estimated bytes — src/plan/below_floor_display_tests.rs::adds_the_sweep_reason_when_given
 
 ## clone_build_dirs
 
@@ -1132,8 +1006,8 @@
 - Name only the ordinary obstruction when both kinds block and leave the receipt absent — tests/folders/move_receipts.rs::move_folder_with_receipts_handles_untracked_paths_in_the_way["receipt and ordinary file"]
 - An interruption after files and index move leaves one open intent and the branch at old — tests/folders/moves.rs::killed_inside_folder_move_step_recovers_open_intent_and_repeats_to_new
 - Recover the intent as not moved and complete exactly one move on retry — tests/folders/moves.rs::killed_inside_folder_move_step_recovers_open_intent_and_repeats_to_new
-- Return NotSaved naming the folder before Git or locking when saved is false — src/moves/move_folder_with_receipts_tests.rs::unsaved_work_is_not_saved_before_any_git_run
-- Refuse unsaved work before Git or locking even with an index tree — src/moves/move_folder_with_receipts_tests.rs::unsaved_work_with_an_index_tree_is_not_saved_before_any_git_run
+- Return NotSaved naming the folder before locking or applying when saved is false — src/moves/move_folder_with_receipts_tests.rs::unsaved_work_is_refused_as_not_saved
+- Refuse unsaved work before locking or applying even with an index tree — src/moves/move_folder_with_receipts_tests.rs::unsaved_work_with_an_index_tree_is_refused_as_not_saved
 - Give ccwuji save as the next step and leave refs, log, files and index tree unchanged — tests/folders/moves.rs::unsaved_folder_is_refused_with_save_next_step_and_no_ref_index_file_or_log_change
 - Refuse a branch at a third commit as BranchElsewhere — src/moves/branch_move_for_tests.rs::at_another_commit_is_elsewhere
 - Refuse a branch without a commit as BranchElsewhere — src/moves/branch_move_for_tests.rs::no_commit_is_elsewhere
@@ -1270,7 +1144,6 @@
 - Log a zone widening once with no request — tests/folders/need.rs::need_logs_widenings_and_repeats[(true, "needed", "needed", true)]
 - Repair a missing log line on repeat without adding it twice — tests/folders/need.rs::need_repairs_record_written_before_log_line[false]
 - Repair an absent line even when the log contains unrelated garbage — tests/folders/need.rs::need_repairs_record_written_before_log_line[true]
-- Separate an appended need line from a torn tail and create missing parent folders — crates/wuji-system/tests/contract.rs::file_system::append_line_after_a_torn_tail_starts_its_own_line
 - After a record write and interrupted checkout, release folders and finish on repeat without another record or op write — tests/folders/need.rs::repeated_need_finishes_interruption_after_record_write_before_sparse_add
 - Retry all interrupted paths without adding paths again or changing the record or log — tests/folders/need_many.rs::repeat_mends_interrupted_multi_path_sparse_add
 - Return Git when a single-path sparse add fails — tests/folders/need.rs::repeated_need_finishes_interruption_after_record_write_before_sparse_add
@@ -1419,11 +1292,6 @@
 - Put wuji-folder.json directly in the supplied Git directory — src/record/record_path_tests.rs::record_is_wuji_folder_json_in_the_git_dir
 - Keep a relative Git directory relative — src/record/record_path_tests.rs::relative_git_dir_stays_relative
 
-## RecordError::fmt
-
-- Prefix the reason with folder record and a colon and space — src/record/record_error_display_tests.rs::text_is_folder_record_and_the_reason
-- Keep the prefix and trailing space for an empty reason — src/record/record_error_display_tests.rs::empty_reason_keeps_the_prefix
-
 ## Tests that no line names
 
 ## Conditions that no test checks
@@ -1506,9 +1374,8 @@
 - remove_every_folder: Return StepRefused naming the folder when a failed op has no specific refusal: default arm
 - remove_every_folder: Return StepRefused naming the folder and key when an op repeats without running its step: guard; the op id in the key means it never repeats
 - remove_every_folder: Propagate an oplog failure rather than returning partial success: error path
-- remove_every_folder: A kill after worktree removal leaves an open folder-remove intent with no ref moves: a kill cannot be produced on the stand-ins; recovery is proven by remove_every_recovers_an_open_folder_remove_intent
 - remove_set_aside: Return Git for a failed status, merge, tree or ref read rather than treating it as NotJoined: error path
-- remove_set_aside: Run Git removal in place when nested pins exist: spec-named, but git-memory's nested_pins always answers none, so no folders test can reach it
+- remove_set_aside: Run Git removal in place when nested pins exist: git-memory's nested_pins always answers none
 - remove_set_aside: Fall back to in-place removal when the record cannot be encoded: spec silent, guard
 - remove_set_aside: Report Io naming the directory or record when set-aside record creation fails: error path
 - remove_set_aside: Return Io naming the Git lock file if reading or deleting it fails: error path; the spec names Io only for the lock file's write-back
@@ -1586,3 +1453,10 @@
 - decode_folder_record: Refuse a missing request or parent key even though its value may be null: Spec silent: it does not say how a null request or parent is written or that its key is required
 - decode_folder_record: Refuse a missing comma between array items at the offending byte: Parser detail; spec silent
 - decode_folder_record: Reject malformed JSON string escapes: Parser detail; spec silent
+- drop_attempts_set_aside: StepRefused from a failed step record: unreachable with oplog-memory's apply_core (FIX-FORWARD filed)
+- keep_set_aside: StepRefused from a failed step record: unreachable with oplog-memory's apply_core (FIX-FORWARD filed)
+- force_remove_set_aside: A gone folder with an equal snapshot tree keeps only the branch: cited test gone
+- force_remove_set_aside: Without a branch keep any snapshot of a gone request: cited test gone
+- force_remove_set_aside: Without a branch keep no snapshot of a present saved request: cited test gone
+- sweep_set_aside: If record cleanup fails report the set-aside path and name the record in the reason: the test checks only that a reason is given
+- need_waiting: Separate an appended need line from a torn tail and create missing parent folders: proven only by a wuji-system contract test, not by a folders test

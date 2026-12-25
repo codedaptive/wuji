@@ -82,7 +82,6 @@
 - Count a directory junction as the length of its read_link target text and walk nothing below it — tests/measure_junction.rs::measure_tree_counts_a_junction_as_its_target_text_and_walks_nothing
 - Count a junction's own modified time in newest, never its target's — tests/measure_junction.rs::measure_tree_counts_a_junction_as_its_target_text_and_walks_nothing
 - Propagate an error other than not found, from an unreadable root or an unreadable folder below it — tests/measure_tree_errors.rs::measure_tree_propagates_errors_other_than_not_found
-- Ignore an entry, link text or folder listing that vanishes mid-walk, a vanished root included, and keep walking its siblings; the real file system cannot lose an entry on cue, so the stand-in's vanish hook proves it (SPEC-api.md:386) — crates/system-memory/src/vanish_after_list_tests.rs::vanish_after_list
 
 ## free_bytes
 
@@ -93,10 +92,9 @@
 - Saturate a product above u64::MAX instead of wrapping — src/space/block_bytes_tests.rs::block_bytes_multiplies_and_saturates_at_u64_max["one past half of u64::MAX times two saturates"]
 - Saturate a product of two 2^32 factors — src/space/block_bytes_tests.rs::block_bytes_multiplies_and_saturates_at_u64_max["2^32 blocks of 2^32 bytes saturates"]
 - Refuse a NUL in the path before querying, on every platform — tests/free_bytes.rs::free_bytes_refuses_a_nul_in_the_path
-- Match the free capacity the system reports: on macOS at least statvfs's available blocks times fragment size — tests/free_bytes.rs::free_bytes_is_at_least_what_statvfs_leaves_on_macos
+- free_bytes is at least what statvfs leaves on macOS — tests/free_bytes.rs::free_bytes_is_at_least_what_statvfs_leaves_on_macos
 - Match the free capacity the system reports: on Linux equal to statvfs's available blocks times fragment size — tests/free_bytes.rs::free_bytes_equals_statvfs_on_linux
-- On macOS use the volume's available capacity for important usage, which counts what free blocks leave out — tests/free_bytes.rs::free_bytes_is_at_least_what_statvfs_leaves_on_macos
-- On Windows report bytes available to the caller rather than total free volume bytes — tests/free_bytes.rs::free_bytes_is_what_the_caller_may_write_on_windows
+- free_bytes equals the bytes the caller may write on Windows — tests/free_bytes.rs::free_bytes_is_what_the_caller_may_write_on_windows
 - Report a missing or nonnumeric macOS capacity rather than assuming zero — src/space/volume_available_capacity_tests.rs::capacity_result_maps_system_replies["missing"]
 - Report a missing or nonnumeric macOS capacity rather than assuming zero — src/space/volume_available_capacity_tests.rs::capacity_result_maps_system_replies["not a number"]
 - Refuse a macOS capacity that does not fit a signed 64-bit integer — src/space/volume_available_capacity_tests.rs::capacity_result_maps_system_replies["out of range"]
@@ -180,3 +178,6 @@
 - clone_tree: Refuse failure to create a missing destination root naming the holder: an error path no spec names; holder-naming refusals for obstacles are proven under clone_tree
 - clone_tree: Refuse a newly made ancestor that disappears or becomes a link before opening: a race between create and open that wuji-system cannot force; symlinked ancestors are proven under clone_tree
 - clone_tree: Report both errors when cleanup of a failed Windows copy also fails: an error path no spec names, Windows only
+- measure_tree: ignore an entry, link target or listing that vanishes mid-walk and keep walking: the real file system cannot lose an entry on cue (SPEC-api), and the stand-in test does not run measure_tree.rs
+- free_bytes: on macOS use the volume's available capacity for important usage: a throwaway volume cannot be made to show purgeable space, and the lower bound also holds for the statvfs figure
+- free_bytes: on Windows report caller bytes rather than total free: without a quota the two are equal, so no test can tell them apart
