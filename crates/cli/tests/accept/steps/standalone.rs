@@ -8,4 +8,5 @@ pub const STANDALONE: StepSpec = StepSpec {
     gate: Gate::Always,
     body: Some(crate::standalone::check_standalone),
     world: World::standalone,
+    fixture_failed: Some(crate::standalone::fixture_failed),
 };

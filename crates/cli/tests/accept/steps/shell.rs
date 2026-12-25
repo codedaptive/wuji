@@ -1,23 +1,24 @@
-//! Step 0, the shell: proves the world, the `ccwuji` runner and the kill path work, with `ccwuji init` and
-//! `ccwuji log`. The log is empty after the two inits because init records no op: it writes config.json only and moves
-//! no ref (crates/cli/src/init/run_init.rs writes only the config). Steps 3 and 4 check real records (the op log, after
-//! the kills and for the agent's actor).
-
 use std::path::Path;
 
 use super::{empty_log, Gate, StepSpec};
 use crate::report::Checks;
 use crate::world::{Crash, World};
 
-pub const SHELL: StepSpec =
-    StepSpec { number: 0, title: "the shell", order: "ACCEPT-0", gate: Gate::Always, body: Some(check_shell), world: World::new };
+pub const SHELL: StepSpec = StepSpec {
+    number: 0,
+    title: "the shell",
+    order: "ACCEPT-0",
+    gate: Gate::Always,
+    body: Some(check_shell),
+    world: World::new,
+    fixture_failed: None,
+};
 
 const INIT: &[&str] = &[
     "init", "--actor", "accept", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone",
     "a=src/a", "--zone", "b=src/b", "--root-file", "Cargo.toml", "--json",
 ];
 
-/// `; exit $?` keeps sh from exec-ing a lone command, so git's parent is the killed shell, as the shim requires.
 const UPDATE_REF: &str = "git -C \"$0\" update-ref refs/heads/accept-kill HEAD; exit $?";
 
 fn check_shell(world: &World, checks: &mut Checks) {
@@ -35,7 +36,6 @@ fn check_shell(world: &World, checks: &mut Checks) {
     }
 }
 
-/// work's main, origin's main, integration and the second clone's HEAD all sit at the one base commit.
 fn check_repositories(world: &World, checks: &mut Checks) {
     let origin = world.origin.to_string_lossy();
     let seen = [
@@ -49,8 +49,6 @@ fn check_repositories(world: &World, checks: &mut Checks) {
     checks.check(&format!("made the repositories at base {}", world.base), ok, &saw.join(", "));
 }
 
-/// A shell killed at its update-ref of refs/heads/accept-kill: signal 9, and the ref absent (before) or at base
-/// (after).
 fn check_kill(world: &World, checks: &mut Checks, crash: Crash, want: &str) {
     let did = format!("killed sh at update-ref, {}", crash.as_str());
     let work = world.work.to_string_lossy();
@@ -66,7 +64,6 @@ fn check_kill(world: &World, checks: &mut Checks, crash: Crash, want: &str) {
     }
 }
 
-/// The trimmed stdout of a git read: empty when git found nothing.
 fn rev(world: &World, cwd: &Path, args: &[&str]) -> String {
     world.git(cwd, args).stdout.trim().to_string()
 }
