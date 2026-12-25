@@ -1,4 +1,4 @@
-use snapshot::{FormatterRun, SaveOutcome};
+use wuji_types::{FormatterRun, SaveOutcome};
 
 use crate::join::PendingMove;
 
