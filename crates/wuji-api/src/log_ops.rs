@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 use wuji_types::{
     ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, IntentClose, LockError, LockName, LockRecord,
-    MarkedLog, MarkedRecord, Oid, Op, OpCaller, OpLog, OpRecord, OplogError, ProtectedRef, RefMove,
-    RemoteIntentOutcome, RenameError, ValuedLog, ValuedOutcome,
+    MarkedLog, MarkedRecord, Oid, Op, OpCaller, OpLog, OpRecord, OplogError, ProtectedRef, RecoverStopped,
+    RefMove, RemoteIntentOutcome, RenameError, ValuedLog, ValuedOutcome,
 };
 
 pub trait LogOps {
@@ -24,7 +24,7 @@ pub trait LogOps {
     where
         Self: Sized,
         S: FnOnce() -> Result<(), OplogError>;
-    fn recover(&self) -> Result<Vec<OpRecord>, OplogError>;
+    fn recover(&self) -> Result<Vec<OpRecord>, RecoverStopped>;
     fn with_lock_waiting<T, E, W>(
         &self, name: &LockName, key: &str, wait: Duration, work: W,
     ) -> Result<T, HeldLockError<E>>
