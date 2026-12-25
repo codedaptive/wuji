@@ -47,20 +47,22 @@ fn a_true_mix_of_changing_moves_is_refused_with_every_actual_value() {
     let new = f.commit(&[], "new");
     f.set_ref(A, &new);
     let moves = [movement(A, None, &new), movement(B, None, &new)];
-    let log = line("first", Intent, &moves) + &line("second", Intent, &moves) + &line("last", Intent, &moves[..1]);
+    let log = line("first", Intent, &moves) + &line("moved", Intent, &moves[..1])
+        + &line("second", Intent, &moves) + &line("absent", Intent, &moves[1..]);
     f.memory.set_log_bytes(log.as_bytes());
     let store = f.memory.store();
     let Err(RecoverStopped { closed, error: OplogError::Mixed { op_id, refs, .. } }) = oplog::recover_in(&f.git, store)
     else { panic!("expected mixed") };
-    assert_eq!(closed.len(), 1);
-    assert_eq!((closed[0].op_id.as_str(), closed[0].phase), ("last", Done));
+    assert_eq!(closed.len(), 2);
+    assert_eq!((closed[0].op_id.as_str(), closed[0].phase), ("moved", Done));
+    assert_eq!((closed[1].op_id.as_str(), closed[1].phase), ("absent", Failed));
     assert_eq!(op_id, "first");
     assert_eq!(refs, [(moves[0].clone(), Some(new)), (moves[1].clone(), None)]);
     let records = read_marked_log_in(store).unwrap().records;
-    assert_eq!(records.len(), 4);
-    assert_eq!((records[3].record.op_id.as_str(), records[3].record.phase), ("last", Done));
-    assert_eq!(closed[0], records[3].record);
-    assert_eq!(open_marked_intents(&records), [&records[0], &records[1]]);
+    assert_eq!(records.len(), 6);
+    assert_eq!(closed[0], records[4].record);
+    assert_eq!(closed[1], records[5].record);
+    assert_eq!(open_marked_intents(&records), [&records[0], &records[2]]);
 }
 
 #[test]
