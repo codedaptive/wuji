@@ -1564,6 +1564,7 @@
 - Name the refused ref and each push or guard reason, and say nothing was published — src/landing/publish_error_display_tests.rs::push_refused_names_the_ref_and_each_reason
 - Name the remote and the ref it lacks — src/landing/publish_error_display_tests.rs::remote_missing_names_the_remote_and_the_ref
 - Name the push intent and say what to do next, whether it is open or done — src/landing/publish_error_display_tests.rs::push_intent_names_the_record_and_says_what_to_do_whether_open_or_done
+- Name the branch and each checked-out path in order, then say nothing was pushed or moved — src/landing/publish_error_display_tests.rs::checked_out_names_each_path_in_order_then_says_nothing_was_pushed_or_moved
 - Prefix a land error with publish — src/landing/publish_error_display_tests.rs::land_is_prefixed_with_publish
 - Prefix a landing state error with publish — src/landing/publish_error_display_tests.rs::state_is_prefixed_with_publish
 - Expose the inner squash error as the source — src/landing/publish_error_source_tests.rs::squash_source_is_the_inner_squash_error
@@ -1621,6 +1622,7 @@
 ## PromoteError
 
 - Name the branch, commits, ref, refusal or op at issue in each refusal — src/landing/promote/promote_error_display_tests.rs::refusals_name_the_values_at_issue
+- Name the branch and each checked-out path in order, then say nothing was pushed or moved — src/landing/promote/promote_error_display_tests.rs::checked_out_names_each_path_in_order_then_says_nothing_was_pushed_or_moved
 - Expose a wrapped Git or oplog error as the source and report none for a refusal — src/landing/promote/promote_error_source_tests.rs::only_wrapped_errors_have_sources
 
 ## RereviewError
