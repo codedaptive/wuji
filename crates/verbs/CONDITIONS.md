@@ -40,3 +40,20 @@
 - Reject a word containing an apostrophe — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[14]
 - Reject a word containing a backslash — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[15]
 - Reject a word containing non-ASCII text — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[16]
+
+## fill_next_words
+
+- Return text with no marks unchanged — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[1]
+- Fill one marked word in place, keeping the text around it — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[2]
+- Fill each of two marked words on its own — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[3]
+- Fill an empty marked word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[4]
+- Drop a stray close and a stray escape around a well-formed marked word, which is still filled — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[5]
+- Drop an open with no close, and the stray escape in the text after it — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[6]
+- Keep an escaped close as a character of the word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[7]
+- Drop the open and the escape when the input ends on an escape inside an unclosed word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[8]
+- Keep an escaped escape and an escaped open as characters of the word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[9]
+- Drop an open with no close and keep the text after it as plain text — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[10]
+- Drop a stray close outside a marked word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[11]
+- Drop a stray escape outside a marked word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[12]
+- Drop an unescaped open inside a marked word and keep the word's other characters — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[13]
+- Give back each word next_word marked, with any marks inside it — src/report/fill_next_words_tests.rs::fill_next_words_gives_back_each_word_next_word_marked
