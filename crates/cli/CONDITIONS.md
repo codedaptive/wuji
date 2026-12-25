@@ -47,6 +47,10 @@
 - A lower-case 8-digit pin of the partner tip records the full 40-character tip — tests/folder_runs/partner_pin_abbrev_tests.rs::partner_pin_known_abbrev_made
 - An upper-case 8-digit pin of the partner tip records the full 40-character tip — tests/folder_runs/partner_pin_abbrev_tests.rs::partner_pin_known_abbrev_made
 
+## folder refresh --with <zone>
+
+- A zone path naming a file that exists only on the partner merge puts its parent folder in the cone, and the file's bytes land — tests/folder_runs/run_folder_refresh_with_tests.rs::adr47_refresh_with_lands_nested_partner_file
+
 ## commit-files
 
 - Unchanged content answers Same without running a refusing pre-commit hook, nothing moved or recorded — tests/land_runs/run_commit_files_hooks_tests.rs::commit_files_hook_is_not_run_when_paths_are_same
