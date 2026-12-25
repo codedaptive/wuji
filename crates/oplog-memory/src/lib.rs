@@ -19,6 +19,7 @@ mod impl_log_ops;
 mod intent;
 mod local_records;
 mod lock_notifying;
+mod lock_path;
 mod log_memory;
 mod log_memory_check_failure;
 mod log_memory_close;
