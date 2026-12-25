@@ -6,13 +6,13 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use folders::{FolderKind, FolderRecord};
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid};
 
 use super::{facts_from_context, MootFacts};
-use crate::args::{find_verb, ParsedArgs};
-use crate::config::Config;
-use crate::context::FolderContext;
+use crate::args::ParsedArgs;
+use verbs::args::find_verb;
+use verbs::config::Config;
+use verbs::context::FolderContext;
 use crate::shell::ShellContext;
 
 fn config(moot: Option<bool>) -> Config {

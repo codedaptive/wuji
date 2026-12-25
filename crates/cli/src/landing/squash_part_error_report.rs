@@ -4,10 +4,10 @@
 //! exit code and output; for a signing failure, the signer's output; for a landing state error, the path it names,
 //! and for a corrupt state file the reason that names where its text is wrong).
 
-use land::{squash_part_refs_joined, SquashPartError};
+use wuji_types::{squash_part_refs_joined, SquashPartError};
 
 use super::{hooked_squash_error_report, join_error_report, landing_refusal, landing_state_error_report};
-use crate::report::Report;
+use verbs::report::Report;
 
 /// - Squash: as hooked_squash_error_report words it.
 /// - State: as landing_state_error_report words it.

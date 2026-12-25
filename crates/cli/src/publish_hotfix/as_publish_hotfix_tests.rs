@@ -2,12 +2,11 @@
 //! as_publish_hotfix: publish's reports told as publish-hotfix's, the repeat in their next naming the hotfix with the
 //! same push setting (SPEC-cli 06; an open hotfix push intent under --no-push, next `ccwuji publish-hotfix <commit>`).
 
-use land::{LandRefs, PublishError};
-use wuji_types::{Oid, OpPhase};
+use wuji_types::{LandRefs, Oid, OpPhase, PublishError};
 
 use super::as_publish_hotfix;
 use crate::landing::publish_error_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const HOTFIX: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 

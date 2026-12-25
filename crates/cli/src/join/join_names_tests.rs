@@ -3,14 +3,13 @@
 //! partner zone the config does not name.
 //! Unit tests: join_names over a request folder's context; unknown_zone_report builds the expected refusal.
 
-use ::join::PartnerName;
-use folders::FolderKind;
+use wuji_types::{FolderKind, PartnerName};
 
 use super::join_names;
 use super::request_run_for_tests::context;
-use crate::config::ZoneConfig;
 use crate::folder::unknown_zone_report;
-use crate::report::{ExitCode, Report};
+use verbs::config::ZoneConfig;
+use verbs::report::{ExitCode, Report};
 
 const JOIN_USAGE: &str = "ccwuji join [--with <zone>|<zone>/<request>]... [--key <operation key>] [--json]";
 

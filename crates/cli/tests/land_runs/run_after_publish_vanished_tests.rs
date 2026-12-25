@@ -1,5 +1,6 @@
 use crate::{json::check, support::{raw, setup, write_fixture_rule, write_vanish_shim, Fixture, ZoneConfig, ZONE}};
 use std::{panic, time::Duration};
+use wuji_api::{GitRefs, GitRepo};
 
 #[test]
 fn after_publish_skips_a_listed_folder_gone_at_its_read() {
@@ -14,7 +15,7 @@ fn after_publish_skips_a_listed_folder_gone_at_its_read() {
             let f = Fixture::new();
             let mut config = f.init_args.clone();
             config.root_files.push("check.receipt".into());
-            write_fixture_rule(&f.git.repo, &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
+            write_fixture_rule(f.git.repo(), &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
             raw(&f.git, &["checkout", "-q", "--detach"]);
             let base = f.commit(&f.base, &[("check.receipt", b"base\n")], "receipt base\n");
             raw(&f.git, &["update-ref", "refs/heads/main", base.as_str()]);
@@ -25,16 +26,16 @@ fn after_publish_skips_a_listed_folder_gone_at_its_read() {
                 raw(&f.git, &["worktree", "remove", folder.to_str().unwrap()]);
             }
             config.zones.insert("peer".into(), ZoneConfig { paths: vec!["src".into(), "sub".into()] });
-            write_fixture_rule(&f.git.repo, &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
+            write_fixture_rule(f.git.repo(), &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
             let core = f.commit(&base, &[("check.receipt", b"origin\n")], "published receipt\n");
             let peer = f.commit(&base, &[("check.receipt", b"peer\n")], "peer receipt\n");
             raw(&f.git, &["update-ref", ZONE, core.as_str()]);
             raw(&f.git, &["update-ref", "refs/heads/zone/peer", peer.as_str()]);
-            let squash = check(f.command(&f.git.repo, &["--json", "--actor", "receipt-test", "squash", "core"]).output().unwrap(),
+            let squash = check(f.command(f.git.repo(), &["--json", "--actor", "receipt-test", "squash", "core"]).output().unwrap(),
                 "squash", 0, "squashed");
-            check(f.command(&f.git.repo, &["--json", "--actor", "receipt-test", "land", squash.text("commit")]).output().unwrap(),
+            check(f.command(f.git.repo(), &["--json", "--actor", "receipt-test", "land", squash.text("commit")]).output().unwrap(),
                 "land", 0, "landed");
-            check(f.command(&f.git.repo, &["--json", "--actor", "receipt-test", "publish", "--no-push"]).output().unwrap(),
+            check(f.command(f.git.repo(), &["--json", "--actor", "receipt-test", "publish", "--no-push"]).output().unwrap(),
                 "publish", 0, "published");
             let target = if zone_folder {
                 f.zone.clone()
@@ -43,7 +44,7 @@ fn after_publish_skips_a_listed_folder_gone_at_its_read() {
                 oplog::recover(&f.git, &f.common).unwrap();
                 let files = oplog::Files::at(&f.common);
                 let log = oplog::Log::new(&f.git, files.store());
-                folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "peer", "gone-request", &["src".into()], folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+                folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "peer", "gone-request", &["src".into()], wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
                 folder
             } else {
                 let folder = f.root.join("detached");
@@ -51,8 +52,8 @@ fn after_publish_skips_a_listed_folder_gone_at_its_read() {
                 folder
             };
             let target = target.canonicalize().unwrap();
-            let mut command = f.command(&f.git.repo, &["--json", "--actor", "receipt-test", "after-publish", "core", "--move", "peer"]);
-            let marker = write_vanish_shim(&mut command, &f.root, &f.git.repo, &target, remove_with_git, at);
+            let mut command = f.command(f.git.repo(), &["--json", "--actor", "receipt-test", "after-publish", "core", "--move", "peer"]);
+            let marker = write_vanish_shim(&mut command, &f.root, f.git.repo(), &target, remove_with_git, at);
             let output = command.output().unwrap();
             assert!(marker.exists(), "shim did not fire");
             assert!(!target.exists(), "target still exists");

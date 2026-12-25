@@ -10,9 +10,10 @@
 use std::path::Path;
 
 use gitio::Git;
+use wuji_api::GitFolder;
 use wuji_types::Oid;
 
-use crate::report::Report;
+use verbs::report::Report;
 
 /// A folder move with a `folder_tree` refused for edits in the way (MoveRefused) leaves the folder's index at the old
 /// tip, whichever verb ran it, since move_folder_with_receipts' second try may have set it to `folder_tree`, a tree the

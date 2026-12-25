@@ -1,26 +1,26 @@
 use std::path::Path;
 use std::time::Duration;
 
-use folders::plan::{attempt_branch, request_branch};
-use folders::{keep_set_aside, remake_orphans, FolderError, SetAside};
+use folders::{keep_set_aside, remake_orphans};
 use gitio::Git;
-use oplog::KillPidProbe;
-use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
+use snapshot::{folder_saved_state, snapshot_folder};
+use verbs::config::{snapshot_settings_for, Config};
+use verbs::context::{context_report, FolderContext};
+use verbs::join::snapshot_failure;
+use verbs::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
 use wuji_system::System;
-use wuji_api::LogOps;
-use wuji_types::{GitError, LockName};
+use wuji_api::{GitRefs, LogOps};
+use wuji_types::{attempt_branch, request_branch, FolderError, GitError, LockName, SetAside, SnapshotTarget};
 
 use super::{
     attempts_saved, folder_error_report, keep_move_refused_report, kept_report, move_folder_with_config,
     not_removed_report, pending_keep_move, remake_stopped_report, request_folder_refusal, request_unsaved,
     set_aside_locked, with_remade_lines,
 };
-use crate::config::{snapshot_settings_for, Config};
-use crate::context::{context_report, read_folder_context, FolderContext};
-use crate::join::snapshot_failure;
-use crate::lock::{folder_wait, locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::lock::{folder_wait, wait_notice};
+use crate::moot::note_recovered;
 use crate::save::snapshot_target_for;
 use crate::shell::ShellContext;
 use crate::with_op_log;
@@ -28,7 +28,7 @@ use crate::with_op_log;
 const VERB: &str = "folder";
 
 pub fn run_folder_keep(context: &ShellContext, config: &Config, cwd: &Path, k: u32) -> Report {
-    let folder = match read_folder_context(cwd) {
+    let folder = match crate::folder_context_at(cwd) {
         Ok(folder) => folder,
         Err(error) => return context_report(VERB, &error),
     };
@@ -42,7 +42,7 @@ pub fn run_folder_keep(context: &ShellContext, config: &Config, cwd: &Path, k: u
     let key = op_key(context.args.key.as_deref(), "folder-keep", &folder.toplevel, &[]);
     let lock = LockName::Join(target.zone.clone());
     with_op_log(&git, &folder.common, |log| {
-        set_aside_locked(&git, &folder.common, &lock, &key, context.join_wait(), VERB, true, || {
+        set_aside_locked(log, &lock, &key, context.join_wait(), VERB, true, || {
             keep_under_lock(&git, log, &folder, &target, config, k, &key, context.folders_wait)
         })
     })
@@ -89,20 +89,19 @@ fn keep_under_lock<L: LogOps>(
         .map_err(|stopped| remake_stopped_report("keep", stopped))?;
     let saved = attempts_saved(git, zone, request, &settings, actor)
         .map_err(|report| with_remade_lines(report, &remade))?;
-    let (old, new, set_aside) = locked_act_waiting(
-        git,
-        &folder.common,
+    let (old, new, set_aside) = note_recovered(locked_act_waiting(
+        log,
         &LockName::Folders,
         key,
         folders_wait,
-        &KillPidProbe,
+        &wait_notice,
         VERB,
         Some(NOTHING_SET_ASIDE),
         || {
             keep_set_aside(git, log, &System, zone, request, k, &saved, actor, folder_wait(folders_wait))
                 .map_err(|error| set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("keep", &error)))
         },
-    )
+    ))
     .map_err(|report| with_remade_lines(report, &remade))?;
     let report = match move_folder_with_config(git, log, config, &folder.toplevel, &old, &new, None, actor, folders_wait) {
         Ok(_) => kept_report(k, &old, &new, &remade, false),

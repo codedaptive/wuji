@@ -1,8 +1,7 @@
 // codechi:test rit
 use std::path::PathBuf;
 
-use ::join::Left;
-use snapshot::{RefusedPath, SavedChange, SavedPath};
+use wuji_types::{Left, RefusedPath, SavedChange, SavedPath};
 
 use super::absorb_paths;
 

@@ -1,11 +1,12 @@
 use std::path::Path;
 
 use gitio::Git;
-use land::{read_guard_file, GuardError, GuardFile, GuardVerdict};
+use land::read_guard_file;
 use wuji_system::System;
+use wuji_types::{GuardError, GuardFile, GuardVerdict};
 
 use super::guard_hook_report;
-use crate::report::{failure_report, ExitCode, Report};
+use verbs::report::{failure_report, ExitCode, Report};
 
 const VERB: &str = "guard-hook";
 const INSTALLER: &str = "the harness that installs the guard";

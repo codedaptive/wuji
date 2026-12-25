@@ -3,11 +3,10 @@
 //! hotfix's own second line and next step; a Checked answer handed back as it is. The refusal's first line, owner
 //! and fields are remote_stand_refusal's, proven in landing's remote_stand_refusal_tests.
 
-use land::{CheckedPublish, HotfixJudged, HotfixRefusal, LandRefs};
-use wuji_types::{Oid, PushRefusal};
+use wuji_types::{CheckedPublish, HotfixJudged, HotfixRefusal, LandRefs, Oid, PushRefusal};
 
 use super::hotfix_remote_stand_report;
-use crate::report::{ExitCode, OutValue};
+use verbs::report::{ExitCode, OutValue};
 
 const FOUND: &str = "1111111111111111111111111111111111111111";
 const EXPECTED: &str = "2222222222222222222222222222222222222222";

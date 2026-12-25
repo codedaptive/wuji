@@ -1,6 +1,6 @@
 //! publish_hotfix_repeat: the publish-hotfix command a refused integration folder move's next ends with.
 
-use crate::report::next_word;
+use verbs::report::next_word;
 
 /// `ccwuji publish-hotfix <commit>[ --no-push] --actor <name>`, `--no-push` when `push` is false, the commit as it
 /// was given going in as a fill-in word (report::next_word), so the printed next shows it as one shell word and

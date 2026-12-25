@@ -1,11 +1,10 @@
 // codechi:test zut
 use std::path::Path;
 
-use folders::{AttemptsStopped, FolderError};
-use wuji_types::LockError;
+use wuji_types::{AttemptsStopped, FolderError, LockError};
 
 use super::attempts_stopped_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 #[test]
 fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports_lock_faults() {

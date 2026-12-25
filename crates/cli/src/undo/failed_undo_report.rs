@@ -4,7 +4,7 @@
 use wuji_types::{OpRecord, OpResult, OplogError};
 
 use super::undo_error_report;
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 /// For a Stale result, undo_error_report's MovedSince refusal (exit 3) naming `target_op`, the stale ref and that it
 /// moved outside Wuji. A Failed record whose step refused it is failure_report naming the undo op and why; any other

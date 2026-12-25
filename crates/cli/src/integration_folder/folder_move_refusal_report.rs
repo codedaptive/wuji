@@ -7,7 +7,7 @@ use std::path::Path;
 use wuji_types::Oid;
 
 use super::{MoveBlock, RefusedMoveNext};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Exit 3 "folder-not-moved": `done` (what the verb did, given by the caller), then that the integration folder at
 /// `folder` could not move from `old` to `new`, what blocked it, and that `verb` stopped. For

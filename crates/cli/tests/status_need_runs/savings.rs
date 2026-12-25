@@ -1,6 +1,7 @@
 // codechi:test rit
 use crate::{json::{self, Value}, observe::{peer, record_path}, support::{write, Fixture, CHILD_ENV}};
 use std::{fs, path::Path, process::Output};
+use wuji_api::GitRepo;
 // A Unix mode: only the read-only-folder test, which sets a mode Windows lacks, uses it.
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
@@ -262,7 +263,7 @@ fn assert_unsuccessful_status_has_no_savings(f: &Fixture, cwd: &Path, exit: i32,
 fn savings_bad_status_refusal_has_no_savings() {
     // The main checkout has no Wuji record, so status there is refused (exit 3) before it reads anything.
     let f = Fixture::new();
-    assert_unsuccessful_status_has_no_savings(&f, &f.git.repo, 3, "not-a-folder");
+    assert_unsuccessful_status_has_no_savings(&f, f.git.repo(), 3, "not-a-folder");
 }
 
 #[test]

@@ -2,8 +2,8 @@
 use super::publish_world::{dated_commit, publish, World, INTEGRATION, MAIN, SQUASH_REF};
 use super::support::{require_publish_done, REQUIRE_NONE};
 use crate::support::raw;
-use land::{PublishAnswer, PublishJudged, PublishOutcome};
-use wuji_types::{OpPhase, RefMove};
+use wuji_api::{GitObjects, GitRefs};
+use wuji_types::{OpPhase, PublishAnswer, PublishJudged, PublishOutcome, RefMove};
 
 fn catch_up(count: usize, absent: bool) {
     let fx = World::new();

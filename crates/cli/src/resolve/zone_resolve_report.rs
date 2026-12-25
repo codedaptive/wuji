@@ -3,13 +3,13 @@
 
 use std::path::PathBuf;
 
-use land::{ZoneMove, ZoneResolved};
+use wuji_types::{ZoneMove, ZoneResolved};
 
 use super::{failed_folder_answer, ResolvedFolder};
 use crate::after_publish::zone_move_lines;
-use crate::report::{failure_report, ExitCode, OutValue, Report};
-use crate::zone_folder_move::{zone_folder_lines, zone_folder_not_moved};
-use crate::zone_pause::PausedZone;
+use verbs::report::{failure_report, ExitCode, OutValue, Report};
+use verbs::zone_folder_move::{zone_folder_lines, zone_folder_not_moved};
+use verbs::zone_pause::PausedZone;
 
 const VERB: &str = "resolve";
 const FIX_NEXT: &str = "fix the files, then ccwuji resolve --actor <name>";

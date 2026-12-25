@@ -4,6 +4,7 @@ use crate::support::FormatterConfig;
 use oplog::{KillPidProbe, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt};
 use testkit::KillPoint;
+use wuji_api::{GitObjects, GitRefs};
 
 #[test]
 fn configured_formatter_runs_once_before_save_or_join_and_its_bytes_enter_the_saved_commit() {

@@ -4,11 +4,10 @@
 
 use std::path::PathBuf;
 
-use folders::plan::PlanError;
-use folders::{FolderError, FolderKind};
+use wuji_types::{FolderError, FolderKind, PlanError};
 
 use super::cone_verb_error;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn cone_verb_error_answers_not_a_folder_by_kind_and_passes_the_rest_on() {

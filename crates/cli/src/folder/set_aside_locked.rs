@@ -1,33 +1,32 @@
 use wuji_system::System;
-use std::path::Path;
+use std::time::Duration;
 
-use folders::{finish_set_aside, SetAside};
-use gitio::Git;
-use oplog::KillPidProbe;
-use wuji_types::LockName;
+use folders::finish_set_aside;
+use verbs::lock::locked_act_waiting;
+use verbs::report::Report;
+use wuji_api::LogOps;
+use wuji_types::{LockName, SetAside};
 
 use super::set_aside_answer;
-use crate::lock::locked_act_waiting;
-use crate::report::Report;
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 
-#[allow(clippy::too_many_arguments)]
-pub fn set_aside_locked(
-    git: &Git,
-    common: &Path,
+pub fn set_aside_locked<L: LogOps>(
+    log: &L,
     lock: &LockName,
     key: &str,
-    wait: std::time::Duration,
+    wait: Duration,
     verb: &str,
     as_list: bool,
     act: impl FnOnce() -> Result<(Report, Vec<SetAside>), Report>,
 ) -> Report {
     let mut set_aside = Vec::new();
     let mut acted = None;
-    let done = locked_act_waiting(git, common, lock, key, wait, &KillPidProbe, verb, None, || {
+    let done = note_recovered(locked_act_waiting(log, lock, key, wait, &wait_notice, verb, None, || {
         let (report, folders) = act()?;
         set_aside = folders;
         acted = Some(report.clone());
         Ok(report)
-    });
+    }));
     set_aside_answer(done, acted, &set_aside, as_list, |set_aside| finish_set_aside(&System, set_aside))
 }

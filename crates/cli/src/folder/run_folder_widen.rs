@@ -5,7 +5,7 @@ use folders::widen_waiting;
 
 use super::{cone_verb_error, run_cone_verb};
 use crate::lock::folder_wait;
-use crate::report::Report;
+use verbs::report::Report;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 

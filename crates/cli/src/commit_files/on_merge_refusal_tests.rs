@@ -5,11 +5,11 @@
 
 use std::path::Path;
 
-use folders::{RecordedBase, RequestPartner};
-use wuji_types::Oid;
+use wuji_types::{Oid, RecordedBase, RequestPartner};
 
 use super::on_merge_refusal;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words,ExitCode, OutValue, Report};
 
 const MERGE: &str = "1111111111111111111111111111111111111111";
 

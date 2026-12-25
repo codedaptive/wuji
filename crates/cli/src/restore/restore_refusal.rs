@@ -2,11 +2,10 @@
 
 use std::path::PathBuf;
 
-use folders::FolderKind;
-use wuji_types::RefMove;
+use wuji_types::{FolderKind, RefMove};
 
 use super::FolderOnRef;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Refused (exit 3, nothing moved) when a request or attempt folder stands on a ref the restore would delete (a
 /// move with an all-zero new), or a folder in `unsaved` (the caller puts there each folder needing a move whose work

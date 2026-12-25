@@ -1,9 +1,8 @@
 // codechi:test rit
-use land::SquashRequestError;
-use wuji_types::{JoinError, OpPhase, OpRecord, OpResult};
+use wuji_types::{JoinError, OpPhase, OpRecord, OpResult, SquashRequestError};
 
 use super::squash_request_error_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 fn record(phase: OpPhase) -> OpRecord {
     OpRecord {

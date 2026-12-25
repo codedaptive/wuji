@@ -4,10 +4,10 @@
 
 use std::path::Path;
 
-use land::{GuardState, HookState, HooksPathError, SharedHooksPath};
+use wuji_types::{GuardState, HookState, HooksPathError, SharedHooksPath};
 
 use super::{guard_fields, hooks_path_report};
-use crate::report::{next_word, ExitCode, Report};
+use verbs::report::{next_word, ExitCode, Report};
 
 /// Exit 0 Done (status changes nothing), outcome "shared-hooks-folder". Lines: install's Shared lines 1, 2 and 4
 /// (hooks_path_report over `shared` and `common`), then "the guard's hooks are in that shared folder now" when

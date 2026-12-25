@@ -4,7 +4,7 @@
 use wuji_types::write_json_string;
 
 use super::{NeedStats, ZoneCounts};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Exit Done, outcome "counted", no owner. In a repository (`stats` given), lines: one per zone, then the total,
 /// then one `<count> <path>` per path needed most, then `unreadable need lines: N` only when the needs log had lines

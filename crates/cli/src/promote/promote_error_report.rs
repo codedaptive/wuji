@@ -1,10 +1,9 @@
-use land::{GuardFile, PromoteError};
-use wuji_types::OplogError;
+use wuji_types::{GuardFile, OplogError, PromoteError};
 
 use super::VERB;
 use crate::landing::{landing_refusal, oplog_failure_report, push_refusal_words};
-use crate::lock::busy_lock_report;
-use crate::report::{failure_report, next_word, ExitCode, OutValue, Report};
+use verbs::lock::busy_lock_report;
+use verbs::report::{failure_report, next_word, ExitCode, OutValue, Report};
 
 const PUBLISHER: &str = "whoever publishes this repository";
 

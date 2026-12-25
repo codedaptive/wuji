@@ -6,11 +6,14 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use land::{BisectAnswer, BisectNotFound, BisectReport, Culprit, Probe, ProbeOutcome};
-use wuji_types::{ChangeId, Oid, WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
+use wuji_types::{
+    BisectAnswer, BisectNotFound, BisectReport, ChangeId, Culprit, Oid, Probe, ProbeOutcome, WUJI_CHANGE_ID_KEY,
+    WUJI_ZONE_KEY,
+};
 
 use super::bisect_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words,ExitCode, OutValue, Report};
 
 const LAST: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const MID: &str = "3a7d1c9e5b2f8a4d6c0e9b1f7a3d5c8e2b4f6a90";

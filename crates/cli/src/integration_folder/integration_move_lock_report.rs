@@ -1,8 +1,7 @@
-use folders::FolderError;
-use wuji_types::OplogError;
+use wuji_types::{FolderError, OplogError};
 
-use crate::lock::{folder_lock_fault_after, scoped_lock_report};
-use crate::report::Report;
+use verbs::lock::{folder_lock_fault_after, scoped_lock_report};
+use verbs::report::Report;
 
 pub(crate) fn integration_move_lock_report(verb: &str, done: &str, error: &FolderError) -> Option<Report> {
     let (FolderError::Lock(lock) | FolderError::Oplog(OplogError::Lock(lock))) = error else {

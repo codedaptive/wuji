@@ -1,10 +1,10 @@
 // codechi:test rit
 use super::guard_world::{GuardWorld, USER};
-use land::decide_chained_hook;
 use std::fs;
 use std::os::unix::fs::{symlink, PermissionsExt};
 use wuji_api::FileSystem;
 use wuji_system::System;
+use wuji_types::decide_chained_hook;
 
 #[test]
 fn a_chain_hook_that_links_to_an_executable_file_is_chosen() {

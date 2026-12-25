@@ -2,10 +2,10 @@
 //! as_publish_hotfix) that land refused or did not record, in the cli's own words (SPEC-cli 06, the publish row;
 //! SPEC-land 04 "A push not recorded").
 
-use land::{LandRefs, PublishRecordedError};
+use wuji_types::{LandRefs, PublishRecordedError};
 
 use super::{publish_error_report, PUBLISH_AGAIN};
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 const VERB: &str = "publish";
 

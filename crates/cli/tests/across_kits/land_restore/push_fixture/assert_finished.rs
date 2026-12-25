@@ -1,4 +1,5 @@
 use super::{Prepared, MAIN, SQUASH};
+use wuji_api::GitRefs;
 use wuji_types::Oid;
 
 impl Prepared {

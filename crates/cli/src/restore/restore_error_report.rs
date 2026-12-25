@@ -2,8 +2,8 @@
 
 use wuji_types::OplogError;
 
-use crate::lock::lock_report;
-use crate::report::{failure_report, next_word, ExitCode, Report};
+use verbs::lock::lock_report;
+use verbs::report::{failure_report, next_word, ExitCode, Report};
 
 /// `text` is `error` as the op log words it (its Display, passed in by the caller), which already says what to do.
 /// UnknownOp, ValueUnknown, BadMove, Protected and EvidenceRecord are exit 3 "refused" with `text` as the one line

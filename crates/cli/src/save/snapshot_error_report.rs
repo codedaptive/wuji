@@ -2,11 +2,10 @@
 //! cli's own words: no arm prints an inner git, op log, trailer, change ID or io error's Display, except that
 //! commit_signing_report prints a signing failure's signer output and lock_report prints an op log lock error it has no words for (any other lock error) through its own.
 
-use snapshot::SnapshotError;
-use wuji_types::{OpResult, OplogError, WUJI_CHANGE_ID_KEY};
+use wuji_types::{OpResult, OplogError, SnapshotError, WUJI_CHANGE_ID_KEY};
 
-use crate::lock::lock_report;
-use crate::report::{commit_signing_report, failure_report, repeat_head_refusal, ExitCode, Report};
+use verbs::lock::lock_report;
+use verbs::report::{commit_signing_report, failure_report, repeat_head_refusal, ExitCode, Report};
 
 const VERB: &str = "snapshot";
 

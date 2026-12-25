@@ -1,6 +1,7 @@
 // codechi:test rit
 use std::fs;
 use crate::{json, support::{fixture_partners::Partners, raw, write, REQUEST}};
+use wuji_api::GitRefs;
 
 #[test]
 fn adr47_release_clean_and_repeat() {

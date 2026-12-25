@@ -3,9 +3,9 @@
 
 use std::path::Path;
 
-use folders::FolderKind;
+use wuji_types::FolderKind;
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// None for a zone folder. A request folder or attempt folder n is exit 3 "refused", owned by this request (the
 /// folder is the request's own), no fields: a line naming the folder and its kind, then that nothing was written; next

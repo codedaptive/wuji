@@ -1,8 +1,7 @@
-use folders::FolderError;
-use wuji_types::OplogError;
+use wuji_types::{FolderError, OplogError};
 
-use crate::lock::{folder_lock_fault, lock_report};
-use crate::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
+use verbs::lock::{folder_lock_fault, lock_report};
+use verbs::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 
 pub fn need_error_report(error: &FolderError) -> Report {
     if let Some(report) = folder_lock_fault("need", error) {

@@ -8,7 +8,7 @@ use wuji_types::Oid;
 
 use super::note_finished_move;
 use crate::integration_folder::FinishedMove;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const OLD: &str = "1111111111111111111111111111111111111111";
 const TIP: &str = "2222222222222222222222222222222222222222";

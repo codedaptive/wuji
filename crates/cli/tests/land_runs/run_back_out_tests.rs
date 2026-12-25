@@ -22,10 +22,10 @@ use crate::support::{Config, ZoneConfig, write_fixture_config, with_land_log, CH
 use gitio::Git;
 use crate::json::check;
 use crate::require_none_rule::require_none_rule;
-use land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash, SquashAnswer};
 use oplog::KillPidProbe;
-use wuji_types::LockName;
+use wuji_types::{BatchLandAnswer, EvidenceChecked, LandRefs, LockName, Squash, SquashAnswer, DEFAULT_SIZE_CAP};
 use testkit::{raw_git, RawGitOpts, TestRepo};
+use wuji_api::GitRepo;
 use wuji_system::System;
 
 const USAGE: &str = "ccwuji back-out --actor <name> [--key <operation key>] [--json]";
@@ -45,7 +45,7 @@ fn repo() -> (TestRepo, PathBuf) {
             ("a".into(), ZoneConfig { paths: vec!["src/a".into()] }),
             ("b".into(), ZoneConfig { paths: vec!["src/b".into()] }),
         ]),
-        root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: snapshot::DEFAULT_SIZE_CAP,
+        root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: DEFAULT_SIZE_CAP,
         floor_bytes: 0, formatter: None,
     }).unwrap();
     write(&root, "src/a/x", X);
@@ -91,7 +91,7 @@ fn squash_and_land(root: &Path) -> Squash {
     oplog::with_lock(&git, &common, &LockName::Land, "back-out-setup", &KillPidProbe, || {
         oplog::recover(&git, &common).unwrap();
         with_land_log(&git, |log| {
-            let join = join::Join::new(&git, &System);
+            let join = join::Join::new(&git, log, &System);
             let SquashAnswer::Made(squash) = land::squash_with_commit_hooks_settling(&git, log, &join, &refs, "a", "back-out-setup", None, none).unwrap().answer else {
                 panic!("setup squash was not made");
             };

@@ -1,19 +1,18 @@
 use std::path::Path;
 use std::time::Duration;
 
-use ::land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash};
 use gitio::Git;
-use wuji_types::Oid;
+use wuji_types::{BatchLandAnswer, EvidenceChecked, LandRefs, Oid, Squash};
 
 use super::land_report;
 use super::run_land::VERB;
-use crate::config::Config;
+use verbs::config::Config;
 use crate::integration_folder::{
     integration_tip, last_integration_old, move_integration_folder, stopped_before_move, RefusedMoveNext,
     TipRead,
 };
 use crate::landing::{evidence_refusal_report, read_batch, EvidenceRefusal};
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 #[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
 pub(super) fn answered_report<L: wuji_api::LogOps>(

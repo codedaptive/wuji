@@ -2,12 +2,11 @@
 //! No unit test: it runs git; missing_branch_report_tests covers the refusal it gives, and the integration test
 //! crates/cli/tests/status_need_runs/status_attempt_folder_tests.rs reads an attempt's try branch with it.
 
-use folders::plan::zone_branch;
 use gitio::Git;
-use wuji_types::Oid;
+use wuji_types::{zone_branch, Oid};
 
 use super::ref_tip;
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 /// The full ref refs/heads/<branch>, its tip and the zone branch's tip, each read with ref_tip. A missing branch is
 /// missing_branch_report for `verb`. A zone name the plan refuses is failure_report "zone <zone> is not a name a

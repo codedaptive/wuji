@@ -1,5 +1,5 @@
-use crate::args::{usage_report, UsageError};
-use crate::report::{failure_report, Report};
+use verbs::args::{usage_report, UsageError};
+use verbs::report::{failure_report, Report};
 
 pub fn protect_names_report(
     checked: Result<Result<(), String>, wuji_types::GitError>,

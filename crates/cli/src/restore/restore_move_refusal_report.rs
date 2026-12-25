@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::restored_lines;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 pub fn restore_move_refusal_report(
     op_id: &str,

@@ -15,7 +15,7 @@ use std::path::PathBuf;
 use wuji_types::{JoinRunError, MarkedFile, Oid};
 
 use super::resolve_refusal_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const ONE: &str = "1111111111111111111111111111111111111111";
 const TWO: &str = "2222222222222222222222222222222222222222";

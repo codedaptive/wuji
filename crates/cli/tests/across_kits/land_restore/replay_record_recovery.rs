@@ -3,12 +3,13 @@ use crate::support::with_land_log;
 use wuji_system::System;
 use crate::land_restore::{owed_ops::{locked, raw, refs}, support::{commit, git_oid, git_out, require_evidence_done, require_publish_done, Fixture, REQUIRE_NONE}};
 use gitio::Git;
-use wuji_types::Oid;
-use wuji_types::Receipts;
-use land::{BatchLandAnswer, PublishAnswer, Squash, SquashAnswer, ZoneMove, ZoneRequests};
 use std::path::Path;
 use oplog::OpCaller;
-use wuji_types::{ApplyOutcome, OpPhase, OpRecord, RefMove};
+use wuji_api::{GitObjects, GitRefs, GitRepo};
+use wuji_types::{
+    ApplyOutcome, BatchLandAnswer, Oid, OpPhase, OpRecord, PublishAnswer, Receipts, RefMove, Squash, SquashAnswer,
+    ZoneMove, ZoneRequests,
+};
 
 const ACTOR: &str = "land-rit-4";
 const ZONE: &str = "refs/heads/zone/core";
@@ -25,13 +26,13 @@ struct Consumed {
 }
 
 fn made(f: &Fixture, zone: &str) -> Squash {
-    let answer = locked(f, || with_land_log(&f.git, |log| land::squash_with_commit_hooks_settling(&f.git, log, &join::Join::new(&f.git, &System), &refs(), zone, ACTOR, None, &Receipts(&|_: &Path| false))).map(|settled| settled.answer));
+    let answer = locked(f, || with_land_log(&f.git, |log| land::squash_with_commit_hooks_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &refs(), zone, ACTOR, None, &Receipts(&|_: &Path| false))).map(|settled| settled.answer));
     let SquashAnswer::Made(squash) = answer else { panic!("fixture must squash {zone}: {answer:?}") };
     squash
 }
 
 fn published(f: &Fixture, squash: &Squash) -> Oid {
-    let answer = locked(f, || with_land_log(&f.git, |log| land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, &System), &System, &refs(), squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done));
+    let answer = locked(f, || with_land_log(&f.git, |log| land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &System, &refs(), squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done));
     let BatchLandAnswer::Landed { integration } = answer else { panic!("fixture must land: {answer:?}") };
     assert_eq!(locked(f, || with_land_log(&f.git, |log| land::publish_with_push_judged_recorded(&f.git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))).map(|judged| require_publish_done(judged).answer)), PublishAnswer::Published { origin: integration.clone() });
     integration
@@ -47,12 +48,12 @@ fn zone(name: &str) -> ZoneRequests { ZoneRequests { zone: name.into(), requests
 impl Consumed {
     fn new() -> Self {
         let f = Fixture::new(); let base = f.git.read_ref(MAIN).unwrap().unwrap();
-        let remote_path = f.git.repo.join("rit4-origin.git");
+        let remote_path = f.git.repo().join("rit4-origin.git");
         raw(&f, &["init", "--bare", "--quiet", "--object-format=sha1", remote_path.to_str().unwrap()]);
         raw(&f, &["remote", "add", "origin", remote_path.to_str().unwrap()]);
         raw(&f, &["push", "--quiet", "origin", &format!("{base}:{MAIN}")]);
         let remote = Git::new(remote_path);
-        let at = f.git.repo.as_path();
+        let at = f.git.repo();
         let mut listing = git_out(at, &["ls-tree", base.as_str()], None);
         let blob = git_oid(at, &["hash-object", "-w", "--stdin"], Some(b"peer work\n"));
         listing.extend_from_slice(format!("100644 blob {blob}\tpeer\n").as_bytes());
@@ -60,7 +61,7 @@ impl Consumed {
         raw(&f, &["update-ref", "refs/heads/zone/b", b.as_str()]);
         let kept = made(&f, "core");
         let b_origin = published(&f, &made(&f, "b"));
-        let moved = locked(&f, || with_land_log(&f.git, |log| land::after_publish_settling(&f.git, log, &join::Join::new(&f.git, &System), &refs(), &zone("b"), &[zone("core")], ACTOR, &Receipts(&|_: &Path| false))).map(|moves| moves.into_iter().map(|settled| settled.answer).collect::<Vec<_>>()));
+        let moved = locked(&f, || with_land_log(&f.git, |log| land::after_publish_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &refs(), &zone("b"), &[zone("core")], ACTOR, &Receipts(&|_: &Path| false))).map(|moves| moves.into_iter().map(|settled| settled.answer).collect::<Vec<_>>()));
         let [ZoneMove::Moved { old: b_old, new: b_new, .. }, ZoneMove::Moved { zone: name, old, new, rebase }] = moved.as_slice() else {
             panic!("b advances and core replays: {moved:?}");
         };
@@ -77,7 +78,7 @@ impl Consumed {
         let origin = published(&f, &kept);
         assert_eq!(f.git.commit_info(&origin).unwrap().parents, vec![b_origin, kept.commit]);
         let before = done_after_publish(&f);
-        assert_eq!(locked(&f, || with_land_log(&f.git, |log| land::after_publish_settling(&f.git, log, &join::Join::new(&f.git, &System), &refs(), &zone("core"), &[], ACTOR, &Receipts(&|_: &Path| false))).map(|moves| moves.into_iter().map(|settled| settled.answer).collect::<Vec<_>>())),
+        assert_eq!(locked(&f, || with_land_log(&f.git, |log| land::after_publish_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &refs(), &zone("core"), &[], ACTOR, &Receipts(&|_: &Path| false))).map(|moves| moves.into_iter().map(|settled| settled.answer).collect::<Vec<_>>())),
             vec![ZoneMove::Moved { zone: "core".into(), old: replayed.clone(), new: origin.clone(), rebase: vec![] }]);
         let after = done_after_publish(&f); assert_eq!(after.len(), before.len() + 1);
         assert_eq!(after.last().unwrap().moves, vec![

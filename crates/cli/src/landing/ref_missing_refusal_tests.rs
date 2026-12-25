@@ -3,7 +3,7 @@
 //! the ref as the next step.
 
 use super::ref_missing_refusal;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn a_missing_ref_is_refused_naming_it() {

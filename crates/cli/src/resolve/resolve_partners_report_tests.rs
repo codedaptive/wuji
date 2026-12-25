@@ -1,11 +1,10 @@
 // codechi:test zut
 use std::path::PathBuf;
 
-use ::join::{LeftPartner, Partner, RequestBase, ResolvedBase};
-use wuji_types::Oid;
+use wuji_types::{LeftPartner, Oid, Partner, RequestBase, ResolvedBase};
 
 use super::resolve_partners_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 type Field = Option<(&'static str, Vec<&'static str>)>;
 type Case = (&'static str, Vec<Partner>, Vec<LeftPartner>, &'static str, Vec<&'static str>, &'static str, Field);

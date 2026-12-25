@@ -1,10 +1,9 @@
 //! saved_part: what a save says it saved (SPEC-cli 02, "What it says it saved"), the lines and the `saved` --json
 //! value shared by save_report and join's save_part. saved_part_tests covers it.
 
-use snapshot::{SavedChange, SavedPath};
-use wuji_types::write_json_string;
+use wuji_types::{write_json_string, SavedChange, SavedPath};
 
-use crate::report::OutValue;
+use verbs::report::OutValue;
 
 /// One line per path in the order given (snapshot gives path order): `added <path>`, `modified <path>` or
 /// `deleted <path>`; and OutValue::Raw of one `{"path":..,"change":..}` object per path, in the same order.

@@ -1,5 +1,6 @@
 use super::{Prepared, MAIN};
 use crate::land_restore::owed_ops::raw;
+use wuji_api::GitObjects;
 use wuji_types::Oid;
 
 impl Prepared {

@@ -3,6 +3,7 @@ use crate::{evidence::Guarded, json::check, support::{raw, set_identity, write_f
 use gitio::Git;
 use oplog::{oplog_path, read_op_log};
 use std::{fs, path::Path};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{Oid, OpPhase};
 
 const MAIN: &str = "refs/heads/main";
@@ -34,15 +35,15 @@ impl Batch {
     fn guarded_origin(&self, required: &str, advance: bool) -> Git {
         let f = &self.clone.h.f;
         let origin = Git::new(f.root.join("receiver"));
-        let path = origin.repo.to_str().unwrap();
+        let path = origin.repo().to_str().unwrap();
         raw(&f.git, &["clone", "-q", self.clone.h.bare.to_str().unwrap(), path]);
         raw(&f.git, &["remote", "set-url", "origin", path]);
-        set_identity(&origin.repo);
+        set_identity(origin.repo());
         if advance {
             raw(&origin, &["commit", "--allow-empty", "-qm", "another publisher"]);
         }
-        write_fixture_rule(&origin.repo, &f.init_args, &["--require-publish", required]).unwrap();
-        self.clone.h.run(&origin.repo, &["guard", "install"], 0, "installed");
+        write_fixture_rule(origin.repo(), &f.init_args, &["--require-publish", required]).unwrap();
+        self.clone.h.run(origin.repo(), &["guard", "install"], 0, "installed");
         origin
     }
 
@@ -99,7 +100,7 @@ fn another_publishers_tip_refuses_the_lease() {
     let other = origin.read_ref(MAIN).unwrap().unwrap();
     assert_ne!(other, batch.clone.h.f.base);
     let mut command = batch.clone.command(Path::new(env!("CARGO_BIN_EXE_ccwuji")), &["--json", "--actor", "other", "evidence", "add", "ccjin-proven", other.as_str()]);
-    check(command.current_dir(&origin.repo).output().unwrap(), "evidence", 0, "recorded");
+    check(command.current_dir(origin.repo()).output().unwrap(), "evidence", 0, "recorded");
     let before = raw(&origin, &["for-each-ref"]);
     batch.clone.app(&["publish"], 3, "origin-moved");
     assert_eq!(raw(&origin, &["for-each-ref"]), before);
@@ -119,7 +120,7 @@ fn repeat_after_incoming_push_finishes_once() {
     fs::create_dir(&shim).unwrap();
     symlink(env!("CARGO_BIN_EXE_ccwuji"), shim.join("ccwuji")).unwrap();
     write_git_path_kill_shim(&shim, 1, KillPoint::Before).unwrap();
-    let mut command = batch.clone.h.command(&f.git.repo, &["publish"]);
+    let mut command = batch.clone.h.command(f.git.repo(), &["publish"]);
     command.env("PATH", path_with_first(&shim));
     let output = run_with_kill_gate(&mut command, &f.root).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");

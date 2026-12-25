@@ -2,7 +2,7 @@
 //! report_field: the first field with the name, or None.
 
 use super::report_field;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 #[test]
 fn field_by_name() {

@@ -1,7 +1,8 @@
 // codechi:test zit
 //! write_saved_json: baseline, baselineChars, outputChars, in characters, appended to what is there.
 
-use super::{write_saved_json, Savings};
+use super::write_saved_json;
+use verbs::savings::Savings;
 
 #[test]
 fn appends_the_object_in_key_order() {

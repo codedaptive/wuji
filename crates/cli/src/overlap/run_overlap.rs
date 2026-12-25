@@ -20,12 +20,13 @@
 use std::path::Path;
 
 use gitio::Git;
+use wuji_api::GitRepo;
 
 use super::{overlap_error_report, overlap_queries, overlap_report, parse_overlap_args};
 use crate::after_publish::read_named_zones;
-use crate::args::{usage_report, UsageError};
+use verbs::args::{usage_report, UsageError};
 use crate::moot::note_paths;
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 use crate::savings::with_counted_savings;
 use crate::shell::ShellContext;
 

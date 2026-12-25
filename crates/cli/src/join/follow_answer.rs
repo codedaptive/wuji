@@ -1,13 +1,13 @@
-use folders::RecordedBase;
+use folders::Folders;
+use verbs::report::Report;
+use verbs::request_base::recorded_base_of;
+use verbs::zone_folder_move::{follow_zone_folder, followed_folder_note, FollowedFolder};
 use wuji_api::LogOps;
-use wuji_types::Oid;
+use wuji_system::System;
+use wuji_types::{BaseJoinAnswer, JoinAnswer, Oid, RecordedBase};
 
 use super::{move_refusal_report, partners_conflicted_report, read_pending_move, rewrite_record_to, RequestRun};
 use crate::folder::move_folder_with_config;
-use crate::report::Report;
-use crate::request_base::recorded_base_of;
-use crate::zone_folder_move::{follow_zone_folder, followed_folder_note, FollowedFolder};
-use ::join::{BaseJoinAnswer, JoinAnswer};
 
 const VERB: &str = "join";
 
@@ -17,7 +17,8 @@ pub(super) fn follow_answer<L: LogOps>(
     answer: &BaseJoinAnswer,
     moved: Option<&str>,
 ) -> Result<Option<Result<FollowedFolder, String>>, Report> {
-    let follow_zone = || follow_zone_folder(&run.git, run.config, &run.folder.common, &run.target.zone);
+    let folders = Folders::new(&run.git, log, &System);
+    let follow_zone = || follow_zone_folder(&run.git, log, &folders, &System, run.config, &run.target.zone);
     let request_ref = &run.request_ref;
     match answer {
         BaseJoinAnswer::Plain(JoinAnswer::Rebased { from, to, .. }) => {

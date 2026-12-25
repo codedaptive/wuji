@@ -1,19 +1,21 @@
 use std::path::Path;
 
-use folders::{folder_presence, remove_set_aside, FolderError, Presence};
+use folders::{folder_presence, remove_set_aside};
 use gitio::Git;
-use oplog::KillPidProbe;
+use verbs::config::{snapshot_settings_for, with_receipts, Config};
+use verbs::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
+use wuji_api::GitRepo;
 use wuji_system::System;
-use wuji_types::LockName;
+use wuji_types::{FolderError, LockName, Presence};
 
 use super::{
     folder_error_owner, folder_error_report, folder_removed_report, gone_unsaved_report, not_removed_report,
     remove_saved_state, remove_target, run_folder_remove_drop, run_folder_remove_force, set_aside_locked,
 };
-use crate::config::{snapshot_settings_for, with_receipts, Config};
-use crate::lock::{folder_wait, locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
-use crate::opkey::op_key;
-use crate::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
+use crate::lock::{folder_wait, wait_notice};
+use crate::moot::note_recovered;
 use crate::save::snapshot_target_for;
 use crate::shell::ShellContext;
 use crate::with_op_log;
@@ -46,10 +48,10 @@ pub fn run_folder_remove(
             Err(error) => return folder_error_report("remove", &error),
         };
         if force {
-            return run_folder_remove_force(context, config, &git, log, &common, entry, &record, presence);
+            return run_folder_remove_force(context, config, &git, log, entry, &record, presence);
         }
         if drop {
-            return run_folder_remove_drop(context, config, &git, log, &common, entry, &record, presence);
+            return run_folder_remove_drop(context, config, &git, log, entry, &record, presence);
         }
         let present = presence == Presence::Present;
         let folder = entry.path;
@@ -57,18 +59,17 @@ pub fn run_folder_remove(
         let actor = &context.actor;
         let key = op_key(context.args.key.as_deref(), "folder-remove", &folder, &[]);
         let lock = LockName::Join(record.zone.clone());
-        set_aside_locked(&git, &common, &lock, &key, context.join_wait(), VERB, false, || {
+        set_aside_locked(log, &lock, &key, context.join_wait(), VERB, false, || {
             let target = snapshot_target_for(&record, actor);
             let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), record.kind, present, &settings)?;
             let wait = context.folders_wait;
             let (removed, set_aside) = with_receipts(config, |receipts| {
-                locked_act_waiting(
-                    &git,
-                    &common,
+                note_recovered(locked_act_waiting(
+                    log,
                     &LockName::Folders,
                     &key,
                     wait,
-                    &KillPidProbe,
+                    &wait_notice,
                     VERB,
                     Some(NOTHING_SET_ASIDE),
                     || {
@@ -92,7 +93,7 @@ pub fn run_folder_remove(
                             _ => set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("remove", &error)),
                         })
                     },
-                )
+                ))
             })?;
             Ok((folder_removed_report(&folder, &record, &removed), set_aside))
         })

@@ -2,6 +2,7 @@
 use crate::support::*;
 use oplog::KillPidProbe;
 use std::fs;
+use wuji_api::GitRefs;
 use wuji_types::{LockName, LockRecord, Op, OpPhase, RefMove};
 
 #[test]

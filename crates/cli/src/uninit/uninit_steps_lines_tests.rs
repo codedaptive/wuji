@@ -1,6 +1,6 @@
 // codechi:test zut
 use super::{uninit_steps_lines, UninitRemoval};
-use folders::SetAsideLeft;
+use wuji_types::SetAsideLeft;
 
 #[test]
 fn uninit_steps_lines_cases() {

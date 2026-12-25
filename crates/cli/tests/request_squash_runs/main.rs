@@ -10,6 +10,7 @@ use std::fs;
 use std::path::Path;
 use json::{check, Report};
 use support::{raw, Fixture, ZONE};
+use wuji_api::{GitRefs, GitRepo};
 
 const REQUEST_REF: &str = "refs/wuji/request-squash/core/task";
 
@@ -26,18 +27,18 @@ fn setup() -> Fixture {
     let f = Fixture::plain();
     let zone = f.root.join("zone");
     let request = f.root.join("request");
-    run(&f, &f.git.repo, &["folder", "zone", "core", zone.to_str().unwrap(), "--start", f.base.as_str()], 0, "made");
+    run(&f, f.git.repo(), &["folder", "zone", "core", zone.to_str().unwrap(), "--start", f.base.as_str()], 0, "made");
     let zone_commit = f.commit(&f.base, &[("src/zone-work", b"zone work\n")], "zone work\n\nWuji-Request: other\n");
     raw(&f.git, &["update-ref", ZONE, zone_commit.as_str()]);
-    run(&f, &f.git.repo, &["squash", "core"], 0, "squashed");
-    run(&f, &f.git.repo, &["folder", "request", "core", "task", request.to_str().unwrap(), "--paths", "src"], 0, "made");
+    run(&f, f.git.repo(), &["squash", "core"], 0, "squashed");
+    run(&f, f.git.repo(), &["folder", "request", "core", "task", request.to_str().unwrap(), "--paths", "src"], 0, "made");
     fs::write(request.join("src/file"), b"request work\n").unwrap();
     check(f.command(&request, &["--json", "save", "Save request work"]).output().unwrap(), "save", 0, "saved");
     f
 }
 
 fn squash(f: &Fixture) -> Report {
-    run(f, &f.git.repo, &["squash", "core", "--only", "task"], 0, "squashed")
+    run(f, f.git.repo(), &["squash", "core", "--only", "task"], 0, "squashed")
 }
 
 #[test]
@@ -57,16 +58,16 @@ fn request_squash_and_withdraw_leave_other_refs_untouched() {
     let squashed = refs(&f);
     assert_eq!(squashed.replace(&line, ""), before);
     let probe = ["would-merge", made.text("change_id")];
-    run(&f, &f.git.repo, &probe, 0, "merges");
+    run(&f, f.git.repo(), &probe, 0, "merges");
     assert_eq!(refs(&f), squashed);
-    let withdrawn = run(&f, &f.git.repo, &["withdraw", "core", "--only", "task"], 0, "withdrawn");
+    let withdrawn = run(&f, f.git.repo(), &["withdraw", "core", "--only", "task"], 0, "withdrawn");
     assert_eq!(withdrawn.text("withdrawn"), made.text("commit"));
     assert_eq!(withdrawn.text("change_id"), made.text("change_id"));
     assert_eq!(refs(&f), before);
-    let gone = run(&f, &f.git.repo, &probe, 3, "refused");
+    let gone = run(&f, f.git.repo(), &probe, 3, "refused");
     assert!(gone.lines().contains("no squash at refs/wuji/squash/* or refs/wuji/request-squash/*/* carries change ID"));
     assert_eq!(refs(&f), before);
-    run(&f, &f.git.repo, &["withdraw", "core", "--only", "task"], 0, "nothing-to-withdraw");
+    run(&f, f.git.repo(), &["withdraw", "core", "--only", "task"], 0, "nothing-to-withdraw");
     assert_eq!(refs(&f), before);
 }
 
@@ -87,7 +88,7 @@ fn request_squash_survives_missing_folder() {
 fn request_squash_refuses_missing_record_without_moving_refs() {
     let f = setup();
     let before = refs(&f);
-    let refused = run(&f, &f.git.repo, &["squash", "core", "--only", "missing"], 3, "refused");
+    let refused = run(&f, f.git.repo(), &["squash", "core", "--only", "missing"], 3, "refused");
     assert!(refused.strings("lines").iter().any(|line| line == "core/missing is not a request of zone core"));
     assert_eq!(refs(&f), before);
 }
@@ -98,7 +99,7 @@ macro_rules! usage_rows {
         fn $name() {
             let f = setup();
             let before = refs(&f);
-            run(&f, &f.git.repo, &[$($word),*], 2, "usage");
+            run(&f, f.git.repo(), &[$($word),*], 2, "usage");
             assert_eq!(refs(&f), before);
         }
     )*};

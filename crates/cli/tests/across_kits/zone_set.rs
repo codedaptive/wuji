@@ -4,6 +4,7 @@ use crate::{
     support::Fixture,
 };
 use std::{collections::BTreeMap, fs};
+use wuji_api::GitRepo;
 use wuji_types::{parse_json, JsonValue};
 
 fn config(f: &Fixture) -> BTreeMap<String, JsonValue> {
@@ -18,7 +19,7 @@ fn config(f: &Fixture) -> BTreeMap<String, JsonValue> {
 fn zone_set_and_folder_refresh_preserve_config_then_apply_the_new_paths() {
     let f = Fixture::plain();
     let run = |words: &[&str], exit, outcome| {
-        let mut command = f.command(&f.git.repo, &["--json", "--actor", "zone-set-rit"]);
+        let mut command = f.command(f.git.repo(), &["--json", "--actor", "zone-set-rit"]);
         check(command.args(words).output().unwrap(), words[0], exit, outcome)
     };
     run(

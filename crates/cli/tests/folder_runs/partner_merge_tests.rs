@@ -1,5 +1,6 @@
 // codechi:test rit
 use crate::{json, support::{fixture_partners::Partners, raw, ZONE}};
+use wuji_api::{GitObjects, GitRefs, GitRepo};
 
 #[test]
 fn request_sides_receipts_and_configured_table_union() {

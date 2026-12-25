@@ -1,6 +1,6 @@
 //! The shape every refusal of the landing verbs shares: exit 3, outcome "refused", no fields.
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Exit Refused, outcome "refused", the given lines, owner and next step, and no --json fields.
 pub(crate) fn landing_refusal(verb: &str, lines: Vec<String>, owner: &str, next: String) -> Report {

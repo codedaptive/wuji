@@ -4,8 +4,8 @@
 use wuji_types::{LockError, Oid, OplogError};
 
 use crate::landing::protected_refusal;
-use crate::lock::scoped_lock_report;
-use crate::report::{failure_report, Report};
+use verbs::lock::scoped_lock_report;
+use verbs::report::{failure_report, Report};
 
 /// `zone_ref` is refs/heads/zone/<zone>; `commit` the commit already written, with the folder's index already set for
 /// the named paths.

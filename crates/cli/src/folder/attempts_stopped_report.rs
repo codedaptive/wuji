@@ -1,9 +1,9 @@
 use std::path::Path;
 
-use folders::AttemptsStopped;
+use wuji_types::AttemptsStopped;
 
 use super::{folder_error_report, with_checkout_lines};
-use crate::report::{failure_report, rescoped_lines, ExitCode, OutValue, Report};
+use verbs::report::{failure_report, rescoped_lines, ExitCode, OutValue, Report};
 
 pub(crate) fn attempts_stopped_report(dir: &Path, n: u32, stopped: &AttemptsStopped) -> Report {
     let refusal = stopped.refusal.as_ref();

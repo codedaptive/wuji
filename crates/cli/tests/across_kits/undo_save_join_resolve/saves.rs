@@ -52,7 +52,7 @@ fn attempt_unborn_head_undo_refuses_with_try_branch_next() {
     let git = gitio::Git::new(attempt.clone());
     raw(&git, &["checkout", "--orphan", "unborn-test"]);
     let branch = ref_at(&w, "refs/heads/try/core/task/1");
-    let snap = ref_at(&w, &format!("{}core/task/1", folders::plan::TRYSNAP_REF_PREFIX));
+    let snap = ref_at(&w, &format!("{}core/task/1", wuji_types::TRYSNAP_REF_PREFIX));
     assert!(branch.is_some());
     let undo_count = w.s.f.records().iter().filter(|r| r.kind == "undo").count();
     let r = agent(&w, &attempt, &["undo"], 3, "refused");
@@ -60,7 +60,7 @@ fn attempt_unborn_head_undo_refuses_with_try_branch_next() {
     assert_eq!(r.strings("lines"), &[format!("HEAD of the folder {} has no commit", attempt.display()), "nothing was snapshotted".into()]);
     assert_eq!(w.s.f.records().iter().filter(|r| r.kind == "undo").count(), undo_count);
     assert_eq!(ref_at(&w, "refs/heads/try/core/task/1"), branch);
-    assert_eq!(ref_at(&w, &format!("{}core/task/1", folders::plan::TRYSNAP_REF_PREFIX)), snap);
+    assert_eq!(ref_at(&w, &format!("{}core/task/1", wuji_types::TRYSNAP_REF_PREFIX)), snap);
     assert_eq!(r.text("next"), "check out the branch try/core/task/1 in the attempt's folder, then repeat the same command");
 }
 
@@ -73,17 +73,17 @@ fn request_and_each_attempt_undo_only_their_own_save_and_snapshot_scope() {
     for (path, bytes) in [(&a, b"first attempt\n".as_slice()), (&b, b"second attempt\n".as_slice())] {
         write(path, "src/file", bytes); agent(&w, path, &["save", "Save attempt"], 0, "saved");
     }
-    let b_branch = ref_at(&w, "refs/heads/try/core/task/2"); let b_snap = ref_at(&w, &format!("{}core/task/2", folders::plan::TRYSNAP_REF_PREFIX));
+    let b_branch = ref_at(&w, "refs/heads/try/core/task/2"); let b_snap = ref_at(&w, &format!("{}core/task/2", wuji_types::TRYSNAP_REF_PREFIX));
     let request_snap = ref_at(&w, SNAP);
     agent(&w, &a, &["undo"], 0, "undone");
     assert_eq!(ref_at(&w, "refs/heads/try/core/task/1"), Some(request.clone())); index_at(&w, &a, &request);
     assert_eq!(fs::read(a.join("src/file")).unwrap(), b"first attempt\n");
     assert_eq!(w.s.f.head(), request); assert_eq!(ref_at(&w, SNAP), request_snap);
-    assert_eq!(ref_at(&w, "refs/heads/try/core/task/2"), b_branch); assert_eq!(ref_at(&w, &format!("{}core/task/2", folders::plan::TRYSNAP_REF_PREFIX)), b_snap);
-    let attempts_before = (w.folder_state(&a), w.folder_state(&b), ref_at(&w, &format!("{}core/task/1", folders::plan::TRYSNAP_REF_PREFIX)));
+    assert_eq!(ref_at(&w, "refs/heads/try/core/task/2"), b_branch); assert_eq!(ref_at(&w, &format!("{}core/task/2", wuji_types::TRYSNAP_REF_PREFIX)), b_snap);
+    let attempts_before = (w.folder_state(&a), w.folder_state(&b), ref_at(&w, &format!("{}core/task/1", wuji_types::TRYSNAP_REF_PREFIX)));
     ours(&w, &["undo"], 0, "undone"); assert_eq!(w.s.f.head(), w.s.f.base);
-    assert_eq!((w.folder_state(&a), w.folder_state(&b), ref_at(&w, &format!("{}core/task/1", folders::plan::TRYSNAP_REF_PREFIX))), attempts_before);
-    assert_eq!(ref_at(&w, "refs/heads/try/core/task/2"), b_branch); assert_eq!(ref_at(&w, &format!("{}core/task/2", folders::plan::TRYSNAP_REF_PREFIX)), b_snap);
+    assert_eq!((w.folder_state(&a), w.folder_state(&b), ref_at(&w, &format!("{}core/task/1", wuji_types::TRYSNAP_REF_PREFIX))), attempts_before);
+    assert_eq!(ref_at(&w, "refs/heads/try/core/task/2"), b_branch); assert_eq!(ref_at(&w, &format!("{}core/task/2", wuji_types::TRYSNAP_REF_PREFIX)), b_snap);
     assert_eq!(done(&w, "undo").iter().map(|r| r.moves[0].refname.as_str()).collect::<Vec<_>>(), vec!["refs/heads/try/core/task/1", REQUEST]);
     let before = observe(&w); agent(&w, &a, &["undo"], 0, "already-done"); ours(&w, &["undo"], 0, "already-done"); assert_eq!(observe(&w), before);
 }

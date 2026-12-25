@@ -1,6 +1,6 @@
 //! missing_branch_report: the refusal of a verb whose zone or request branch does not exist.
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Exit 3 "refused", naming `refname`. A missing zone branch (`zone`) is the zone coordinator's to make; a missing
 /// request branch is this request's, whose folder is made again. join_refusal_report words the same two cases

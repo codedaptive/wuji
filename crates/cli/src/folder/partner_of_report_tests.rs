@@ -6,7 +6,8 @@
 use std::path::PathBuf;
 
 use super::partner_of_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode, OutValue, Report};
 
 #[test]
 fn partner_of_report_names_each_holder_and_its_step() {

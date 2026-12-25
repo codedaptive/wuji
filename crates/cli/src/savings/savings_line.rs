@@ -1,6 +1,7 @@
 //! The plain line that opens an answer carrying savings.
 
-use super::{tokens_of, with_thousands, Savings};
+use super::{tokens_of, with_thousands};
+use verbs::savings::Savings;
 
 /// With B the baseline's tokens and X the output's (tokens_of), N = B - X (0 when X > B) and P = N / B as a
 /// percent rounded half up (0 when B is 0; u128 so no product overflows): "[ccwuji] tokens saved ≈ N (P%),

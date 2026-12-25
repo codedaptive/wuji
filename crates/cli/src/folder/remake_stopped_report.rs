@@ -1,8 +1,8 @@
-use folders::RemakeStopped;
+use wuji_types::RemakeStopped;
 
 use super::{folder_error_report, with_remade_lines};
-use crate::lock::set_aside_lock_fault;
-use crate::report::Report;
+use verbs::lock::set_aside_lock_fault;
+use verbs::report::Report;
 
 pub(crate) fn remake_stopped_report(sub: &str, stopped: RemakeStopped) -> Report {
     with_remade_lines(

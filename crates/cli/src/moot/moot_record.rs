@@ -3,16 +3,11 @@
 
 use std::path::Path;
 
-use wuji_types::write_json_string;
+use verbs::report::{fill_next_words, Report};
+use wuji_types::{write_json_string, write_json_strings};
 
 use super::{moot_kind_word, RecordParts};
-use crate::json::write_json_strings;
-use crate::report::{fill_next_words, Report};
 
-/// One compact JSON object on one line, no newline, members in order: ccwuji, time, kinds (their words), verb,
-/// outcome, exit, repo, folder, zone, request, actor, why (the report's first line), owner, next, paths, paths_more,
-/// ops ([{"op","closed"}]) and session; a member with no value is null. Strings are escaped by
-/// oplog::write_json_string, as render_json does, and next has its marked words raw, as render_json writes it.
 pub fn moot_record(parts: &RecordParts, report: &Report) -> String {
     let facts = &parts.facts;
     let path_text = |path: Option<&Path>| path.map(|path| path.display().to_string());
@@ -30,7 +25,7 @@ pub fn moot_record(parts: &RecordParts, report: &Report) -> String {
     text_member(&mut out, "zone", facts.zone.as_deref());
     text_member(&mut out, "request", facts.request.as_deref());
     text_member(&mut out, "actor", Some(&facts.actor));
-    text_member(&mut out, "why", report.lines.first().map(String::as_str));
+    text_member(&mut out, "why", report.lines.first().map(|line| fill_next_words(line, str::to_string)).as_deref());
     text_member(&mut out, "owner", report.owner.as_deref());
     text_member(&mut out, "next", Some(&fill_next_words(&report.next, str::to_string)));
     out.push_str(",\"paths\":");

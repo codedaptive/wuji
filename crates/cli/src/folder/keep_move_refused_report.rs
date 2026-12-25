@@ -2,11 +2,10 @@
 //! branch (SPEC-cli 05 keep row), in the shape of join's move_refusal_report: what keep did first, then the files in
 //! the way.
 
-use folders::FolderError;
-use wuji_types::Oid;
+use wuji_types::{FolderError, Oid};
 
 use super::{folder_error_report, OWN_FOLDER_OWNER};
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Files in the way (MoveRefused) are exit 3 "refused", owned by this request's folder. Lines: the request branch's
 /// move from `old` to `new` (full commit ids; as kept before when `finished`, the repeat that found keep's op through

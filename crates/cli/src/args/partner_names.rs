@@ -1,5 +1,4 @@
-use folders::plan::{request_branch, zone_branch};
-use join::PartnerName;
+use wuji_types::{request_branch, zone_branch, PartnerName};
 
 pub(crate) fn partner_names(words: &[String]) -> Result<(Vec<PartnerName>, Vec<String>), String> {
     read_partners(words, partner_name)

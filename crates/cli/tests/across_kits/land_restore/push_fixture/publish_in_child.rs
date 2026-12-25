@@ -1,5 +1,5 @@
 use super::{Prepared, ANSWER};
-use land::{PublishJudged, PublishRecordedError};
+use wuji_types::{PublishJudged, PublishRecordedError};
 
 impl Prepared {
     pub fn publish_in_child(&self, expected: Result<PublishJudged, PublishRecordedError>) {

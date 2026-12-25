@@ -9,6 +9,7 @@
 use crate::need_fixture::Need;
 use crate::observe::{before, peer, record_path};
 use crate::support::{raw, ZONE};
+use wuji_api::GitFolder;
 
 #[test]
 fn need_wrong_argument_count_is_usage_without_work() {

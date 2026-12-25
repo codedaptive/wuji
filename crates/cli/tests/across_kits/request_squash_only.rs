@@ -6,6 +6,7 @@ use crate::{
 };
 use gitio::Git;
 use std::{fs, path::Path};
+use wuji_api::{GitObjects, GitRefs};
 use wuji_types::Oid;
 
 const ORIGIN: &str = "refs/heads/main";

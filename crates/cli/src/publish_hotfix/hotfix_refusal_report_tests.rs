@@ -3,12 +3,11 @@
 //! <name> --replace`), EvidenceMissing (plain names, and an item with alternatives named in next) and
 //! OriginUnevidenced as publish's (SPEC-land 10), repeating publish-hotfix.
 
-use land::LandRefs;
-use wuji_types::Oid;
+use wuji_types::{LandRefs, Oid};
 
 use super::hotfix_refusal_report;
 use crate::landing::EvidenceRefusal;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const HOTFIX: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const FOUND: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";

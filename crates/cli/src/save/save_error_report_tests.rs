@@ -7,14 +7,13 @@
 
 use std::path::PathBuf;
 
-use snapshot::SnapshotError;
 use wuji_types::{
-    ChangeIdError, GitError, LockError, LockRecord, Oid, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError,
-    WUJI_CHANGE_ID_KEY,
+    ChangeIdError, GitError, LockError, LockRecord, Oid, OpPhase, OpRecord, OpResult, OplogError, SnapshotError,
+    WujiTrailerError, WUJI_CHANGE_ID_KEY,
 };
 
 use super::save_error_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const HEAD: &str = "0123456789abcdef0123456789abcdef01234567";
 

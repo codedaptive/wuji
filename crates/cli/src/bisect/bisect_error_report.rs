@@ -1,9 +1,9 @@
 //! land's bisect refusals and failures in the cli's own words.
 
-use land::{BisectError, CulpritError};
+use wuji_types::{BisectError, CulpritError};
 
 use crate::landing::landing_refusal;
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 const VERB: &str = "bisect";
 

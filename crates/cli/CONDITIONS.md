@@ -54,7 +54,6 @@
 ## status
 
 - Report a pending join folder move past a remote checkpoint of the request ref — tests/across_kits/undo_save_join_resolve/remote_mark.rs::status_finds_a_pending_join_move_past_a_remote_checkpoint
-- A listed folder whose read fails is skipped only when its presence is Gone or it holds no folder record; present, unreachable or any other presence error stays the read's error — src/folder_records/skip_gone_folder_tests.rs::skip_gone_folder_skips_a_gone_or_record_less_folder
 - Status skips a listed worktree gone by the time it is read, recorded or not, and still answers for the live peer's overlap — tests/status_need_runs/status_vanished_listed_tests.rs::status_skips_a_listed_folder_gone_at_its_read
 - Status answers for the live peer's overlap when another listed peer folder is gone — tests/status_need_runs/status_gone_listed_tests.rs::status_reports_live_overlap_when_another_peer_folder_is_gone
 - A present peer folder whose record cannot be read refuses status with exit 5 — tests/status_need_runs/status.rs::status_corrupt_peer_record_fails_instead_of_claiming_no_overlap
@@ -62,3 +61,15 @@
 ## after-publish
 
 - After-publish skips a listed worktree gone by the time it is read, recorded or not, and still moves the named zone — tests/land_runs/run_after_publish_vanished_tests.rs::after_publish_skips_a_listed_folder_gone_at_its_read
+
+## merge_toml_pairs
+
+- Return inline merge table pairs in file order — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused[1]
+- Return explicit merge table pairs in file order, including nested paths — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused[2]
+- Refuse missing merge with the expected section name — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused[3]
+- Refuse a union_tables value that is not a table — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused[4]
+- Refuse a merge section with no union_tables key — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused[5]
+- Refuse extra keys in the merge section — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused[6]
+- Refuse an extra top-level section — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused[7]
+- Refuse a non-string union_tables value — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused[8]
+- Refuse malformed TOML — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused

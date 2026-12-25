@@ -2,9 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-use folders::FolderRecord;
+use wuji_types::FolderRecord;
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Exit 0, outcome "made". Lines: how many attempt folders are under `dir`, then one per attempt, its path and base
 /// (full commit id). Fields: dir, attempts (the paths, in `records`' order). Next: start one agent in each attempt

@@ -7,8 +7,9 @@ use std::cell::Cell;
 
 use wuji_types::{BaselineQuery, GitError};
 
-use super::{with_counted_savings, Savings};
-use crate::report::{ExitCode, OutValue, Report};
+use super::with_counted_savings;
+use verbs::report::{ExitCode, OutValue, Report};
+use verbs::savings::Savings;
 
 fn report(verb: &str, exit: ExitCode) -> Report {
     Report {

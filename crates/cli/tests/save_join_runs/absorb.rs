@@ -1,6 +1,9 @@
 // codechi:test rit
 use std::{collections::BTreeMap, fs, path::Path, process::{Command, Output, Stdio}};
 use gitio::Git;
+#[cfg(unix)]
+use wuji_api::GitRepo;
+use wuji_api::{GitObjects, GitRefs};
 use wuji_types::Oid;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 use crate::{json::{self, Value}, support::{Config, OwnDir, ZoneConfig, CHILD_ENV, write_fixture_config}};
@@ -29,7 +32,7 @@ impl AbsorbFixture {
         write_fixture_config(&repo.path, &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
             zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src".into()] })]),
-            root_files: vec![], build_dirs: vec![], cap_bytes: snapshot::DEFAULT_SIZE_CAP,
+            root_files: vec![], build_dirs: vec![], cap_bytes: wuji_types::DEFAULT_SIZE_CAP,
             floor_bytes: 0, formatter: None,
         }).unwrap();
         let request = repo.path.join("request");

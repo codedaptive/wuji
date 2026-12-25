@@ -9,8 +9,8 @@ use wuji_types::Version;
 
 use super::below_floor::below_floor;
 use super::{git_floor_report, run_in, ShellIo};
-use crate::context::{context_report, ContextError};
-use crate::report::{failure_report, ExitCode, Report};
+use verbs::context::{context_report, ContextError};
+use verbs::report::{failure_report, ExitCode, Report};
 
 /// A floor refusal must precede the folder read, even if its report would still win afterward.
 #[test]

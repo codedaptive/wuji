@@ -5,8 +5,8 @@ use std::path::Path;
 
 use wuji_types::Oid;
 
-use crate::report::{next_word, ExitCode, OutValue, Report};
-use crate::zone_folder_move::ZoneOld;
+use verbs::report::{next_word, ExitCode, OutValue, Report};
+use verbs::zone_folder_move::ZoneOld;
 
 /// `old` is find_zone_old's answer for the zone folder's index tree. AtTip gives None. From and NoMatch are exit 3
 /// "refused", owner "zone <zone>", fields zone and tip: a line saying where the folder stands, then that nothing was

@@ -3,11 +3,10 @@
 
 use std::path::PathBuf;
 
-use land::ChainError;
-use wuji_types::GitError;
+use wuji_types::{ChainError, GitError};
 
 use super::chain_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn a_chain_that_is_the_hooks_folder_is_refused_and_a_git_failure_is_a_failure() {

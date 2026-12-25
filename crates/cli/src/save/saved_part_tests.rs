@@ -4,10 +4,10 @@
 
 use std::path::PathBuf;
 
-use snapshot::{SavedChange, SavedPath};
+use wuji_types::{SavedChange, SavedPath};
 
 use super::saved_part;
-use crate::report::OutValue;
+use verbs::report::OutValue;
 
 fn entry(path: &str, change: SavedChange) -> SavedPath {
     SavedPath { path: PathBuf::from(path), change }

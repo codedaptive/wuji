@@ -2,6 +2,7 @@
 use super::fixture::{conflict, field, pause_path, paused};
 use crate::{json::{self, Value}, support::{raw, write}};
 use std::fs;
+use wuji_api::GitRepo;
 
 #[test]
 fn after_publish_reports_and_preserves_a_paused_zone() {
@@ -51,7 +52,7 @@ macro_rules! paused_verb {
             let before = fs::read(&pause).unwrap();
             let folder = w.folder_state(&w.b);
             let refs = raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
-            let cwd = if $in_zone { &w.b } else { &w.s.f.git.repo };
+            let cwd = if $in_zone { w.b.as_path() } else { w.s.f.git.repo() };
             let report = w.s.run(cwd, $words, 3, "zone-paused");
             assert_eq!(report.text("next"), format!("cd {}, then ccwuji resolve --actor <name>", w.b.display()));
             assert_eq!(w.tip("b"), tip);

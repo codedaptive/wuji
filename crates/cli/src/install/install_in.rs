@@ -14,7 +14,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::home::HOME_VAR;
-use crate::report::{failure_report, ExitCode, Report};
+use verbs::report::{failure_report, ExitCode, Report};
 
 use super::{
     apply_failure, apply_install, choose_harnesses, encode_record, file_in_the_way_refusal, install_paths_for,

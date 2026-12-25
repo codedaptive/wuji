@@ -2,6 +2,7 @@
 use super::fixture::World;
 use crate::support::{oid, raw, stdin, write};
 use oplog::KillPidProbe;
+use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_types::LockName;
 use std::fs;
 use testkit::raw_git;
@@ -20,14 +21,14 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
             &git,
             &log,
             &wuji_system::System,
-            &snapshot::SnapshotTarget {
+            &wuji_types::SnapshotTarget {
                 zone: "b".into(),
                 request: "unsaved".into(),
                 attempt: None,
                 actor: "after-publish".into(),
             },
             &[],
-            snapshot::DEFAULT_SIZE_CAP,
+            wuji_types::DEFAULT_SIZE_CAP,
         )
     }).unwrap();
     assert!(snapshot.written); assert_ne!(snapshot.commit, old);
@@ -40,7 +41,7 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
     assert_eq!(raw(&w.s.f.git, &["for-each-ref", "--format=%(refname)", "refs/heads/req/b/"]),
         b"refs/heads/req/b/plain\nrefs/heads/req/b/r3\nrefs/heads/req/b/unsaved\n");
     assert_eq!(w.s.f.git.read_ref("refs/heads/req/b/plain").unwrap(), Some(old.clone()));
-    assert_eq!(w.s.f.git.read_ref(&folders::plan::snap_ref("b", "unsaved").unwrap()).unwrap(), Some(snapshot.commit.clone()));
+    assert_eq!(w.s.f.git.read_ref(&wuji_types::snap_ref("b", "unsaved").unwrap()).unwrap(), Some(snapshot.commit.clone()));
     assert_eq!(w.s.f.git.commit_info(&snapshot.commit).unwrap().parents.first(), Some(&old));
     let read = w.s.app(&["overlap", "b"], 0, "no-overlap");
     assert!(read.strings("pairs").is_empty()); assert_eq!(w.store(), before_read);
@@ -55,7 +56,7 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
     }
     assert_eq!(report.text("next"), "run ccwuji join in the folder of each request listed");
     assert_eq!(report.strings("folders_moved"), &[w.s.f.zone.display().to_string()]);
-    assert_eq!(w.s.f.git.read_ref(&folders::plan::snap_ref("b", "unsaved").unwrap()).unwrap(), Some(snapshot.commit));
+    assert_eq!(w.s.f.git.read_ref(&wuji_types::snap_ref("b", "unsaved").unwrap()).unwrap(), Some(snapshot.commit));
     assert_eq!((w.folder_state(&plain), w.folder_state(&unsaved)), request_states); w.assert_origin(&origin);
 }
 
@@ -68,7 +69,7 @@ fn unrelated_request_missing_zone_and_unreadable_folder_record_stop_before_land_
         let expected = match kind {
             "unrelated" => {
                 let tree = w.s.f.git.commit_info(&w.s.f.base).unwrap().tree;
-                let root = oid(&raw_git(&w.s.f.git.repo, &["commit-tree", tree.as_str()], &stdin(b"a different root\n")).stdout);
+                let root = oid(&raw_git(w.s.f.git.repo(), &["commit-tree", tree.as_str()], &stdin(b"a different root\n")).stdout);
                 raw(&w.s.f.git, &["update-ref", "refs/heads/req/b/victim", root.as_str()]);
                 "the request victim shares no commit with zone b".to_string()
             }

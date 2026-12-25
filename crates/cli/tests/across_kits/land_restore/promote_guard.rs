@@ -7,6 +7,7 @@ use crate::support::with_land_log;
 use gitio::Git;
 use land::{guard_install_chained, promote, read_guard_file};
 use testkit::{raw_git_output, RawGitOpts, TestRepo};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
 use wuji_types::Oid;
 
@@ -91,7 +92,7 @@ fn direct_moves_are_refused_and_promote_moves_are_allowed() {
              owner: whoever publishes this repository\n\
              next: move it forward with `ccwuji promote candidate <commit>`\n\
              error: failed to push some refs to '{}'\n",
-            world.remote.repo.display()
+            world.remote.repo().display()
         )
     );
     world.assert_candidate(&world.c1);

@@ -7,8 +7,8 @@ use wuji_types::{OpPhase, OpRecord};
 
 use super::{report_field, MootKind};
 use crate::after_publish::paused_zone_line;
-use crate::args::{find_verb, VerbKind};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::args::{find_verb, VerbKind};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Each kind that holds, once, in MootKind's order; empty for a routine answer. `recovered` is what the verb's
 /// start-up recover closed. Conflict: a join or resolve at exit 1. Pause: an after-publish, or after-publish in

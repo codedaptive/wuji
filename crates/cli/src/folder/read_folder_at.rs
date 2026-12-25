@@ -2,11 +2,12 @@ use wuji_system::System;
 use std::path::{Path, PathBuf};
 
 use folders::make::read_folder_record;
-use folders::FolderRecord;
 use gitio::Git;
+use wuji_api::GitRepo;
+use wuji_types::FolderRecord;
 
 use super::folder_error_report;
-use crate::report::Report;
+use verbs::report::Report;
 
 pub fn read_folder_at(
     path: &Path,

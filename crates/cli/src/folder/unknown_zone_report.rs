@@ -1,8 +1,8 @@
 //! The refusal of a `ccwuji folder` sub-verb whose zone the config does not name: zone and request name it on their
 //! line, refresh reads it from the zone folder's record.
 
-use crate::config::Config;
-use crate::report::{next_word, ExitCode, Report};
+use verbs::config::Config;
+use verbs::report::{next_word, ExitCode, Report};
 
 pub fn unknown_zone_report(zone: &str, config: &Config) -> Report {
     let known: Vec<&str> = config.zones.keys().map(String::as_str).collect();

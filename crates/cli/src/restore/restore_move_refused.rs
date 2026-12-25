@@ -1,11 +1,11 @@
 use std::path::{Path, PathBuf};
 
-use folders::FolderError;
+use wuji_types::FolderError;
 
 use super::{restore_move_refusal_report, restored_lines};
 use crate::folder::{folder_error_owner, folder_error_text, folder_refusal, OWN_FOLDER_OWNER};
-use crate::lock::folder_lock_fault_after;
-use crate::report::{ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
+use verbs::lock::folder_lock_fault_after;
+use verbs::report::{ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 
 pub(crate) fn restore_move_refused(
     op_id: &str,

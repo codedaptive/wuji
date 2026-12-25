@@ -2,10 +2,10 @@
 //! NotAFolder, whether the folder is the verb's own). Its why lines are folder_error_why_for's; folders' own
 //! Display text is never printed, as it names steps that are not cli commands.
 
-use folders::FolderError;
+use wuji_types::FolderError;
 
 use super::step_refused_next;
-use crate::report::{next_word, ExitCode, OWN_NOT_A_FOLDER_NEXT};
+use verbs::report::{next_word, ExitCode, OWN_NOT_A_FOLDER_NEXT};
 
 pub fn folder_refusal(error: &FolderError, own_folder: bool) -> Option<(ExitCode, String)> {
     let next = match error {

@@ -6,7 +6,7 @@
 
 use wuji_types::{CommitPathsError, TreeWithPathsRefusal};
 
-use crate::report::{commit_signing_report, failure_report, ExitCode, Report};
+use verbs::report::{commit_signing_report, failure_report, ExitCode, Report};
 
 const INSIDE: &str = "name paths inside the folder, relative to its top";
 const FILES: &str = "name the files inside the folder, not the folder that holds them";

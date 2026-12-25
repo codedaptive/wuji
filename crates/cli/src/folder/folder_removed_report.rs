@@ -1,8 +1,8 @@
 use std::path::Path;
 
-use folders::{ContentOn, FolderRecord, Removed};
+use wuji_types::{ContentOn, FolderRecord, Removed};
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 pub fn folder_removed_report(path: &Path, record: &FolderRecord, removed: &Removed) -> Report {
     let path = path.display();

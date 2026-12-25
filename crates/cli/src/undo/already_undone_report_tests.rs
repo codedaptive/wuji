@@ -4,7 +4,7 @@
 //! resolve's undo the files are untouched and the next is ccwuji resolve. The --json fields are not pinned here.
 
 use super::{already_undone_report, UndoStep};
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// The report with its --json fields left out.
 fn shown(report: Report) -> Report {

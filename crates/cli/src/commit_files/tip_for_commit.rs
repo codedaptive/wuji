@@ -1,13 +1,14 @@
 use std::path::{Path, PathBuf};
 
 use gitio::Git;
+use wuji_api::{GitFolder, GitObjects, GitRefs};
 use wuji_types::{IndexTreeError, Oid};
 
 use super::read_pending_commit::read_pending_commit;
 use super::{stopped_run_refusal, zone_off_tip_refusal};
-use crate::context::FolderContext;
-use crate::report::{failure_report, Report};
-use crate::zone_folder_move::{find_zone_old, zone_values, ZoneOld};
+use verbs::context::FolderContext;
+use verbs::report::{failure_report, Report};
+use verbs::zone_folder_move::{find_zone_old, zone_values, ZoneOld};
 
 const VERB: &str = "commit-files";
 

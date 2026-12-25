@@ -1,7 +1,7 @@
 //! A report with its savings added.
 
-use super::Savings;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
+use verbs::savings::Savings;
 
 /// The --json member name of the savings. Not "saved": ccwuji status already has a "saved" boolean.
 const SAVINGS_KEY: &str = "savings";

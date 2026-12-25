@@ -1,9 +1,9 @@
-use folders::FolderError;
-use wuji_types::OplogError;
+use wuji_types::{FolderError, OplogError};
 
-use crate::folder::{folder_error_owner, folder_error_why};
-use crate::lock::{folder_lock_fault, folder_lock_fault_after, scoped_lock_report};
-use crate::report::{ExitCode, OutValue, Report};
+use crate::folder::folder_error_owner;
+use verbs::folder::folder_error_why;
+use verbs::lock::{folder_lock_fault, folder_lock_fault_after, scoped_lock_report};
+use verbs::report::{ExitCode, OutValue, Report};
 use crate::upkeep::folders_error_report;
 
 pub fn sweep_build_failure_report(deleted: &[String], error: &FolderError) -> Report {

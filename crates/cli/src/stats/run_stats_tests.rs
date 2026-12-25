@@ -6,8 +6,9 @@ use std::path::Path;
 use std::time::Duration;
 
 use super::run_stats;
-use crate::args::{find_verb, ParsedArgs};
-use crate::report::ExitCode;
+use crate::args::ParsedArgs;
+use verbs::args::find_verb;
+use verbs::report::ExitCode;
 use crate::shell::ShellContext;
 
 /// The row's name, --actor, --key, the other words, and the flag the usage reason names.

@@ -10,6 +10,7 @@ use crate::support::{raw, Fixture, OwnDir, CHILD_ENV};
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 use testkit::path_with_first;
+use wuji_api::GitRepo;
 
 fn git(fixture: &Fixture, cwd: &Path, args: &[&str]) -> Output {
     let tmp = OwnDir::new();
@@ -53,7 +54,7 @@ fn absolute_hooks_installed_from_one_linked_worktree_guard_a_second_linked_workt
 
     // A worktree made after installation must be covered without installing a second copy of the hooks.
     let second = fixture.root.join("second linked worktree");
-    git_ok(&fixture, &fixture.git.repo, &["worktree", "add", "-b", "second", second.to_str().unwrap()]);
+    git_ok(&fixture, fixture.git.repo(), &["worktree", "add", "-b", "second", second.to_str().unwrap()]);
     assert!(fixture.zone.join(".git").is_file());
     assert!(second.join(".git").is_file());
     assert_ne!(fixture.zone, second);

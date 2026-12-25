@@ -3,7 +3,7 @@
 
 use wuji_types::JoinError;
 
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 const VERB: &str = "overlap";
 

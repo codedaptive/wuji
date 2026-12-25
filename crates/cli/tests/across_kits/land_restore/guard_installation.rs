@@ -1,9 +1,10 @@
 // codechi:test rit
 use std::fs;
 
-use land::{guard_install_chained, guard_status, GuardError};
+use land::{guard_install_chained, guard_status};
 use testkit::{raw_git, RawGitOpts};
 use wuji_system::System;
+use wuji_types::GuardError;
 
 #[cfg(unix)]
 use super::guard_install_fixture::hook_mode;

@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::{decide_zone_set, ZoneSetArgs, ZoneSetChange, ZoneSetDecision};
-use crate::config::{Config, FormatterConfig, ZoneConfig};
+use verbs::config::{Config, FormatterConfig, ZoneConfig};
 
 fn paths(items: &[&str]) -> Vec<String> {
     items.iter().map(|item| (*item).to_string()).collect()

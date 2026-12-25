@@ -1,7 +1,6 @@
 // codechi:test rit
 use super::squash_world::{made, oid, one_commit_zone, Fixture, SQUASH_REF, ZONE};
-use land::{HookedCommitSquashError, SquashAnswer};
-use wuji_types::{HookedCommitRefusal, WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
+use wuji_types::{HookedCommitRefusal, HookedCommitSquashError, SquashAnswer, WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
 
 fn assert_hook_refuses(hook: &str, script: &str, code: i32, output: Option<&str>) {
     let (fx, _) = one_commit_zone();

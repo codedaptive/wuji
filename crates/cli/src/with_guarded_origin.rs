@@ -1,4 +1,5 @@
 use gitio::Git;
+use wuji_api::GitRepo;
 use wuji_system::System;
 use wuji_types::GitError;
 

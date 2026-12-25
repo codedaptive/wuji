@@ -1,6 +1,7 @@
 use super::{commit, git_out, tree, Fixture, CHANGE_ID};
 use gitio::Git;
 use testkit::TestRepo;
+use wuji_api::GitRepo;
 
 impl Fixture {
     pub fn new() -> Self {

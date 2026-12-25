@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use crate::report::next_word;
+use verbs::report::next_word;
 
 /// `have the request's agent save those paths or take them out, then ccwuji folder release <folder> --actor <name>`,
 /// the folder going in as a fill-in word (report::next_word), so the printed next shows it as one shell word and

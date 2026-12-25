@@ -1,7 +1,8 @@
 use gitio::Git;
+use wuji_api::GitHistory;
 use wuji_types::{GitError, MergeTreeOutcome, Oid};
 
-use crate::config::{with_receipts, Config};
+use verbs::config::{with_receipts, Config};
 
 pub fn request_joined(
     git: &Git,

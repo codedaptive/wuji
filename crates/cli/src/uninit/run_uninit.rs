@@ -4,18 +4,24 @@ use std::path::{Path, PathBuf};
 
 use gitio::Git;
 use oplog::KillPidProbe;
+use verbs::args::{usage_report, UsageError};
+use verbs::config::read_config;
+use verbs::lock::{lock_report, locked_uninit_act};
+use verbs::opkey::op_key;
+use verbs::report::Report;
+use wuji_api::GitRepo;
+use wuji_system::System;
 use wuji_types::LockName;
 
 use super::{
     failed, no_config_report, parse_uninit_args, read_anything_left, read_uninit_facts, remove_uninit,
     uninit_findings, uninit_left_report, uninit_refusal_report, uninit_removed_report, uninit_steps_lines,
 };
-use crate::args::{usage_report, UsageError};
-use crate::config::read_config;
-use crate::lock::{lock_report, locked_uninit_act};
-use crate::opkey::op_key;
-use crate::report::Report;
+use crate::config_toml::add_merge_toml;
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "uninit";
 
@@ -32,18 +38,20 @@ pub fn run_uninit(context: &ShellContext, cwd: &Path) -> Report {
 fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
     let common = git.common_dir().map_err(failed)?;
     let key = op_key(context.args.key.as_deref(), VERB, &common, &[]);
-    let config = read_config(&common).map_err(|error| failed(error.reason))?;
+    let config = read_config(&System, &common).map_err(|error| failed(error.reason))?;
     let state = common.join("wuji");
     let wait = context.folders_wait;
     let Some(mut config) = config else {
         let exists = state.try_exists().map_err(failed)?;
-        let left = locked_uninit_act(git, &common, &[], &key, wait, context.join_wait(), VERB, || {
-            let left = read_anything_left(git)?;
-            if !left || !exists {
-                oplog::clear_dead_locks(&common, &[LockName::Land, LockName::Folders], &KillPidProbe)
-                    .map_err(|error| lock_report(VERB, &error))?;
-            }
-            Ok(left)
+        let left = with_op_log(git, &common, |log| {
+            note_recovered(locked_uninit_act(log, &[], &key, wait, context.join_wait(), &wait_notice, VERB, || {
+                let left = read_anything_left(git)?;
+                if !left || !exists {
+                    oplog::clear_dead_locks(&common, &[LockName::Land, LockName::Folders], &KillPidProbe)
+                        .map_err(|error| lock_report(VERB, &error))?;
+                }
+                Ok(left)
+            }))
         })?;
         if !left || !exists {
             let paths = finish_state(&state);
@@ -53,18 +61,20 @@ fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
         }
         return Ok(no_config_report(left));
     };
-    crate::config::read_merge_toml(&common, &mut config).map_err(|error| failed(error.reason))?;
+    add_merge_toml(&mut config, &common).map_err(|error| failed(error.reason))?;
     let git = &git.clone().with_merge_rules(config.merge_rules());
     let zones: Vec<_> = config.zones.keys().cloned().collect();
-    let removal = locked_uninit_act(git, &common, &zones, &key, wait, config.join_wait(), VERB, || {
-        let findings = uninit_findings(&read_uninit_facts(git, &config, &context.actor)?);
-        if !findings.is_empty() {
-            return Err(uninit_refusal_report(&findings));
-        }
-        let mut held = vec![LockName::Land];
-        held.extend(zones.iter().cloned().map(LockName::Join));
-        held.push(LockName::Folders);
-        remove_uninit(git, &common, &context.actor, &config.remote, wait, &held)
+    let removal = with_op_log(git, &common, |log| {
+        note_recovered(locked_uninit_act(log, &zones, &key, wait, config.join_wait(), &wait_notice, VERB, || {
+            let findings = uninit_findings(&read_uninit_facts(git, &config, &context.actor)?);
+            if !findings.is_empty() {
+                return Err(uninit_refusal_report(&findings));
+            }
+            let mut held = vec![LockName::Land];
+            held.extend(zones.iter().cloned().map(LockName::Join));
+            held.push(LockName::Folders);
+            remove_uninit(git, &common, &context.actor, &config.remote, wait, &held)
+        }))
     })?;
     let left = finish_state(&state);
     if !left.is_empty() {

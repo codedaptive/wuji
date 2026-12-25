@@ -1,8 +1,9 @@
 // codechi:test zit
-//! render_json: one line, keys verb, ok, outcome, exit, next, lines, owner, then the fields in order.
 
-use super::{next_word, render_json, ExitCode, OutValue, Report};
-use crate::savings::Savings;
+use verbs::report::{next_word, ExitCode, OutValue, Report};
+use verbs::savings::Savings;
+
+use super::render_json;
 
 fn report(exit: ExitCode, outcome: &str) -> Report {
     Report {
@@ -145,5 +146,12 @@ fn a_marked_next_word_is_written_raw() {
         render_json(&done),
         "{\"verb\":\"init\",\"ok\":true,\"outcome\":\"written\",\"exit\":0,\
          \"next\":\"git restore --staged -- src/a b src/file\",\"lines\":[\"one\",\"two \\\"q\\\"\"],\"owner\":null}\n"
+    );
+    done.lines = vec!["one".into(), "skipped; next: cd \u{FDD0}/w/a b\u{FDD1}, then repeat".into()];
+    assert_eq!(
+        render_json(&done),
+        "{\"verb\":\"init\",\"ok\":true,\"outcome\":\"written\",\"exit\":0,\
+         \"next\":\"git restore --staged -- src/a b src/file\",\
+         \"lines\":[\"one\",\"skipped; next: cd /w/a b, then repeat\"],\"owner\":null}\n"
     );
 }

@@ -5,9 +5,9 @@ use gitio::Git;
 use wuji_types::Oid;
 
 use super::{integration_folder, integration_move_error_report, RefusedMoveNext};
-use crate::config::Config;
 use crate::folder::move_folder_with_config;
-use crate::report::{ExitCode, Report};
+use verbs::config::Config;
+use verbs::report::{ExitCode, Report};
 
 #[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
 pub fn move_integration_folder<L: wuji_api::LogOps>(

@@ -3,7 +3,8 @@
 //! shell_word_for for POSIX).
 
 use super::squash_zone_next;
-use crate::report::{fill_next_words, shell_word_for};
+use crate::report::shell_word_for;
+use verbs::report::fill_next_words;
 
 #[test]
 fn squash_zone_next_names_the_zone_as_one_word() {

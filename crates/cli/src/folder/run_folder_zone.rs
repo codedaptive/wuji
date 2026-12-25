@@ -1,17 +1,18 @@
 use std::path::Path;
 
 use folders::make_zone_folder_waiting;
-use folders::plan::zone_branch;
 use gitio::Git;
-use oplog::KillPidProbe;
-use wuji_types::{LockName, Oid};
+use verbs::config::{origin_tip, Config};
+use verbs::context::{repository_error, repository_report};
+use verbs::lock::locked_act_waiting;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
+use wuji_api::{GitRefs, GitRepo};
+use wuji_types::{zone_branch, LockName, Oid};
 
 use super::{folder_error_report, folder_made_report, folder_setup_for};
-use crate::config::{origin_tip, Config};
-use crate::context::{repository_error, repository_report};
-use crate::lock::{folder_wait, locked_act_waiting};
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::lock::{folder_wait, wait_notice};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -42,13 +43,14 @@ pub fn run_folder_zone(
     let path = cwd.join(path);
     let key = op_key(context.args.key.as_deref(), "folder-zone", &path, &[]);
     let lock = LockName::Join(zone.to_string());
-    locked_act_waiting(&git, &common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
-        let setup = folder_setup_for(&git, path.clone(), config, &context.actor);
-        let record = with_op_log(&git, &common, |log| {
-            make_zone_folder_waiting(&setup, log, zone, paths, start.as_ref(), folder_wait(context.folders_wait))
-        })
-        .map_err(|error| folder_error_report("zone", &error))?;
-        Ok(folder_made_report("zone", &path, &record))
+    with_op_log(&git, &common, |log| {
+        note_recovered(locked_act_waiting(log, &lock, &key, context.join_wait(), &wait_notice, VERB, None, || {
+            let setup = folder_setup_for(&git, path.clone(), config, &context.actor);
+            let wait = folder_wait(context.folders_wait);
+            let record = make_zone_folder_waiting(&setup, log, zone, paths, start.as_ref(), wait)
+                .map_err(|error| folder_error_report("zone", &error))?;
+            Ok(folder_made_report("zone", &path, &record))
+        }))
     })
     .unwrap_or_else(|report| report)
 }

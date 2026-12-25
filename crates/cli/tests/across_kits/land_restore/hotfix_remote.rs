@@ -3,9 +3,10 @@
 use super::publish_world::{commit, record, refs, World, ACTOR, INTEGRATION, MAIN};
 use super::support::REQUIRE_NONE;
 use crate::support::{with_land_log, write, write_hook};
-use land::{publish_hotfix_recorded, HotfixJudged, HotfixRefusal, HotfixRule};
+use land::publish_hotfix_recorded;
+use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
-use wuji_types::{open_intents, OpPhase, PushRefusal};
+use wuji_types::{open_intents, HotfixJudged, HotfixRefusal, HotfixRule, OpPhase, PushRefusal};
 
 fn refused(fx: World, guarded: bool, expected: HotfixRefusal, phases: &[OpPhase]) {
     let hotfix = commit(&fx.git, Some(&fx.base), Some(("hotfix.txt", "fix\n")), "hotfix\n");
@@ -37,7 +38,7 @@ fn refused(fx: World, guarded: bool, expected: HotfixRefusal, phases: &[OpPhase]
 #[test]
 fn remote_hook_refuses_hotfix_push() {
     let fx = World::new();
-    write_hook(&fx.remote.repo, "pre-receive", b"#!/bin/sh\nexit 1\n");
+    write_hook(fx.remote.repo(), "pre-receive", b"#!/bin/sh\nexit 1\n");
     refused(fx, false, HotfixRefusal::Push(PushRefusal::Hook), &[OpPhase::Intent, OpPhase::Failed]);
 }
 
@@ -53,12 +54,12 @@ fn origin_hook_refusal_after_the_intent_is_carried_as_guard() {
     let fx = World::new();
     fx.guard(r#"{"land":[],"publish":["publish-proof"],"hotfix":["hotfix-proof"]}"#);
     write_hook(
-        &fx.remote.repo.join("own"),
+        &fx.remote.repo().join("own"),
         "reference-transaction",
         b"#!/bin/sh\nif [ \"$1\" = prepared ] && grep -q ' refs/heads/main$'; then\n  echo \"origin's own hook keeps main\" >&2\n  exit 1\nfi\n",
     );
     write(
-        &fx.remote.repo,
+        fx.remote.repo(),
         "wuji/guard.json",
         br#"{"origin_branch":"main","integration_branch":"integration","remote":"origin","chain":"own/hooks"}"#,
     );

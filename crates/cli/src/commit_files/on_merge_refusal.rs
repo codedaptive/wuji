@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
-use folders::RecordedBase;
+use wuji_types::RecordedBase;
 
-use crate::report::{next_word, ExitCode, OutValue, Report};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
 
 /// None when the folder's record names no merge. A `merge` is exit 3 "refused", before anything is read or written:
 /// the named paths there would carry partner content onto zone/<zone>. Lines: the folder stands on the merge with its

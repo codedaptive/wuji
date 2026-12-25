@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::GitRepo;
 use wuji_system::System;
 use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, write}};
 use gitio::Git;

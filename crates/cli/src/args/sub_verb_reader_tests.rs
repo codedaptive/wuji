@@ -1,5 +1,6 @@
 // codechi:test zit
-use super::{sub_verb_reader, VERBS};
+use super::sub_verb_reader;
+use verbs::args::VERBS;
 
 fn words(line: &[&str]) -> Vec<String> {
     line.iter().map(|word| word.to_string()).collect()

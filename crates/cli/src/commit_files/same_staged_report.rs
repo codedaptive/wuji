@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use wuji_types::Oid;
 
 use super::commit_files_report;
-use crate::report::{next_word, OutValue, Report};
+use verbs::report::{next_word, OutValue, Report};
 
 /// commit_files_report's "same" for `refname` at `old` (its first line and the fields commit, ref, moved and paths
 /// unchanged), with a second line naming the paths a stopped run left staged, a field staged listing them after paths,

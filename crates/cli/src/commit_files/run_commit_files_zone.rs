@@ -4,7 +4,11 @@ use std::path::PathBuf;
 
 use folders::read_zone_merge;
 use gitio::Git;
-use oplog::KillPidProbe;
+use verbs::context::FolderContext;
+use verbs::lock::locked_act_waiting;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, hooked_commit_refusal_report, Report};
+use verbs::zone_pause::refuse_if_paused;
 use wuji_types::{ApplyOutcome, CommitPathsError, CommitPathsFailure, CommitPathsOutcome, LockName, Oid, RefMove};
 
 use super::tip_for_commit::tip_for_commit;
@@ -13,12 +17,10 @@ use super::{
     commit_files_report, commit_paths_error_report, moved_since_read_refusal, on_merge_refusal, same_staged_report,
     squash_zone_next, zone_commit_apply_report, zone_commit_op, PendingCommit,
 };
-use crate::context::FolderContext;
-use crate::lock::locked_act_waiting;
-use crate::opkey::op_key;
-use crate::report::{failure_report, hooked_commit_refusal_report, Report};
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
-use crate::zone_pause::refuse_if_paused;
+use crate::with_op_log;
 
 const VERB: &str = "commit-files";
 /// The pending marker's file name in the zone folder's own git dir.
@@ -40,10 +42,15 @@ pub(super) fn run_commit_files_zone(
     }
     let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), VERB, &folder.toplevel, &[]);
-    locked_act_waiting(&git, &folder.common, &LockName::Join(zone.to_string()), &key, context.join_wait(), &KillPidProbe, VERB, None, || {
-        refuse_if_paused(&git, VERB, zone, &format!("nothing was committed and zone/{zone} did not move"))?;
-        let (tip, index_at_tip) = tip_for_commit(&git, folder, &folder.git_dir.join(MARKER), paths)?;
-        commit_and_move(context, &git, folder, &tip, index_at_tip, paths, message)
+    let join_lock = LockName::Join(zone.to_string());
+    with_op_log(&git, &folder.common, |log| {
+        note_recovered(locked_act_waiting(log, &join_lock, &key, context.join_wait(), &wait_notice, VERB, None, || {
+            let folders = ::folders::Folders::new(&git, log, &System);
+            let nothing = format!("nothing was committed and zone/{zone} did not move");
+            refuse_if_paused(&git, &folders, &System, VERB, zone, &nothing)?;
+            let (tip, index_at_tip) = tip_for_commit(&git, folder, &folder.git_dir.join(MARKER), paths)?;
+            commit_and_move(context, &git, folder, &tip, index_at_tip, paths, message)
+        }))
     })
     .unwrap_or_else(|report| report)
 }

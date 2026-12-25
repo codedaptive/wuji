@@ -2,6 +2,7 @@ use super::{main_config, Fixture, OwnDir};
 use gitio::Git;
 use std::{fs, path::{Path, PathBuf}, sync::OnceLock};
 use testkit::{raw_git, RawGitOpts};
+use wuji_api::{GitRefs, GitRepo};
 
 struct Snapshot {
     root: PathBuf,

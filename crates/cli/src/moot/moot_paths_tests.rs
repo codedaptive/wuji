@@ -2,7 +2,7 @@
 //! moot_paths: noted paths first, else a join's or resolve's files; at most 50 kept, the rest counted.
 
 use super::moot_paths;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn report(verb: &str, files: &[String]) -> Report {
     Report {

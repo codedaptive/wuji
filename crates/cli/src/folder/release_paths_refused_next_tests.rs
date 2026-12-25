@@ -5,7 +5,8 @@
 use std::path::Path;
 
 use super::release_paths_refused_next;
-use crate::report::{fill_next_words, shell_word_for};
+use crate::report::shell_word_for;
+use verbs::report::fill_next_words;
 
 #[test]
 fn release_paths_refused_next_names_the_folder_as_one_word() {

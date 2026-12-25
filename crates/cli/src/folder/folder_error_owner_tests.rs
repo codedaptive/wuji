@@ -4,8 +4,7 @@
 
 use std::path::PathBuf;
 
-use folders::plan::BelowFloor;
-use folders::{FolderError, SweepEstimate};
+use wuji_types::{BelowFloor, FolderError, SweepEstimate};
 
 use super::folder_error_owner;
 

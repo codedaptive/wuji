@@ -1,10 +1,9 @@
 //! paths_refused_report: the report of a save or a join the save rule refused (snapshot's SaveError::PathsRefused;
 //! SPEC-cli 02, "What may be saved" and join by the same rule). paths_refused_report_tests covers it.
 
-use snapshot::RefusedPath;
-use wuji_types::write_json_string;
+use wuji_types::{write_json_string, RefusedPath};
 
-use crate::report::{with_moved_first, ExitCode, OutValue, Report};
+use verbs::report::{with_moved_first, ExitCode, OutValue, Report};
 
 /// The next step of every refusal, save's and join's alike: join has no --path, so it too names save's.
 const NEXT: &str = "ccwuji need <path> when the request needs it, ccwuji save \"<sentence>\" --path <path> to save it \

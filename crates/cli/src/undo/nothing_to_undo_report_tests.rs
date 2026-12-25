@@ -3,7 +3,7 @@
 //! give for this folder, R7). The --json fields are not pinned here.
 
 use super::nothing_to_undo_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// The report with its --json fields left out.
 fn shown(report: Report) -> Report {

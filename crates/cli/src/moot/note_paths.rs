@@ -6,7 +6,7 @@ use super::NOTED_PATHS;
 
 /// Appends each pair's paths, as display text, to NOTED_PATHS, each path once, in the order first met. A poisoned
 /// lock is ignored: the paths are dropped and nothing panics.
-pub fn note_paths(pairs: &[::join::OverlapPair]) {
+pub fn note_paths(pairs: &[wuji_types::OverlapPair]) {
     let Ok(mut noted) = NOTED_PATHS.lock() else {
         return;
     };

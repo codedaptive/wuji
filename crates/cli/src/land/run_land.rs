@@ -1,18 +1,20 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::KillPidProbe;
+use verbs::args::{usage_report, UsageError};
+use verbs::config::Config;
+use verbs::lock::locked_act;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
+use wuji_api::GitRepo;
 use wuji_types::LockName;
 
 use super::{land_checked, parse_land_args};
-use crate::args::{usage_report, UsageError};
-use crate::config::Config;
 use crate::guard::guard_refs_for;
 use crate::integration_folder::{finish_stopped_move, note_finished_move};
 use crate::landing::with_no_evidence_required;
-use crate::lock::locked_act;
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::lock::{wait_notice, FOLDERS_WAIT_DEFAULT};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -43,14 +45,14 @@ fn locked_land(context: &ShellContext, config: &Config, cwd: &Path) -> Report {
         None => format!("ccwuji land {} --actor <name>", words.commit),
     };
     with_op_log(&git, &common, |log| {
-        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+        note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {
             let integration = &refs.integration_branch;
             let finished =
                 finish_stopped_move(&git, log, config, &common, VERB, integration, &context.actor, &repeat, context.folders_wait)?;
             land_checked(&git, log, &common, &refs, &words, &context.actor, &repeat, config, context.folders_wait)
                 .map(|report| note_finished_move(report, finished.as_ref()))
                 .map_err(|report| note_finished_move(report, finished.as_ref()))
-        })
+        }))
     })
     .unwrap_or_else(|report| report)
 }

@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::config::ZoneConfig;
+use verbs::config::ZoneConfig;
 
 #[derive(Default)]
 pub(crate) struct InitRead {

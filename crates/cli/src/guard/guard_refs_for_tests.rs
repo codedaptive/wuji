@@ -3,10 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use land::LandRefs;
+use wuji_types::LandRefs;
 
 use super::guard_refs_for;
-use crate::config::Config;
+use verbs::config::Config;
 
 #[test]
 fn the_configs_branches_and_remote_each_in_their_field() {

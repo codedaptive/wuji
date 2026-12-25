@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 use super::{file_in_the_way_refusal, InstallStep};
 

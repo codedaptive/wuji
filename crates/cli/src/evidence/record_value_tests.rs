@@ -1,11 +1,10 @@
 // codechi:test rit
 //! record_value: every member of the record, the file as an object or null.
 
-use land::{EvidenceAttachment, EvidenceRecord};
-use wuji_types::Oid;
+use wuji_types::{EvidenceAttachment, EvidenceRecord, Oid};
 
 use super::record_value;
-use crate::report::OutValue;
+use verbs::report::OutValue;
 
 const COMMIT: &str = "abcdef0123456789abcdef0123456789abcdef01";
 const TREE: &str = "0123456789abcdef0123456789abcdef01234567";

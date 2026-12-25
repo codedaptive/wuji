@@ -1,7 +1,7 @@
 //! already_undone_report: the report of an undo whose step was already undone: a repeat, never a redo.
 
 use super::UndoStep;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Done (exit 0), outcome "already-done". Lines: op `reversed_op` was already undone by op `undo_op`; then the folder
 /// as the step leaves it: for SetIndex the files are untouched and the work shows as unsaved, for MoveFolder the

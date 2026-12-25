@@ -1,4 +1,4 @@
-use folders::{FolderKind, FolderLeft};
+use wuji_types::{FolderKind, FolderLeft};
 
 use super::{unreachable_folder, BranchFact, UninitFacts, UninitFinding};
 

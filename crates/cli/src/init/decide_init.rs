@@ -1,5 +1,5 @@
 use super::InitDecision;
-use crate::config::Config;
+use verbs::config::Config;
 
 pub fn decide_init(existing: Option<&Config>, wanted: &Config, replace: bool) -> InitDecision {
     let Some(old) = existing else {

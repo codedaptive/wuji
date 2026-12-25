@@ -4,10 +4,10 @@
 
 use std::path::PathBuf;
 
-use folders::FolderError;
+use wuji_types::FolderError;
 
 use super::{folder_error_report, not_removed_report};
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn move_refused_is_a_failure_and_other_errors_pass_through() {

@@ -2,11 +2,10 @@
 //! request_folder_refusal: a zone or attempt folder refuses the request-folder sub-verbs naming its kind; a request
 //! folder does not.
 
-use folders::{FolderKind, FolderRecord};
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid};
 
 use super::request_folder_refusal;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 fn record(kind: FolderKind, request: Option<&str>) -> FolderRecord {
     FolderRecord {

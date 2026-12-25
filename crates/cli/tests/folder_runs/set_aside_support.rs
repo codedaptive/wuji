@@ -1,9 +1,11 @@
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, time::Duration};
 use wuji_system::System;
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_rule, CHILD_ENV};
-use folders::{FolderSetup, SweepEstimate};
+use folders::FolderSetup;
 use gitio::Git;
 use testkit::{raw_git, RawGitOpts, TestRepo};
+use wuji_api::GitRepo;
+use wuji_types::SweepEstimate;
 
 pub struct Fixture {
     pub repo: TestRepo,
@@ -16,7 +18,7 @@ pub struct Fixture {
 
 impl Fixture {
     pub fn new(receipts: bool) -> Self {
-        Self::with_cap(receipts, snapshot::DEFAULT_SIZE_CAP)
+        Self::with_cap(receipts, wuji_types::DEFAULT_SIZE_CAP)
     }
 
     pub fn with_cap(receipts: bool, cap_bytes: u64) -> Self {
@@ -46,7 +48,7 @@ impl Fixture {
             sweep: SweepEstimate { bytes: 0, reason: None }, fs: &System, actor: "fixture".into() };
         let files = oplog::Files::at(&common);
         let log = oplog::Log::new(&git, files.store());
-        folders::make_request_folder_waiting(&setup, &log, "core", "task", &paths(), folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        folders::make_request_folder_waiting(&setup, &log, "core", "task", &paths(), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let f = Self { repo, tmp, git, common, request, tries };
         let saved = f.run(&f.request, &["save", "Start task"]);
         assert!(saved.status.success(), "{saved:?}");
@@ -59,7 +61,7 @@ impl Fixture {
             sweep: SweepEstimate { bytes: 0, reason: None }, fs: &System, actor: "fixture".into() };
         let files = oplog::Files::at(&self.common);
         let log = oplog::Log::new(&self.git, files.store());
-        folders::make_attempts_waiting(&setup, &log, "core", "task", &paths(), 2, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        folders::make_attempts_waiting(&setup, &log, "core", "task", &paths(), 2, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         for n in 1..=2 {
             let dir = self.tries.join(format!("try-{n}"));
             fs::write(dir.join("src/file"), format!("attempt {n}\n")).unwrap();

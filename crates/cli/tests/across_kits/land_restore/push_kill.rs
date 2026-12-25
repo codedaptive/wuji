@@ -7,11 +7,12 @@ use oplog::KillPidProbe;
 use wuji_types::LockName;
 use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
 use testkit::KillPoint;
+use wuji_api::GitRepo;
 
 pub fn interrupt(p: &Prepared, point: KillPoint) {
     let shim = p.kill_shim(); fs::create_dir(&shim).unwrap();
     testkit::write_git_path_verb_kill_shim(&shim, "push", 1, point).unwrap();
-    let output = testkit::run_with_kill_gate(&mut p.child("land_restore::push_kill::rit_remote_push_worker", &shim), &p.f.git.repo).unwrap();
+    let output = testkit::run_with_kill_gate(&mut p.child("land_restore::push_kill::rit_remote_push_worker", &shim), p.f.git.repo()).unwrap();
     assert_eq!(output.status.signal(), Some(9), "actual publish worker must be killed: {output:?}");
     assert_eq!(p.push_count(), 1);
 }
@@ -57,8 +58,8 @@ pub fn recover_leaves_open(p: &Prepared) {
     with_lock(p, || Ok::<_, wuji_types::OplogError>(()));
     let path = p.f.common.join("wuji").join("oplog.jsonl");
     let before = fs::read(&path).unwrap();
-    let no_git = p.f.git.repo.join("rit3-no-git");
-    let called = p.f.git.repo.join("rit3-recovery-called");
+    let no_git = p.f.git.repo().join("rit3-no-git");
+    let called = p.f.git.repo().join("rit3-recovery-called");
     fs::create_dir_all(&no_git).unwrap();
     testkit::write_git_path_shim(&no_git, b"printf 'called\\n' >> \"$RIT_RECOVERY_CALLED\"\nexit 1\n").unwrap();
     let output = p.child("land_restore::push_kill::rit_recover_worker", &no_git).env("RIT_RECOVERY_CALLED", &called).output().unwrap();

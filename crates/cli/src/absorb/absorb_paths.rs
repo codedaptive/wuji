@@ -1,8 +1,7 @@
 //! absorb_paths: which of the snapshot's changed paths absorb may fold, and which save's rule leaves (SPEC-cli 02,
 //! "ccwuji absorb"). absorb_paths_tests covers it.
 
-use ::join::Left;
-use snapshot::{RefusedPath, SavedPath};
+use wuji_types::{Left, RefusedPath, SavedPath};
 
 /// The paths of `saved` that `refused` does not name, in `saved`'s order, for join to fold; and one Left per refused
 /// path, in `refused`'s order, the whole path (start and count None) with the rule's why.

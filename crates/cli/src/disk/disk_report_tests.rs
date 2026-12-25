@@ -1,11 +1,10 @@
 // codechi:test zut
 use std::path::PathBuf;
 
-use folders::{DiskReport, FolderDisk, FolderKind, FolderRecord, GoneEvidence, SkipKind, SkippedFolder, SweepEstimate, UnsavedCounts};
-use wuji_types::Oid;
+use wuji_types::{DiskReport, FolderDisk, FolderKind, FolderRecord, GoneEvidence, Oid, SkipKind, SkippedFolder, SweepEstimate, UnsavedCounts};
 
 use super::{disk_report, FolderHolds, JoinedAnswer};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const BASE: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const REASON: &str = "folders reason text 8812";

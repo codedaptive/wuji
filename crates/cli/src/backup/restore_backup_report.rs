@@ -1,8 +1,8 @@
 //! The report of a `ccwuji restore-backup` that land's restore_backup answered.
 
-use land::Restored;
+use wuji_types::Restored;
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Exit 0 "restored", no owner. No entries: one line saying `host` has no backup on the remote. Else one line per
 /// entry, in land's order. The next step names the host's backup namespace when any ref differs from its backup

@@ -4,11 +4,10 @@
 
 use std::path::PathBuf;
 
-use ::join::{PausedJoin, RestoredJoin};
-use wuji_types::Oid;
+use wuji_types::{Oid, PausedJoin, RestoredJoin};
 
 use super::with_restored;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const COMMIT: &str = "dddddddddddddddddddddddddddddddddddddddd";
 

@@ -20,10 +20,13 @@ use crate::json::{check, Report};
 use crate::support::{raw, with_land_log, Fixture, ZONE, CHILD_ENV};
 use gitio::Git;
 use crate::require_none_rule::require_none_rule;
-use land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash, SquashAnswer};
 use oplog::KillPidProbe;
+use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
-use wuji_types::{IntentClose, LockName, Oid, Op, RefMove, RemoteIntentOutcome};
+use wuji_types::{
+    BatchLandAnswer, EvidenceChecked, IntentClose, LandRefs, LockName, Oid, Op, RefMove, RemoteIntentOutcome, Squash,
+    SquashAnswer,
+};
 
 const SQUASH: &str = "refs/wuji/squash/core";
 const MAIN: &str = "refs/heads/main";
@@ -58,7 +61,7 @@ fn squashed() -> (Fixture, Squash) {
     raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
     let squash = locked(&f, || {
         let SquashAnswer::Made(squash) = with_land_log(&f.git, |log| {
-            land::squash_with_commit_hooks_settling(&f.git, log, &join::Join::new(&f.git, &System), &refs(), "core", SETUP_ACTOR, None, &wuji_types::Receipts(&none))
+            land::squash_with_commit_hooks_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &refs(), "core", SETUP_ACTOR, None, &wuji_types::Receipts(&none))
         }).unwrap().answer else {
             panic!("setup squash was not made");
         };
@@ -74,7 +77,7 @@ fn squashed() -> (Fixture, Squash) {
 fn landed() -> (Fixture, Squash) {
     let (f, squash) = squashed();
     let answer = locked(&f, || with_land_log(&f.git, |log| {
-        land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, &System), &System, &refs(), &squash, SETUP_ACTOR, Some(&require_none_rule()), &wuji_types::Receipts(&none))
+        land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &System, &refs(), &squash, SETUP_ACTOR, Some(&require_none_rule()), &wuji_types::Receipts(&none))
     }).unwrap().answer);
     assert_eq!(answer, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
     (f, squash)
@@ -82,7 +85,7 @@ fn landed() -> (Fixture, Squash) {
 
 /// `ccwuji <args>` run in the main repository, git's config isolated.
 fn ccwuji(f: &Fixture, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(&f.git.repo).env_clear().envs(CHILD_ENV)
+    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(f.git.repo()).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &f.root).env("USERPROFILE", &f.root).env("TMPDIR", &f.tmp.0)
         .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)
         .env("CODETEAM_SESSION", "publish-no-push-test").stdin(Stdio::null()).args(args).output().unwrap()

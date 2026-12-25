@@ -11,7 +11,7 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 use super::remove_plan_file::remove_plan_file;
 use super::{

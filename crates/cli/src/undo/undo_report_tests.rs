@@ -7,7 +7,7 @@
 use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 use super::{undo_report, UndoStep};
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const SNAPSHOT: &str = "0123456789abcdef0123456789abcdef01234567";
 

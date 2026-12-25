@@ -1,11 +1,11 @@
 //! The report of a `ccwuji join` that ran to an answer.
 
-use ::join::BaseJoinAnswer;
+use wuji_types::BaseJoinAnswer;
 
 use super::{base_answer_part, moved_before, save_part, JoinOutcome};
-use crate::report::{failure_report, OutValue, Report};
-use crate::request_base::as_zone_lines;
-use crate::zone_folder_move::followed_folder_note;
+use verbs::report::{failure_report, OutValue, Report};
+use verbs::request_base::as_zone_lines;
+use verbs::zone_folder_move::followed_folder_note;
 
 const VERB: &str = "join";
 

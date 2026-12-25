@@ -1,9 +1,10 @@
 // codechi:test rit
 use wuji_system::System;
 use gitio::Git;
-use land::{GuardError, LandRefs};
 use std::{fs, path::PathBuf};
 use testkit::TestRepo;
+use wuji_api::GitRepo;
+use wuji_types::{GuardError, LandRefs};
 
 const PLAIN: &str = "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}";
 fn refs(origin: &str, integration: &str, remote: &str) -> LandRefs {
@@ -38,7 +39,7 @@ fn rit_guard_config_plain_names_have_the_literal_key_order_and_one_final_newline
     let protected = vec!["candidate".to_owned(), "main".to_owned()];
     land::guard_install_chained(&f.git, &System, &main_refs(), None, &protected).unwrap();
     assert_eq!(fs::read(&f.path).unwrap(), b"{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\",\"protected\":[\"candidate\",\"main\"]}\n");
-    assert_eq!(land::read_guard_file(&f.git, &System).unwrap(), Some(land::GuardFile {
+    assert_eq!(land::read_guard_file(&f.git, &System).unwrap(), Some(wuji_types::GuardFile {
         refs: main_refs(), chain: None, protected,
     }));
 }

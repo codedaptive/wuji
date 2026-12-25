@@ -1,6 +1,6 @@
 // codechi:test zut
 use super::uninit_left_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn uninit_left_report_cases() {

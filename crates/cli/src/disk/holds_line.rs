@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use folders::FolderRecord;
+use wuji_types::FolderRecord;
 
 use super::{FolderHolds, JoinedAnswer};
 

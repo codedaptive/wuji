@@ -7,10 +7,10 @@
 
 use std::path::PathBuf;
 
-use folders::{SetAsideLeft, SetAsideSwept, SweepBuildOutcome, SweptRefs, UnreachableFolder};
+use wuji_types::{SetAsideLeft, SetAsideSwept, SweepBuildOutcome, SweptRefs, UnreachableFolder};
 
 use super::sweep_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const DELETED: [&str; 2] = ["refs/wuji/replayed/gone/abc", "refs/t3/old"];
 const WHY: &str = "/v is on volume 9, the record names 7";

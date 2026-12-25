@@ -7,7 +7,7 @@
 use wuji_types::JoinRunError;
 
 use super::{ask_coordinator_next, restore_why};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Every error is exit 3 "refused": op `undone_op` was undone by op `undo_op` but the paused join was not put back,
 /// then the why lines. The next step is ccwuji undo, whose repeat runs the put-back and the restore again, except

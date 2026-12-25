@@ -2,11 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
-use folders::FolderError;
-use wuji_types::{LockError, Oid};
+use wuji_types::{FolderError, LockError, Oid};
 
 use super::restore_move_refused;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).expect("a valid oid")

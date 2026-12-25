@@ -2,8 +2,8 @@
 //! Ordered would-merge trials through the CLI, using real squashes in throwaway repositories.
 use super::fixture::Landing;
 use crate::{json::{check, Value}, support::{raw, with_land_log}};
-use land::SquashAnswer;
 use wuji_system::System;
+use wuji_types::SquashAnswer;
 
 #[test]
 fn ordered_squashes_merge_cleanly_without_moving_refs() {
@@ -29,7 +29,7 @@ fn second_squash_conflicts_with_first_result_without_moving_refs() {
     let s = Landing::without_remote(false);
     let zone = s.f.commit(&s.f.base, &[("src/file", b"peer work\n")], "peer work\n");
     raw(&s.f.git, &["update-ref", "refs/heads/zone/peer", zone.as_str()]);
-    let SquashAnswer::Made(peer) = s.locked(|| with_land_log(&s.f.git, |log| land::squash_with_commit_hooks_settling(&s.f.git, log, &join::Join::new(&s.f.git, &System), &s.refs, "peer", "land-flow-peer", None, &wuji_types::Receipts(&|_: &std::path::Path| false))).unwrap().answer) else { panic!("expected peer squash") };
+    let SquashAnswer::Made(peer) = s.locked(|| with_land_log(&s.f.git, |log| land::squash_with_commit_hooks_settling(&s.f.git, log, &join::Join::new(&s.f.git, log, &System), &s.refs, "peer", "land-flow-peer", None, &wuji_types::Receipts(&|_: &std::path::Path| false))).unwrap().answer) else { panic!("expected peer squash") };
     s.run("would-merge", Some(peer.commit.as_str()), 0, "merges");
     let before = s.observe();
     let r = check(s.command("would-merge", Some(s.squash.commit.as_str()))

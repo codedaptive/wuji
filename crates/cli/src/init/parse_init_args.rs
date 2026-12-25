@@ -2,13 +2,11 @@
 
 use std::collections::BTreeMap;
 
-use folders::{DEFAULT_BUILD_DIR, DEFAULT_FLOOR_BYTES};
-use snapshot::DEFAULT_SIZE_CAP;
+use wuji_types::{EvidenceRule, HotfixRule, DEFAULT_BUILD_DIR, DEFAULT_FLOOR_BYTES, DEFAULT_SIZE_CAP};
 
 use super::{read_list_flag, read_moot_flag, read_once_flag, read_rule_flag, InitOptions, InitRead};
-use land::{EvidenceRule, HotfixRule};
 
-use crate::config::{Config, FormatterConfig};
+use verbs::config::{Config, FormatterConfig};
 
 /// Reads `rest` word by word; each word is offered to read_rule_flag, then read_moot_flag, then read_once_flag, then
 /// read_list_flag, and

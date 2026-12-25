@@ -1,12 +1,12 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use folders::check_need_paths;
-use folders::plan::sparse_paths;
 use gitio::Git;
+use wuji_api::GitFolder;
+use wuji_types::{check_need_paths, sparse_paths};
 
 use super::refused_paths_report;
-use crate::report::{failure_report, repeat_head_refusal, Report};
+use verbs::report::{failure_report, repeat_head_refusal, Report};
 
 pub fn read_need_paths(git: &Git, toplevel: &Path, raw: &[String]) -> Result<Vec<String>, Report> {
     let fail = |what: String| failure_report("need", &what);

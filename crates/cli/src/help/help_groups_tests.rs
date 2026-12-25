@@ -4,7 +4,7 @@
 //! Unit test: the groups and the verb table are pure data.
 
 use super::{HelpEntry, HELP_GROUPS};
-use crate::args::VERBS;
+use verbs::args::VERBS;
 
 fn entry(name: &str) -> &'static HelpEntry {
     HELP_GROUPS

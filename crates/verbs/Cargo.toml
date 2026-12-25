@@ -1,0 +1,17 @@
+[package]
+name = "verbs"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+wuji-types = { path = "../wuji-types" }
+wuji-api = { path = "../wuji-api" }
+
+[dev-dependencies]
+git-memory = { path = "../git-memory" }
+join-memory = { path = "../join-memory" }
+oplog-memory = { path = "../oplog-memory" }
+snapshot-memory = { path = "../snapshot-memory" }
+system-memory = { path = "../system-memory" }

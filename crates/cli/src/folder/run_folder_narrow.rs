@@ -2,12 +2,13 @@ use wuji_system::System;
 use std::path::Path;
 
 use folders::make::read_zone_merge;
-use folders::{narrow_waiting, FolderKind};
+use folders::narrow_waiting;
+use wuji_types::FolderKind;
 
 use super::{cone_verb_error, folder_error_report, run_cone_verb, unknown_zone_report, zone_merge_paths};
-use crate::config::Config;
+use verbs::config::Config;
 use crate::lock::folder_wait;
-use crate::report::Report;
+use verbs::report::Report;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 

@@ -2,6 +2,7 @@
 //! CLI run_sweep -> real Folders ref choice/deletion and build sweep -> Oplog/Gitio, including the sweep policy.
 use super::fixture::*;
 use crate::support::{raw, write};
+use wuji_api::{GitFolder, GitRepo};
 use wuji_types::{OpPhase, OpResult};
 use std::{fs, path::{Path, PathBuf}};
 
@@ -38,7 +39,7 @@ fn sweep_deletes_extra_closed_snapshot_and_removed_zone_replay_refs_in_one_actor
 fn build_output_is_untouched_without_idle_days_then_zero_clears_only_wuji_build_dirs() {
     let w = World::new();
     write(&w.s.f.request, "target/deep/out", b"1234567890123"); write(&w.s.f.zone, "target/out", b"1234567");
-    write(&w.s.f.git.repo, "target/main", b"main build stays");
+    write(w.s.f.git.repo(), "target/main", b"main build stays");
     let before = observe(&w); let r = app(&w, &["sweep"], 0, "nothing-to-sweep");
     assert_eq!(r.strings("lines"), &["nothing to sweep", "build dirs not swept: no --idle-days"]);
     assert!(r.is_null("freed_bytes")); assert_eq!(observe(&w), before);
@@ -48,7 +49,7 @@ fn build_output_is_untouched_without_idle_days_then_zero_clears_only_wuji_build_
     let mut expected = vec![w.s.f.request.join("target").display().to_string(), w.s.f.zone.join("target").display().to_string()]; expected.sort();
     assert_eq!(removed, expected); assert_eq!(r.number("freed_bytes"), 20); assert!(r.strings("deleted").is_empty());
     assert!(!w.s.f.request.join("target").exists()); assert!(!w.s.f.zone.join("target").exists());
-    assert_eq!(fs::read(w.s.f.git.repo.join("target/main")).unwrap(), b"main build stays");
+    assert_eq!(fs::read(w.s.f.git.repo().join("target/main")).unwrap(), b"main build stays");
     for folder in [&w.s.f.request, &w.s.f.zone, &w.b] {
         assert_eq!(fs::read(folder.join("src/file")).unwrap(), b"base\n");
         assert_eq!(fs::read(folder.join("sub/keep")).unwrap(), b"keep\n");

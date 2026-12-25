@@ -1,7 +1,5 @@
-use folders::{FolderKind, SkipKind, SkippedFolder};
-use wuji_types::write_json_string;
-
-use crate::report::{fill_next_words, next_word, shell_word};
+use verbs::report::{fill_next_words, next_word};
+use wuji_types::{write_json_string, FolderKind, SkipKind, SkippedFolder};
 
 pub fn skipped_entry(folder: &SkippedFolder) -> (String, String) {
     let path = folder.path.display().to_string();
@@ -35,6 +33,5 @@ pub fn skipped_entry(folder: &SkippedFolder) -> (String, String) {
     json.push_str(",\"next\":");
     write_json_string(&mut json, &fill_next_words(&step, str::to_string));
     json.push('}');
-    let step = fill_next_words(&step, shell_word);
     (format!("{path} was not measured: {reason}; next: {step}"), json)
 }

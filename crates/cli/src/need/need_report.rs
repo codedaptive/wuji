@@ -1,6 +1,6 @@
 //! need_report: the report of the paths `ccwuji need` added to a request folder, or found already needed.
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Exit 0. For each of `paths` in order: `added <path> to this folder` when it is in `added`, else `<path> was
 /// already needed by this folder`; then, when it is in `gaps` (outside the work order), `<path> is outside the work

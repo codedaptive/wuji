@@ -10,8 +10,9 @@ use std::path::{Path, PathBuf};
 use wuji_types::Oid;
 
 use super::join_paused_refusal;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
-use crate::zone_pause::PausedZone;
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode, OutValue, Report};
+use verbs::zone_pause::PausedZone;
 
 const MOVED: &str = "refs/heads/req/a/r1 moved as the work was saved first";
 const PAUSED: &str = "zone a is paused in /w/zone-a: after-publish left its replay onto origin conflicted";

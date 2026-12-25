@@ -1,7 +1,6 @@
 //! own_refs: the refs a folder's undo may reach, its own branch and its own snapshot ref.
 
-use folders::plan::{attempt_branch, request_branch, snap_ref, TRYSNAP_REF_PREFIX};
-use folders::{FolderKind, FolderRecord};
+use wuji_types::{attempt_branch, request_branch, snap_ref, FolderKind, FolderRecord, TRYSNAP_REF_PREFIX};
 
 /// Full ref names, the branch first: refs/heads/req/<zone>/<request> and refs/wuji/snap/<zone>/<request> for a
 /// request folder; refs/heads/try/<zone>/<request>/<k> and refs/wuji/trysnap/<zone>/<request>/<k> for attempt

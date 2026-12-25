@@ -1,7 +1,7 @@
 //! A command line once read.
 //! A bare type; parse_args_tests exercises it.
 
-use super::VerbSpec;
+use verbs::args::VerbSpec;
 
 /// `rest` holds every word that is not the verb or a global flag, in order, the words after `--` included
 /// as they are. `dash_dash` is the index in `rest` where the words after the `--` that ends the globals start; None

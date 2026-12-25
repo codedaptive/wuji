@@ -12,15 +12,15 @@
 
 use std::path::PathBuf;
 
-use folders::FolderKind;
 use gitio::Git;
-use snapshot::{folder_saved_state, snapshot_ref_name};
+use snapshot::folder_saved_state;
+use wuji_api::{GitFolder, GitObjects, GitRefs};
 use wuji_system::System;
-use wuji_types::RefMove;
+use wuji_types::{snapshot_ref_name, FolderKind, RefMove};
 
 use super::{ref_moved_on, snapshot_value_to_check, FolderOnRef};
-use crate::config::SnapshotSettings;
-use crate::report::{failure_report, Report};
+use verbs::config::SnapshotSettings;
+use verbs::report::{failure_report, Report};
 use crate::save::snapshot_target_for;
 
 const VERB: &str = "restore";

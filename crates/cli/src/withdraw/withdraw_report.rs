@@ -1,6 +1,6 @@
-use land::WithdrawAnswer;
+use wuji_types::WithdrawAnswer;
 
-use crate::report::{next_word, ExitCode, OutValue, Report};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
 
 pub fn withdraw_report(zone: &str, request: Option<&str>, answer: &WithdrawAnswer) -> Report {
     let (squash_ref, whose, squash_next) = match request {

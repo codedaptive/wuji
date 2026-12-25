@@ -1,6 +1,6 @@
 //! `ccwuji overlap <zone>`'s words: exactly one, a zone the config names.
 
-use crate::config::Config;
+use verbs::config::Config;
 
 /// The zone named in `rest`. Refused, first match wins: any `--` on the line; a word starting with `-`, the first
 /// in line order; no word; a word after the zone; a zone that is not a key of `config`'s zones, naming those keys

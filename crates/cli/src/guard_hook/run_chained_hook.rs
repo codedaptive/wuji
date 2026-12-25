@@ -7,10 +7,10 @@ use std::io::{ErrorKind, Write};
 use std::path::Path;
 use std::process::{Command, ExitStatus, Stdio};
 
-use land::GuardVerdict;
+use wuji_types::GuardVerdict;
 
 use super::{chained_status, guard_hook_report, CHAINED_EXIT};
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 /// Runs `path` with `args` in the current directory, its stdout and stderr the binary's own. With `input`, its stdin
 /// is a pipe given those bytes and then closed (a hook that exits without reading them is not an error); without,

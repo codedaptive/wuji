@@ -4,7 +4,7 @@
 //! ref update, moves nothing.
 //! Unit tests: shell/moves_store_tests.
 
-use crate::args::VerbKind;
+use verbs::args::VerbKind;
 
 /// False for Setup and Hook verbs; true for Agent, Harness and ReadOnly verbs.
 pub(crate) fn moves_store(kind: VerbKind) -> bool {

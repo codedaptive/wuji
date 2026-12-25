@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use folders::FolderRecord;
+use wuji_types::FolderRecord;
 
 /// `path` is the worktree's folder as git lists it, `refname` its branch (a full name, one of the refs named) and
 /// `record` its folder record: a zone folder's kind is Zone.

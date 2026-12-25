@@ -3,10 +3,10 @@ use super::commit::commit;
 use super::git_out::git_out;
 use super::support::Fixture;
 use super::tree::tree;
-use join::{JoinAnswer, PausedJoin, RestoredJoin};
 use oplog::OpCaller;
 use std::{fs, path::PathBuf};
-use wuji_types::{ApplyOutcome, JoinRunError, Oid, OpPhase, ValuedRecord};
+use wuji_api::{GitObjects, GitRefs};
+use wuji_types::{ApplyOutcome, JoinAnswer, JoinRunError, Oid, OpPhase, PausedJoin, RestoredJoin, ValuedRecord};
 
 pub(super) const REQUEST: &str = "refs/heads/requests/rit";
 pub(super) const ZONE: &str = "restore-rit";

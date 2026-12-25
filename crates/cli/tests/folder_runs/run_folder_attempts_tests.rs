@@ -12,9 +12,10 @@ use std::process::{Command, Output, Stdio};
 use wuji_system::System;
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV, FOLDER_USAGE};
 use folders::make::read_folder_record;
-use folders::{FolderKind, FolderSetup, SweepEstimate};
+use folders::FolderSetup;
 use gitio::Git;
-use wuji_types::{Oid, OpPhase, OpRecord};
+use wuji_api::{GitRefs, GitRepo};
+use wuji_types::{FolderKind, Oid, OpPhase, OpRecord, SweepEstimate};
 use oplog::KillPidProbe;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 use std::time::Duration;
@@ -47,10 +48,10 @@ impl Fixture {
         let base = git.rev_parse("HEAD").unwrap().unwrap();
         raw_git(&repo.path, &["branch", "zone/core", base.as_str()], &RawGitOpts::default());
         let common = git.common_dir().unwrap();
-        write_fixture_config(&git.repo, &Config {
+        write_fixture_config(git.repo(), &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
             zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src".into()] })]),
-            root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: snapshot::DEFAULT_SIZE_CAP,
+            root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: wuji_types::DEFAULT_SIZE_CAP,
             floor_bytes: 0, formatter: None,
         }).unwrap();
         let request = repo.path.join("request-folder");
@@ -58,7 +59,7 @@ impl Fixture {
         let files = oplog::Files::at(&common);
         let log = oplog::Log::new(&git, files.store());
         folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task",
-            &["src/a".into(), "Cargo.toml".into()], folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+            &["src/a".into(), "Cargo.toml".into()], wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let request_tip = git.read_ref("refs/heads/req/core/task").unwrap().unwrap();
         let dir = repo.path.join("tries");
         Self { repo, tmp: OwnDir::new(), git, common, request, request_tip, dir }
@@ -211,7 +212,7 @@ fn attempts_run_in_a_zone_folder_are_refused_and_make_nothing() {
     let files = oplog::Files::at(&fx.common);
     let log = oplog::Log::new(&fx.git, files.store());
     folders::make_zone_folder_waiting(&setup(&fx.git, &zone), &log, "core", &["src".into(), "Cargo.toml".into()], None,
-        folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let before = ops(&fx.common).len();
     let refused = fx.folder(&zone, &["attempts", "2", fx.dir_arg()]);
     let out = text(&refused);

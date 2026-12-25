@@ -2,11 +2,10 @@
 //! restore_backup_report: a host with no backup, one line per restored ref in order for each Restored arm, and a
 //! next step that names the refs left as they are only when one differs.
 
-use land::Restored;
-use wuji_types::Oid;
+use wuji_types::{Oid, Restored};
 
 use super::restore_backup_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const A: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const B: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";

@@ -2,7 +2,7 @@
 //! to put this binary on PATH as `ccwuji`. Only install_outcome calls it, on an installed outcome, so
 //! `ccwuji guard status`, refusals and failures never carry the warning.
 
-use crate::report::Report;
+use verbs::report::Report;
 
 /// The next step with a warning: the guard hooks run `ccwuji` by name (land's hook script), so they need this
 /// binary first on PATH under that name. The warning line names this binary's path.

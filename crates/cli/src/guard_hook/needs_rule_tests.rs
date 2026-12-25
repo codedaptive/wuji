@@ -2,8 +2,7 @@
 //! needs_rule: the config's rule is needed unless every origin line is a pack's create (SPEC-land 06, "A pack of
 //! the refs"). Origin is refs/heads/main; expected values are literals from needs_rule's contract.
 
-use land::{OriginEvidence, RefFacts};
-use wuji_types::Oid;
+use wuji_types::{Oid, OriginEvidence, RefFacts};
 
 use super::needs_rule::needs_rule;
 

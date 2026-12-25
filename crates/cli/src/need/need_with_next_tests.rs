@@ -5,7 +5,7 @@
 use wuji_types::StatusPaths;
 
 use super::need_with_next;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 use crate::status::StatusState;
 
 fn need(lines: &[&str]) -> Report {

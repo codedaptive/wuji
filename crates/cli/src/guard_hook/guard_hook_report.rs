@@ -1,8 +1,8 @@
 //! guard_hook_report: the report of the guard's verdict on one hook run.
 
-use land::GuardVerdict;
+use wuji_types::GuardVerdict;
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Allow is exit Done, outcome "allowed", with no lines, owner or next: the binary prints nothing for it
 /// (prints_nothing) and exits 0, which lets git go on, unless a chained hook ran: then it exits with that hook's code

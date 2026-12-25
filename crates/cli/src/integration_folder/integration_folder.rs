@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 
 use gitio::Git;
+use wuji_api::GitFolder;
 
 /// The first worktree that is neither bare nor prunable whose branch is "refs/heads/<integration_branch>"; None
 /// when no worktree has it checked out. It is found from git alone: the integration folder is not a Wuji folder

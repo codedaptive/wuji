@@ -1,9 +1,8 @@
 // codechi:test zut
-use land::Promoted::{Held, Moved, Pushed};
-use wuji_types::Oid;
+use wuji_types::{Oid, Promoted::{Held, Moved, Pushed}};
 
 use super::promoted_report;
-use crate::report::{ExitCode, OutValue::{Bool, Null, Text}};
+use verbs::report::{ExitCode, OutValue::{Bool, Null, Text}};
 
 #[test]
 fn promoted_report_cases() {

@@ -3,7 +3,7 @@
 
 use wuji_types::{JoinError, JoinRunError};
 
-use crate::report::{commit_signing_report, Report};
+use verbs::report::{commit_signing_report, Report};
 
 /// commit_signing_report under `verb`, with `moved`, for the GitError of a Git or a Replay's Git: a replay's
 /// commit_tree, which signs, gives JoinRunError::Replay(JoinError::Git). None for every other error and for a GitError

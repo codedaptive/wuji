@@ -15,7 +15,7 @@
 
 use wuji_types::{GitError, Version};
 
-use crate::report::{failure_report, ExitCode, Report};
+use verbs::report::{failure_report, ExitCode, Report};
 
 /// Four answers. A git killed by a signal (no exit code, stderr ending `git <args> was stopped by signal <n>`) is
 /// Refused (exit 3), outcome "refused", with its stderr as the one line; next, install a working git at gitio's floor

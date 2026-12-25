@@ -1,10 +1,10 @@
 // codechi:test rit
 //! backup_report: what one backup pushed, or that nothing needed updating, and how many refs were already backed up.
 
-use land::Backup;
+use wuji_types::Backup;
 
 use super::backup_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn strings(words: &[&str]) -> Vec<String> {
     words.iter().map(ToString::to_string).collect()

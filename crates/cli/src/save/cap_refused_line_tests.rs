@@ -1,7 +1,7 @@
 // codechi:test rit
 use std::path::PathBuf;
 
-use snapshot::RefusedFile;
+use wuji_types::RefusedFile;
 
 use super::cap_refused_line;
 

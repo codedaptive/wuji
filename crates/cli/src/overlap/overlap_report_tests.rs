@@ -4,10 +4,10 @@
 
 use std::path::PathBuf;
 
-use ::join::OverlapPair;
+use wuji_types::OverlapPair;
 
 use super::overlap_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn pair(first: &str, second: &str, paths: &[&str]) -> OverlapPair {
     OverlapPair {

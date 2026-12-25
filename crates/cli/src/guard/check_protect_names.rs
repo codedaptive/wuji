@@ -1,5 +1,4 @@
-use land::LandRefs;
-use wuji_types::GitError;
+use wuji_types::{GitError, LandRefs};
 
 pub fn check_protect_names(
     names: &[String],

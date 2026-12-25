@@ -4,11 +4,11 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use folders::SweepEstimate;
+use wuji_types::SweepEstimate;
 use gitio::Git;
 
 use super::folder_setup_for;
-use crate::config::Config;
+use verbs::config::Config;
 
 #[test]
 fn the_setup_carries_the_config_floor_the_actor_and_an_unmeasured_sweep() {

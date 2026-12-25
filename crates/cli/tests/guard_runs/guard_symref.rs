@@ -6,10 +6,10 @@
 
 use crate::{hook_bin::hook_bin, support::CHILD_ENV};
 use gitio::Git;
-use land::LandRefs;
 use std::{path::Path, process::{Command, Output, Stdio}};
 use testkit::{path_with_first, TestRepo};
 use wuji_system::System;
+use wuji_types::LandRefs;
 
 fn output(root: &Path, args: &[&str]) -> Output {
     let tmp = crate::support::OwnDir::new();

@@ -1,10 +1,9 @@
 // codechi:test rit
 use crate::support::with_land_log;
 use crate::land_restore::{batch_fixture::{Batch, ACTOR, IDS, INTEGRATION, MAIN}, owed_ops::{locked, raw, refs}, support::{require_publish_done, tree, REQUIRE_NONE}};
-use wuji_types::Oid;
+use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_system::System;
-use land::{BatchBackOutAnswer, CommitFilesAnswer, PublishAnswer};
-use wuji_types::{ChangeId, OpPhase, OpRecord, OpResult, RefMove};
+use wuji_types::{BatchBackOutAnswer, ChangeId, CommitFilesAnswer, Oid, OpPhase, OpRecord, OpResult, PublishAnswer, RefMove};
 use std::{fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
 
 fn records(b: &Batch, kind: &str) -> Vec<OpRecord> {
@@ -50,7 +49,7 @@ fn rit_landing_and_backing_out_one_or_two_members_log_the_tip_and_newest_change_
 #[test]
 fn rit_publish_logs_each_member_cleanup_in_order_and_the_newest_id_on_push_and_origin() {
     let mut b = Batch::new("second", "second");
-    let remote_path = b.f.git.repo.join("batch-remote.git");
+    let remote_path = b.f.git.repo().join("batch-remote.git");
     raw(&b.f, &["init", "--bare", "--quiet", remote_path.to_str().unwrap()]);
     raw(&b.f, &["remote", "add", "origin", remote_path.to_str().unwrap()]);
     raw(&b.f, &["push", "--quiet", "origin", &format!("{}:{MAIN}", b.origin)]);
@@ -78,9 +77,9 @@ fn rit_publish_logs_each_member_cleanup_in_order_and_the_newest_id_on_push_and_o
 fn rit_commit_files_logs_the_named_git_commit_and_newest_batch_identity() {
     let mut b = Batch::new("second", "second"); b.land(0); b.land(1);
     raw(&b.f, &["checkout", "--quiet", "integration"]);
-    fs::write(b.f.git.repo.join("file"), b"named content\n").unwrap();
-    let tree = tree(&b.f.git.repo, b"named content\n");
-    let answer = locked(&b.f, || with_land_log(&b.f.git, |log| land::commit_files_with_commit_hooks(&b.f.git, log, &snapshot::Snapshot::new(&b.f.git, &System), &System, &refs(), &[PathBuf::from("file")], "batch named files\n", ACTOR)));
+    fs::write(b.f.git.repo().join("file"), b"named content\n").unwrap();
+    let tree = tree(b.f.git.repo(), b"named content\n");
+    let answer = locked(&b.f, || with_land_log(&b.f.git, |log| land::commit_files_with_commit_hooks(&b.f.git, log, &snapshot::Snapshot::new(&b.f.git, log, &System, &System), &System, &refs(), &[PathBuf::from("file")], "batch named files\n", ACTOR)));
     let CommitFilesAnswer::Committed { commit } = answer else { panic!("expected Committed: {answer:?}") };
     let made = b.f.git.commit_info(&commit).unwrap();
     assert_eq!((made.tree, made.parents, made.message), (tree, vec![b.landed[1].clone()], "batch named files\n".to_string()));

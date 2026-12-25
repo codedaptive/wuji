@@ -1,8 +1,9 @@
 // codechi:test rit
 use std::fs;
 
-use land::{guard_install_chained, guard_status, read_guard_config, GuardError, GuardState, HookState};
+use land::{guard_install_chained, guard_status, read_guard_config};
 use wuji_system::System;
+use wuji_types::{GuardError, GuardState, HookState};
 
 use super::guard_install_fixture::{git, refs, repo, FOREIGN, PRE_PUSH, REFERENCE_TRANSACTION};
 

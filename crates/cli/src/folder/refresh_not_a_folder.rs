@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use folders::FolderError;
+use wuji_types::FolderError;
 
 use super::folder_error_owner;
-use crate::report::{next_word, ExitCode, Report};
+use verbs::report::{next_word, ExitCode, Report};
 
 /// Exit 3 "not-a-folder": nothing at `path` is a folder Wuji made, for `reason`; nothing changed. The owner is
 /// folder_error_owner's for a NotAFolder that is not this request's folder: whoever put the path there. The next is

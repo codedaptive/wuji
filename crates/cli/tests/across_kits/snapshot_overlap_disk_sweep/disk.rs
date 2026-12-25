@@ -4,7 +4,7 @@ use crate::json::Value;
 use crate::support::{raw, write, REQUEST};
 use wuji_types::{parse_json, JsonValue};
 use std::{fs, path::{Path, PathBuf}, process::Command};
-use wuji_api::LogOps;
+use wuji_api::{GitRefs, GitRepo, LogOps};
 use wuji_system::System;
 
 #[test]
@@ -12,7 +12,7 @@ fn disk_lists_real_zone_and_request_bytes_counts_the_shared_store_once_and_never
     let w = World::new(); write(&w.s.f.request, "src/extra", b"request");
     write(&w.s.f.request, "target/debug/out", b"1234567890123"); write(&w.s.f.zone, "target/out", b"1234567");
     // The unrecorded main checkout must not contribute another folder, or have its target counted/swept.
-    write(&w.s.f.git.repo, "target/out", b"main output is not a Wuji folder");
+    write(w.s.f.git.repo(), "target/out", b"main output is not a Wuji folder");
     let store = bytes_in_tree(&w.s.f.common.join("objects")); assert!(store > 0);
     let before = observe(&w); let r = app(&w, &["disk"], 0, "measured");
     let mut paths = r.strings("folders").to_vec(); paths.sort();
@@ -41,7 +41,7 @@ fn disk_lists_real_zone_and_request_bytes_counts_the_shared_store_once_and_never
 }
 
 fn disk_holds_report(w: &World) -> JsonValue {
-    let output = w.s.f.command(&w.s.f.git.repo, &["--json", "--actor", "snapshot-overlap-disk-sweep", "disk"]).output().unwrap();
+    let output = w.s.f.command(w.s.f.git.repo(), &["--json", "--actor", "snapshot-overlap-disk-sweep", "disk"]).output().unwrap();
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(output.stderr.is_empty(), "{output:?}");
     parse_json(std::str::from_utf8(&output.stdout).unwrap()).unwrap()
@@ -130,7 +130,7 @@ fn disk_answers_every_folder_when_one_joined_read_fails() {
     raw(&w.s.f.git, &["update-ref", "-d", REQUEST]);
     assert!(w.s.f.git.read_ref(REQUEST).unwrap().is_none());
     let before = observe(&w);
-    let output = w.s.f.command(&w.s.f.git.repo, &["--json", "--actor", "snapshot-overlap-disk-sweep", "disk"]).output().unwrap();
+    let output = w.s.f.command(w.s.f.git.repo(), &["--json", "--actor", "snapshot-overlap-disk-sweep", "disk"]).output().unwrap();
     assert_eq!(observe(&w), before);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(output.stderr.is_empty(), "{output:?}");
@@ -180,7 +180,7 @@ fn disk_unknown_reason_for_unbranchable_request_record_is_cli_text() {
 }
 
 fn plain_disk(w: &World, exit: i32) -> String {
-    let output = w.s.f.command(&w.s.f.git.repo, &["--actor", "snapshot-overlap-disk-sweep", "disk"]).output().unwrap();
+    let output = w.s.f.command(w.s.f.git.repo(), &["--actor", "snapshot-overlap-disk-sweep", "disk"]).output().unwrap();
     assert_eq!(output.status.code(), Some(exit), "{output:?}");
     assert!(output.stderr.is_empty(), "{output:?}");
     String::from_utf8(output.stdout).unwrap()

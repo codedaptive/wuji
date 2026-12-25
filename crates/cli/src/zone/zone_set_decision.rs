@@ -1,5 +1,5 @@
 use super::ZoneSetChange;
-use crate::config::Config;
+use verbs::config::Config;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ZoneSetDecision {

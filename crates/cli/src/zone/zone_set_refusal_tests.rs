@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 
 use super::zone_set_refusal;
-use crate::config::{Config, ZoneConfig};
-use crate::report::ExitCode;
+use verbs::config::{Config, ZoneConfig};
+use verbs::report::ExitCode;
 
 fn config() -> Config {
     Config {

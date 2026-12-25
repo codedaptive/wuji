@@ -2,13 +2,14 @@
 use std::{fs, path::Path};
 use crate::json;
 use super::uninit::{initialized, run};
+use wuji_api::GitRepo;
 
 #[test]
 fn foreign_hook_beside_guard_stays() {
     let f = initialized();
     let hook = f.common.join("hooks/post-merge");
     fs::write(&hook, b"#!/bin/sh\nexit 0\n").unwrap();
-    run(&f, &f.git.repo, &["uninit"], "uninit", 0, "removed");
+    run(&f, f.git.repo(), &["uninit"], "uninit", 0, "removed");
     assert_eq!(fs::read(hook).unwrap(), b"#!/bin/sh\nexit 0\n");
     for name in ["pre-push", "reference-transaction"] { assert!(!f.common.join("hooks").join(name).exists()); }
 }
@@ -18,14 +19,14 @@ fn foreign_hook_beside_guard_stays() {
 fn chained_guard_hooks_are_removed_and_chain_named() {
     use std::os::unix::fs::PermissionsExt;
     let f = initialized();
-    let chain = f.git.repo.join("own-hooks");
+    let chain = f.git.repo().join("own-hooks");
     fs::create_dir(&chain).unwrap();
     let own = chain.join("post-merge");
     fs::write(&own, b"#!/bin/sh\nexit 0\n").unwrap();
     fs::set_permissions(&own, fs::Permissions::from_mode(0o755)).unwrap();
-    run(&f, &f.git.repo, &["guard", "install", "--chain", chain.to_str().unwrap()], "guard", 0, "installed");
+    run(&f, f.git.repo(), &["guard", "install", "--chain", chain.to_str().unwrap()], "guard", 0, "installed");
     for name in ["pre-push", "reference-transaction", "post-merge"] { assert!(f.common.join("hooks").join(name).exists()); }
-    let report = run(&f, &f.git.repo, &["uninit"], "uninit", 0, "removed");
+    let report = run(&f, f.git.repo(), &["uninit"], "uninit", 0, "removed");
     assert!(report.lines().contains(chain.to_str().unwrap()));
     for name in ["pre-push", "reference-transaction", "post-merge"] { assert!(!f.common.join("hooks").join(name).exists()); }
     assert_eq!(fs::read(own).unwrap(), b"#!/bin/sh\nexit 0\n");
@@ -44,7 +45,7 @@ fn global_hooks_path_keeps_shared_hooks() {
     let before = names.map(|name| fs::read(hooks.join(name)).unwrap());
     let bin = Path::new(env!("CARGO_BIN_EXE_ccwuji")).parent().unwrap();
     let path = std::env::join_paths(std::iter::once(bin.to_path_buf()).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()))).unwrap();
-    let output = f.command(&f.git.repo, &["--json", "--actor", "test", "uninit"])
+    let output = f.command(f.git.repo(), &["--json", "--actor", "test", "uninit"])
         .env("PATH", &path).env("HOME", &home).env("USERPROFILE", &home).env("GIT_CONFIG_GLOBAL", &global).output().unwrap();
     let report = json::check(output, "uninit", 0, "removed");
     assert!(report.lines().contains(hooks.to_str().unwrap()));
@@ -52,7 +53,7 @@ fn global_hooks_path_keeps_shared_hooks() {
     assert_eq!(names.map(|name| fs::read(hooks.join(name)).unwrap()), before);
     assert!(!f.common.join("wuji").exists());
     let update = std::process::Command::new("git")
-        .current_dir(&f.git.repo)
+        .current_dir(f.git.repo())
         .env("PATH", path)
         .env("HOME", &home)
         .env("USERPROFILE", &home)

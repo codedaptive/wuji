@@ -19,9 +19,10 @@ use std::process::{Command, Output, Stdio};
 
 use wuji_system::System;
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
-use folders::{FolderSetup, SweepEstimate};
+use folders::FolderSetup;
 use gitio::Git;
-use wuji_types::{Oid, OpRecord};
+use wuji_api::{GitFolder, GitRefs, GitRepo};
+use wuji_types::{Oid, OpRecord, SweepEstimate};
 use oplog::KillPidProbe;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 use std::time::Duration;
@@ -31,7 +32,7 @@ const REQUEST: &str = "refs/heads/req/core/task";
 
 /// The request's snapshot ref, named by folders' own builder.
 fn snap() -> String {
-    folders::plan::snap_ref("core", "task").unwrap()
+    wuji_types::snap_ref("core", "task").unwrap()
 }
 
 struct Fixture {
@@ -60,17 +61,17 @@ impl Fixture {
         let base = git.rev_parse("HEAD").unwrap().unwrap();
         raw_git(&repo.path, &["branch", "zone/core", base.as_str()], &RawGitOpts::default());
         let common = git.common_dir().unwrap();
-        write_fixture_config(&git.repo, &Config {
+        write_fixture_config(git.repo(), &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
             zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src/a".into()] })]),
-            root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: snapshot::DEFAULT_SIZE_CAP,
+            root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: wuji_types::DEFAULT_SIZE_CAP,
             floor_bytes: 0, formatter: None,
         }).unwrap();
         let request = repo.path.join("request-folder");
         oplog::recover(&git, &common).unwrap();
         let files = oplog::Files::at(&common);
         let log = oplog::Log::new(&git, files.store());
-        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths(), folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths(), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let saved = command(&repo.path, &tmp.0, &request).args(["save", "Start the task"]).output().unwrap();
         assert!(saved.status.success(), "fixture save: {}", text(&saved));
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
@@ -266,11 +267,11 @@ fn a_joined_request_that_never_saved_is_removed() {
     let fx = Fixture::new();
     let request = fx.repo.path.join("never-saved");
     let branch = "refs/heads/req/core/never-saved";
-    let snapshot = folders::plan::snap_ref("core", "never-saved").unwrap();
+    let snapshot = wuji_types::snap_ref("core", "never-saved").unwrap();
     oplog::recover(&fx.git, &fx.common).unwrap();
     let files = oplog::Files::at(&fx.common);
     let log = oplog::Log::new(&fx.git, files.store());
-    folders::make_request_folder_waiting(&setup(&fx.git, &request), &log, "core", "never-saved", &paths(), folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
+    folders::make_request_folder_waiting(&setup(&fx.git, &request), &log, "core", "never-saved", &paths(), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
         .unwrap();
     fs::write(request.join("src/a/a.txt"), b"committed without save\n").unwrap();
     raw_git(&request, &["add", "src/a/a.txt"], &RawGitOpts::default());
@@ -391,7 +392,7 @@ fn a_request_folder_with_attempts_left_is_refused_naming_keep_and_drop() {
     oplog::recover(&fx.git, &fx.common).unwrap();
     let files = oplog::Files::at(&fx.common);
     let log = oplog::Log::new(&fx.git, files.store());
-    folders::make_attempts_waiting(&setup(&fx.git, &tries), &log, "core", "task", &paths(), 1, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    folders::make_attempts_waiting(&setup(&fx.git, &tries), &log, "core", "task", &paths(), 1, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let try_branch = fx.git.read_ref("refs/heads/try/core/task/1").unwrap();
     assert!(try_branch.is_some());
     let before = ops(&fx.common).len();
@@ -416,7 +417,7 @@ fn attempt_unborn_head_remove_refuses_with_try_branch_next() {
     oplog::recover(&fx.git, &fx.common).unwrap();
     let files = oplog::Files::at(&fx.common);
     let log = oplog::Log::new(&fx.git, files.store());
-    folders::make_attempts_waiting(&setup(&fx.git, &tries), &log, "core", "task", &paths(), 1, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    folders::make_attempts_waiting(&setup(&fx.git, &tries), &log, "core", "task", &paths(), 1, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let attempt = tries.join("try-1");
     raw_git(&attempt, &["checkout", "--orphan", "unborn-test"], &RawGitOpts::default());
     let branch = fx.git.read_ref("refs/heads/try/core/task/1").unwrap();
@@ -439,7 +440,7 @@ fn a_zone_folder_is_refused_and_nothing_is_removed() {
     oplog::recover(&fx.git, &fx.common).unwrap();
     let files = oplog::Files::at(&fx.common);
     let log = oplog::Log::new(&fx.git, files.store());
-    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), &log, "core", &paths(), None, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), &log, "core", &paths(), None, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let zone_tip = fx.git.read_ref("refs/heads/zone/core").unwrap();
     let before = ops(&fx.common).len();
     let refused = fx.remove(&zone);
@@ -509,7 +510,7 @@ fn a_request_folder_whose_parent_refuses_reading_is_unreachable_and_nothing_chan
     oplog::recover(&fx.git, &fx.common).unwrap();
     let files = oplog::Files::at(&fx.common);
     let log = oplog::Log::new(&fx.git, files.store());
-    folders::make_request_folder_waiting(&setup(&fx.git, &other), &log, "core", "other", &paths(), folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    folders::make_request_folder_waiting(&setup(&fx.git, &other), &log, "core", "other", &paths(), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let branch = "refs/heads/req/core/other";
     let tip = fx.git.read_ref(branch).unwrap();
     let listed = listed_path(&fx.git, branch);
@@ -568,7 +569,7 @@ fn force_remove_unreachable_folder_changes_nothing() {
     let other = shut.join("other");
     let files = oplog::Files::at(&fx.common);
     let log = oplog::Log::new(&fx.git, files.store());
-    folders::make_request_folder_waiting(&setup(&fx.git, &other), &log, "core", "other", &paths(), folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    folders::make_request_folder_waiting(&setup(&fx.git, &other), &log, "core", "other", &paths(), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let tip = fx.git.read_ref("refs/heads/req/core/other").unwrap();
     let before = ops(&fx.common).len();
     fs::set_permissions(&shut, fs::Permissions::from_mode(0o000)).unwrap();
@@ -633,7 +634,7 @@ fn force_remove_through_symlinked_parent() {
     let request = real.join("other");
     let files = oplog::Files::at(&fx.common);
     let log = oplog::Log::new(&fx.git, files.store());
-    folders::make_request_folder_waiting(&setup(&fx.git, &request), &log, "core", "other", &paths(), folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    folders::make_request_folder_waiting(&setup(&fx.git, &request), &log, "core", "other", &paths(), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     fs::write(request.join("src/a/a.txt"), b"unsaved work\n").unwrap();
     let out = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
         .args(["--actor", ACTOR, "--json", "folder", "remove", link.join("other").to_str().unwrap(), "--force"])
@@ -703,7 +704,7 @@ fn force_remove_saved_zone_folder_removes_it_and_keeps_the_zone_tip() {
     oplog::recover(&fx.git, &fx.common).unwrap();
     let files = oplog::Files::at(&fx.common);
     let log = oplog::Log::new(&fx.git, files.store());
-    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), &log, "core", &paths(), None, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), &log, "core", &paths(), None, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let zone_tip = fx.git.read_ref("refs/heads/zone/core").unwrap().unwrap();
     let out = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
         .args(["--actor", ACTOR, "--json", "folder", "remove", zone.to_str().unwrap(), "--force"])
@@ -721,7 +722,7 @@ fn force_remove_unsaved_zone_folder_fails_and_removes_nothing() {
     oplog::recover(&fx.git, &fx.common).unwrap();
     let files = oplog::Files::at(&fx.common);
     let log = oplog::Log::new(&fx.git, files.store());
-    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), &log, "core", &paths(), None, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), &log, "core", &paths(), None, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let zone_tip = fx.git.read_ref("refs/heads/zone/core").unwrap();
     let file = zone.join("src/a/new.txt");
     fs::write(&file, b"unsaved work\n").unwrap();
@@ -747,7 +748,7 @@ fn force_remove_staged_zone_folder_fails_and_removes_nothing() {
     oplog::recover(&fx.git, &fx.common).unwrap();
     let files = oplog::Files::at(&fx.common);
     let log = oplog::Log::new(&fx.git, files.store());
-    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), &log, "core", &paths(), None, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    folders::make_zone_folder_waiting(&setup(&fx.git, &zone), &log, "core", &paths(), None, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let zone_tip = fx.git.read_ref("refs/heads/zone/core").unwrap();
     let file = zone.join("src/a/a.txt");
     fs::write(&file, b"staged work\n").unwrap();

@@ -4,8 +4,7 @@
 
 use std::path::Path;
 
-use folders::{FolderKind, FolderRecord, UnsavedCounts};
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid, UnsavedCounts};
 
 use super::{holds_line, FolderHolds, JoinedAnswer};
 

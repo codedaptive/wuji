@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 
 use super::{read_list_flag, InitRead};
-use crate::config::ZoneConfig;
+use verbs::config::ZoneConfig;
 
 /// One row: the flag, the words after it, the answer, and the words left unread.
 type Row = (&'static str, &'static [&'static str], Result<bool, String>, &'static [&'static str]);

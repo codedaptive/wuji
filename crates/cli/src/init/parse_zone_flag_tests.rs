@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::parse_zone_flag;
-use crate::config::ZoneConfig;
+use verbs::config::ZoneConfig;
 
 fn paths(items: &[&str]) -> ZoneConfig {
     ZoneConfig { paths: items.iter().map(|p| p.to_string()).collect() }

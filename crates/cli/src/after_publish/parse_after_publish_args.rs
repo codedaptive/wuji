@@ -1,7 +1,7 @@
 //! The words of `ccwuji after-publish` after its globals: the published zone and each --move.
 
 use super::AfterPublishArgs;
-use crate::config::Config;
+use verbs::config::Config;
 
 /// Reads `rest`; `dash_dash` is where the line's `--` stood, if it had one. The published zone may be left out when
 /// at least one --move is given: after a hotfix no zone was published (SPEC-cli 06). The first failure, in this

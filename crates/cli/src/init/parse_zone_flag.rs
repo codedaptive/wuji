@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use crate::config::ZoneConfig;
+use verbs::config::ZoneConfig;
 
 pub(crate) fn parse_zone_flag(
     zones: &mut BTreeMap<String, ZoneConfig>,

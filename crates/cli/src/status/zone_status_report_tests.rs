@@ -7,8 +7,8 @@ use std::path::PathBuf;
 use wuji_types::Oid;
 
 use super::zone_status_report;
-use crate::report::{ExitCode, OutValue};
-use crate::zone_pause::PausedZone;
+use verbs::report::{ExitCode, OutValue};
+use verbs::zone_pause::PausedZone;
 
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const C: &str = "cccccccccccccccccccccccccccccccccccccccc";

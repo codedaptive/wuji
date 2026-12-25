@@ -1,7 +1,6 @@
 //! snapshot_target_for: the snapshot target a save in a folder writes to, read from the folder's record.
 
-use folders::{FolderKind, FolderRecord};
-use snapshot::SnapshotTarget;
+use wuji_types::{FolderKind, FolderRecord, SnapshotTarget};
 
 /// The record's zone and request with `actor`, and the attempt from the record's kind: Some(k) for an attempt
 /// folder k, so the save moves refs/wuji/trysnap/<zone>/<request>/<k>, and None for a request folder,

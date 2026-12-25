@@ -2,8 +2,7 @@
 //! moved since.
 //! A bare type; with_base_status_tests exercises it.
 
-use folders::RequestPartner;
-use wuji_types::Oid;
+use wuji_types::{Oid, RequestPartner};
 
 /// `base` is the folder record's base; `partners` the partners merged into it, in record order, empty for a plain
 /// request; `moved` the names of the partners whose side, as join reads it, is gone or no longer the recorded tip, in

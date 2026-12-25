@@ -8,7 +8,7 @@
 use wuji_types::{Oid, OpPhase, OpRecord, RefMove};
 
 use super::log_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn record(op_id: &str) -> OpRecord {
     OpRecord {

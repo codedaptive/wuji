@@ -3,6 +3,7 @@ use std::{fs, os::unix::process::{CommandExt, ExitStatusExt}, path::{Path, PathB
 use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_shim};
 use crate::support::{raw, GIT_WORDS};
 use super::uninit::{initialized, run};
+use wuji_api::GitRepo;
 
 const KILL_AFTER_WORKTREE_REMOVE: &[u8] = br#"worker=$PPID
 if [ "$(git_word 1 "$@")" = worktree ] && [ "$(git_word 2 "$@")" = remove ]; then
@@ -65,7 +66,7 @@ fn an_uninit_stopped_after_a_worktree_remove_is_finished_by_a_plain_repeat() {
         .chain(paths)).unwrap();
     let mut worker = test_child("uninit_kill::uninit_worker").unwrap();
     worker.env("WUJI_TEST_ROOT", &f.root).env("WUJI_TEST_TMP", &f.tmp.0)
-        .env("WUJI_TEST_REPO", &f.git.repo).env("WUJI_TEST_PATH", path);
+        .env("WUJI_TEST_REPO", f.git.repo()).env("WUJI_TEST_PATH", path);
     let killed = run_with_kill_gate(&mut worker, &f.root).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
     let records = oplog::read_op_log(&f.common).unwrap().records;
@@ -77,7 +78,7 @@ fn an_uninit_stopped_after_a_worktree_remove_is_finished_by_a_plain_repeat() {
     assert!(!added.iter().any(|r| r.op_id == *op_id && r.phase == Done));
     assert!(oplog::open_intent(&f.common, op_id).unwrap().is_some());
 
-    run(&f, &f.git.repo, &["uninit"], "uninit", 0, "removed");
+    run(&f, f.git.repo(), &["uninit"], "uninit", 0, "removed");
     assert!(!f.common.join("wuji").exists(), "{}", String::from_utf8_lossy(&Command::new("find").arg(f.common.join("wuji")).output().unwrap().stdout));
     assert!(!oplog::oplog_path(&f.common).exists());
     assert!(!f.request.exists());

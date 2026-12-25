@@ -1,6 +1,7 @@
 // codechi:test rit
 use crate::{objects::assert_one_rebase, paused::Paused, support::*};
 use std::fs;
+use wuji_api::{GitObjects, GitRefs};
 
 #[test]
 fn resolve_move_refusal_names_zone_changed_path_and_snapshot_that_keeps_local_work() {

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use wuji_types::StatusPaths;
 
 use super::zone_unsaved_failure;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn zone_unsaved_failure_reports_sorted_unique_unsaved_paths() {

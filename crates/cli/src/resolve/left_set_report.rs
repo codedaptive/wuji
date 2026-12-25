@@ -1,8 +1,5 @@
-use ::join::LeftPartner;
-use wuji_types::write_json_string;
-
-use crate::json::write_json_strings;
-use crate::report::{OutValue, Report};
+use verbs::report::{OutValue, Report};
+use wuji_types::{write_json_string, write_json_strings, LeftPartner};
 
 pub(crate) fn left_set_report(report: Report, partners: &[LeftPartner]) -> Report {
     let mut lines = report.lines;

@@ -11,12 +11,12 @@
 use std::path::Path;
 
 use gitio::Git;
-use land::{missing_evidence, EvidenceGap, EvidenceRule, EvidenceStage};
-use wuji_types::{GitError, Oid};
+use land::missing_evidence;
+use wuji_types::{EvidenceGap, EvidenceRule, EvidenceStage, GitError, Oid};
 
 use super::{evidence_list_report, resolve_evidence_target, EvidenceTarget};
-use crate::config::Config;
-use crate::report::{failure_report, Report};
+use verbs::config::Config;
+use verbs::report::{failure_report, Report};
 
 const VERB: &str = "evidence";
 

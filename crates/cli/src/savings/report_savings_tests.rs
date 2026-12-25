@@ -1,8 +1,9 @@
 // codechi:test zit
 //! report_savings: the first Saved field's value, or None.
 
-use super::{report_savings, Savings};
-use crate::report::{ExitCode, OutValue, Report};
+use super::report_savings;
+use verbs::report::{ExitCode, OutValue, Report};
+use verbs::savings::Savings;
 
 fn report(fields: Vec<(String, OutValue)>) -> Report {
     Report {

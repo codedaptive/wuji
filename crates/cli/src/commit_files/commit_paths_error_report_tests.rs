@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use wuji_types::{CommitPathsError, GitError, IndexTreeError, Oid, TreeWithPathsRefusal};
 
 use super::commit_paths_error_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const INSIDE: &str = "name paths inside the folder, relative to its top";
 const FILES: &str = "name the files inside the folder, not the folder that holds them";

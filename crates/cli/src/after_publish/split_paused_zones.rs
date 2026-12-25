@@ -6,16 +6,17 @@
 
 use std::path::Path;
 
-use folders::{folder_presence, FolderError, Presence};
+use folders::folder_presence;
 use gitio::Git;
+use verbs::folder_records::skip_gone_folder;
+use verbs::report::Report;
+use verbs::zone_pause::{read_zone_pause, PausedZone};
+use wuji_api::{GitFolder, GitRepo};
 use wuji_system::System;
+use wuji_types::{FolderError, Presence};
 
 use super::{after_publish_failure, NamedZone, ZonePauseOutcome};
-use crate::folder_records::skip_gone_folder;
-use crate::report::Report;
-use crate::zone_pause::{read_zone_pause, PausedZone};
 
-/// The zones after-publish may move, then the paused ones with their pauses.
 type Split = (Vec<NamedZone>, Vec<(String, ZonePauseOutcome)>);
 
 pub(crate) fn split_paused_zones(git: &Git, named: Vec<NamedZone>) -> Result<Split, Report> {
@@ -37,7 +38,7 @@ fn zone_pause(git: &Git, folder: Option<&Path>) -> Result<Option<PausedZone>, St
     let read =
         git.git_dir(folder).map(Some).map_err(|_| format!("git could not find the git dir of {}", folder.display()));
     match skip_gone_folder(read, || listed_presence(git, folder))? {
-        Some(git_dir) => read_zone_pause(&git_dir, folder),
+        Some(git_dir) => read_zone_pause(&System, &git_dir, folder),
         None => Ok(None),
     }
 }

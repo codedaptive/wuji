@@ -1,7 +1,7 @@
 //! The usage report of a verb that takes no arguments and was given some.
 
-use super::{usage_report, UsageError};
-use crate::report::Report;
+use verbs::args::{usage_report, UsageError};
+use verbs::report::Report;
 
 /// None when `rest` is empty; else usage_report for `verb` with the reason "<verb> takes no arguments", in the
 /// form `json` asks for.

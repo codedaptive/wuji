@@ -1,8 +1,8 @@
 //! The report of a `ccwuji rereview` that land answered: its re-review diff and whether the patch is the same.
 
-use wuji_types::Oid;
+use wuji_types::{Oid, RereviewAnswer};
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Exit 0 Done, no owner: one line per line of `answer.text`, in order ("the range-diff is empty" when it has
 /// none). Fields: reviewed and new, each the commit id, then same_patch, `answer.same_patch`.
@@ -11,7 +11,7 @@ use crate::report::{ExitCode, OutValue, Report};
 /// is outcome "same-patch", next saying `new` carries the same patch as `reviewed` and leaving to the caller
 /// whether the review of `reviewed` still holds on the new base: the same patch says nothing about the base it
 /// now sits on, so the report never says the review holds.
-pub fn rereview_report(reviewed: &Oid, new: &Oid, answer: &land::RereviewAnswer) -> Report {
+pub fn rereview_report(reviewed: &Oid, new: &Oid, answer: &RereviewAnswer) -> Report {
     let mut lines: Vec<String> = answer.text.lines().map(str::to_string).collect();
     if lines.is_empty() {
         lines.push("the range-diff is empty".to_string());

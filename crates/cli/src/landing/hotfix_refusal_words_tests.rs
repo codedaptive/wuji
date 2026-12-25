@@ -1,7 +1,6 @@
 // codechi:test zut
 
-use land::HotfixRefusal;
-use wuji_types::PushRefusal;
+use wuji_types::{HotfixRefusal, PushRefusal};
 
 use super::hotfix_refusal_words;
 

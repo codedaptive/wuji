@@ -1,10 +1,9 @@
 //! The report of a `ccwuji bisect` that land's bisect answered.
 
-use land::{BisectAnswer, BisectNotFound, BisectReport, Culprit};
-use wuji_types::Oid;
+use wuji_types::{BisectAnswer, BisectNotFound, BisectReport, Culprit, Oid};
 
 use super::{culprit_line, probe_line};
-use crate::report::{next_word, ExitCode, OutValue, Report};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
 
 const VERB: &str = "bisect";
 

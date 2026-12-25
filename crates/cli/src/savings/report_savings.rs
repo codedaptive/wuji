@@ -1,7 +1,7 @@
 //! The savings a report carries.
 
-use super::Savings;
-use crate::report::{OutValue, Report};
+use verbs::report::{OutValue, Report};
+use verbs::savings::Savings;
 
 /// The value of the first field that is OutValue::Saved; None when no field is.
 pub fn report_savings(report: &Report) -> Option<&Savings> {

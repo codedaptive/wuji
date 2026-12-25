@@ -2,6 +2,7 @@
 use crate::{json::check, support::*};
 use std::fs;
 use std::time::Duration;
+use wuji_api::{GitObjects, GitRefs};
 
 #[test]
 fn save_hook_refusals_with_and_without_formatter() {
@@ -99,12 +100,12 @@ fn attempt_save_uses_trysnap_and_keeps_request_branch_snapshot_and_change_id() {
     let files = oplog::Files::at(&f.common);
     let log = oplog::Log::new(&f.git, files.store());
     folders::make_attempts_waiting(&setup(&f.git, &attempts), &log, "core", "task", &["src".into(), "sub".into()], 1,
-        folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let path = attempts.join("try-1"); write(&path, "src/file", b"attempt saved output\n");
     let report = check(f.command(&path, &["--json", "save", "Save attempt"]).output().unwrap(), "save", 0, "saved");
     assert_eq!(report.text("next"), "wait for the harness to keep or drop the attempts");
     let attempt = f.git.read_ref("refs/heads/try/core/task/1").unwrap().unwrap();
-    let try_snap = f.git.read_ref(&format!("{}core/task/1", folders::plan::TRYSNAP_REF_PREFIX)).unwrap().unwrap();
+    let try_snap = f.git.read_ref(&format!("{}core/task/1", wuji_types::TRYSNAP_REF_PREFIX)).unwrap().unwrap();
     assert_eq!(report.text("commit"), attempt.as_str()); assert_eq!(f.head(), request);
     assert_eq!(f.git.read_ref(SNAP).unwrap(), snap);
     assert_eq!(f.blob(&attempt, "src/file"), b"attempt saved output\n");

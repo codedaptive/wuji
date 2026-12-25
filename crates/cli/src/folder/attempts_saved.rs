@@ -1,12 +1,12 @@
-use folders::attempts::attempts_of;
 use gitio::Git;
-use snapshot::{folder_saved_state, SnapshotTarget};
+use snapshot::folder_saved_state;
+use wuji_api::{GitFolder, GitRefs};
 use wuji_system::System;
-use wuji_types::GitError;
+use wuji_types::{attempts_of, GitError, SnapshotTarget};
 
 use super::attempt_snapshot_failure;
-use crate::config::SnapshotSettings;
-use crate::report::{failure_report, Report};
+use verbs::config::SnapshotSettings;
+use verbs::report::{failure_report, Report};
 
 const VERB: &str = "folder";
 

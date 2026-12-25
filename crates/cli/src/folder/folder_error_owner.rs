@@ -4,7 +4,7 @@
 //! and move_integration_folder), and the not-a-folder refusals of run_folder_remove, cone_not_a_folder,
 //! refresh_not_a_folder and restore_move_refused.
 
-use folders::FolderError;
+use wuji_types::FolderError;
 
 /// The zone's coordinator for a missing zone branch or a zone's standing folder; this request for a folder not
 /// joined, or for a NotAFolder where `own_folder` (the verb's folder is this request's or an attempt's, or the path

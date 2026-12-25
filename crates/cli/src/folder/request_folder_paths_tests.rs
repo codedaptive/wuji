@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use super::request_folder_paths;
-use crate::config::Config;
+use verbs::config::Config;
 
 fn config(root_files: &[&str]) -> Config {
     Config {

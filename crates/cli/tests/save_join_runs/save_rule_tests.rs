@@ -2,6 +2,7 @@
 use crate::{json::Value, support::*};
 use std::fs;
 use std::time::Duration;
+use wuji_api::GitRefs;
 
 fn item(path: &str, key: &str, value: &str) -> Value {
     Value::Object(vec![("path".into(), Value::Text(path.into())), (key.into(), Value::Text(value.into()))])
@@ -52,7 +53,7 @@ fn save_allows_a_needed_path() {
     oplog::recover(&f.git, &f.common).unwrap();
     let files = oplog::Files::at(&f.common);
     let log = oplog::Log::new(&f.git, files.store());
-    folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "core", "needed", &["src".into()], folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
+    folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "core", "needed", &["src".into()], wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
         .unwrap();
     crate::json::check(f.command(&folder, &["--json", "need", "sub"]).output().unwrap(), "need", 0, "needed");
     write(&folder, "sub/keep", b"needed work\n");
@@ -68,7 +69,7 @@ fn save_in_a_whole_folder_commits_a_root_file_and_a_new_top_level_folder() {
     oplog::recover(&f.git, &f.common).unwrap();
     let files = oplog::Files::at(&f.common);
     let log = oplog::Log::new(&f.git, files.store());
-    folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "core", "whole", &[".".into()], folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
+    folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "core", "whole", &[".".into()], wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
         .unwrap();
     write(&folder, "new-root", b"root work\n");
     write(&folder, "fresh/file", b"fresh work\n");

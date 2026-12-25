@@ -1,6 +1,6 @@
 //! zone_move_lines: what land's after_publish did with one zone, in the cli's words.
 
-use land::ZoneMove;
+use wuji_types::ZoneMove;
 
 /// Moved: the zone's move from old to new, then one line per open request that rebases at its next join. Current:
 /// the zone already holds origin and its branch did not move. Conflicted: the zone left in place, the commit whose

@@ -4,6 +4,7 @@
 //! under an open intent is refused when the new commit lacks the rule's publish evidence, and with no rule at all;
 //! bad config refuses an origin move but does not prevent an unguarded ref from moving.
 use crate::{guard_fixture::Guard, json::check, support::write_fixture_rule};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{Oid, Op, RefMove, WUJI_OP_ENV};
 
 const MAIN: &str = "refs/heads/main";
@@ -71,7 +72,7 @@ fn guard_refuses_an_origin_move_under_an_open_intent_without_the_publish_evidenc
         let g = Guard::new();
         let proven = g.f.commit(&g.f.base, &[("src/file", b"proven work\n")], "proven work\n");
         record(&g, "ccjin-proven", &proven);
-        write_fixture_rule(&g.f.git.repo, &g.f.init_args, rule).unwrap();
+        write_fixture_rule(g.f.git.repo(), &g.f.init_args, rule).unwrap();
         open_intent(&g, "guard-zit-unproven", &g.new);
         open_intent(&g, "guard-zit-proven", &proven);
         let before = g.branches();

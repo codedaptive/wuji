@@ -2,7 +2,7 @@
 //! before it is in the record.
 //! Pure: builds the report from its arguments; apply_failure_tests pins its text.
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 use super::RecordItem;
 

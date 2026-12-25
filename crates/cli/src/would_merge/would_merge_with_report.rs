@@ -2,11 +2,10 @@
 
 use std::path::PathBuf;
 
-use land::{Squash, WouldMergeWith};
-use wuji_types::Oid;
+use wuji_types::{Oid, Squash, WouldMergeWith};
 
 use crate::landing::CHANGE_CONFLICT_NEXT;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const VERB: &str = "would-merge";
 const NOTHING_REACHED: &str = "no ref moved; any merge commit the trial wrote is reached by nothing";

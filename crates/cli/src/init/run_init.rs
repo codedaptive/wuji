@@ -1,13 +1,17 @@
 use std::path::Path;
 
 use gitio::Git;
-use land::{check_hooks_path, HooksPathError, SharedHooksPath};
+use land::check_hooks_path;
+use verbs::args::{usage_report, UsageError};
+use verbs::config::{config_path, read_config, write_config};
+use verbs::context::{repository_error, repository_report};
+use verbs::report::{failure_report, Report};
+use wuji_api::GitRepo;
+use wuji_system::System;
+use wuji_types::{HooksPathError, SharedHooksPath};
 
 use super::{decide_init, init_report, parse_init_args, InitDecision};
-use crate::args::{usage_report, ParsedArgs, UsageError};
-use crate::config::{config_path, read_config, write_config};
-use crate::context::{repository_error, repository_report};
-use crate::report::{failure_report, Report};
+use crate::args::ParsedArgs;
 use crate::shell::config_refusal;
 
 const VERB: &str = "init";
@@ -25,7 +29,7 @@ pub fn run_init(args: &ParsedArgs, cwd: &Path) -> Report {
         Err(error) => return repository_report(VERB, &repository_error(cwd, error)),
     };
     let path = config_path(&common);
-    let existing = match read_config(&common) {
+    let existing = match read_config(&System, &common) {
         Ok(existing) => existing,
         Err(error) => return config_refusal(VERB, &error, &path),
     };
@@ -41,7 +45,7 @@ pub fn run_init(args: &ParsedArgs, cwd: &Path) -> Report {
     }
     let decision = decide_init(existing.as_ref(), &options.config, options.replace);
     if matches!(decision, InitDecision::Write | InitDecision::Replace { .. }) {
-        if let Err(error) = write_config(&common, &options.config) {
+        if let Err(error) = write_config(&System, &common, &options.config) {
             return failure_report(VERB, &error.reason);
         }
     }

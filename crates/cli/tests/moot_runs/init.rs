@@ -1,6 +1,7 @@
 // codechi:test rit
 use crate::support::Fixture;
 use std::{fs, process::Output};
+use wuji_api::GitRepo;
 
 pub(crate) fn init(f: &Fixture, extra: &[&str]) -> Output {
     let mut args = vec![
@@ -9,7 +10,7 @@ pub(crate) fn init(f: &Fixture, extra: &[&str]) -> Output {
         "--floor-bytes", "0", "--require-none",
     ];
     args.extend_from_slice(extra);
-    f.command(&f.git.repo, &args).output().unwrap()
+    f.command(f.git.repo(), &args).output().unwrap()
 }
 
 fn writes_mode(flag: &str, value: &str) {

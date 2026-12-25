@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use super::restore_move_refusal_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn the_report_says_the_refs_moved_and_names_the_folder_that_did_not() {

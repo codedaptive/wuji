@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use ::join::OverlapPair;
+use wuji_types::OverlapPair;
 
 /// Each pair naming `request` first or second, as (the other request's name, the shared paths), in pair order.
 pub fn overlaps_with(request: &str, pairs: &[OverlapPair]) -> Vec<(String, Vec<PathBuf>)> {

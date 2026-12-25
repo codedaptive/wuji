@@ -11,13 +11,14 @@ use std::fs;
 
 use crate::guard_fixture::Guard;
 use crate::json::check;
+use wuji_api::GitRepo;
 
 #[test]
 fn guard_hotfix_evidence_allows_origin_move() {
     let mut g = Guard::new();
     check(g.ccwuji(&["--actor", "test", "--json", "evidence", "add", "security", g.new.as_str()]),
         "evidence", 0, "recorded");
-    crate::support::write_fixture_rule(&g.f.git.repo, &g.f.init_args, &["--require-publish", "tests"]).unwrap();
+    crate::support::write_fixture_rule(g.f.git.repo(), &g.f.init_args, &["--require-publish", "tests"]).unwrap();
     let path = g.f.common.join("wuji/config.json");
     let mut config = fs::read_to_string(&path).unwrap();
     let start = config.find("\"evidence\":{").unwrap();

@@ -1,6 +1,6 @@
-use land::{GuardState, HookState, LandRefs};
+use wuji_types::{GuardState, HookState, LandRefs};
 
-use crate::report::OutValue;
+use verbs::report::OutValue;
 
 pub fn guard_fields(state: &GuardState) -> Vec<(String, OutValue)> {
     let from_config = |name: fn(&LandRefs) -> &String| {

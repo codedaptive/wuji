@@ -1,6 +1,6 @@
 // codechi:test zut
 use super::dropped_object;
-use crate::report::OutValue::{Null, Object, Text};
+use verbs::report::OutValue::{Null, Object, Text};
 
 #[test]
 fn dropped_object_names_the_first_root_and_each_kept_leaf() {

@@ -3,6 +3,7 @@
 use super::fixture::*;
 use crate::support::{raw, REQUEST, SNAP, ZONE};
 use std::fs;
+use wuji_api::GitObjects;
 
 #[test]
 fn undo_rebase_moves_the_actual_folder_back_and_the_repeat_is_not_a_redo() {

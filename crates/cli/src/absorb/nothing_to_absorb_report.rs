@@ -1,7 +1,7 @@
 //! nothing_to_absorb_report: absorb with no changed path to fold (SPEC-cli 02, "ccwuji absorb").
 //! nothing_to_absorb_report_tests covers it.
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Done (exit 0), outcome "nothing-to-absorb", the line `nothing to absorb` then `cap_lines` (save's lines for the
 /// files the size cap left unsaved), nothing moved, with `next`: what status gives for the folder.

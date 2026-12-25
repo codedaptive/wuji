@@ -15,10 +15,10 @@ use std::process::{Command, Output, Stdio};
 
 use wuji_system::System;
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
-use folders::plan::TRYSNAP_REF_PREFIX;
-use folders::{FolderSetup, SweepEstimate};
+use folders::FolderSetup;
 use gitio::Git;
-use wuji_types::{Oid, OpRecord};
+use wuji_api::{GitObjects, GitRefs, GitRepo};
+use wuji_types::{Oid, OpRecord, SweepEstimate, TRYSNAP_REF_PREFIX};
 use oplog::KillPidProbe;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 use std::time::Duration;
@@ -53,17 +53,17 @@ impl Fixture {
         let base = git.rev_parse("HEAD").unwrap().unwrap();
         raw_git(&repo.path, &["branch", "zone/core", base.as_str()], &RawGitOpts::default());
         let common = git.common_dir().unwrap();
-        write_fixture_config(&git.repo, &Config {
+        write_fixture_config(git.repo(), &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
             zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src".into()] })]),
-            root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: snapshot::DEFAULT_SIZE_CAP,
+            root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: wuji_types::DEFAULT_SIZE_CAP,
             floor_bytes: 0, formatter: None,
         }).unwrap();
         let request = repo.path.join("request-folder");
         oplog::recover(&git, &common).unwrap();
         let files = oplog::Files::at(&common);
         let log = oplog::Log::new(&git, files.store());
-        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths(), folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths(), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         save(&repo.path, &tmp.0, &request, "Start the task");
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         let dir = repo.path.join("tries");
@@ -74,7 +74,7 @@ impl Fixture {
         oplog::recover(&self.git, &self.common).unwrap();
         let files = oplog::Files::at(&self.common);
         let log = oplog::Log::new(&self.git, files.store());
-        folders::make_attempts_waiting(&setup(&self.git, &self.dir), &log, "core", "task", &paths(), 2, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
+        folders::make_attempts_waiting(&setup(&self.git, &self.dir), &log, "core", "task", &paths(), 2, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
             .unwrap();
         (1..=2)
             .map(|k| {
@@ -89,7 +89,7 @@ impl Fixture {
     /// Attempt 1 as a branch only, no folder: try/core/task/1 at the request's tip.
     fn branch_only_attempt(&self) {
         let branch = format!("{TRY_PREFIX}1");
-        raw_git(&self.git.repo, &["update-ref", branch.as_str(), self.request_tip.as_str()], &RawGitOpts::default());
+        raw_git(self.git.repo(), &["update-ref", branch.as_str(), self.request_tip.as_str()], &RawGitOpts::default());
     }
 
     /// `ccwuji --actor harness --json folder drop`, run in the request folder.
@@ -182,7 +182,7 @@ fn drop_remake_busy_reports_remade_before_nothing_set_aside() {
     let fx = Fixture::new();
     fx.saved_attempts();
     for k in 1..=2 {
-        raw_git(&fx.git.repo, &["update-ref", "-d", &format!("{TRY_PREFIX}{k}")], &RawGitOpts::default());
+        raw_git(fx.git.repo(), &["update-ref", "-d", &format!("{TRY_PREFIX}{k}")], &RawGitOpts::default());
     }
     let admin = fx.git.git_dir(&fx.dir.join("try-2")).unwrap();
     let id = admin.file_name().unwrap().to_str().unwrap();
@@ -221,15 +221,15 @@ fn saved_attempts_are_dropped_with_the_request_unmoved_and_their_snapshots_kept(
 fn a_folderless_attempt_with_a_different_snapshot_tree_is_dropped_and_its_snapshot_kept() {
     let fx = Fixture::new();
     fx.branch_only_attempt();
-    let made = raw_git(&fx.git.repo, &["hash-object", "-t", "tree", "-w", "--stdin"],
+    let made = raw_git(fx.git.repo(), &["hash-object", "-t", "tree", "-w", "--stdin"],
         &RawGitOpts { stdin: Some(Vec::new()), ..RawGitOpts::default() });
     let tree = String::from_utf8(made.stdout).unwrap().trim().to_string();
     assert_ne!(tree, fx.git.commit_info(&fx.request_tip).unwrap().tree.as_str());
-    let made = raw_git(&fx.git.repo, &["commit-tree", &tree, "-p", fx.request_tip.as_str(), "-m", "snapshot"],
+    let made = raw_git(fx.git.repo(), &["commit-tree", &tree, "-p", fx.request_tip.as_str(), "-m", "snapshot"],
         &RawGitOpts::default());
     let trysnap = String::from_utf8(made.stdout).unwrap().trim().to_string();
     let trysnap_ref = format!("{TRYSNAP_REF_PREFIX}core/task/1");
-    raw_git(&fx.git.repo, &["update-ref", &trysnap_ref, &trysnap], &RawGitOpts::default());
+    raw_git(fx.git.repo(), &["update-ref", &trysnap_ref, &trysnap], &RawGitOpts::default());
     let before = ops(&fx.common).len();
     let dropped = fx.drop_attempts();
     let out = text(&dropped);

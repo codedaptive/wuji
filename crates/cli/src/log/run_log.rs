@@ -17,12 +17,13 @@ use std::path::Path;
 
 use gitio::Git;
 use oplog::read_marked_log;
+use wuji_api::GitRepo;
 use wuji_types::OpRecord;
 
 use super::{encoded_records, log_filters, log_report, matching_records};
-use crate::args::{usage_report, UsageError};
-use crate::context::{repository_error, repository_report};
-use crate::report::{failure_report, Report};
+use verbs::args::{usage_report, UsageError};
+use verbs::context::{repository_error, repository_report};
+use verbs::report::{failure_report, Report};
 use crate::shell::ShellContext;
 
 /// Reads the filters first (log_filters: a bad line is log's usage, exit 2, before any read); then the repository's

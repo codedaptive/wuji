@@ -6,7 +6,7 @@
 //! crates/cli/tests/across_kits/undo_save_join_resolve/*.rs and save_join_runs/{absorb,saves}.rs reach it through the
 //! binary.
 
-use folders::FolderKind;
+use wuji_types::FolderKind;
 
 use super::{attempt_status_next, read_status, status_next};
 use crate::join::RequestRun;

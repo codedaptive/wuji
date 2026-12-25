@@ -1,7 +1,7 @@
-use folders::{FolderError, SetAsideLeft};
+use wuji_types::{FolderError, SetAsideLeft};
 
 use super::set_aside_line;
-use crate::report::Report;
+use verbs::report::Report;
 use crate::upkeep::folders_error_report;
 
 pub fn uninit_set_aside_failure_report(

@@ -8,9 +8,9 @@ use std::process::{Command, Output, Stdio};
 
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV, FOLDER_USAGE};
 use folders::make::read_folder_record;
-use folders::FolderKind;
 use gitio::Git;
-use wuji_types::{Oid, OpRecord};
+use wuji_api::{GitFolder, GitRefs, GitRepo};
+use wuji_types::{FolderKind, Oid, OpRecord};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
@@ -49,11 +49,11 @@ impl Fixture {
             raw_git(&repo.path, &["branch", "zone/core", base.as_str()], &RawGitOpts::default());
         }
         let common = git.common_dir().unwrap();
-        write_fixture_config(&git.repo, &Config {
+        write_fixture_config(git.repo(), &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
             zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src".into()] })]),
             root_files: vec!["Cargo.toml".into()], build_dirs: build_dirs.iter().map(|dir| (*dir).into()).collect(),
-            cap_bytes: snapshot::DEFAULT_SIZE_CAP,
+            cap_bytes: wuji_types::DEFAULT_SIZE_CAP,
             floor_bytes: 0, formatter: None,
         }).unwrap();
         let path = repo.path.join("request-folder");

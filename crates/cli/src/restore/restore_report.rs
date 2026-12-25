@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use wuji_types::{ApplyOutcome, Oid, OpResult, RefMove};
 
-use crate::report::{next_word, ExitCode, OutValue, Report};
-use crate::zone_folder_move::{followed_folder_note, FollowedFolder, ZoneFolderOutcome};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
+use verbs::zone_folder_move::{followed_folder_note, FollowedFolder, ZoneFolderOutcome};
 
 /// Done is exit 0 "restored"; Repeated (the same key ran before) exit 0 "already-done"; both name next
 /// "ccwuji log --key <key>". Failed is exit 3 "not-moved": a ref was not where it was read, or the op's step refused

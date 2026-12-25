@@ -4,11 +4,11 @@
 
 use std::path::PathBuf;
 
-use land::{SquashAnswer, SquashPart, SquashPartAnswer};
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, Oid, SquashAnswer, SquashPart, SquashPartAnswer};
 
 use super::squash_part_refusal_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words,ExitCode, OutValue, Report};
 
 const C1: &str = "1111111111111111111111111111111111111111";
 const C2: &str = "2222222222222222222222222222222222222222";

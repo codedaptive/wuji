@@ -1,4 +1,5 @@
 use gitio::Git;
+use wuji_api::GitHistory;
 use wuji_types::{GitError, Oid};
 
 pub fn held_elsewhere(git: &Git, tip: &Oid, keepers: &[Oid]) -> Result<bool, GitError> {

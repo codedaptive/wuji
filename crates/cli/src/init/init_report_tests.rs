@@ -7,11 +7,10 @@
 
 use std::path::{Path, PathBuf};
 
-use land::SharedHooksPath;
-use wuji_types::ConfigScope;
+use wuji_types::{ConfigScope, SharedHooksPath};
 
 use super::{init_report, InitDecision};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const PATH: &str = "/r/.git/wuji/config.json";
 

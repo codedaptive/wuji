@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use super::zone_merge_paths;
-use crate::config::{Config, ZoneConfig};
+use verbs::config::{Config, ZoneConfig};
 
 fn config() -> Config {
     let zone = |paths: &[&str]| ZoneConfig { paths: paths.iter().map(ToString::to_string).collect() };

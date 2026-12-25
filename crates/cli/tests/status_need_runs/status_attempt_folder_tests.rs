@@ -13,6 +13,7 @@ use crate::observe::{before, status_at};
 use crate::support::{raw, setup, write, Fixture, ZONE};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+use wuji_api::GitRefs;
 
 const WAIT: &str = "wait for the harness to keep or drop the attempts";
 const TRY_2: &str = "refs/heads/try/core/task/2";
@@ -22,7 +23,7 @@ fn attempts(f: &Fixture) -> (PathBuf, PathBuf) {
     oplog::recover(&f.git, &f.common).unwrap();
     let files = oplog::Files::at(&f.common);
     let log = oplog::Log::new(&f.git, files.store());
-    folders::make_attempts_waiting(&setup(&f.git, &dir), &log, "core", "task", &["src".into()], 2, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    folders::make_attempts_waiting(&setup(&f.git, &dir), &log, "core", "task", &["src".into()], 2, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     (dir.join("try-1"), dir.join("try-2"))
 }
 

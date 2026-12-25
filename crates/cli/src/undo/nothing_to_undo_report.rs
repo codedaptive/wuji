@@ -1,6 +1,6 @@
 //! nothing_to_undo_report: the report of an undo that found no step of the folder's own to undo (R7).
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Done (exit 0), outcome "nothing-to-undo", saying so, with `next`: what status gives for the folder.
 pub fn nothing_to_undo_report(next: &str) -> Report {

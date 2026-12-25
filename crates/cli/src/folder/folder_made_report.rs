@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
-use folders::{FolderKind, FolderRecord};
+use wuji_types::{FolderKind, FolderRecord};
 
-use crate::report::{next_word, ExitCode, OutValue, Report};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
 
 /// Exit 0, outcome "made". Lines: the folder's kind, zone and request and its path; its base (full commit id); its
 /// cone (the work order's paths, then the needed paths). Fields: path, kind ("zone", "request" or "attempt"), zone,

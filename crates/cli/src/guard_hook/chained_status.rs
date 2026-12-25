@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::process::ExitStatus;
 
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 /// The hook's exit code when it exited with one. Killed by a signal (unix): failure_report (exit 5) with the line
 /// "the repository's own hook <path> was killed by signal <n>"; no code and no signal: failure_report with the line

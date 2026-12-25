@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use super::IndexAt;
-use crate::zone_folder_move::ZoneFolderOutcome;
+use verbs::zone_folder_move::ZoneFolderOutcome;
 
 /// Ended: the folder was already at the new tip (AtTip), was brought there (Moved), or nothing in it moved
 /// (Refused); bring_resolved_folder gives no other ZoneFolderOutcome here. Failed: git failed on it; `why` says what,

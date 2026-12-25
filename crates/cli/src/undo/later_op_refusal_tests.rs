@@ -5,7 +5,7 @@
 use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 use super::later_op_refusal;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const REQ: &str = "refs/heads/req/a/r1";
 const SNAP: &str = "refs/wuji/snap/a/r1";

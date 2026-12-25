@@ -2,7 +2,7 @@
 use wuji_types::{GitError, JoinError, Oid};
 
 use super::join_error_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
 

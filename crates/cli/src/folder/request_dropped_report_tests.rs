@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use super::request_dropped_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const ROOT: &str = "refs/wuji/dropped/core/task/op-1";
 const BRANCH: &str = "refs/wuji/dropped/core/task/op-1/branch";

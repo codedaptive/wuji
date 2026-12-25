@@ -6,10 +6,10 @@ use std::time::Duration;
 
 use wuji_system::System;
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
-use folders::plan::TRYSNAP_REF_PREFIX;
-use folders::{FolderSetup, SweepEstimate};
+use folders::FolderSetup;
 use gitio::Git;
-use wuji_types::{Oid, OpRecord};
+use wuji_api::{GitRefs, GitRepo};
+use wuji_types::{Oid, OpRecord, SweepEstimate, TRYSNAP_REF_PREFIX};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 #[cfg(unix)]
 use {
@@ -49,10 +49,10 @@ impl Fixture {
         let base = git.rev_parse("HEAD").unwrap().unwrap();
         raw_git(&repo.path, &["branch", "zone/core", base.as_str()], &RawGitOpts::default());
         let common = git.common_dir().unwrap();
-        write_fixture_config(&git.repo, &Config {
+        write_fixture_config(git.repo(), &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
             zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src".into()] })]),
-            root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: snapshot::DEFAULT_SIZE_CAP,
+            root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: wuji_types::DEFAULT_SIZE_CAP,
             floor_bytes: 0, formatter: None,
         }).unwrap();
         let request = repo.path.join("request-folder");
@@ -61,11 +61,11 @@ impl Fixture {
         oplog::recover(&git, &common).unwrap();
         let files = oplog::Files::at(&common);
         let log = oplog::Log::new(&git, files.store());
-        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         save(&repo.path, &tmp.0, &request, "Start the task");
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         oplog::recover(&git, &common).unwrap();
-        folders::make_attempts_waiting(&setup(&git, &dir), &log, "core", "task", &paths, 2, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        folders::make_attempts_waiting(&setup(&git, &dir), &log, "core", "task", &paths, 2, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let mut tips = Vec::new();
         let mut trysnaps = Vec::new();
         for (k, content) in [(1, "one\n"), (2, "two\n")] {
@@ -81,7 +81,7 @@ impl Fixture {
     }
 
     pub(crate) fn branch_only_attempt(&self, k: u32) {
-        raw_git(&self.git.repo, &["update-ref", &format!("{TRY_PREFIX}{k}"), self.request_tip.as_str()],
+        raw_git(self.git.repo(), &["update-ref", &format!("{TRY_PREFIX}{k}"), self.request_tip.as_str()],
             &RawGitOpts::default());
     }
 

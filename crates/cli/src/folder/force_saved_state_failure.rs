@@ -1,7 +1,7 @@
-use snapshot::{SnapshotError, SnapshotTarget};
+use wuji_types::{SnapshotError, SnapshotTarget};
 
 use super::saved_state_failure;
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 pub(crate) fn force_saved_state_failure(target: &SnapshotTarget, error: SnapshotError) -> Report {
     match error {

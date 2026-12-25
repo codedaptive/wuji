@@ -1,23 +1,23 @@
-use folders::plan::snap_ref;
-use folders::{FolderError, FolderKind};
-use oplog::KillPidProbe;
+use folders::Folders;
 use snapshot::snapshot_folder;
+use verbs::config::with_receipts;
+use verbs::lock::locked_act_waiting;
+use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Report};
+use verbs::request_base::{read_request_base, recorded_base_of};
 use wuji_api::LogOps;
 use wuji_system::System;
-use wuji_types::JoinRunError;
+use wuji_types::{snap_ref, FolderError, FolderKind, JoinAnswer, JoinRunError};
 
 use super::{
     resolve_move_refusal_report, resolve_partners_report, resolve_refusal_report, resolve_report, run_zone_resolve,
     ResolveOutcome,
 };
-use crate::config::with_receipts;
 use crate::folder::move_folder_with_config;
 use crate::join::{
     finish_pending_move, index_back_to_old_tip, moved_before, request_run_for, rewrite_record_to, RequestRun,
 };
-use crate::lock::locked_act_waiting;
-use crate::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Report};
-use crate::request_base::{read_request_base, recorded_base_of};
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -36,9 +36,9 @@ pub fn run_resolve(context: &ShellContext) -> Report {
         Err(error) => return failure_report(VERB, &error.to_string()),
     };
     with_op_log(&run.git, &run.folder.common, |log| {
-        match locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || {
-            act(&run, log, &snapshot_ref)
-        }) {
+        let resolved = || act(&run, log, &snapshot_ref);
+        let wait = context.join_wait();
+        match note_recovered(locked_act_waiting(log, &run.lock, &run.key, wait, &wait_notice, VERB, None, resolved)) {
             Ok(report) | Err(report) => report,
         }
     })
@@ -47,7 +47,7 @@ pub fn run_resolve(context: &ShellContext) -> Report {
 fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Report, Report> {
     let (finished_move, finish_written) =
         finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
-    read_request_base(run.folder).map_err(|why| {
+    read_request_base(&Folders::new(&run.git, log, &System), run.folder).map_err(|why| {
         let (report, moved) = (failure_report(VERB, &why), moved_before(false, finish_written, &run.request_ref));
         Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
     })?;
@@ -68,7 +68,7 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
             _ => report,
         }
     })?;
-    if let ::join::JoinAnswer::Rebased { from, to, folder_tree, .. } = &answer {
+    if let JoinAnswer::Rebased { from, to, folder_tree, .. } = &answer {
         let done = format!("rebased: {} moved from {from} to {to}", run.request_ref);
         let rewritten = base.as_ref().map(|resolved| recorded_base_of(&resolved.base));
         rewrite_record_to(run, VERB, Ok(rewritten), Some(&done), moved.as_deref())?;

@@ -1,6 +1,7 @@
 pub use crate::snapshot_overlap_disk_sweep::fixture::{ref_at, World};
 use crate::{json::{check, Report}, support::REQUEST};
 use std::{fs, path::{Path, PathBuf}};
+use wuji_api::{GitFolder, GitObjects};
 use wuji_types::{Oid, OpPhase, OpRecord};
 
 pub fn observe(w: &World) -> (crate::snapshot_overlap_disk_sweep::fixture::Observation, Vec<(PathBuf, Vec<u8>)>) {

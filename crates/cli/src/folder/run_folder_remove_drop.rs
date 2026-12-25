@@ -1,37 +1,37 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use folders::{
-    attempts_left, drop_request_set_aside, folder_presence, Dropped, FolderError, FolderKind, FolderRecord, Presence,
-    Removed, SetAside,
-};
+use folders::{attempts_left, drop_request_set_aside, folder_presence};
 use gitio::Git;
-use oplog::KillPidProbe;
-use snapshot::{snapshot_folder, SnapshotTarget};
+use snapshot::snapshot_folder;
+use wuji_api::GitFolder;
+use verbs::config::{snapshot_settings_for, with_receipts, Config};
+use verbs::join::snapshot_failure;
+use verbs::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
 use wuji_system::System;
-use wuji_types::{LockName, Worktree};
+use wuji_types::{
+    Dropped, FolderError, FolderKind, FolderRecord, LockName, Presence, Removed, SetAside, SnapshotTarget, Worktree,
+};
 
 use super::{
     folder_error_report, folder_removed_report, not_removed_report, partner_of_report, remove_saved_state,
     request_dropped_report, set_aside_locked, snapshot_moved_lines,
 };
-use crate::config::{snapshot_settings_for, with_receipts, Config};
-use crate::join::{moved_before, snapshot_failure};
-use crate::lock::{folder_wait, locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::join::moved_before;
+use crate::lock::{folder_wait, wait_notice};
+use crate::moot::note_recovered;
 use crate::save::snapshot_target_for;
 use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
 
-#[allow(clippy::too_many_arguments)]
 pub fn run_folder_remove_drop<L: wuji_api::LogOps>(
     context: &ShellContext,
     config: &Config,
     git: &Git,
     log: &L,
-    common: &Path,
     entry: Worktree,
     record: &FolderRecord,
     presence: Presence,
@@ -46,8 +46,8 @@ pub fn run_folder_remove_drop<L: wuji_api::LogOps>(
             };
             let key = op_key(context.args.key.as_deref(), "folder-remove-drop", &folder, &[]);
             let lock = LockName::Join(record.zone.clone());
-            return set_aside_locked(git, common, &lock, &key, context.join_wait(), VERB, false, || {
-                drop_under_lock(git, log, config, &folder, record, &target, &presence, (common, &key, context.folders_wait))
+            return set_aside_locked(log, &lock, &key, context.join_wait(), VERB, false, || {
+                drop_under_lock(git, log, config, &folder, record, &target, &presence, (&key, context.folders_wait))
             });
         }
     };
@@ -63,7 +63,7 @@ fn drop_under_lock<L: wuji_api::LogOps>(
     record: &FolderRecord,
     target: &SnapshotTarget,
     presence: &Presence,
-    (common, key, wait): (&Path, &str, Duration),
+    (key, wait): (&str, Duration),
 ) -> Result<(Report, Vec<SetAside>), Report> {
     let refused_by = |error: FolderError| folder_error_report("remove", &error);
     let attempts = attempts_left(git, &target.zone, &target.request).map_err(refused_by)?;
@@ -87,13 +87,12 @@ fn drop_under_lock<L: wuji_api::LogOps>(
     };
     let mut closes = true;
     let (dropped, set_aside) = with_receipts(config, |receipts| {
-        locked_act_waiting(
-            git,
-            common,
+        note_recovered(locked_act_waiting(
+            log,
             &LockName::Folders,
             key,
             wait,
-            &KillPidProbe,
+            &wait_notice,
             VERB,
             Some(NOTHING_SET_ASIDE),
             || {
@@ -104,7 +103,7 @@ fn drop_under_lock<L: wuji_api::LogOps>(
                         set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("remove", &error))
                     })
             },
-        )
+        ))
     })
     .map_err(|report| {
         let closes = closes && !report.lines.iter().any(|line| line.ends_with(NOTHING_SET_ASIDE));

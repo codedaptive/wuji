@@ -6,7 +6,7 @@ use wuji_types::{ChangeId, Oid};
 
 use super::squash_pick_report;
 use crate::landing::SquashPick;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const CHANGE: &str = "kkkkllllmmmmnnnnooooppppqqqqrrrr";
 const COMMIT: &str = "1111111111111111111111111111111111111111";

@@ -4,11 +4,11 @@
 //! crates/cli/tests/across_kits/zone_pause/after_publish_pause.rs cover a pause written and a zone with no folder.
 
 use gitio::Git;
-use land::{ZoneMove, ZoneReplayPause};
+use wuji_types::{ZoneMove, ZoneReplayPause};
 use wuji_system::System;
 
 use super::ZonePauseOutcome;
-use crate::zone_folder_move::{FollowedFolder, ZoneFolderOutcome};
+use verbs::zone_folder_move::{FollowedFolder, ZoneFolderOutcome};
 
 pub fn write_zone_pauses(
     git: &Git,

@@ -2,6 +2,7 @@ use super::{oid, raw, stdin, write, write_fixture_config, Config, OwnDir, ZoneCo
 use gitio::Git;
 use std::{collections::BTreeMap, path::Path, process::{Command, Output, Stdio}};
 use testkit::{raw_git, RawGitOpts, TestRepo};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::Oid;
 
 pub struct Partners {
@@ -26,13 +27,13 @@ impl Partners {
         let base = git.rev_parse("HEAD").unwrap().unwrap();
         raw(&git, &["branch", "zone/core", base.as_str()]);
         raw(&git, &["branch", "zone/web", base.as_str()]);
-        write_fixture_config(&git.repo, &Config {
+        write_fixture_config(git.repo(), &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
             zones: BTreeMap::from([
                 ("core".into(), ZoneConfig { paths: vec!["src/core".into()] }),
                 ("web".into(), ZoneConfig { paths: vec!["web".into()] }),
             ]), root_files: vec!["Cargo.toml".into()], build_dirs: vec![],
-            cap_bytes: snapshot::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None,
+            cap_bytes: wuji_types::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None,
         }).unwrap();
         let request = repo.path.join("request");
         let mut f = Self { repo, git, base: base.clone(), web: base, request, tmp: OwnDir::new() };
@@ -59,7 +60,7 @@ impl Partners {
     pub fn local(&self) -> Git { Git::new(self.request.clone()) }
     pub fn advance(&self, branch: &str, edits: &[(&str, &[u8])]) -> Oid {
         let parent = self.tip(branch);
-        let repo = &self.git.repo;
+        let repo = self.git.repo();
         let index = RawGitOpts { env: vec![("GIT_INDEX_FILE".into(), self.git.common_dir().unwrap().join("partners-index").into())], ..Default::default() };
         raw_git(repo, &["read-tree", parent.as_str()], &index);
         for (path, bytes) in edits {

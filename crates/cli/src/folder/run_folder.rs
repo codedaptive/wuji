@@ -6,8 +6,8 @@ use super::{
     run_folder_narrow, run_folder_refresh, run_folder_release, run_folder_remove, run_folder_request, run_folder_widen,
     run_folder_zone, unknown_zone_report, zone_folder_paths, FolderCommand,
 };
-use crate::args::{usage_report, UsageError};
-use crate::report::{failure_report, Report};
+use verbs::args::{usage_report, UsageError};
+use verbs::report::{failure_report, Report};
 use crate::shell::ShellContext;
 
 const VERB: &str = "folder";

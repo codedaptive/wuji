@@ -1,14 +1,13 @@
 use std::path::Path;
 
 use folders::make::read_folder_record;
-use folders::{FolderError, FolderRecord};
 use gitio::Git;
-use wuji_api::FileSystem;
+use wuji_api::{FileSystem, GitFolder, GitRepo};
 use wuji_system::System;
-use wuji_types::Worktree;
+use wuji_types::{FolderError, FolderRecord, Worktree};
 
 use super::folder_error_report;
-use crate::report::Report;
+use verbs::report::Report;
 
 pub fn remove_target(
     git: &Git,

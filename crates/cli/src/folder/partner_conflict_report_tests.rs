@@ -7,7 +7,8 @@
 use std::path::PathBuf;
 
 use super::partner_conflict_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode, OutValue, Report};
 
 #[test]
 fn a_conflicted_partner_merge_is_refused_naming_the_partner_and_its_files() {

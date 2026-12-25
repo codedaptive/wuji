@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use gitio::Git;
 use oplog::KillPidProbe;
+use wuji_api::GitRefs;
 use wuji_system::System;
 use wuji_types::{LockName, UpdateRefsOutcome};
 
@@ -13,7 +14,7 @@ use super::{
     worktree_config_set, wuji_ref_deletes, UninitRemoval,
 };
 use crate::lock::folder_wait;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 use crate::with_op_log;
 
 pub fn remove_uninit(
