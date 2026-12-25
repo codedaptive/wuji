@@ -125,6 +125,7 @@ mod history_matches;
 mod join_wait_default;
 mod recovery_close_valued;
 mod record_format;
+mod rename;
 mod undo;
 
 pub use history_filter::HistoryFilter;
@@ -132,6 +133,7 @@ pub use history_matches::history_matches;
 pub use join_wait_default::JOIN_WAIT_DEFAULT;
 pub use recovery_close_valued::recovery_close_valued;
 pub use record_format::*;
+pub use rename::*;
 pub use undo::*;
 
 #[cfg(test)]

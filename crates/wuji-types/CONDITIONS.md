@@ -1614,3 +1614,48 @@
 - Plan creates and deletions, omitting duplicates and unchanged values — src/op/undo/plan_restore_tests.rs::restores_to_what_the_ops_closing_record_left["failed"]
 - Refuse an unknown id even without refs — src/op/undo/plan_restore_tests.rs::unknown_op_even_with_nothing_current
 - Name a ref with no known value — src/op/undo/plan_restore_tests.rs::value_unknown_for_one_ref
+
+## OLD_REFS
+
+- Is the ref prefix before the rename, with its trailing slash — src/op/rename/old_refs_tests.rs::old_refs_is_the_mortar_prefix
+
+## OLD_BACKUP_REFS
+
+- Is the backup ref prefix before the rename, with its trailing slash — src/op/rename/old_backup_refs_tests.rs::old_backup_refs_is_the_mortar_backup_prefix
+
+## NEW_REFS
+
+- Is the ref prefix after the rename, with its trailing slash — src/op/rename/new_refs_tests.rs::new_refs_is_the_wuji_prefix
+
+## NEW_BACKUP_REFS
+
+- Is the backup ref prefix after the rename, with its trailing slash — src/op/rename/new_backup_refs_tests.rs::new_backup_refs_is_the_wuji_backup_prefix
+
+## renamed_ref_name
+
+- Move a name under the old prefix to the new prefix — src/op/rename/renamed_ref_name_tests.rs::only_names_under_the_old_prefixes_are_renamed["refs/mortar/heads/main"]
+- Move a name under the old backup prefix to the new backup prefix — src/op/rename/renamed_ref_name_tests.rs::only_names_under_the_old_prefixes_are_renamed["refs/mortar-backup/heads/main"]
+- Give none for the old prefix without its slash — src/op/rename/renamed_ref_name_tests.rs::only_names_under_the_old_prefixes_are_renamed["refs/mortar"]
+- Give none for a longer name that only starts like the old prefix — src/op/rename/renamed_ref_name_tests.rs::only_names_under_the_old_prefixes_are_renamed["refs/mortarx/a"]
+- Give none for an unrelated ref — src/op/rename/renamed_ref_name_tests.rs::only_names_under_the_old_prefixes_are_renamed["refs/heads/main"]
+- Give none for a name already under the new prefix — src/op/rename/renamed_ref_name_tests.rs::only_names_under_the_old_prefixes_are_renamed["refs/wuji/a"]
+- Give none for a name already under the new backup prefix — src/op/rename/renamed_ref_name_tests.rs::only_names_under_the_old_prefixes_are_renamed["refs/wuji-backup/a"]
+
+## rename_ref_moves
+
+- No refs give no moves — src/op/rename/rename_ref_moves_tests.rs::each_old_ref_is_created_under_its_new_name_then_deleted["no refs"]
+- Create each new name then delete its old one, in ref order, skipping other refs — src/op/rename/rename_ref_moves_tests.rs::each_old_ref_is_created_under_its_new_name_then_deleted["old, other and backup refs"]
+- Delete a ref with a 64-hex id with a 64-hex zero id — src/op/rename/rename_ref_moves_tests.rs::each_old_ref_is_created_under_its_new_name_then_deleted["64-hex id"]
+
+## rename_refs_op
+
+- Carry the given id, time, actor and moves, the rename kind and reason, and a key naming each deleted ref and its id in move order — src/op/rename/rename_refs_op_tests.rs::the_op_carries_its_moves_and_a_key_of_the_deleted_refs["two renamed refs"]
+- No moves give a key with no refs — src/op/rename/rename_refs_op_tests.rs::the_op_carries_its_moves_and_a_key_of_the_deleted_refs["no moves"]
+
+## RENAME_REFS_KIND
+
+- Is the op kind rename-refs — src/op/rename/rename_refs_kind_tests.rs::rename_refs_kind_is_rename_refs
+
+## RENAME_REFS_REASON
+
+- Is the sentence naming the old and new prefixes — src/op/rename/rename_refs_reason_tests.rs::rename_refs_reason_names_both_moves
