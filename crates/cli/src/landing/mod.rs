@@ -1,15 +1,5 @@
-//! The cli's words for land's refusals and failures, shared by the landing verbs: squash's, would-merge's, land's,
-//! the landing state file's, back-out's, publish's and withdraw's, ccwuji squash's when a commit hook refused or
-//! left an unreadable message, and ccwuji squash --fix's and --without's; the squash those verbs read, named by its
-//! commit or by the change ID its squash ref carries; the landing batch land and publish read, and the members of
-//! it landed on a resolution, which publish reads; the check that a zone word is a zone the config names; and the
-//! evidence rule's words: land's and publish's evidence refusals, and the
-//! line that the rule requires nothing; the op log's failure report, which names git's failure in the op log; a
-//! protected ref's refusal; the refusal of a ref that does not exist, before anything was written; publish's
-//! recorded answer, a push the op log did not record told apart, and the plain publish both name as their next step;
-//! and the refusal of a remote behind or diverged from the local origin branch, shared by publish and publish-hotfix.
-
 mod change_conflict_next;
+mod checked_out_report;
 mod evidence_names_text;
 mod evidence_refusal;
 mod evidence_refusal_report;
@@ -47,6 +37,8 @@ mod withdraw_error_report;
 
 #[cfg(test)]
 mod change_conflict_next_tests;
+#[cfg(test)]
+mod checked_out_report_tests;
 #[cfg(test)]
 mod evidence_names_text_tests;
 #[cfg(test)]
@@ -99,6 +91,7 @@ mod with_no_evidence_required_tests;
 mod withdraw_error_report_tests;
 
 pub(crate) use change_conflict_next::CHANGE_CONFLICT_NEXT;
+pub(crate) use checked_out_report::checked_out_report;
 pub(crate) use evidence_names_text::evidence_names_text;
 pub(crate) use evidence_refusal::EvidenceRefusal;
 pub(crate) use evidence_refusal_report::evidence_refusal_report;
