@@ -2,7 +2,7 @@
 use crate::{json::check, support::*};
 use std::fs;
 use std::time::Duration;
-use wuji_api::{GitObjects, GitRefs};
+use wuji_api::{GitObjects, GitRefs, LogOps};
 
 #[test]
 fn save_hook_refusals_with_and_without_formatter() {
@@ -79,7 +79,7 @@ fn save_child_json_has_real_commit_id_trailers_and_inert_repeat() {
     assert_eq!(report.text("commit"), head.as_str()); assert!(report.flag("written"));
     assert_eq!(report.text("next"), "ccwuji join"); assert!(report.strings("refused").is_empty()); assert!(report.is_null("cap"));
     assert_eq!(info.parents, vec![f.base.clone()]); assert!(info.message.starts_with("Save from binary\n\n"));
-    let trailers = oplog::read_wuji_trailers(&f.git, &info.message).unwrap();
+    let trailers = wuji_types::pick_wuji_trailers(&wuji_api::GitObjects::trailers(&f.git, &info.message).unwrap()).unwrap();
     let id = trailers.change_id.unwrap(); assert_eq!(report.text("change_id"), id.as_str());
     assert_eq!(id.as_str().len(), 32); assert!(id.as_str().bytes().all(|b| (b'k'..=b'z').contains(&b)));
     assert_eq!(trailers.zone.as_deref(), Some("core")); assert_eq!(trailers.request.as_deref(), Some("task"));
@@ -96,9 +96,9 @@ fn attempt_save_uses_trysnap_and_keeps_request_branch_snapshot_and_change_id() {
     let f = Fixture::new(); let request = f.save_topic();
     let snap = f.git.read_ref(SNAP).unwrap();
     let attempts = f.root.join("attempts");
-    oplog::recover(&f.git, &f.common).unwrap();
-    let files = oplog::Files::at(&f.common);
+    let files = oplog_files::Files::at(&f.common);
     let log = oplog::Log::new(&f.git, files.store());
+    log.recover().unwrap();
     folders::make_attempts_waiting(&setup(&f.git, &attempts), &log, "core", "task", &["src".into(), "sub".into()], 1,
         wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let path = attempts.join("try-1"); write(&path, "src/file", b"attempt saved output\n");
@@ -110,7 +110,9 @@ fn attempt_save_uses_trysnap_and_keeps_request_branch_snapshot_and_change_id() {
     assert_eq!(f.git.read_ref(SNAP).unwrap(), snap);
     assert_eq!(f.blob(&attempt, "src/file"), b"attempt saved output\n");
     assert_eq!(f.blob(&try_snap, "src/file"), b"attempt saved output\n");
-    let original = oplog::read_wuji_trailers(&f.git, &f.git.commit_info(&request).unwrap().message).unwrap().change_id.unwrap();
+    let original = wuji_types::pick_wuji_trailers(
+        &wuji_api::GitObjects::trailers(&f.git, &f.git.commit_info(&request).unwrap().message).unwrap(),
+    ).unwrap().change_id.unwrap();
     assert_eq!(report.text("change_id"), original.as_str()); assert!(!f.lock_path().exists());
     write(&path, "src/file", b"attempt saved again\n");
     let plain = f.command(&path, &["save", "Save attempt again"]).output().unwrap();

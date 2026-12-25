@@ -25,7 +25,7 @@ fn refs(s: &Harness) -> Vec<u8> { raw(&s.f.git, &["for-each-ref", "--format=%(re
 
 #[test]
 fn backup_round_trips_all_four_namespaces_into_a_fresh_clone_and_second_backup_pushes_nothing() {
-    let s = Harness::new(); let entries = inventory(&s); let expected = names(&entries); let host = oplog::host_name().unwrap();
+    let s = Harness::new(); let entries = inventory(&s); let expected = names(&entries); let host = oplog_files::host_name().unwrap();
     let local_before = refs(&s);
     let r = s.app(&["backup"], 0, "backed-up");
     assert_eq!(sorted(r.strings("pushed")), expected); assert!(r.strings("unchanged").is_empty());
@@ -52,16 +52,16 @@ fn backup_round_trips_all_four_namespaces_into_a_fresh_clone_and_second_backup_p
     assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(s.f.base.clone())); assert_eq!(s.remote_refs(), remote_before);
     assert_eq!(raw(&git, &["status", "--porcelain"]), b"");
     let common = git.common_dir().unwrap();
-    assert_eq!(oplog::read_op_log(&common).unwrap().records.iter().filter(|r| r.kind == "land-restore-backup" && r.phase == wuji_types::OpPhase::Done).count(), 1);
-    let log = fs::read(oplog::oplog_path(&common)).unwrap();
+    assert_eq!(oplog::read_op_log_in(oplog_files::Files::at(&common).store()).unwrap().records.iter().filter(|r| r.kind == "land-restore-backup" && r.phase == wuji_types::OpPhase::Done).count(), 1);
+    let log = fs::read(oplog_files::oplog_path(&common)).unwrap();
     let r = s.run(&clone, &["restore-backup", &host], 0, "restored");
     assert!(r.strings("created").is_empty()); assert_eq!(sorted(r.strings("same")), expected);
-    assert_eq!(fs::read(oplog::oplog_path(&common)).unwrap(), log); assert_eq!(s.remote_refs(), remote_before);
+    assert_eq!(fs::read(oplog_files::oplog_path(&common)).unwrap(), log); assert_eq!(s.remote_refs(), remote_before);
 }
 
 #[test]
 fn restore_backup_reports_a_differing_local_ref_without_overwriting_it_and_still_restores_missing_refs() {
-    let s = Harness::new(); let entries = inventory(&s); let host = oplog::host_name().unwrap();
+    let s = Harness::new(); let entries = inventory(&s); let host = oplog_files::host_name().unwrap();
     s.app(&["backup"], 0, "backed-up"); let (clone, git) = s.clone_store();
     raw(&git, &["update-ref", ZONE, s.f.base.as_str()]);
     let remote_before = s.remote_refs(); let r = s.run(&clone, &["restore-backup", &host], 0, "restored");
@@ -99,7 +99,7 @@ fn a_real_remote_hook_refuses_backup_with_cli_words_and_no_remote_or_local_ref_m
     assert!(r.strings("lines")[0].ends_with(": a hook on the remote declined it"));
     assert_eq!(fs::read(s.bare.join("bisect-backup-hook-ran")).unwrap(), b"backup rejected\n");
     assert_eq!(s.remote_refs(), remote_before); assert_eq!(refs(&s), local_before);
-    assert!(!oplog::lock_path(&s.f.common, &wuji_types::LockName::Land).unwrap().exists());
+    assert!(!oplog::lock_path_in(oplog_files::Files::at(&s.f.common).store(), &wuji_types::LockName::Land).unwrap().exists());
 }
 
 /// Failure-only evidence: the CLI's report and the clone's actual remote refs, with the same cleared environment

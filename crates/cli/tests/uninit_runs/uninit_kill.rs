@@ -55,7 +55,8 @@ fn an_uninit_stopped_after_a_worktree_remove_is_finished_by_a_plain_repeat() {
     let integration = raw(&f.git, &["rev-parse", "refs/heads/integration"]);
     assert!(f.request.exists());
     assert!(f.zone.exists());
-    let before = oplog::read_op_log(&f.common).unwrap().records.len();
+    let files = oplog_files::Files::at(&f.common);
+    let before = oplog::read_op_log_in(files.store()).unwrap().records.len();
     let shimbin = f.root.join("shimbin");
     fs::create_dir(&shimbin).unwrap();
     write_git_path_shim(&shimbin, &[GIT_WORDS, KILL_AFTER_WORKTREE_REMOVE].concat()).unwrap();
@@ -69,18 +70,18 @@ fn an_uninit_stopped_after_a_worktree_remove_is_finished_by_a_plain_repeat() {
         .env("WUJI_TEST_REPO", f.git.repo()).env("WUJI_TEST_PATH", path);
     let killed = run_with_kill_gate(&mut worker, &f.root).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
-    let records = oplog::read_op_log(&f.common).unwrap().records;
+    let records = oplog::read_op_log_in(files.store()).unwrap().records;
     let added = &records[before..];
     let intents: Vec<_> = added.iter().filter(|r| r.kind == "folder-remove" && r.phase == Intent).collect();
     assert_eq!(intents.len(), 1, "{added:?}");
     assert!(intents[0].moves.is_empty(), "{:?}", intents[0]);
     let op_id = &intents[0].op_id;
     assert!(!added.iter().any(|r| r.op_id == *op_id && r.phase == Done));
-    assert!(oplog::open_intent(&f.common, op_id).unwrap().is_some());
+    assert!(oplog::open_intent_in(files.store(), op_id).unwrap().is_some());
 
     run(&f, f.git.repo(), &["uninit"], "uninit", 0, "removed");
     assert!(!f.common.join("wuji").exists(), "{}", String::from_utf8_lossy(&Command::new("find").arg(f.common.join("wuji")).output().unwrap().stdout));
-    assert!(!oplog::oplog_path(&f.common).exists());
+    assert!(!oplog_files::oplog_path(&f.common).exists());
     assert!(!f.request.exists());
     assert!(!f.zone.exists());
     let worktrees = String::from_utf8(raw(&f.git, &["worktree", "list", "--porcelain"])).unwrap();

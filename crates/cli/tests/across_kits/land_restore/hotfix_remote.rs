@@ -25,7 +25,7 @@ fn refused(fx: World, guarded: bool, expected: HotfixRefusal, phases: &[OpPhase]
     assert_eq!(fx.git.read_ref(MAIN).unwrap().unwrap(), fx.base);
     assert_eq!(fx.git.read_ref(INTEGRATION).unwrap().unwrap(), fx.base);
     assert!(fx.remote.list_refs("refs/wuji/incoming/").unwrap().is_empty());
-    let records = oplog::read_op_log(&fx.common).unwrap().records;
+    let records = oplog::read_op_log_in(oplog_files::Files::at(&fx.common).store()).unwrap().records;
     let push: Vec<_> = records.iter().filter(|r| r.kind == "publish-push").collect();
     assert_eq!(push.iter().map(|r| r.phase).collect::<Vec<_>>(), phases);
     if let [intent, closed] = push.as_slice() {

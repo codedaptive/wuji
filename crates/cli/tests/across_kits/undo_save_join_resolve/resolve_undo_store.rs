@@ -78,7 +78,7 @@ fn a_repeat_undo_over_unreadable_undo_values_refuses_and_puts_back_neither_pause
     fs::remove_file(&state).unwrap();
     fs::write(&entry, &chosen).unwrap();
 
-    let mut log = oplog::read_marked_log(&w.s.f.common).unwrap();
+    let mut log = oplog::read_marked_log_in(oplog_files::Files::at(&w.s.f.common).store()).unwrap();
     let mut changed = 0;
     for line in &mut log.records {
         if line.record.op_id == *target {
@@ -90,7 +90,7 @@ fn a_repeat_undo_over_unreadable_undo_values_refuses_and_puts_back_neither_pause
     assert_eq!(changed, 2);
     let text: String = log.records.iter().map(|m|
         format!("{}\n", wuji_types::encode_marked_record(&m.record, &m.values, m.remote.as_deref()))).collect();
-    fs::write(oplog::oplog_path(&w.s.f.common), text).unwrap();
+    fs::write(oplog_files::oplog_path(&w.s.f.common), text).unwrap();
     let before = observe(&w);
     let index = fs::read(git_dir.join("index")).unwrap();
     let report = ours(&w, &["undo"], 3, "refused");

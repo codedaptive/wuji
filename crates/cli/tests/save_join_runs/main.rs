@@ -15,6 +15,7 @@ mod signing_tests;
 mod routed_signing_tests;
 mod joins;
 mod join_origin_tests;
+mod join_nothing_tests;
 mod join_receipts_tests;
 mod join_move_receipts_tests;
 mod join_dropped_receipt_tests;

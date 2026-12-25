@@ -219,14 +219,14 @@ fn lock_case(name: wuji_types::LockName) {
     let (_repo, root) = repo();
     commit(&root, "r1", "src/a/x", "first\nsecond\nthird\n");
     commit(&root, "r2", "src/a/y", "held\n");
-    let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "squash-part-holder".into(), since: 123 };
+    let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "squash-part-holder".into(), since: 123 };
     crate::support::join_wait(&root.join(".git"), 0);
-    let held = oplog::acquire_lock(&root.join(".git"), &name, &holder, &oplog::KillPidProbe).unwrap();
+    let held = oplog::acquire_lock_in(oplog_files::Files::at(&root.join(".git")).store(), &name, &holder).unwrap();
     let before = refs(&root);
     let report = check(squash(&root, &["--without", "r2"]), "squash", 4, "busy");
     assert_eq!(report.number("holder_pid"), u64::from(holder.pid));
     assert_eq!(refs(&root), before);
-    oplog::release_lock(&held).unwrap();
+    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
 }
 
 #[test] fn squash_part_land_lock_busy() { lock_case(wuji_types::LockName::Land); }

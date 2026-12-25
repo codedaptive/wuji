@@ -4,7 +4,7 @@ use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_rule, CHILD_ENV};
 use folders::FolderSetup;
 use gitio::Git;
 use testkit::{raw_git, RawGitOpts, TestRepo};
-use wuji_api::GitRepo;
+use wuji_api::{GitRepo, LogOps};
 use wuji_types::SweepEstimate;
 
 pub struct Fixture {
@@ -43,11 +43,11 @@ impl Fixture {
         write_fixture_rule(&repo.path, &config, rule).unwrap();
         let request = repo.path.join("request-folder");
         let tries = repo.path.join("tries");
-        oplog::recover(&git, &common).unwrap();
         let setup = FolderSetup { git: &git, path: request.clone(), floor_bytes: 0,
             sweep: SweepEstimate { bytes: 0, reason: None }, fs: &System, actor: "fixture".into() };
-        let files = oplog::Files::at(&common);
+        let files = oplog_files::Files::at(&common);
         let log = oplog::Log::new(&git, files.store());
+        log.recover().unwrap();
         folders::make_request_folder_waiting(&setup, &log, "core", "task", &paths(), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let f = Self { repo, tmp, git, common, request, tries };
         let saved = f.run(&f.request, &["save", "Start task"]);
@@ -56,11 +56,11 @@ impl Fixture {
     }
 
     pub fn attempts(&self) {
-        oplog::recover(&self.git, &self.common).unwrap();
         let setup = FolderSetup { git: &self.git, path: self.tries.clone(), floor_bytes: 0,
             sweep: SweepEstimate { bytes: 0, reason: None }, fs: &System, actor: "fixture".into() };
-        let files = oplog::Files::at(&self.common);
+        let files = oplog_files::Files::at(&self.common);
         let log = oplog::Log::new(&self.git, files.store());
+        log.recover().unwrap();
         folders::make_attempts_waiting(&setup, &log, "core", "task", &paths(), 2, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         for n in 1..=2 {
             let dir = self.tries.join(format!("try-{n}"));

@@ -139,7 +139,7 @@ impl Fixture {
     }
 
     pub fn oplog(&self) -> Option<Vec<u8>> {
-        std::fs::read(oplog::oplog_path(&self.common())).ok()
+        std::fs::read(oplog_files::oplog_path(&self.common())).ok()
     }
 
     pub fn observe(&self) -> (String, Option<Vec<u8>>) {

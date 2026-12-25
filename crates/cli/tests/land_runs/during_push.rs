@@ -1,4 +1,5 @@
-use oplog::{acquire_lock, host_name, release_lock, KillPidProbe};
+use oplog::{acquire_lock_in, release_lock_in};
+use oplog_files::{host_name, Files};
 use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Command, sync::mpsc};
 use wuji_types::{LockName, LockRecord};
 
@@ -20,10 +21,10 @@ pub fn during_push<T>(repo: &Path, common: &Path, refuse: bool, work: impl FnOnc
             if fs::read_to_string(ready_file).unwrap() != "ready\n" { return; }
             started.send(()).unwrap();
             let holder = LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: "push-close-test".into(), since: 100 };
-            let lock = acquire_lock(common, &LockName::Oplog, &holder, &KillPidProbe).unwrap();
+            let lock = acquire_lock_in(Files::at(common).store(), &LockName::Oplog, &holder).unwrap();
             fs::write(held_file, "held\n").unwrap();
             released.recv().unwrap();
-            release_lock(&lock).unwrap();
+            release_lock_in(Files::of_lock(&lock.path).store(), &lock).unwrap();
         });
         let answer = work();
         if was_started.try_recv().is_err() { fs::write(&ready, "cancel\n").unwrap(); }

@@ -50,14 +50,14 @@ pub fn kill_before_step(w: &World, verb: &str, kind: &str) {
     use std::os::unix::process::ExitStatusExt;
     use testkit::{path_with_first, run_with_kill_gate, write_git_path_first_call_kill_shim, KillPoint};
     let dir = w.s.f.common.join(format!("undo-save-join-resolve-{verb}-shim")); fs::create_dir(&dir).unwrap();
-    write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&w.s.f.common),
+    write_git_path_first_call_kill_shim(&dir, &oplog_files::oplog_path(&w.s.f.common),
         &format!(r#""kind":"{kind}".*"phase":"done""#), KillPoint::Before).unwrap();
     let mut c = w.s.f.command(&w.s.f.request, &["--json", verb]); c.env("PATH", path_with_first(&dir));
     let output = run_with_kill_gate(&mut c, &w.s.f.common).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
     let holder = fs::read_to_string(w.s.f.lock_path()).unwrap();
     let pid = oplog::decode_lock_record(&holder).unwrap().pid;
-    assert_eq!(oplog::PidProbe::pid_state(&oplog::KillPidProbe, pid), wuji_types::PidState::Dead, "the killed lock holder must be reaped");
+    assert_eq!(wuji_api::PidProbe::pid_state(&oplog_files::KillPidProbe, pid), wuji_types::PidState::Dead, "the killed lock holder must be reaped");
     assert_eq!(done(w, kind).len(), 1, "the real op must be durably Done before the missing folder step");
 }
 // A git shim script and a signal: only killed.rs, whose cases need the kill shim, reads it.

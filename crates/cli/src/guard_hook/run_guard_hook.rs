@@ -32,11 +32,10 @@ use std::path::Path;
 
 use gitio::Git;
 use land::{read_guard_evidence, read_guard_packs};
-use oplog::open_intent;
 use verbs::args::{usage_report, UsageError};
 use verbs::config::{config_path, config_refusal, read_config};
 use verbs::report::{failure_report, Report};
-use wuji_api::{GitRemote, GitRepo};
+use wuji_api::{GitRemote, GitRepo, LogOps};
 use wuji_system::System;
 use wuji_types::{EvidenceRule, GuardFile, GuardHook, GuardVerdict, HotfixRule, LandRefs, RefMove, WUJI_OP_ENV};
 
@@ -44,6 +43,7 @@ use super::{
     decide_with_intent, guard_hook_from_args, guard_hook_report, needs_rule, read_guard_refs, run_chain, GuardFacts,
 };
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "guard-hook";
 const INSTALLER: &str = "the harness that installs the guard";
@@ -60,7 +60,7 @@ fn decide(context: &ShellContext, cwd: &Path) -> Result<Report, Report> {
     let file = read_guard_refs(&git, &common)?;
     let rest = &context.args.rest;
     if let Some((name, words)) = rest.split_first().filter(|(name, _)| !GUARDED.contains(&name.as_str())) {
-        return Ok(run_chain(&git, &common, name, None, words, None));
+        return Ok(run_chain(&git, cwd, &common, name, None, words, None));
     }
     let hook = hook(context, &git, &file.refs)?;
     let input = read_input()?;
@@ -68,7 +68,9 @@ fn decide(context: &ShellContext, cwd: &Path) -> Result<Report, Report> {
         read_facts(&git, &common, &hook, &input, &file)
     })?;
     Ok(match verdict {
-        GuardVerdict::Allow => run_chain(&git, &common, &rest[0], Some(&verdict), &rest[1..], Some(input.as_bytes())),
+        GuardVerdict::Allow => {
+            run_chain(&git, cwd, &common, &rest[0], Some(&verdict), &rest[1..], Some(input.as_bytes()))
+        }
         GuardVerdict::Refuse { .. } => guard_hook_report(&verdict),
     })
 }
@@ -80,7 +82,7 @@ fn read_facts(
     input: &str,
     file: &GuardFile,
 ) -> Result<GuardFacts, Report> {
-    let moves = open_moves(common)?;
+    let moves = open_moves(git, common)?;
     let evidence =
         read_guard_evidence(git, hook, input, &file.refs).map_err(|error| failure_report(VERB, &error.to_string()))?;
     let packs = read_guard_packs(git, &System, hook, input, &file.refs, &file.protected)
@@ -106,10 +108,10 @@ fn hook(context: &ShellContext, git: &Git, refs: &LandRefs) -> Result<GuardHook,
     })
 }
 
-/// The moves of the open intent WUJI_OP names; None when it is unset or not unicode.
-fn open_moves(common: &Path) -> Result<Option<Vec<RefMove>>, Report> {
+fn open_moves(git: &Git, common: &Path) -> Result<Option<Vec<RefMove>>, Report> {
     match std::env::var(WUJI_OP_ENV) {
-        Ok(op) => open_intent(common, &op).map_err(|error| failure_report(VERB, &error.to_string())),
+        Ok(op) => with_op_log(git, common, |log| log.open_intent(&op))
+            .map_err(|error| failure_report(VERB, &error.to_string())),
         Err(_) => Ok(None),
     }
 }

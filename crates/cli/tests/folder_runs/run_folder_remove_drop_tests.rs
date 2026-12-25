@@ -65,12 +65,12 @@ fn remove_drop_set_aside_lock_held_ends_nothing_set_aside() {
     let snapshot_before = f.git.read_ref(&snap()).unwrap();
     let holder = wuji_types::LockRecord {
         pid: std::process::id(),
-        host: oplog::host_name().unwrap(),
+        host: oplog_files::host_name().unwrap(),
         key: "remove-drop-set-aside-holder".into(),
         start: None,
         since: 456,
     };
-    let held = oplog::acquire_lock(&f.common, &wuji_types::LockName::Folders, &holder, &oplog::KillPidProbe).unwrap();
+    let held = oplog::acquire_lock_in(oplog_files::Files::at(&f.common).store(), &wuji_types::LockName::Folders, &holder).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command
         .current_dir(&f.repo.path)
@@ -103,7 +103,7 @@ fn remove_drop_set_aside_lock_held_ends_nothing_set_aside() {
     assert_eq!(f.git.read_ref(BRANCH).unwrap(), request_tip);
     assert_ne!(f.git.read_ref(&snap()).unwrap(), snapshot_before);
     assert!(f.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
-    oplog::release_lock(&held).unwrap();
+    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
 }
 
 #[test]
@@ -127,16 +127,15 @@ fn remove_drop_folder_id_lock_held_ends_nothing_set_aside() {
     assert!(id.chars().all(|c| c.is_ascii() && !c.is_ascii_control() && !matches!(c, '/' | '\\')));
     let holder = wuji_types::LockRecord {
         pid: std::process::id(),
-        host: oplog::host_name().unwrap(),
+        host: oplog_files::host_name().unwrap(),
         key: "remove-drop-folder-id-holder".into(),
         start: None,
         since: 456,
     };
-    let held = oplog::acquire_lock(
-        &f.common,
+    let held = oplog::acquire_lock_in(
+        oplog_files::Files::at(&f.common).store(),
         &wuji_types::LockName::Folder(id.to_owned()),
         &holder,
-        &oplog::KillPidProbe,
     )
     .unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
@@ -171,7 +170,7 @@ fn remove_drop_folder_id_lock_held_ends_nothing_set_aside() {
     assert_eq!(f.git.read_ref(BRANCH).unwrap(), request_tip);
     assert_ne!(f.git.read_ref(&snap()).unwrap(), snapshot_before);
     assert!(f.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
-    oplog::release_lock(&held).unwrap();
+    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
 }
 
 #[test]

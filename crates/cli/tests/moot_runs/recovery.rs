@@ -22,7 +22,7 @@ fn next_locked_verb_records_recovery_after_killed_land() {
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
     let records = f.records();
     let intent = records.iter().rev().find(|r| r.kind == "land" && r.phase == OpPhase::Intent).expect("killed land left an intent");
-    assert!(oplog::open_intent(&f.common, &intent.op_id).unwrap().is_some());
+    assert!(oplog::open_intent_in(oplog_files::Files::at(&f.common).store(), &intent.op_id).unwrap().is_some());
     let moot = Moot::new("ok");
     let out = moot.run(&f, f.git.repo(), &["--json", "--actor", "test", "squash", "core"], "1", "positive");
     assert_eq!(out.status.code(), Some(0), "{out:?}");

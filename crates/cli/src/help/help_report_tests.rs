@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 use super::{find_help_entry, help_report, operator_help_lines, HelpRequest, HelpTopic, HELP_GROUPS};
 use crate::report::{render_json, render_plain};
 use verbs::report::{ExitCode, OutValue};
@@ -26,7 +26,7 @@ fn the_program_help_lists_every_verb_in_its_json() {
         panic!("one Raw field: {:?}", report.fields);
     };
     assert_eq!(key, "verbs");
-    assert_eq!(verbs.len(), 40);
+    assert_eq!(verbs.len(), 41);
     let actual: Vec<_> = verbs
         .iter()
         .map(|verb| {

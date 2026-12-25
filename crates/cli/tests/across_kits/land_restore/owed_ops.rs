@@ -3,7 +3,7 @@ use crate::support::with_land_log;
 use wuji_system::System;
 use crate::land_restore::support::{git_out, require_evidence_done, require_publish_done, Fixture, CHANGE_ID, REQUIRE_NONE};
 use std::path::Path;
-use oplog::KillPidProbe;
+use wuji_api::LogOps;
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{
     BatchLandAnswer, LandRefs, LockName, Oid, OpPhase, OpRecord, OpResult, PublishAnswer, Receipts, RefMove, Squash,
@@ -17,13 +17,13 @@ const INTEGRATION: &str = "refs/heads/integration";
 pub(super) fn refs() -> LandRefs { LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() } }
 fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() }
 pub(super) fn locked<T, E: Debug>(f: &Fixture, work: impl FnOnce() -> Result<T, E>) -> T {
-    oplog::with_lock(&f.git, &f.common, &LockName::Land, "rit-ops-lock", &KillPidProbe, || {
-        oplog::recover(&f.git, &f.common).unwrap(); work()
+    oplog::Log::new(&f.git, oplog_files::Files::at(&f.common).store()).with_lock(&LockName::Land, "rit-ops-lock", || {
+        crate::support::with_op_log(&f.git, &f.common, |log| log.recover()).unwrap(); work()
     }).unwrap()
 }
 pub(super) fn raw(f: &Fixture, args: &[&str]) { git_out(f.git.repo(), args, None); }
 fn records(f: &Fixture, kind: &str) -> Vec<OpRecord> {
-    oplog::read_op_log(&f.common).unwrap().records.into_iter().filter(|r| r.kind == kind).collect()
+    oplog::read_op_log_in(oplog_files::Files::at(&f.common).store()).unwrap().records.into_iter().filter(|r| r.kind == kind).collect()
 }
 fn made(f: &Fixture) -> Squash {
     let answer = locked(f, || with_land_log(&f.git, |log| land::squash_with_commit_hooks_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &refs(), "core", ACTOR, None, &Receipts(&|_: &Path| false))).map(|settled| settled.answer));
@@ -121,7 +121,7 @@ fn rit_the_push_intent_moves_the_origin_branch_from_expected_to_new() {
     assert_op(&f, "publish-push", &format!("publish-push:origin:refs/heads/main:{base}:{new}"),
         &format!("publish-push kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk moves refs/heads/main from {base} to {new}"),
         RefMove { refname: "refs/heads/main".into(), old: Some(base), new: new.clone() }, before, after);
-    let push_records = oplog::read_marked_log(&f.common).unwrap().records.into_iter()
+    let push_records = oplog::read_marked_log_in(oplog_files::Files::at(&f.common).store()).unwrap().records.into_iter()
         .filter(|record| record.record.kind == "publish-push").collect::<Vec<_>>();
     assert_eq!(push_records.len(), 2);
     for record in push_records { assert_eq!(record.remote.as_deref(), Some("origin")); }

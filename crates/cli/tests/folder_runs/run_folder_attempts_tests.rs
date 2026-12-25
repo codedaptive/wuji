@@ -14,9 +14,8 @@ use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV
 use folders::make::read_folder_record;
 use folders::FolderSetup;
 use gitio::Git;
-use wuji_api::{GitRefs, GitRepo};
+use wuji_api::{GitRefs, GitRepo, LogOps};
 use wuji_types::{FolderKind, Oid, OpPhase, OpRecord, SweepEstimate};
-use oplog::KillPidProbe;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 use std::time::Duration;
 
@@ -55,9 +54,9 @@ impl Fixture {
             floor_bytes: 0, formatter: None,
         }).unwrap();
         let request = repo.path.join("request-folder");
-        oplog::recover(&git, &common).unwrap();
-        let files = oplog::Files::at(&common);
+        let files = oplog_files::Files::at(&common);
         let log = oplog::Log::new(&git, files.store());
+        log.recover().unwrap();
         folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task",
             &["src/a".into(), "Cargo.toml".into()], wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let request_tip = git.read_ref("refs/heads/req/core/task").unwrap().unwrap();
@@ -142,7 +141,7 @@ fn files(dir: &Path) -> Vec<String> {
 }
 
 fn ops(common: &Path) -> Vec<OpRecord> {
-    oplog::read_op_log(common).unwrap().records
+    oplog::read_op_log_in(oplog_files::Files::at(common).store()).unwrap().records
 }
 
 #[test]
@@ -150,12 +149,12 @@ fn attempts_report_checkout_failure_before_later_make_refusal() {
     let fx = Fixture::new();
     fs::create_dir(&fx.dir).unwrap();
     fs::write(fx.dir.join("try-3"), b"in the way").unwrap();
-    let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "test-held".into(), since: 1 };
-    let lock = oplog::acquire_lock(&fx.common, &wuji_types::LockName::Folder("try-1".into()), &holder, &KillPidProbe).unwrap();
+    let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "test-held".into(), since: 1 };
+    let lock = oplog::acquire_lock_in(oplog_files::Files::at(&fx.common).store(), &wuji_types::LockName::Folder("try-1".into()), &holder).unwrap();
     let out = command(&fx.repo.path, &fx.tmp.0, &fx.request)
         .env("WUJI_FOLDERS_WAIT_SECS", "0")
         .args(["--actor", ACTOR, "--json", "folder", "attempts", "3", fx.dir_arg()]).output().unwrap();
-    oplog::release_lock(&lock).unwrap();
+    oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap();
     let report = crate::json::check(out, "folder", 3, "refused");
     let lines = report.strings("lines");
     assert_eq!(lines[0], format!("made 2 of 3 attempt folders under {} before the stop; they stand", fx.dir.display()));
@@ -208,9 +207,9 @@ fn attempts_are_made_at_dir_try_k_on_try_branches_at_the_request_tip() {
 fn attempts_run_in_a_zone_folder_are_refused_and_make_nothing() {
     let fx = Fixture::new();
     let zone = fx.repo.path.join("zone-folder");
-    oplog::recover(&fx.git, &fx.common).unwrap();
-    let files = oplog::Files::at(&fx.common);
+    let files = oplog_files::Files::at(&fx.common);
     let log = oplog::Log::new(&fx.git, files.store());
+    log.recover().unwrap();
     folders::make_zone_folder_waiting(&setup(&fx.git, &zone), &log, "core", &["src".into(), "Cargo.toml".into()], None,
         wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let before = ops(&fx.common).len();

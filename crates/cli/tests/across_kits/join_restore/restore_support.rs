@@ -4,6 +4,7 @@ use super::git_out::git_out;
 use super::support::Fixture;
 use super::tree::tree;
 use oplog::OpCaller;
+use wuji_api::LogOps;
 use std::{fs, path::PathBuf};
 use wuji_api::{GitObjects, GitRefs};
 use wuji_types::{ApplyOutcome, JoinAnswer, JoinRunError, Oid, OpPhase, PausedJoin, RestoredJoin, ValuedRecord};
@@ -143,7 +144,7 @@ impl Scenario {
         };
         let outcome = self
             .call(|_log| {
-                oplog::undo(&self.f.git, &self.common(), &[REQUEST.into()], &caller, &[])
+                oplog::Log::new(&self.f.git, oplog_files::Files::at(&self.common()).store()).undo(&[REQUEST.into()], &caller, &[])
                     .map_err(JoinRunError::Oplog)
             })
             .unwrap();
@@ -166,7 +167,7 @@ impl Scenario {
     }
 
     pub fn done(&self) -> ValuedRecord {
-        let log = oplog::read_valued_log(&self.common()).unwrap();
+        let log = oplog::read_valued_log_in(oplog_files::Files::at(&self.common()).store()).unwrap();
         let mut records = log
             .records
             .into_iter()
@@ -289,7 +290,7 @@ impl Scenario {
             ),
             git_out(&self.f, &["rev-parse", "HEAD"]),
             fs::read(self.common().join("index")).unwrap(),
-            fs::read(oplog::oplog_path(&self.common())).unwrap_or_default(),
+            fs::read(oplog_files::oplog_path(&self.common())).unwrap_or_default(),
         ];
         bytes.extend(
             FILES

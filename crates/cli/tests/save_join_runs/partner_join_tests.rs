@@ -1,7 +1,6 @@
 // codechi:test rit
 use wuji_system::System;
-use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, REQUEST, SNAP, ZONE}};
-use oplog::KillPidProbe;
+use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, REQUEST, ZONE}};
 #[cfg(unix)]
 use wuji_api::GitFolder;
 use wuji_api::{GitObjects, GitRefs, GitRepo};
@@ -126,52 +125,17 @@ fn join_with_unknown_zone_is_refused_with_nothing_moved() {
     f.commit_request("src/core/c.txt", b"request work\n");
     let (request, zone) = (f.tip(REQUEST), f.zone());
     let common = f.git.common_dir().unwrap();
-    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "partner-join-holder".into(), since: 123 };
-    let held = oplog::acquire_lock(&common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "partner-join-holder".into(), since: 123 };
+    let files = oplog_files::Files::at(&common);
+    let held = oplog::acquire_lock_in(files.store(), &LockName::Join("core".into()), &holder).unwrap();
     let lock = common.join("wuji/locks/join-core.lock");
     let lock_bytes = fs::read(&lock).unwrap();
     let report = json::check(f.command(&f.request, &["--json", "join", "--with", "nowhere"]), "join", 3, "refused");
     assert!(report.text("next").contains("ccwuji zone set nowhere=<path>[,<path>...] --add"), "{}", report.text("next"));
     assert_eq!(f.tip(REQUEST), request); assert_eq!(f.zone(), zone);
     assert_eq!(fs::read(&lock).unwrap(), lock_bytes);
-    oplog::release_lock(&held).unwrap();
+    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
     assert!(!lock.exists());
-}
-
-#[test]
-fn join_nothing_beyond_partners_is_refused_and_moves_nothing() {
-    let f = Partners::new(); let merge = f.set();
-    f.commit_request("src/core/c.txt", b"changed\n");
-    fs::write(f.request.join("src/core/c.txt"), b"core base\n").unwrap();
-    json::check(f.command(&f.request, &["--json", "save", "Put core back"]), "save", 0, "saved");
-    let (request, zone, web) = (f.tip(REQUEST), f.zone(), f.tip("refs/heads/zone/web"));
-    let git_dir = f.git.git_dir(&f.request).unwrap();
-    let record = folders::make::read_recorded_base(&System, &git_dir).unwrap().unwrap();
-    let snapshot = f.git.read_ref(SNAP).unwrap();
-
-    let report = json::read(f.app("join"), "join", 3);
-    assert_eq!(report.text("outcome"), "nothing-to-join");
-    assert_eq!(report.strings("lines"), [
-        "core/task changes nothing beyond its partners web",
-        "nothing was joined; its commits and snapshots are kept",
-    ]);
-    assert_eq!(report.text("owner"), "core/task");
-    assert_eq!(report.text("next"), "check that the folder's own work is saved (ccwuji status), then ccwuji join");
-    let base = report.object("base");
-    assert_eq!(base.len(), 2);
-    assert!(base.contains(&("commit".into(), json::Value::Text(merge.as_str().into()))));
-    let Some((_, json::Value::Items(partners))) = base.iter().find(|(key, _)| key == "partners") else { panic!("expected base partners") };
-    let [json::Value::Object(partner)] = partners.as_slice() else { panic!("expected one partner") };
-    assert_eq!(partner.len(), 2);
-    assert!(partner.contains(&("zone".into(), json::Value::Text("web".into()))));
-    assert!(partner.contains(&("tip".into(), json::Value::Text(f.web.as_str().into()))));
-
-    assert_eq!(f.tip(REQUEST), request);
-    assert_eq!(f.zone(), zone);
-    assert_eq!(f.tip("refs/heads/zone/web"), web);
-    assert_eq!(folders::make::read_recorded_base(&System, &git_dir).unwrap().unwrap(), record);
-    assert_eq!((record.base, record.partners.len()), (merge, 1));
-    assert_eq!(f.git.read_ref(SNAP).unwrap(), snapshot);
 }
 
 #[test]
@@ -205,7 +169,7 @@ fn partner_join_killed_before_folder_move_finishes_on_repeat() {
     let dir = common.join("partner-join-git-shim"); fs::create_dir(&dir).unwrap();
     // Killed at the first git call, of any verb, once join's join-zone-request Done line is in the op log (the cut
     // logs none): after both refs moved, before the folder record's rewrite and the folder move.
-    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&common),
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog_files::oplog_path(&common),
         r#""kind":"join-zone-request".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut ccwuji = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     ccwuji.current_dir(&f.request).env_clear().envs(CHILD_ENV)
@@ -215,7 +179,8 @@ fn partner_join_killed_before_folder_move_finishes_on_repeat() {
     let out = testkit::run_with_kill_gate(&mut ccwuji, &common).unwrap();
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
     // The op log proves the kill point: join's op that moves both refs had finished before the folder move began.
-    assert_eq!(oplog::read_op_log(&common).unwrap().records.iter()
+    let files = oplog_files::Files::at(&common);
+    assert_eq!(oplog::read_op_log_in(files.store()).unwrap().records.iter()
         .filter(|r| r.kind == "join-zone-request" && r.phase == wuji_types::OpPhase::Done).count(), 1);
     let tip = f.zone();
     assert_ne!(tip, old); assert_eq!(f.tip(REQUEST), tip);
@@ -241,7 +206,7 @@ fn partner_join_killed_before_record_rewrite_finishes_on_repeat() {
     let old = f.tip(REQUEST);
     let common = f.git.common_dir().unwrap();
     let dir = common.join("partner-rewrite-git-shim"); fs::create_dir(&dir).unwrap();
-    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&common),
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog_files::oplog_path(&common),
         r#""kind":"join-zone-request".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut ccwuji = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     ccwuji.current_dir(&f.request).env_clear().envs(CHILD_ENV)
@@ -269,7 +234,7 @@ fn partner_base_recovers_killed_rebase() {
     f.commit_request("src/core/c.txt", b"request work\n");
     let common = f.git.common_dir().unwrap();
     let dir = common.join("partner-rebase-shim"); fs::create_dir(&dir).unwrap();
-    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&common),
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog_files::oplog_path(&common),
         r#""kind":"join-rebase".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut ccwuji = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     ccwuji.current_dir(&f.request).env_clear().envs(CHILD_ENV)

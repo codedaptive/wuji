@@ -2,12 +2,15 @@
 mod fixture;
 #[path = "../common/support/with_land_log.rs"]
 mod with_land_log;
+#[path = "../common/support/with_op_log.rs"]
+mod with_op_log;
 
 use fixture::{bytes, Fixture, ZONE};
 use join::Join;
 use std::{fs, path::{Path, PathBuf}};
 use testkit::{raw_git, RawGitOpts};
-use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, GitRepo};
+use with_op_log::with_op_log;
+use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, LogOps};
 use wuji_system::System;
 use wuji_types::{LandRefs, LockName, Receipts, ZoneMove, ZoneRequests, ZoneResolved};
 
@@ -16,15 +19,13 @@ fn resolve_zone_replay_with_replay_mapped_continued_keeps_staged_resolution_and_
     let f = Fixture::new();
     let git = &f.git;
     let folder = &f.repo.path;
-    let common = git.common_dir().unwrap();
     let originals = [&f.conflict, &f.partner, &f.bridge, &f.tip]
         .map(|id| (id.clone(), git.commit_info(id).unwrap()));
     let receipts = Receipts(&|_: &Path| false);
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     let zone = ZoneRequests { zone: "core".into(), requests: vec![] };
-    oplog::with_lock(git, &common, &LockName::Join("core".into()), "continuation-rit", &oplog::KillPidProbe, || {
-        oplog::recover(git, &common).unwrap();
-        with_land_log::with_land_log(git, |log| {
+    with_land_log::with_land_log(git, |log| log.with_lock(&LockName::Join("core".into()), "continuation-rit", || {
+        log.recover().unwrap();
             let join = Join::new(git, log, &System);
             let (moves, pauses) = land::after_publish_pausing(
                 git, log, &join, &refs, &zone, &[], "continuation-rit", &receipts,
@@ -103,7 +104,6 @@ fn resolve_zone_replay_with_replay_mapped_continued_keeps_staged_resolution_and_
             for (id, original) in &originals {
                 assert_eq!(&git.commit_info(id).unwrap(), original);
             }
-        });
         Ok::<(), std::io::Error>(())
-    }).unwrap();
+    })).unwrap();
 }

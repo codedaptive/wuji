@@ -5,14 +5,14 @@
 use crate::{json::check, observe::before, support::{raw, setup, Fixture}};
 use std::path::PathBuf;
 use std::time::Duration;
-use wuji_api::{GitRefs, GitRepo};
+use wuji_api::{GitRefs, GitRepo, LogOps};
 use wuji_types::{parse_json, JsonValue};
 
 fn unborn_attempt(f: &Fixture) -> PathBuf {
     let dir = f.root.join("attempts");
-    oplog::recover(&f.git, &f.common).unwrap();
-    let files = oplog::Files::at(&f.common);
+    let files = oplog_files::Files::at(&f.common);
     let log = oplog::Log::new(&f.git, files.store());
+    log.recover().unwrap();
     folders::make_attempts_waiting(&setup(&f.git, &dir), &log, "core", "task", &["src".into()], 1, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     let attempt = dir.join("try-1");
     let git = gitio::Git::new(attempt.clone());
