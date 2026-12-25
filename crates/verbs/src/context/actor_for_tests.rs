@@ -1,11 +1,11 @@
 // codechi:test rit
-use wuji_types::{FolderKind, FolderRecord, Oid};
+use wuji_types::{CheckoutRecord, FolderKind, FolderRecord, ListedRecord, Oid};
 
 use super::actor_for;
 use crate::args::{LockNeed, VerbKind, VerbSpec, VERBS};
 use crate::report::{ExitCode, Report};
 
-fn unread() -> Result<&'static FolderRecord, Report> {
+fn unread() -> Result<&'static ListedRecord, Report> {
     panic!("only agent verbs read the folder")
 }
 
@@ -52,8 +52,8 @@ fn init() -> &'static VerbSpec {
     verb("init")
 }
 
-fn record(request: Option<&str>) -> FolderRecord {
-    FolderRecord {
+fn record(request: Option<&str>) -> ListedRecord {
+    ListedRecord::Folder(FolderRecord {
         kind: if request.is_some() { FolderKind::Request } else { FolderKind::Zone },
         zone: "a".to_string(),
         request: request.map(str::to_string),
@@ -61,6 +61,28 @@ fn record(request: Option<&str>) -> FolderRecord {
         work_order_paths: Vec::new(),
         needed_paths: Vec::new(),
         parent: request.map(|_| "zone/a".to_string()),
+    })
+}
+
+fn checkout() -> ListedRecord {
+    ListedRecord::Checkout(CheckoutRecord {
+        branch: "refs/heads/topic/a".to_string(),
+        parent: "refs/heads/main".to_string(),
+        base: Oid::parse(&"a".repeat(40)).expect("a valid oid"),
+        paths: vec!["src".to_string()],
+        actor: "ops".to_string(),
+    })
+}
+
+#[test]
+fn an_agent_verb_in_a_checkout_acts_as_its_branch_and_takes_no_actor() {
+    let checkout = checkout();
+    for name in ["status", "save", "need", "join", "resolve", "undo", "absorb", "save-push"] {
+        assert_eq!(actor_for(verb(name), None, || Ok(&checkout)), Ok("topic/a".to_string()), "{name}");
+        let refused = actor_for(verb(name), Some("agent-a"), || Ok(&checkout)).expect_err("usage");
+        assert_eq!(refused.exit, ExitCode::Usage, "{name}");
+        assert_eq!(refused.lines[0], "agent verbs take the actor from the folder record", "{name}");
+        assert_eq!(refused.next, verb(name).usage, "{name}");
     }
 }
 
@@ -91,7 +113,7 @@ fn an_agent_verb_outside_a_request_folder_is_refused_naming_the_folder() {
     assert_eq!(report.next, "run ccwuji save inside a request folder Wuji made");
 }
 
-type ZoneRow<'a> = (&'a str, &'a FolderRecord, Option<&'a str>, Result<&'a str, (&'a str, Option<&'a str>)>);
+type ZoneRow<'a> = (&'a str, &'a ListedRecord,Option<&'a str>, Result<&'a str, (&'a str, Option<&'a str>)>);
 
 #[test]
 fn status_and_resolve_run_in_a_zone_folder() {
@@ -112,7 +134,7 @@ fn status_and_resolve_run_in_a_zone_folder() {
         ("resolve", &request, None, Ok("a/r1")),
     ];
     for (name, folder, flag, expected) in cases {
-        let row = format!("{name} in {:?} with {flag:?}", folder.kind);
+        let row = format!("{name} in {folder:?} with {flag:?}");
         match (actor_for(verb(name), flag, || Ok(folder)), expected) {
             (Ok(actor), Ok(want)) => assert_eq!(actor, want, "{row}"),
             (Err(report), Err((why, next))) => {

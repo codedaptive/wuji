@@ -74,6 +74,18 @@
 
 - Encode a set checkpoint remote after join_wait_seconds and omit an unset one — src/config/encode_config_tests.rs::checkpoint_remote_is_written_only_when_set_after_join_wait
 
+## actor_for
+
+- An agent verb in a checkout acts as the branch without refs/heads/, and refuses --actor as usage — src/context/actor_for_tests.rs::an_agent_verb_in_a_checkout_acts_as_its_branch_and_takes_no_actor
+
+## branch_short_name
+
+- Drop one leading refs/heads/ and nothing else — src/context/branch_short_name_tests.rs::a_checkout_branch_is_named_without_its_heads_prefix_only
+
+## own_usage_report
+
+- Drop the list of every verb and join's --with form — src/args/own_usage_report_tests.rs::a_checkout_usage_answer_names_its_own_verb_only
+
 ## folder_record_of
 
 - Answer the record of a zone, request or attempt folder — src/context/folder_record_of_tests.rs::a_folder_answers_its_record_and_a_checkout_is_refused_naming_its_path[zone, request, attempt]

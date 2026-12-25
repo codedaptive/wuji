@@ -33,11 +33,11 @@ use verbs::report::{failure_report, Report};
 use verbs::zone_pause::read_zone_pause;
 use wuji_api::GitRepo;
 use wuji_system::System;
-use wuji_types::FolderKind;
+use wuji_types::{FolderKind, ListedRecord};
 
 use super::{
-    attempt_status_report, progress_branch, read_base_status, read_status, status_queries, status_report,
-    with_base_status, zone_status_report, StatusState,
+    attempt_status_report, checkout_status_report, progress_branch, read_base_status, read_checkout_status,
+    read_status, status_queries, status_report, with_base_status, zone_status_report, StatusState,
 };
 use crate::args::no_arguments_report;
 use crate::record_for_verb;
@@ -53,11 +53,15 @@ pub fn run_status(context: &ShellContext) -> Report {
         let what = "status runs with its folder and the Wuji config, and the shell gave it neither";
         return failure_report("status", what);
     };
+    let git = Git::new(&folder.toplevel);
+    if let ListedRecord::Checkout(record) = &folder.record {
+        return read_checkout_status(&git, record)
+            .map_or_else(|refusal| refusal, |status| checkout_status_report(&status));
+    }
     let record = match record_for_verb("status", folder) {
         Ok(record) => record,
         Err(refusal) => return refusal,
     };
-    let git = Git::new(&folder.toplevel);
     let report = match record.kind {
         FolderKind::Zone => zone_status(folder, &record.zone),
         _ => match read_status(folder, &snapshot_settings_for(config), &context.actor, "status") {

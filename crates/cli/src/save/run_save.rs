@@ -1,8 +1,9 @@
 use verbs::lock::locked_act_waiting;
 use verbs::report::Report;
-use wuji_types::FolderKind;
+use verbs::context::FolderContext;
+use wuji_types::{FolderKind, ListedRecord};
 
-use super::{save_local, save_report, save_rule_for, save_run_for, save_sentence};
+use super::{run_checkout_save, save_local, save_report, save_rule_for, save_run_for, save_sentence};
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
@@ -14,6 +15,9 @@ pub fn run_save(context: &ShellContext) -> Report {
         Ok(read) => read,
         Err(report) => return report,
     };
+    if let Some(folder @ FolderContext { record: ListedRecord::Checkout(record), .. }) = &context.folder {
+        return run_checkout_save(context, folder, record, sentence, &named);
+    }
     let read = save_run_for(context, "save").and_then(|run| Ok((record_for_verb("save", run.folder)?, run)));
     let (record, run) = match read {
         Ok(read) => read,

@@ -9,7 +9,7 @@ use verbs::opkey::op_key;
 use verbs::report::{failure_report, Report};
 use wuji_types::{gaps, ListedRecord};
 
-use super::{need_error_report, need_report, need_with_next, read_need_paths};
+use super::{need_error_report, need_report, need_with_next, read_need_paths, run_checkout_need};
 use crate::join::attempt_refusal;
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
@@ -26,6 +26,9 @@ fn act(context: &ShellContext) -> Result<Report, Report> {
     if args.rest.is_empty() {
         let reason = "need takes one or more paths".to_string();
         return Err(usage_report(&UsageError { verb: Some("need".to_string()), reason, json: args.json }));
+    }
+    if let Some(folder @ FolderContext { record: ListedRecord::Checkout(record), .. }) = &context.folder {
+        return Ok(run_checkout_need(context, folder, record));
     }
     let record = context.folder.as_ref().map(|folder| record_for_verb("need", folder)).transpose()?;
     if let Some(refusal) = record.and_then(|record| attempt_refusal("need", record)) {

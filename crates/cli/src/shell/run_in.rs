@@ -4,19 +4,21 @@ use gitio::Git;
 use wuji_api::GitRepo;
 use wuji_system::System;
 
-use super::{dispatch, fill_repeat, floor_command, git_floor, left_old_lines, moves_store, ShellContext, ShellIo};
+use super::{
+    checkout_with_refusal, dispatch, fill_repeat, floor_command, git_floor, left_old_lines, moves_store,
+    with_own_usage, ShellContext, ShellIo,
+};
 use crate::args::{parse_args, ParsedArgs};
 use crate::config_toml::read_merge_toml;
-use crate::record_for_verb;
 use verbs::args::usage_report;
 use verbs::config::{config_path, load_config, protected_refs};
-use verbs::context::{actor_for, context_report, repository_error, repository_report};
+use verbs::context::{actor_for, context_report, repository_error, repository_report, FolderContext};
 use crate::moot::{facts_from_context, RUN_FACTS};
 use verbs::report::Report;
 
 pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool) {
     match parse_args(argv) {
-        Err(error) => (usage_report(&error), error.json),
+        Err(error) => (with_own_usage(usage_report(&error), cwd, io.read_folder), error.json),
         Ok(args) => {
             let (json, verb) = (args.json, args.verb);
             let report = git_floor(verb.name, &floor_command(&args), io.read_version)
@@ -45,19 +47,22 @@ pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool
                         report
                     },
                 );
-            (fill_repeat(report, argv), json)
+            (fill_repeat(with_own_usage(report, cwd, io.read_folder), argv), json)
         }
     }
 }
 
 fn shell_context(args: ParsedArgs, cwd: &Path, io: &ShellIo) -> Result<ShellContext, Report> {
     let verb = args.verb.name;
-    let mut folder = None;
+    let mut folder: Option<FolderContext> = None;
     let slot = &mut folder;
     let actor = actor_for(args.verb, args.actor.as_deref(), move || {
         let read = (io.read_folder)(cwd).map_err(|error| context_report(verb, &error))?;
-        record_for_verb(verb, slot.insert(read))
+        Ok(&slot.insert(read).record)
     })?;
+    if let Some(refusal) = folder.as_ref().and_then(|folder| checkout_with_refusal(&args, &folder.record)) {
+        return Err(refusal);
+    }
     let config = match (args.verb.needs_config, &folder) {
         (false, _) => None,
         (true, Some(folder)) => Some(load_config(

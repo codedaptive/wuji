@@ -9,6 +9,8 @@ mod base_status;
 mod branch_reads;
 mod branchless_request_line;
 mod changed_or_untracked;
+mod checkout_status;
+mod checkout_status_report;
 mod is_joined;
 mod is_saved;
 mod joined_from_reads;
@@ -24,6 +26,7 @@ mod progress_branch;
 mod read_base_status;
 mod read_branch_reads;
 mod read_branch_tips;
+mod read_checkout_status;
 mod read_overlaps;
 mod read_progress;
 mod read_stalled_move;
@@ -53,6 +56,8 @@ mod attempt_status_report_tests;
 mod branchless_request_line_tests;
 #[cfg(test)]
 mod changed_or_untracked_tests;
+#[cfg(test)]
+mod checkout_status_report_tests;
 #[cfg(test)]
 mod is_joined_tests;
 #[cfg(test)]
@@ -106,6 +111,8 @@ pub(crate) use base_status::BaseStatus;
 pub(crate) use branch_reads::BranchReads;
 pub(crate) use branchless_request_line::branchless_request_line;
 pub(crate) use changed_or_untracked::changed_or_untracked;
+pub(crate) use checkout_status::CheckoutStatus;
+pub(crate) use checkout_status_report::checkout_status_report;
 pub(crate) use is_joined::is_joined;
 pub(crate) use is_saved::is_saved;
 pub(crate) use joined_from_reads::joined_from_reads;
@@ -121,6 +128,7 @@ pub(crate) use progress_branch::progress_branch;
 pub(crate) use read_base_status::read_base_status;
 pub(crate) use read_branch_reads::read_branch_reads;
 pub(crate) use read_branch_tips::read_branch_tips;
+pub(crate) use read_checkout_status::read_checkout_status;
 pub(crate) use read_overlaps::read_overlaps;
 pub(crate) use read_progress::read_progress;
 pub(crate) use read_stalled_move::read_stalled_move;
