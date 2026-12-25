@@ -1,26 +1,8 @@
-use super::{push_fields, PushAnswer, PushFacts, PushRun};
-use crate::join::finished_move_part;
+use super::{push_fields, save_step_part, PushAnswer, PushFacts, PushRun};
 use verbs::report::Report;
-use crate::save::save_report;
-
-const SAVE_FIELDS: [&str; 6] = ["finished_move_from", "finished_move_to", "written", "change_id", "refused", "cap"];
 
 pub fn save_push_report(answer: &PushAnswer, run: &PushRun, done_next: &str) -> Report {
-    let (mut lines, mut fields) = match &run.local {
-        Some(local) => {
-            let saved = save_report(
-                &local.saved,
-                local.formatted.as_ref(),
-                local.finished.as_ref(),
-                local.moved.as_deref(),
-                None,
-            );
-            let kept: Vec<_> =
-                SAVE_FIELDS.iter().filter_map(|name| saved.fields.iter().find(|(key, _)| key == name).cloned()).collect();
-            (saved.lines, kept)
-        }
-        None => (finished_move_part(run.finished.as_ref()).0, Vec::new()),
-    };
+    let (mut lines, mut fields) = save_step_part(run.local.as_ref(), run.finished.as_ref());
     if !run.unsaved.is_empty() {
         lines.push(format!("not saved, so not pushed: {}", run.unsaved.join(", ")));
     }
