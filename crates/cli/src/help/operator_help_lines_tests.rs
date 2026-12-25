@@ -14,7 +14,7 @@ fn the_seven_steps_in_order() {
     assert_eq!(
         lines[0],
         "1. Set up once: ccwuji init --origin main --integration integration --remote origin --zone <zone>=<path>... \
-         --require-land approval --require-publish tests-passed --actor <you>, then ccwuji guard install --actor <you>."
+         --require-land approval --require-publish <label> --actor <you>, then ccwuji guard install --actor <you>."
     );
     assert_eq!(lines[1], "2. One folder per zone: ccwuji folder zone <zone> <path> --actor <you>.");
     assert_eq!(
@@ -33,13 +33,13 @@ fn the_seven_steps_in_order() {
     );
     assert_eq!(
         lines[5],
-        "6. Test integration, record it, publish: run your tests on integration; ccwuji evidence add tests-passed \
+        "6. Record the evidence, publish: for each label your publish rule names, ccwuji evidence add <label> \
          <commit> --actor <you>; ccwuji publish --actor <you>; ccwuji after-publish <zone> --actor <you>."
     );
     assert_eq!(
         lines[6],
-        "7. When something goes wrong: tests failed, ccwuji back-out --actor <you>; a ref in the wrong place, ccwuji \
-         log then ccwuji restore <op id> <ref> --actor <you>; a command killed part way, run it again; another \
-         machine's work, ccwuji backup and ccwuji restore-backup <host>."
+        "7. When something goes wrong: a landing to take out, ccwuji back-out --actor <you>; a ref in the wrong \
+         place, ccwuji log then ccwuji restore <op id> <ref> --actor <you>; a command killed part way, run it again; \
+         another machine's work, ccwuji backup and ccwuji restore-backup <host>."
     );
 }

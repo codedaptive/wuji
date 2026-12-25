@@ -6,8 +6,7 @@ use wuji_types::LeftPartner;
 use super::left_set_report;
 use verbs::report::{ExitCode, OutValue, Report};
 
-const LEFT: &str = "the request has left its set's merge: it stands on the zone tip without its partners; its unit \
-                    tests run without them, and the set's tests run it with them after ccwuji join";
+const LEFT: &str = "the request has left its set's merge: it stands on the zone tip without its partners";
 
 type Case = (&'static str, Vec<LeftPartner>, Vec<&'static str>, Vec<&'static str>);
 
@@ -54,7 +53,7 @@ fn left_set_report_cases() {
     for (name, partners, lines, objects) in cases {
         let from = ("from".to_string(), OutValue::Text("1111111111111111111111111111111111111111".to_string()));
         let objects = OutValue::Raw(objects.iter().map(|object| object.to_string()).collect());
-        let given = report(&["rebased: the request moved"], "run the unit tests", vec![from.clone()]);
+        let given = report(&["rebased: the request moved"], "ccwuji status", vec![from.clone()]);
         let expected = report(&lines, "ccwuji join", vec![from, ("left_partners".to_string(), objects)]);
         assert_eq!(left_set_report(given, &partners), expected, "case {name}");
     }
