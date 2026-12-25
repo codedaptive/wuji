@@ -49,6 +49,7 @@ mod pause;
 mod paused_join;
 mod put_back_resolutions;
 mod put_back_step;
+mod range_has_merge;
 mod read_git_replay;
 mod read_join_state;
 mod read_marked_files;

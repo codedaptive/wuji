@@ -662,6 +662,13 @@
 - Propagate failure to build a tree containing remembered blobs — src/replay_settling_tests.rs::remembered_blob_tree_failure_is_propagated
 - Propagate a failed lookup when building the resolution key — src/resolution/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["lookup fails"]
 
+## range_has_merge
+
+- Find no merge in a linear range — src/range_has_merge_tests.rs::only_a_merge_inside_the_range_counts["linear range"]
+- Find a merge inside the range — src/range_has_merge_tests.rs::only_a_merge_inside_the_range_counts["merge in range"]
+- Ignore a merge reachable only from the base — src/range_has_merge_tests.rs::only_a_merge_inside_the_range_counts["merge reachable only from base"]
+- Find no merge in an empty range — src/range_has_merge_tests.rs::only_a_merge_inside_the_range_counts["empty range"]
+
 ## resolve_on_base_settling
 
 - Return NothingToResolve without state — src/decide_resolve_tests.rs::no_state_is_nothing_to_resolve
