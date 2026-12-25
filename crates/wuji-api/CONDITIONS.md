@@ -902,6 +902,14 @@
 - Refuse a bad request name with Plan naming it, before reading the repository — wuji-api contract::folders_ops::keep_refuses_a_bad_request_name
 - Refuse attempt number 0 with Plan, before reading the repository — wuji-api contract::folders_ops::keep_refuses_attempt_zero
 
+## FoldersOps::make_checkout_folder
+
+- No case: the folders suite has no checkout case yet (SPEC-checkouts); folders — the ZIT a checkout made on a throwaway repository is sparse to its paths and on its branch (SPEC-checkouts Tests)
+
+## FoldersOps::read_checkout_record
+
+- No case: the folders suite has no checkout case yet (SPEC-checkouts); folders — the ZUT of the record's encode and decode for a checkout (SPEC-checkouts Tests)
+
 ## FoldersOps::widen_waiting
 
 - Refuse a path with a `..` part with Plan naming it, before reading the folder — wuji-api contract::folders_ops::widen_refuses_a_path_outside_the_folder
