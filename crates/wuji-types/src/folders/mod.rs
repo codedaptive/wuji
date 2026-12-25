@@ -10,6 +10,7 @@ mod below_floor;
 mod below_floor_display;
 mod check_name;
 mod check_need_paths;
+mod checkout_record;
 mod cone_set;
 mod content_on;
 mod default_build_dir;
@@ -78,6 +79,7 @@ pub use attempts_stopped::AttemptsStopped;
 pub use below_floor::BelowFloor;
 pub use check_name::check_name;
 pub use check_need_paths::check_need_paths;
+pub use checkout_record::CheckoutRecord;
 pub use cone_set::ConeSet;
 pub use content_on::ContentOn;
 pub use default_build_dir::DEFAULT_BUILD_DIR;
@@ -147,6 +149,8 @@ mod below_floor_display_tests;
 mod check_name_tests;
 #[cfg(test)]
 mod check_need_paths_tests;
+#[cfg(test)]
+mod checkout_record_tests;
 #[cfg(test)]
 mod folder_error_display_tests;
 #[cfg(test)]
