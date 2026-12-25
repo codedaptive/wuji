@@ -12,6 +12,8 @@ mod base_values_tests;
 mod check_restore_join_state_tests;
 #[path = "classify_conflicted_tests.rs"]
 mod classify_conflicted_tests;
+#[path = "continue_line_tests.rs"]
+mod continue_line_tests;
 #[path = "count_empty_tests.rs"]
 mod count_empty_tests;
 #[path = "cut_partner_side_tests.rs"]

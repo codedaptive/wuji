@@ -139,7 +139,7 @@ fn linked_join_conflict_is_saved_in_the_linked_git_dir() {
     let linked = top().join("linked");
     f.git.worktree_add(&linked, &request, Some("request/zit")).unwrap();
     let answer = join::join_settling(&f.git, &log, &*f.files, &linked, ZONE, REQUEST_REF, ACTOR, &Receipts(&|_: &Path| false)).unwrap().answer;
-    let JoinAnswer::Conflicted { commit, files, state } = answer else { panic!("expected Conflicted, got {answer:?}") };
+    let JoinAnswer::Conflicted { commit, files, state, .. } = answer else { panic!("expected Conflicted, got {answer:?}") };
     assert_eq!(commit, request);
     assert_eq!(files, vec![PathBuf::from("CHANGELOG.md")]);
     assert!(state.ends_with("worktrees/linked/wuji-join.json"), "{state:?}");

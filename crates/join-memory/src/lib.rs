@@ -20,6 +20,8 @@ mod join_memory_set_answer_tests;
 mod join_memory_take;
 mod join_state;
 mod record_then_take;
+mod replay;
+mod replay_range;
 #[cfg(test)]
 mod test_git;
 

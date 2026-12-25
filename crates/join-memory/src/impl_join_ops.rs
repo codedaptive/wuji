@@ -1,26 +1,15 @@
 use crate::{answer_picker::answer_picker, record_then_take::record_then_take};
-use crate::{JoinCall, JoinMemory, JoinMemoryAnswer as Answer};
+use crate::replay::Replay;
+use crate::replay_range::range;
+use crate::{JoinCall, JoinMemory};
 use std::path::{Path, PathBuf};
 use wuji_api::{GitRefs, JoinOps};
 use wuji_types::{
-    onto_found, tip_found, AbsorbAnswer, BaseJoinWith, GitError, JoinAnswer, JoinError, JoinRunError, Joining,
-    MappedReplay, MarkedFile, MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge, PartnerName,
-    PartnerSide, PausedJoin, Receipts, ReleaseAnswer, ReplayResult, RequestBase, ResolutionsPutBack, ResolvedBase,
+    onto_found, tip_found, AbsorbAnswer, BaseJoinWith, ContinueLine, GitError, JoinAnswer, JoinError, JoinRunError,
+    Joining, MarkedFile, MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge,
+    PartnerName, PartnerSide, PausedJoin, Receipts, ReleaseAnswer, RequestBase, ResolutionsPutBack, ResolvedBase,
     RestoredJoin, Settled, ValuedRecord,
 };
-
-type Replay = Result<Settled<MappedReplay>, JoinError>;
-
-fn range<G: ?Sized + GitRefs>(
-    join: &JoinMemory<'_, G>, base: &Oid, tip: &Oid, onto: &Oid, method: &str,
-    pick: impl FnMut(Answer) -> Result<Replay, Answer>,
-) -> Replay {
-    if tip != base {
-        return join.take(method, pick);
-    }
-    let answer = MappedReplay { result: ReplayResult::Clean(onto.clone()), mapped: Vec::new() };
-    Ok(Settled { answer, settled: Vec::new() })
-}
 
 impl<G: ?Sized + GitRefs> JoinOps for JoinMemory<'_, G> {
     fn replay_mapped(&self, base: &Oid, tip: &str, onto: &Oid, _: &Receipts) -> Replay {
@@ -50,6 +39,10 @@ impl<G: ?Sized + GitRefs> JoinOps for JoinMemory<'_, G> {
 
     fn resolved_commit_of(&self, commit: &Oid, replayed_tip: &Oid, resolved_tree: &Oid) -> Result<Oid, JoinError> {
         record_then_take!(self, "resolved_commit_of", ResolvedCommitOf { commit, replayed_tip, resolved_tree })
+    }
+
+    fn continue_line(&self, commit: &Oid, remaining: &[Oid], tip: &Oid) -> Result<ContinueLine, JoinError> {
+        record_then_take!(self, "continue_line", ContinueLine { commit, remaining, tip })
     }
 
     fn replay_range_start_with_origin(
