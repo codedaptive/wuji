@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use gitio::Git;
+use verbs::context::branch_short_name;
 use verbs::report::Report;
 use wuji_api::{GitFolder, GitRefs};
 use wuji_types::SnapshotTarget;
@@ -20,6 +21,10 @@ pub(crate) fn local_push_run(
     remote: &str,
 ) -> Result<Result<PushRun, Report>, Report> {
     let refname = &run.request_ref;
+    let checkout = match &run.target {
+        SnapshotTarget::Request { .. } => None,
+        SnapshotTarget::Checkout { .. } => Some(branch_short_name(refname).to_string()),
+    };
     let (tip, local, finished) = match args {
         Some((sentence, named)) => {
             let refuse = run.config.save_refuse.as_deref();
@@ -37,7 +42,15 @@ pub(crate) fn local_push_run(
                 Ok(None) => return Err(missing_branch_report(VERB, refname, false)),
                 Err(error) => {
                     let why = error.to_string();
-                    return Ok(Err(read_failure_report(None, finished.as_ref(), None, remote, refname, &why)));
+                    return Ok(Err(read_failure_report(
+                        None,
+                        finished.as_ref(),
+                        checkout.as_deref(),
+                        None,
+                        remote,
+                        refname,
+                        &why,
+                    )));
                 }
             }
         }
@@ -46,9 +59,17 @@ pub(crate) fn local_push_run(
         Ok(paths) => paths,
         Err(error) => {
             let why = error.to_string();
-            return Ok(Err(read_failure_report(local.as_ref(), finished.as_ref(), Some(&tip), remote, refname, &why)));
+            return Ok(Err(read_failure_report(
+                local.as_ref(),
+                finished.as_ref(),
+                checkout.as_deref(),
+                Some(&tip),
+                remote,
+                refname,
+                &why,
+            )));
         }
     };
     let unsaved = unsaved_paths(&paths, &run.settings.excludes);
-    Ok(Ok(PushRun { local, finished, remote: remote.to_string(), refname: refname.clone(), tip, unsaved }))
+    Ok(Ok(PushRun { local, finished, checkout, remote: remote.to_string(), refname: refname.clone(), tip, unsaved }))
 }

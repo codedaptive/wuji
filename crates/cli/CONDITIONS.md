@@ -41,6 +41,7 @@
 - Changed and untracked paths are sorted and deduplicated; conflicted paths are excluded — src/save_push/unsaved_paths_tests.rs::unsaved_paths_combines_changed_and_untracked_in_order[empty,ordered-deduplicated]
 - Paths status lists as left out of the snapshot by rule are not unsaved — src/save_push/unsaved_paths_tests.rs::unsaved_paths_combines_changed_and_untracked_in_order[built-in folders left out,configured folder left out]
 - A sentence save and a no-sentence push compose ordered fields, lines, and next — src/save_push/save_push_report_tests.rs::save_push_report_composes_save_unsaved_and_push_in_order[saved,tip]
+- In a checkout the save step's lines are the checkout's own save lines — src/save_push/save_push_report_tests.rs::save_push_report_composes_save_unsaved_and_push_in_order[checkout saved]
 - A git failure reading the tip or the unsaved paths keeps the save's answer and names the read, exit 5; the line says the commit is saved here only when this run's save made a commit — src/save_push/read_failure_report_tests.rs::read_failure_report_keeps_the_save_and_names_the_read[saved,unchanged,tip]
 - A refused or busy save stops the push while retaining its report — src/save_push/stopped_report_tests.rs::stopped_report_preserves_the_save_answer_and_appends_push_fields[refusal,busy]
 - An attempt folder refuses save-push — src/save_push/save_push_attempt_refusal_tests.rs::save_push_attempt_refusal_leaves_work_untouched
