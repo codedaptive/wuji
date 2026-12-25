@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 use wuji_types::{
-    AbsorbAnswer, BaseJoinWith, GitError, JoinError, JoinRunError, Joining, MappedReplay, MarkedFile,
+    AbsorbAnswer, BaseJoinWith, GitError, JoinAnswer, JoinError, JoinRunError, Joining, MappedReplay, MarkedFile,
     MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge, PartnerName, PartnerSide, PausedJoin,
-    Receipts, ReleaseAnswer, RequestBase, ResolutionsPutBack, RestoredJoin, Settled, ValuedRecord,
+    Receipts, ReleaseAnswer, RequestBase, ResolutionsPutBack, ResolvedBase, RestoredJoin, Settled, ValuedRecord,
 };
 
 pub trait JoinOps {
@@ -48,5 +48,8 @@ pub trait JoinOps {
     fn release_partners(
         &self, request_ref: &str, base: &RequestBase, actor: &str, receipts: &Receipts,
     ) -> Result<Settled<ReleaseAnswer>, JoinRunError>;
+    fn resolve_on_base(
+        &self, folder: &Path, tree: &Oid, actor: &str, receipts: &Receipts,
+    ) -> Result<Settled<(JoinAnswer, Option<ResolvedBase>)>, JoinRunError>;
     fn restore_join_state(&self, folder: &Path, op: &ValuedRecord) -> Result<RestoredJoin, JoinRunError>;
 }
