@@ -1,36 +1,55 @@
 use crate::{state::State, Node};
 use std::io;
-use std::path::Path;
-use wuji_types::{measure_entry, FsEntryKind, TreeSize};
+use std::path::{Path, PathBuf};
+use wuji_types::{measure_entry, measure_entry_error, FsEntryKind, TreeSize};
 
 pub(crate) fn measure_nodes(state: &mut State, path: &Path, skip: &[&str]) -> io::Result<TreeSize> {
-    let path = state.resolve(path, false)?;
-    let mut size = TreeSize { bytes: 0, newest: None };
-    match state.tree.get(&path) {
-        None => return Ok(size),
-        Some(Node::Folder(_)) => {}
-        Some(node) => return Ok(add(size, node)),
+    let root = state.resolve(path, false)?;
+    if let Some(kind) = state.entry_failures.get(path).or_else(|| state.entry_failures.get(&root)) {
+        return Err(measure_entry_error(path, io::Error::from(*kind)));
     }
-    let mut vanished = None;
-    state.tree.retain(|key, node| {
-        let Ok(rest) = key.strip_prefix(&path) else { return true };
-        if vanished.as_ref().is_some_and(|parent| key.starts_with(parent)) {
-            return false;
-        }
+    let empty = TreeSize { bytes: 0, newest: None };
+    match state.tree.get(&root) {
+        None => return Ok(empty),
+        Some(Node::Folder(_)) => {}
+        Some(node) => return Ok(add(empty, node)),
+    }
+    let (size, vanished) = walk(state, path, &root, skip, empty)?;
+    for gone in vanished {
+        state.vanish_after_list.remove(&gone);
+        state.tree.retain(|key, _| !key.starts_with(&gone));
+    }
+    Ok(size)
+}
+
+fn walk(
+    state: &State,
+    path: &Path,
+    root: &Path,
+    skip: &[&str],
+    mut size: TreeSize,
+) -> io::Result<(TreeSize, Vec<PathBuf>)> {
+    let mut vanished: Vec<PathBuf> = Vec::new();
+    let entries = state.tree.range(root.to_owned()..);
+    for (key, rest, node) in entries.map_while(|(key, node)| Some((key, key.strip_prefix(root).ok()?, node))) {
         let top = rest.iter().next();
-        if top.is_some_and(|name| skip.iter().any(|s| name == *s)) {
-            return true;
+        if vanished.last().is_some_and(|gone| key.starts_with(gone))
+            || top.is_some_and(|name| skip.iter().any(|s| name == *s))
+        {
+            continue;
         }
-        if state.vanish_after_list.remove(key) {
-            vanished = Some(key.clone());
-            return false;
+        if state.vanish_after_list.contains(key) {
+            vanished.push(key.clone());
+            continue;
+        }
+        if let Some(kind) = state.entry_failures.get(key) {
+            return Err(measure_entry_error(&path.join(rest), io::Error::from(*kind)));
         }
         if top.is_some() {
             size = add(size, node);
         }
-        true
-    });
-    Ok(size)
+    }
+    Ok((size, vanished))
 }
 
 fn add(size: TreeSize, node: &Node) -> TreeSize {
