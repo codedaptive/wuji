@@ -420,6 +420,7 @@
 - Move refs with a label just as without one — wuji-api contract::refs::update_refs_labelled_moves_as_update_refs
 - Create a ref beside a same-id guard when the guard matches — wuji-api contract::refs::update_refs_labelled_same_id_guard_commits_both
 - Leave both refs unchanged when the same-id guard is stale — wuji-api contract::refs::update_refs_labelled_same_id_guard_stale_moves_nothing
+- Refuse a same-id guard whose ref was deleted after the read, creating nothing and leaving it absent — wuji-api contract::refs::update_refs_labelled_same_id_guard_deleted_moves_nothing
 - Answer Updated without moving or creating refs when there are no updates — wuji-api contract::refs::update_refs_labelled_no_updates_moves_nothing
 - Limit the operation label to the labelled Git invocation — tests/typed/op_label.rs::update_refs_labelled_passes_the_label_only_to_its_git_run
 

@@ -681,6 +681,12 @@
 - Name the parent's symlink `build` and directory `build/out` and say nothing was copied — src/system/ancestor_link_why_tests.rs::ancestor_link_why_names_the_side_the_link_and_the_dir [parent's]
 - Name the folder's symlink `a/b` and directory `a/b/out` and say nothing was copied — src/system/ancestor_link_why_tests.rs::ancestor_link_why_names_the_side_the_link_and_the_dir [folder's]
 
+## link_target_path
+
+- On Unix, keep the target's bytes as given, non-UTF-8 included — src/system/link_target_path_tests.rs::link_target_path_turns_the_link_bytes_into_its_path [non-UTF-8]
+- On Windows, turn each `/` into `\` — src/system/link_target_path_tests.rs::link_target_path_turns_the_link_bytes_into_its_path [slashes]
+- On Windows, refuse a non-UTF-8 target with `InvalidData` — src/system/link_target_path_tests.rs::link_target_path_turns_the_link_bytes_into_its_path [non-UTF-8]
+
 ## Display for JoinError
 
 - Display Git arguments, exit code and stderr — src/join/join_error_display_tests.rs::git_shows_args_code_and_stderr
@@ -1663,3 +1669,27 @@
 ## RENAME_REFS_REASON
 
 - Is the sentence naming the old and new prefixes — src/op/rename/rename_refs_reason_tests.rs::rename_refs_reason_names_both_moves
+
+## LockStaleness
+
+- Is Stale or Held, compared by value — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+
+## decide_lock_staleness
+
+- A holder on another host is Held whatever the pid state — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- A holder whose host differs only by a `.local` suffix or a trailing dot is on this host — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- Dead is Stale — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- Zombie is Stale — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- Alive with a start different from the holder's is Stale — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- Alive with the holder's start is Held — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- Alive when the holder has no start is Held — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+- Alive with no start is Held — src/decide_lock_staleness_tests.rs::decide_lock_staleness
+
+## local_host_name
+
+- A name with no dot is returned as is — src/local_host_name_tests.rs::local_host_name
+- A `.local` suffix is removed, in any case — src/local_host_name_tests.rs::local_host_name
+- A trailing dot is removed before the suffix — src/local_host_name_tests.rs::local_host_name
+- A name with an empty first label is returned as is — src/local_host_name_tests.rs::local_host_name
+- Only a single label before `.local` is stripped (a.b.local stays) — src/local_host_name_tests.rs::local_host_name
+- Another suffix is kept — src/local_host_name_tests.rs::local_host_name

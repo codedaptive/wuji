@@ -514,6 +514,7 @@
 - Move refs with a label just as without one — wuji-api contract::refs::update_refs_labelled_moves_as_update_refs
 - Create a ref beside a same-id guard when the guard matches — wuji-api contract::refs::update_refs_labelled_same_id_guard_commits_both
 - Leave both refs unchanged when the same-id guard is stale — wuji-api contract::refs::update_refs_labelled_same_id_guard_stale_moves_nothing
+- Refuse a same-id guard whose ref was deleted after the read, creating nothing and leaving it absent — wuji-api contract::refs::update_refs_labelled_same_id_guard_deleted_moves_nothing
 - Answer Updated without moving or creating refs when there are no updates — wuji-api contract::refs::update_refs_labelled_no_updates_moves_nothing
 
 ## GitObjects::write_blob
@@ -715,6 +716,9 @@
 
 - Make a link at the path naming the target, making missing parents; entry reports the link without following it — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there
 - Replace a file or a link already at the path — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there
+- Refuse a folder at the path with IsADirectory, leaving the folder and what it holds — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there [over a folder]
+- On Windows, turn each / of the target into \ through wuji-types' link_target_path — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there [missing parent]
+- On Windows, refuse a non-UTF-8 target with InvalidData, leaving the path as it was — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there [non-UTF-8 target]
 
 ## TestFiles::runnable
 
