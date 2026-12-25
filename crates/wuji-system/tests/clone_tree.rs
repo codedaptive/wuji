@@ -5,6 +5,8 @@ mod support;
 mod junction;
 
 use std::{fs, path::Path};
+#[cfg(target_os = "macos")]
+use std::{os::unix::fs::PermissionsExt, path::PathBuf};
 use support::Owner;
 use wuji_api::FileSystem;
 #[cfg(any(target_os = "macos", windows))]
@@ -118,33 +120,75 @@ fn clone_tree_names_the_holder_it_cannot_make() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn clone_tree_refuses_every_clone_on_linux() {
+    let owner = Owner::fresh();
+    let parent = owner.root.join("zone-folder");
+    let folder = owner.root.join("request-folder");
+    write(&parent, "target/app.bin", b"parent output");
+    fs::create_dir(&folder).unwrap();
+    assert_eq!(
+        owner.system.clone_tree(&parent, &folder, "target"),
+        Refused { dir: "target".into(), why: "clonefile(2) is macOS only; nothing copied".into() },
+    );
+    assert_eq!(fs::symlink_metadata(folder.join("target")).unwrap_err().kind(), std::io::ErrorKind::NotFound);
+}
+
 #[cfg(target_os = "macos")]
-fn permissions_enforced(dir: &Path) -> bool {
-    fs::read_dir(dir).is_err()
+struct RestoreMode(PathBuf, fs::Permissions);
+
+#[cfg(target_os = "macos")]
+impl Drop for RestoreMode {
+    fn drop(&mut self) {
+        fs::set_permissions(&self.0, self.1.clone()).unwrap();
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn permissions_enforced() -> bool {
+    let owner = Owner::fresh();
+    let probe = owner.root.join("probe");
+    fs::create_dir(&probe).unwrap();
+    let _guard = RestoreMode(probe.clone(), fs::metadata(&probe).unwrap().permissions());
+    fs::set_permissions(&probe, fs::Permissions::from_mode(0o000)).unwrap();
+    let enforced = fs::read_dir(&probe).is_err();
+    if !enforced {
+        eprintln!("skipped: permissions are not enforced for this user; read_dir succeeded on a 0o000 folder");
+    }
+    enforced
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn clone_tree_refuses_a_folder_root_it_cannot_open() {
+    if !permissions_enforced() {
+        return;
+    }
+    let owner = Owner::fresh();
+    let parent = owner.root.join("zone-folder");
+    let folder = owner.root.join("request-folder");
+    write(&parent, "target/app.bin", b"parent output");
+    fs::create_dir(&folder).unwrap();
+    let guard = RestoreMode(folder.clone(), fs::metadata(&folder).unwrap().permissions());
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o000)).unwrap();
+    let actual = owner.system.clone_tree(&parent, &folder, "target");
+    drop(guard);
+    assert_eq!(
+        actual,
+        Refused {
+            dir: "target".into(),
+            why: format!("could not open {}: Permission denied (os error 13); nothing copied", folder.display()),
+        },
+    );
+    assert_eq!(fs::symlink_metadata(folder.join("target")).unwrap_err().kind(), std::io::ErrorKind::NotFound);
 }
 
 #[cfg(target_os = "macos")]
 #[test]
 fn clone_tree_permission_outcomes() {
-    use std::{os::unix::fs::PermissionsExt, path::PathBuf};
-
-    struct RestoreMode(PathBuf, fs::Permissions);
-    impl Drop for RestoreMode {
-        fn drop(&mut self) {
-            fs::set_permissions(&self.0, self.1.clone()).unwrap();
-        }
-    }
-
-    {
-        let owner = Owner::fresh();
-        let probe = owner.root.join("probe");
-        fs::create_dir(&probe).unwrap();
-        let _guard = RestoreMode(probe.clone(), fs::metadata(&probe).unwrap().permissions());
-        fs::set_permissions(&probe, fs::Permissions::from_mode(0o000)).unwrap();
-        if !permissions_enforced(&probe) {
-            eprintln!("skipped: permissions are not enforced for this user; read_dir succeeded on a 0o000 folder");
-            return;
-        }
+    if !permissions_enforced() {
+        return;
     }
 
     let mut failures = Vec::new();
