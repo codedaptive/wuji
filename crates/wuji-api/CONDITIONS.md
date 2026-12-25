@@ -565,6 +565,7 @@
 ## LogOps::move_old_refs
 
 - Answer None, move no ref and record nothing when there are no old refs — wuji-api contract::log_ops::no_old_refs_moves_nothing
+- Move each ref under the old prefixes to its new name, leave the old names absent, and record a Done rename-refs operation by the actor — wuji-api contract::log_ops::move_old_refs_moves_its_refs
 
 ## LogOps::lock_path
 
