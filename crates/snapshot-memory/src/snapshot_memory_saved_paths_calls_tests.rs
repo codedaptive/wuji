@@ -1,15 +1,7 @@
 // codechi:test zut
+use crate::test_support::{oid, COMMIT, PARENT, TREE};
 use crate::{SavedPathsCall, SnapshotMemory};
 use wuji_api::SnapshotOps;
-use wuji_types::Oid;
-
-const PARENT: &str = "1111111111111111111111111111111111111111";
-const COMMIT: &str = "2222222222222222222222222222222222222222";
-const TREE: &str = "3333333333333333333333333333333333333333";
-
-fn oid(text: &str) -> Oid {
-    Oid::parse(text).unwrap()
-}
 
 #[test]
 fn saved_paths_calls() {
