@@ -12,6 +12,7 @@ mod scratch_close;
 mod scratch_drop;
 mod scratch_new;
 mod scratch_path;
+mod standalone_path;
 mod world;
 mod world_bin_path;
 mod world_ccwuji;
@@ -22,6 +23,7 @@ mod world_env;
 mod world_git;
 mod world_killed;
 mod world_new;
+mod world_standalone;
 
 #[cfg(test)]
 mod ran_from_error_tests;
