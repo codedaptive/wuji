@@ -85,6 +85,10 @@ folder (SPEC-cli 02, 03, 04), with these differences:
 - `--with` (partners) is refused in a checkout: exit 2, usage, `a checkout has no partners; --with is not a checkout
   verb`.
 - **disk and sweep** list a checkout with the line `<path> is a checkout of <parent> on <branch>` (ADR 0169).
+- **Usage names one verb** (ADR 0172). The answer of `folder new`, of an upkeep verb and of every agent verb run in
+  a checkout prints that verb's own usage forms and no other verb's, a usage refusal included. It never prints the
+  `folder` group's other subcommands or the full verb list. Only `ccwuji help` lists every verb. Until removal it
+  keeps the zone and landing verbs, in the group marked as leaving (SPEC-cli 08, ADR 0166).
 
 ## join in a checkout
 The caller holds lock `join-<parent>`, `<parent>` being the parent's branch name without `refs/heads/`, read through
