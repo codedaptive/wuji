@@ -60,7 +60,7 @@
 
 ## decode_config
 
-- Decode an absent, present or non-string checkpoint remote — src/config/decode_config_tests.rs::checkpoint_remote_is_optional_and_must_be_a_string
+- Decode an absent or present checkpoint remote and refuse a non-string, empty or dash-led one — src/config/decode_config_tests.rs::checkpoint_remote_is_optional_and_must_be_a_string
 
 ## encode_config
 

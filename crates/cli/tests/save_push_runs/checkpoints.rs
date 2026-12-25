@@ -99,7 +99,14 @@ fn save_push_checkpoints_and_retries() {
                 f.report(&["--json", "save-push"], "save-push", 0, "pushed");
                 f.report(&["--json", "undo"], "undo", 0, "undone");
                 assert_eq!(f.head(), before);
-                assert_eq!(bare.read_ref(REQUEST).unwrap(), Some(saved));
+                assert_eq!(std::fs::read(f.request.join("src/file")).unwrap(), b"undo content\n");
+                assert_eq!(bare.read_ref(REQUEST).unwrap(), Some(saved.clone()));
+                let next = f.report(&["--json", "save-push"], "save-push", 0, "pushed");
+                let kept = format!("refs/wuji/checkpoints/core/task/{saved}");
+                assert_eq!(next.strings("unsaved"), ["src/file"]);
+                assert_eq!(next.text("kept"), kept);
+                assert_eq!(bare.read_ref(&kept).unwrap(), Some(saved));
+                assert_eq!(bare.read_ref(REQUEST).unwrap(), Some(before.clone()));
                 return;
             }
             if case == "saved-repeat" || case == "rebased" {
