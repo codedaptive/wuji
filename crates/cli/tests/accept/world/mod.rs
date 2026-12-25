@@ -3,6 +3,7 @@
 
 mod crash;
 mod crash_as_str;
+mod executable;
 mod ran;
 mod ran_from_error;
 mod ran_from_output;
@@ -21,8 +22,11 @@ mod world_close;
 mod world_command;
 mod world_env;
 mod world_git;
+mod world_git_ok;
 mod world_killed;
 mod world_new;
+mod world_origin;
+mod world_other;
 mod world_repository;
 mod world_standalone;
 mod world_standalone_repository;
@@ -32,11 +36,14 @@ mod ran_from_error_tests;
 #[cfg(test)]
 mod ran_seen_tests;
 #[cfg(test)]
+mod standalone_path_tests;
+#[cfg(test)]
 mod world_bin_path_tests;
 #[cfg(test)]
 mod world_env_tests;
 
 pub use crash::Crash;
+pub use executable::executable;
 pub use ran::Ran;
 pub use scratch::Scratch;
 pub use world::World;

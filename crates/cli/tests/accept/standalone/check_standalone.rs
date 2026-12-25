@@ -1,19 +1,23 @@
-use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use super::{case_attached_parent::case_attached_parent, case_either_order::case_either_order, case_facts_only::case_facts_only,
     case_immediate_parent::case_immediate_parent, case_push::case_push, case_sparse::case_sparse, case_titles::case_titles, ref_snapshot, State};
 use crate::report::Checks;
 use crate::stage::{harness_ccwuji, read_reply, setup_step};
-use crate::world::World;
+use crate::world::{executable, World};
 
 pub fn check_standalone(world: &World, checks: &mut Checks) {
-    checks.check("made the standalone repository", true, "made");
+    let (made, saw) = match world.git_ok(&world.work, &["ls-files"]) {
+        Ok(files) => {
+            let count = files.lines().filter(|line| !line.is_empty()).count();
+            (count == 200, format!("{count} tracked files"))
+        }
+        Err(error) => (false, error),
+    };
+    checks.check("made the standalone repository", made, &saw);
     let entries: Vec<_> = std::env::split_paths(&world.path).collect();
-    let executable = |name: &str| entries.iter().any(|entry| fs::metadata(entry.join(name))
-        .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0));
-    let path_ok = executable("git") && ["dan", "ccting", "ccjin", "mootx01"].iter().all(|name| !executable(name));
+    let on_path = |name: &str| entries.iter().any(|entry| executable(entry, name));
+    let path_ok = on_path("git") && ["dan", "ccting", "ccjin", "mootx01"].iter().all(|name| !on_path(name));
     checks.check("PATH holds git and none of the four tools", path_ok, if path_ok { "held" } else { "PATH did not hold" });
     let initial = ref_snapshot(world, &world.work).ok().and_then(|refs| refs.get("refs/heads/grand").cloned());
     let init = harness_ccwuji(world, &["init"]);

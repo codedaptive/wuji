@@ -11,13 +11,13 @@ impl World {
         let drive_path = std::env::var_os("PATH").unwrap_or_default();
         let path = world_bin_path(World::ccwuji_bin(), &drive_path).map_err(io::Error::other)?;
         let mut world = World {
-            work: root.join("work"), origin: root.join("origin.git"), other: root.join("other"),
-            root, base: String::new(), path, tmp, scratch,
+            work: root.join("work"), root, base: String::new(), path, tmp, scratch,
         };
         let files = [("Cargo.toml", "[workspace]\n"), ("src/a/a.txt", "a\n"), ("src/b/b.txt", "b\n")]
             .map(|(name, content)| (name.to_string(), content.to_string()));
         world.repository(&world.work, &files).map_err(io::Error::other)?;
-        let (origin, other) = (text(&world.origin)?, text(&world.other)?);
+        let (origin_path, other_path) = (world.origin(), world.other());
+        let (origin, other) = (text(&origin_path)?, text(&other_path)?);
         let git = |cwd: &Path, args: &[&str]| {
             let ran = world.git(cwd, args);
             if ran.code == Some(0) {
@@ -32,8 +32,8 @@ impl World {
         git(&world.work, &["fetch", "-q", "origin"])?;
         git(&world.work, &["checkout", "-q", "--detach"])?;
         git(&world.root, &["clone", "-q", origin, other])?;
-        git(&world.other, &["config", "user.name", "Accept Drive"])?;
-        git(&world.other, &["config", "user.email", "accept@example.invalid"])?;
+        git(&other_path, &["config", "user.name", "Accept Drive"])?;
+        git(&other_path, &["config", "user.email", "accept@example.invalid"])?;
         world.base = git(&world.work, &["rev-parse", "HEAD"])?.trim().to_string();
         Ok(world)
     }
