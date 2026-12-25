@@ -3,8 +3,8 @@
 //! fails the conversion.
 
 use crate::oid_from_revision::oid_from_revision;
-use crate::{GitError, NestedPin};
 use std::path::PathBuf;
+use wuji_types::{GitError, NestedPin};
 
 /// Each pin converted one for one, in the order given: its path as git gives it, its revision as an Oid. The first
 /// revision that is not an id is oid_from_revision's refusal.

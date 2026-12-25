@@ -2,7 +2,7 @@
 use ccvcslib::OperationLabel as VcsOperationLabel;
 
 use crate::label_for_vcs::label_for_vcs;
-use crate::OperationLabel;
+use wuji_types::OperationLabel;
 
 #[test]
 fn converts_labels() {

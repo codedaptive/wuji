@@ -1,5 +1,7 @@
 mod apply_moves_its_refs_and_reads_back_done;
 pub use apply_moves_its_refs_and_reads_back_done::apply_moves_its_refs_and_reads_back_done;
+mod apply_with_no_moves_logs_and_reads_back_done;
+pub use apply_with_no_moves_logs_and_reads_back_done::apply_with_no_moves_logs_and_reads_back_done;
 mod same_key_again_answers_repeated;
 pub use same_key_again_answers_repeated::same_key_again_answers_repeated;
 mod stale_old_value_moves_nothing;

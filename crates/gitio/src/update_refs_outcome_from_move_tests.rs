@@ -2,7 +2,7 @@
 use ccvcslib::MoveRefsOutcome;
 
 use crate::update_refs_outcome_from_move::update_refs_outcome_from_move;
-use crate::UpdateRefsOutcome;
+use wuji_types::UpdateRefsOutcome;
 
 #[test]
 fn converts_move_outcomes() {

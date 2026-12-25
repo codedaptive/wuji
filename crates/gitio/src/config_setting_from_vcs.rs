@@ -1,6 +1,6 @@
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
-use crate::{ConfigScope, ConfigSetting, GitError};
 use ccvcslib::VcsError;
+use wuji_types::{ConfigScope, ConfigSetting, GitError};
 
 pub(crate) fn config_setting_from_vcs(
     answer: Result<Option<ccvcslib::ConfigSetting>, VcsError>,

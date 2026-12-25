@@ -1,7 +1,7 @@
 // codechi:test zit
 use crate::fixture::{commit, repo, tree};
-use gitio::MergeTreeOutcome;
 use std::path::{Path, PathBuf};
+use wuji_types::MergeTreeOutcome;
 
 #[test]
 fn merge_tree_conflict_markers() {

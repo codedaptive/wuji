@@ -14,8 +14,7 @@ where
     let other = "refs/heads/other";
     let requests = [push_request(branch, &next), push_request(other, &next)];
     let outcomes = g.push_labelled(&name, &requests, Some(&label()), true).unwrap();
-    assert_eq!(outcomes[0], PushOutcome::Refused(PushRefusal::StaleLease));
-    assert!(matches!(outcomes[1], PushOutcome::Refused(_)));
+    assert_eq!(outcomes, [PushOutcome::Refused(PushRefusal::StaleLease), PushOutcome::Refused(PushRefusal::Other("atomic push failed".into()))]);
     assert_eq!(remote.read_ref(branch).unwrap(), Some(before));
     assert_eq!(remote.read_ref(other).unwrap(), None);
 }

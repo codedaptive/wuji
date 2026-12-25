@@ -1,9 +1,10 @@
 // codechi:test rit
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
-use gitio::{Git, Oid, StatusPaths};
+use gitio::Git;
 use std::{fs, path::PathBuf};
 use testkit::{raw_git, test_child, RawGitOpts};
+use wuji_types::{Oid, StatusPaths};
 
 #[test]
 fn worktree_add_index_status_remove_and_fill() {

@@ -1,9 +1,10 @@
 // codechi:test rit
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
-use gitio::{Git, StatusPaths};
+use gitio::Git;
 use std::{fs, path::Path};
 use testkit::raw_git;
+use wuji_types::StatusPaths;
 
 #[derive(Debug, PartialEq, Eq)]
 struct State {

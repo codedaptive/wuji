@@ -2,8 +2,9 @@
 //! unchanged.
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
-use crate::{Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
+use wuji_types::GitError;
 
 impl Git {
     /// The trailers of `message` as (key, value) in order, folded values unfolded, by git's trailer rules, except that

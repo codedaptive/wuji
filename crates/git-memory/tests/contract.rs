@@ -2,7 +2,8 @@
 use git_memory::GitMemory;
 use std::path::Path;
 use std::sync::Arc;
-use wuji_api::{FileSystem, GitRepo};
+use wuji_api::{FileSystem, GitObjects, GitRepo};
+use wuji_types::{Oid, TreeEntryKind};
 
 fn top() -> &'static str {
     if cfg!(windows) { r"C:\git-memory\repo" } else { "/git-memory/repo" }
@@ -38,9 +39,43 @@ fn gone_folder(files: &Arc<system_memory::Memory>, path: &Path) {
     files.remove_tree(path).unwrap();
 }
 
-wuji_api::contract_cases!(folder, writable, gone_folder, link_folder);
+fn unmerge(g: &GitMemory, folder: &Path, path: &str) {
+    g.mark_unmerged(folder, &[path]).unwrap();
+}
+
+fn ignore(g: &GitMemory, folder: &Path, path: &str) {
+    g.mark_ignored(folder, path).unwrap();
+}
+
+fn typed_tree(g: &GitMemory, entries: &[(&str, TreeEntryKind, &[u8])]) -> Oid {
+    let entries: Vec<_> = entries
+        .iter()
+        .map(|(path, kind, bytes)| (path.to_string(), *kind, g.write_blob(bytes).unwrap()))
+        .collect();
+    g.tree_of_entries(&entries).unwrap()
+}
+
+#[cfg(unix)]
+fn place(files: &Arc<system_memory::Memory>, path: &Path, kind: TreeEntryKind, bytes: &[u8]) {
+    use std::os::unix::ffi::OsStrExt;
+
+    files.create_dir_all(path.parent().unwrap()).unwrap();
+    match kind {
+        TreeEntryKind::File => files.write_whole(path, bytes).unwrap(),
+        TreeEntryKind::ExecutableFile => files.write_whole_executable(path, bytes).unwrap(),
+        TreeEntryKind::Link => files.make_link(Path::new(std::ffi::OsStr::from_bytes(bytes)), path),
+        TreeEntryKind::Folder | TreeEntryKind::NestedRepository => panic!("cannot place {kind:?}"),
+    }
+}
+
+#[cfg(unix)]
+fn runnable(files: &Arc<system_memory::Memory>, path: &Path) -> bool {
+    files.runnable(path)
+}
+
+wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable);
 wuji_api::contract_cases!(remote, pair);
 wuji_api::contract_cases!(repo, fresh);
 wuji_api::contract_cases!(refs, fresh);
-wuji_api::contract_cases!(objects, fresh);
-wuji_api::contract_cases!(history, fresh);
+wuji_api::contract_cases!(objects, fresh, typed_tree);
+wuji_api::contract_cases!(history, fresh, typed_tree);

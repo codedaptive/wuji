@@ -16,9 +16,10 @@ use crate::folder_move_outcome_from_vcs::folder_move_outcome_from_vcs;
 use crate::folder_move_past_identical_untracked::folder_move_past_identical_untracked;
 use crate::in_folder::in_folder;
 use crate::peeled_tree::peeled_tree;
-use crate::{FolderMoveOutcome, Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, MoveOutcome, Revision, Vcs};
 use std::path::Path;
+use wuji_types::{FolderMoveOutcome, GitError, Oid};
 
 impl Git {
     /// Moves the index and files of `folder`'s working copy (`folder` is its top or a subfolder of it) from tree `old`

@@ -1,9 +1,12 @@
 // codechi:test zit
 use gitio::Git;
 use std::fs;
+use std::io::Write;
 use std::path::Path;
+use std::process::Output;
 use std::sync::Once;
-use testkit::TestRepo;
+use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
+use wuji_types::{Oid, TreeEntryKind};
 
 fn isolate_git_config() {
     static ENV: Once = Once::new();
@@ -44,9 +47,87 @@ fn gone_folder(_: &TestRepo, path: &Path) {
     fs::remove_dir_all(path).unwrap();
 }
 
+fn git_id(folder: &Path, args: &[&str], stdin: Vec<u8>) -> Oid {
+    let output = raw_git(folder, args, &RawGitOpts { stdin: Some(stdin), ..RawGitOpts::default() });
+    Oid::parse(String::from_utf8(output.stdout).unwrap().trim()).unwrap()
+}
+
+fn typed_tree(g: &Git, entries: &[(&str, TreeEntryKind, &[u8])]) -> Oid {
+    let mut lines = String::new();
+    let mut folders = std::collections::BTreeMap::<&str, Vec<(&str, TreeEntryKind, &[u8])>>::new();
+    for (path, kind, bytes) in entries {
+        if let Some((folder, rest)) = path.split_once('/') {
+            folders.entry(folder).or_default().push((rest, *kind, bytes));
+            continue;
+        }
+        let mode = match kind {
+            TreeEntryKind::File => "100644",
+            TreeEntryKind::ExecutableFile => "100755",
+            TreeEntryKind::Link => "120000",
+            TreeEntryKind::NestedRepository | TreeEntryKind::Folder => panic!("{path}: {kind:?} holds no blob"),
+        };
+        let blob = git_id(&g.repo, &["hash-object", "-w", "--stdin"], bytes.to_vec());
+        lines.push_str(&format!("{mode} blob {}\t{path}\n", blob.as_str()));
+    }
+    for (folder, entries) in folders {
+        let tree = typed_tree(g, &entries);
+        lines.push_str(&format!("040000 tree {}\t{folder}\n", tree.as_str()));
+    }
+    git_id(&g.repo, &["mktree"], lines.into_bytes())
+}
+
 wuji_api::contract_cases!(repo, fresh);
 wuji_api::contract_cases!(refs, fresh);
-wuji_api::contract_cases!(objects, fresh);
-wuji_api::contract_cases!(history, fresh);
+wuji_api::contract_cases!(objects, fresh, typed_tree);
+wuji_api::contract_cases!(history, fresh, typed_tree);
 wuji_api::contract_cases!(remote, pair);
-wuji_api::contract_cases!(folder, writable, gone_folder, link_folder);
+
+fn git(folder: &Path, args: &[&str]) -> Output {
+    raw_git_output(folder, args, &RawGitOpts::default())
+}
+
+fn commit_path(folder: &Path, path: &str, text: &str) {
+    fs::write(folder.join(path), text).unwrap();
+    assert!(git(folder, &["add", "--", path]).status.success());
+    assert!(git(folder, &["commit", "-q", "-m", text.trim_end()]).status.success());
+}
+
+fn unmerge(_: &Git, folder: &Path, path: &str) {
+    assert!(git(folder, &["checkout", "-q", "-b", "held-topic"]).status.success());
+    commit_path(folder, path, "topic\n");
+    assert!(git(folder, &["checkout", "-q", "main"]).status.success());
+    commit_path(folder, path, "main\n");
+    assert!(!git(folder, &["rebase", "--onto", "main", "main~1", "held-topic"]).status.success());
+}
+
+fn ignore(g: &Git, folder: &Path, path: &str) {
+    let info = g.git_dir(folder).unwrap().join("info");
+    fs::create_dir_all(&info).unwrap();
+    let mut exclude = fs::OpenOptions::new().create(true).append(true).open(info.join("exclude")).unwrap();
+    writeln!(exclude, "/{path}").unwrap();
+}
+
+#[cfg(unix)]
+fn place(_: &TestRepo, path: &Path, kind: TreeEntryKind, bytes: &[u8]) {
+    use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::fs::PermissionsExt;
+
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    match kind {
+        TreeEntryKind::File => fs::write(path, bytes).unwrap(),
+        TreeEntryKind::ExecutableFile => {
+            fs::write(path, bytes).unwrap();
+            fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        TreeEntryKind::Link => std::os::unix::fs::symlink(std::ffi::OsStr::from_bytes(bytes), path).unwrap(),
+        TreeEntryKind::Folder | TreeEntryKind::NestedRepository => panic!("cannot place {kind:?}"),
+    }
+}
+
+#[cfg(unix)]
+fn runnable(_: &TestRepo, path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    fs::metadata(path).unwrap().permissions().mode() & 0o111 != 0
+}
+
+wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable);

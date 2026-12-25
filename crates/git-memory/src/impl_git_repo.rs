@@ -1,7 +1,7 @@
 use crate::GitMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::GitRepo;
-use wuji_types::{BaselineQuery, ConfigSetting, GitError, HooksPathSetting, Version};
+use wuji_types::{BaselineQuery, ConfigSetting, GitError, Version};
 
 impl GitRepo for GitMemory {
     fn repo(&self) -> &Path {
@@ -31,7 +31,7 @@ impl GitRepo for GitMemory {
         Ok(self.top.join(".git").join("hooks"))
     }
 
-    fn hooks_path_setting(&self) -> Result<Option<HooksPathSetting>, GitError> {
+    fn hooks_path_setting(&self) -> Result<Option<ConfigSetting>, GitError> {
         drop(self.begin("hooks_path_setting")?);
         Ok(None)
     }

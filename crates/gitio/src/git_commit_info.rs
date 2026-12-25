@@ -3,8 +3,9 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::commit_info_from_details::commit_info_from_details;
-use crate::{CommitInfo, Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
+use wuji_types::{CommitInfo, GitError, Oid};
 
 impl Git {
     /// The tree, parents, author and message of `commit`, as CommitInfo says: what the object stores, the author as

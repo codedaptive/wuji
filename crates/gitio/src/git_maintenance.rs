@@ -2,8 +2,9 @@
 //! repository.
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
-use crate::{Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
+use wuji_types::GitError;
 
 impl Git {
     /// Runs git's gc task on this repository (from any of its worktrees), with no time limit. Ok also when another

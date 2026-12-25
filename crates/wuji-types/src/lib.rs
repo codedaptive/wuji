@@ -23,6 +23,7 @@ mod commit_info;
 mod config_scope;
 mod config_scope_word;
 mod config_setting;
+mod drop_nested_paths;
 mod dropped_as_emptied;
 mod entry_kind;
 mod exclude;
@@ -43,7 +44,6 @@ mod git_error_unavailable_reason;
 mod git_path;
 mod hooked_commit_outcome;
 mod hooked_commit_refusal;
-mod hooks_path_setting;
 mod index_tree_error;
 mod index_tree_error_display;
 mod line_diff;
@@ -86,6 +86,7 @@ mod replay_outcome;
 mod signing_failed;
 mod signing_failed_stderr;
 mod split_lines;
+mod star_arm;
 mod status_paths;
 mod strip_verbatim;
 mod tree_entry_error;
@@ -102,12 +103,15 @@ mod version;
 mod version_floor;
 mod version_floor_refusal;
 mod version_parse;
+mod wild;
+mod wildmatch;
 mod worktree;
 
 pub use baseline_query::BaselineQuery;
 pub use commit_info::CommitInfo;
 pub use config_scope::ConfigScope;
 pub use config_setting::ConfigSetting;
+pub use drop_nested_paths::drop_nested_paths;
 pub use dropped_as_emptied::dropped_as_emptied;
 pub use entry_kind::EntryKind;
 pub use exclude::Exclude;
@@ -117,7 +121,6 @@ pub use git_error::GitError;
 pub use git_path::git_path;
 pub use hooked_commit_outcome::HookedCommitOutcome;
 pub use hooked_commit_refusal::HookedCommitRefusal;
-pub use hooks_path_setting::HooksPathSetting;
 pub use index_tree_error::IndexTreeError;
 pub use line_diff::line_diff;
 pub use line_hunk::LineHunk;
@@ -154,10 +157,13 @@ pub use unavailable_reason_prefix::UNAVAILABLE_REASON_PREFIX;
 pub use unavailable_stderr::UNAVAILABLE_STDERR;
 pub use update_refs_outcome::UpdateRefsOutcome;
 pub use version::Version;
+pub use wildmatch::wildmatch;
 pub use worktree::Worktree;
 
 #[cfg(test)]
 mod config_scope_word_tests;
+#[cfg(test)]
+mod drop_nested_paths_tests;
 #[cfg(test)]
 mod dropped_as_emptied_tests;
 #[cfg(test)]
@@ -235,6 +241,8 @@ mod rename_error_source_tests;
 #[cfg(test)]
 mod split_lines_tests;
 #[cfg(test)]
+mod star_arm_tests;
+#[cfg(test)]
 mod strip_verbatim_tests;
 #[cfg(test)]
 mod tree_entry_error_display_tests;
@@ -254,3 +262,5 @@ mod version_floor_tests;
 mod version_parse_tests;
 #[cfg(test)]
 mod version_tests;
+#[cfg(test)]
+mod wildmatch_tests;

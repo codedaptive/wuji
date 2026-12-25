@@ -1,6 +1,5 @@
-use crate::GitError;
 use ccvcslib::VcsError;
-use wuji_types::{UNAVAILABLE_REASON_PREFIX, UNAVAILABLE_STDERR};
+use wuji_types::{GitError, UNAVAILABLE_REASON_PREFIX, UNAVAILABLE_STDERR};
 
 pub(crate) fn git_error_from_vcs_error(error: VcsError) -> GitError {
     match error {

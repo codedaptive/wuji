@@ -1,7 +1,7 @@
 #[doc(hidden)]
 #[macro_export]
 macro_rules! contract_cases_objects {
-    ($factory:ident) => {
+    ($factory:ident, $typed:ident) => {
         $crate::contract_cases!(@tests objects, $factory,
             write_blob_reads_back_exactly, write_blob_empty_reads_back_empty,
             object_bytes_keeps_order_and_repeats, object_bytes_none_is_empty,
@@ -16,6 +16,8 @@ macro_rules! contract_cases_objects {
             tree_with_blobs_no_paths_is_the_base_tree,
             tree_with_paths_answered_takes_paths_from_from,
             tree_with_paths_answered_refuses_overlapping_paths,
+            tree_builders_keep_executable_and_link_entries($typed),
+            tree_with_blobs_refuses_repeats_first_then_each_kind($typed),
             trailers_round_trip_through_with_trailers,
             disk_usage_only_no_refs_is_zero, disk_usage_only_refuses_a_short_name,
             disk_usage_only_refuses_a_bad_character, disk_usage_only_unknown_ref_is_an_error,

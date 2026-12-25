@@ -1,7 +1,8 @@
 // codechi:test zit
 use crate::fixture::{commit, repo, tree};
-use gitio::{Git, MergeRules, MergeTreeOutcome};
+use gitio::{Git, MergeRules};
 use std::path::{Path, PathBuf};
+use wuji_types::MergeTreeOutcome;
 
 #[test]
 fn merge_tree_union() {

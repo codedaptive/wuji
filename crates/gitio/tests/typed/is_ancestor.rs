@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::fixture::{commit, repo, tree};
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn is_ancestor() {

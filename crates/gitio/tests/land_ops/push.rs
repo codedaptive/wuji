@@ -6,9 +6,10 @@
 //! label test sets its refs with push_labelled.
 use crate::fixture::{commit, hook, repo, tree};
 use crate::support::{raw_opts, GitRepo};
-use gitio::{Git, Oid, OperationLabel, PushLease, PushOutcome, PushRefusal, PushRef};
+use gitio::Git;
 use std::fs;
 use testkit::{raw_git, raw_git_output};
+use wuji_types::{Oid, OperationLabel, PushLease, PushOutcome, PushRef, PushRefusal};
 
 /// The remote's value of `refname` read with plain git; None when rev-parse answers exit 1 (no such ref).
 fn on_remote(bare: &Git, refname: &str) -> Option<Oid> {

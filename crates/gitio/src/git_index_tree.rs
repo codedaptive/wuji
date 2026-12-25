@@ -4,9 +4,10 @@
 use crate::in_folder::in_folder;
 use crate::index_tree_from_outcome::index_tree_from_outcome;
 use crate::usable_worktree_path::usable_worktree_path;
-use crate::{Git, IndexTreeError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::Path;
+use wuji_types::{IndexTreeError, Oid};
 
 impl Git {
     /// The id of the tree the index of `folder`, a worktree of this repository, holds, written from a copy of that

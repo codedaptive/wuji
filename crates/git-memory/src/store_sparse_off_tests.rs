@@ -1,7 +1,7 @@
 // codechi:test zut
 use crate::{test_files::TestFiles, GitMemory};
-use wuji_api::{FileSystem, GitFolder, GitRepo};
-use wuji_types::GitError;
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
+use wuji_types::{GitError, TreeEntryKind::ExecutableFile};
 
 #[test]
 fn sparse_off() {
@@ -38,6 +38,14 @@ fn sparse_off() {
         assert_eq!(git.index_tree(&dir).unwrap(), tree, "{case}");
         assert!(!git.is_sparse(&dir).unwrap(), "{case}");
     }
+
+    let (git, files, dir, _) = TestFiles::sparse_worktree();
+    let tree = git.tree_of_entries(&[("bin/run".into(), ExecutableFile, git.write_blob(b"run").unwrap())]).unwrap();
+    git.set_index(&dir, &tree).unwrap();
+    git.sparse_set(&dir, &["src".into()]).unwrap();
+    assert_eq!(files.read(&dir.join("bin/run")).unwrap(), None);
+    git.sparse_off(&dir).unwrap();
+    assert!(files.runnable(&dir.join("bin/run")));
 
     let bare = GitMemory::new(git.repo());
     assert_eq!(bare.sparse_off(bare.repo()).unwrap_err(),

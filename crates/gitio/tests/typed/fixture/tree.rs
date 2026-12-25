@@ -1,6 +1,7 @@
 use crate::support::raw_opts;
-use gitio::{Git, Oid};
+use gitio::Git;
 use testkit::{raw_git, RawGitOpts};
+use wuji_types::Oid;
 
 /// Build an oracle tree through raw git and a fixture-only index, never a typed operation.
 pub fn tree(git: &Git, files: &[(&str, &[u8])]) -> Oid {

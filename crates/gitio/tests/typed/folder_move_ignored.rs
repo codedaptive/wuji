@@ -1,9 +1,9 @@
 // codechi:test rit
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
-use gitio::FolderMoveOutcome;
 use std::fs;
 use testkit::raw_git;
+use wuji_types::FolderMoveOutcome;
 
 #[test]
 fn folder_move_replaces_an_ignored_obstruction() {

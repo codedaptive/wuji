@@ -20,11 +20,11 @@ impl Store {
                 tree
             }
         };
-        for (name, id) in self.files(&tree)? {
+        for (name, (kind, id)) in self.entries(&tree)? {
             let path = folder.join(&name);
             let local = files.read(&path).map_err(io_refusal(&path))?;
             match (in_cone(Some(&cone), &name), local) {
-                (true, None) => write_file(files, &path, self.blob_bytes(&id)?)?,
+                (true, None) => write_file(files, &path, kind, self.blob_bytes(&id)?)?,
                 (false, Some(bytes)) if bytes == self.blob_bytes(&id)? => {
                     remove_clean(files, folder, &path)?;
                 }

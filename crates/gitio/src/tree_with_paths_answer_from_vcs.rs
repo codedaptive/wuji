@@ -2,8 +2,8 @@
 //! Git::tree_with_paths_answered's.
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
-use crate::{Oid, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 use ccvcslib::{TreeWithPathsOutcome, VcsError};
+use wuji_types::{Oid, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 
 /// The starts of the messages ccvcslib v0.7.0 gives, with no exit status and no signal, when question 59 cannot use
 /// what git answered or refuses an id before git runs: "not a revision id" (check_full_revision_id.rs), "write-tree

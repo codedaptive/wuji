@@ -3,9 +3,10 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::path_kind_from_entry_kind::path_kind_from_entry_kind;
-use crate::{Git, GitError, Oid, PathKind};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
 use std::path::Path;
+use wuji_types::{GitError, Oid, PathKind};
 
 impl Git {
     /// The kind of entry at `path`, taken from the root of `tree` (a tree or commit id): None when the tree has no such

@@ -2,8 +2,9 @@
 //! the repository; the answer needs no conversion. No gitio test calls it.
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// True when `a` is reachable from `b` through any parents, including `a == b`; false when it is not. An unknown

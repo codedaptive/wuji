@@ -4,8 +4,9 @@
 //! rejects, as BadMove, before writing an intent.
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
-use crate::{Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
+use wuji_types::GitError;
 
 impl Git {
     /// True when `refname` is a well-formed full ref name. False when git says it is not, and, without running git,

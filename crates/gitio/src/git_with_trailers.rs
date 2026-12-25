@@ -2,8 +2,9 @@
 //! returns its answer unchanged.
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
-use crate::{Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
+use wuji_types::GitError;
 
 impl Git {
     /// `message` with `trailers` added in order under git's default trailer rules (by default a trailer equal to its

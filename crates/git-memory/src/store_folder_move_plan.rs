@@ -1,17 +1,18 @@
+use crate::same_mode::same_mode;
 use crate::{covered::covered, folder_move_plan::FolderMovePlan, in_cone::in_cone, object::Object, store::Store, walk_folder::walk_folder};
 use std::{collections::BTreeSet, path::Path};
 use wuji_api::FileSystem;
-use wuji_types::{GitError, Oid};
+use wuji_types::{GitError, Oid, TreeEntryKind};
 
 impl Store {
     pub(crate) fn folder_move_plan(
         &self, files: &dyn FileSystem, folder: &Path, old: &Oid, new: &Oid, receipts: &dyn Fn(&Path) -> bool,
     ) -> Result<FolderMovePlan, GitError> {
         let state = self.folder(folder)?;
-        let old = self.files(old)?;
-        let new = self.files(new)?;
+        let old = self.entries(old)?;
+        let new = self.entries(new)?;
         let mut plan = FolderMovePlan {
-            index: state.index.as_ref().map(|id| self.files(id)).transpose()?.unwrap_or_default(),
+            index: state.index.as_ref().map(|id| self.entries(id)).transpose()?.unwrap_or_default(),
             ..Default::default()
         };
         let work = walk_folder(files, folder, &self.nested_folders(folder), &[])?;
@@ -57,8 +58,8 @@ enum Action {
 }
 
 fn action(
-    store: &Store, before: Option<&Oid>, after: Option<&Oid>, index: Option<&Oid>,
-    local: Option<&Vec<u8>>, covered: bool,
+    store: &Store, before: Option<&(TreeEntryKind, Oid)>, after: Option<&(TreeEntryKind, Oid)>,
+    index: Option<&(TreeEntryKind, Oid)>, local: Option<&(Option<TreeEntryKind>, Vec<u8>)>, covered: bool,
 ) -> Result<Action, GitError> {
     if index == after {
         return Ok(match (after, local) {
@@ -69,15 +70,15 @@ fn action(
     if index != before {
         return Ok(Action::Refuse);
     }
-    let (id, bytes, obstruction) = match (index, after, local) {
+    let ((kind, id), (walked, bytes), obstruction) = match (index, after, local) {
         (Some(_), _, _) if !covered => return Ok(Action::Write),
         (Some(_), Some(_), None) => return Ok(Action::Refuse),
-        (Some(id), _, Some(bytes)) => (id, bytes, Action::Refuse),
-        (None, Some(id), Some(bytes)) => (id, bytes, Action::Untracked),
+        (Some(entry), _, Some(local)) => (entry, local, Action::Refuse),
+        (None, Some(entry), Some(local)) => (entry, local, Action::Untracked),
         _ => return Ok(Action::Write),
     };
     match store.object(id)? {
-        Object::Blob(blob) if bytes == blob => Ok(Action::Write),
+        Object::Blob(blob) if bytes == blob && same_mode(*walked, *kind, index.is_some()) => Ok(Action::Write),
         _ => Ok(obstruction),
     }
 }

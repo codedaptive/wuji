@@ -7,7 +7,7 @@ impl Store {
         &mut self, base: &Oid, from: &Oid, paths: &[PathBuf],
     ) -> Result<Oid, Error> {
         check_paths(paths)?;
-        let mut files = self.files(base).map_err(Error::Git)?;
+        let mut entries = self.entries(base).map_err(Error::Git)?;
         for path in paths {
             let name = path_text(path).map_err(Error::Git)?;
             let source = self.entry(from, path).map_err(Error::Git)?;
@@ -17,13 +17,13 @@ impl Store {
             if matches!(self.entry(base, path).map_err(Error::Git)?, Some((TreeEntryKind::Folder, _))) {
                 return Err(Error::Refused(Refusal::FolderInBase { path: path.clone() }));
             }
-            if let Some((_, id)) = source {
-                files.insert(name, id);
+            if let Some(entry) = source {
+                entries.insert(name, entry);
             } else {
-                files.remove(&name);
+                entries.remove(&name);
             }
         }
-        self.tree_of_files(&files.into_iter().collect::<Vec<_>>()).map_err(Error::Git)
+        self.tree_of_entries(&entries.into_iter().collect::<Vec<_>>()).map_err(Error::Git)
     }
 }
 

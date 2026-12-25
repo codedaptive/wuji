@@ -15,9 +15,10 @@ use crate::identical_untracked_candidates::identical_untracked_candidates;
 use crate::oid_from_revision::oid_from_revision;
 use crate::receipt_candidates::receipt_candidates;
 use crate::same_tree_entry::same_tree_entry;
-use crate::{FolderMoveOutcome, Git, GitError, IndexTreeError, Oid, TreeWithPathsAnswerError};
+use crate::Git;
 use ccvcslib::{GitVcs, MoveOutcome, Revision, Vcs, VcsError};
 use std::path::{Path, PathBuf};
+use wuji_types::{FolderMoveOutcome, GitError, IndexTreeError, Oid, TreeWithPathsAnswerError};
 
 /// `refused` is q62's refusal of moving `folder` from tree `old` to tree `new`; `receipts` matches receipt paths from
 /// the working copy's top. Every Refused it answers is a q62 refusal less each named path whose entry in the index

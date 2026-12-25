@@ -3,11 +3,11 @@
 //! with tree_with_paths_answer_from_vcs. Its ZIT (tests/typed_refusals/tree_with_paths_answered.rs) covers a killed
 //! git arriving as Git.
 
-use crate::path_text;
 use crate::tree_with_paths_answer_from_vcs::tree_with_paths_answer_from_vcs;
-use crate::{Git, Oid, TreeWithPathsAnswerError};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
 use std::path::PathBuf;
+use wuji_types::{Oid, TreeWithPathsAnswerError, path_text};
 
 impl Git {
     /// `base`'s tree with each of `paths` taking its entry (mode and object) from `from`, and a path `from` lacks

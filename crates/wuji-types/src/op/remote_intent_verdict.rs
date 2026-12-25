@@ -7,6 +7,6 @@ pub fn remote_intent_verdict(records: &[MarkedRecord], key: &str) -> Option<Remo
     open_intents_in(records, |m| &m.record)
         .into_iter()
         .rev()
-        .find(|m| m.record.key == key && m.remote.is_some())
+        .find(|m| m.record.key == key && m.is_remote_marked())
         .map(|m| RemoteIntentOutcome::AlreadyOpen(m.clone()))
 }

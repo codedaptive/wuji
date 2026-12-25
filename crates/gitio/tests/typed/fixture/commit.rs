@@ -1,6 +1,7 @@
 use crate::support::raw_opts;
-use gitio::{Git, Oid};
+use gitio::Git;
 use testkit::{raw_git, RawGitOpts};
+use wuji_types::Oid;
 
 /// Raw git fixture construction, independent of Git::commit_tree.
 pub fn commit(git: &Git, tree: &Oid, parents: &[Oid], message: &str) -> Oid {

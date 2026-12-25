@@ -2,7 +2,7 @@
 use ccvcslib::{Expected, RefMove, Revision};
 
 use crate::ref_moves_from_updates::ref_moves_from_updates;
-use crate::{Oid, RefUpdate};
+use wuji_types::{Oid, RefUpdate};
 
 const A: &str = "0123456789abcdef0123456789abcdef01234567";
 const B: &str = "abcdef0123456789abcdef0123456789abcdef01";

@@ -1,8 +1,8 @@
 // codechi:test zit
 use crate::worktrees_from_siblings::worktrees_from_siblings;
-use crate::{Oid, Worktree};
 use ccvcslib::{Revision, SiblingWorkingCopy};
 use std::path::{Path, PathBuf};
+use wuji_types::{Oid, Worktree};
 
 const HEAD: &str = "0123456789abcdef0123456789abcdef01234567";
 

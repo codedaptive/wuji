@@ -2,7 +2,7 @@
 use ccvcslib::{CommitHook, Revision, SignedHookedCommit};
 
 use crate::hooked_commit_outcome_from_vcs::hooked_commit_outcome_from_vcs;
-use crate::{GitError, HookedCommitOutcome, HookedCommitRefusal, Oid};
+use wuji_types::{GitError, HookedCommitOutcome, HookedCommitRefusal, Oid};
 
 const ID: &str = "0123456789abcdef0123456789abcdef01234567";
 

@@ -1,4 +1,8 @@
-pub(crate) fn sparse_normalize(listed: &[String], paths: &[String]) -> Result<Vec<String>, String> {
+use wuji_types::drop_nested_paths;
+
+pub(crate) fn sparse_normalize(
+    listed: &[String], paths: &[String], tracked: &dyn Fn(&str) -> bool,
+) -> Result<Vec<String>, String> {
     for path in paths {
         if path.starts_with('/') {
             return Err("fatal: specify directories rather than patterns (no leading slash)".into());
@@ -12,6 +16,13 @@ pub(crate) fn sparse_normalize(listed: &[String], paths: &[String]) -> Result<Ve
                 '*?[]\\' in it, pass --skip-checks".into());
         }
     }
+    for path in paths {
+        if tracked(path) {
+            return Err(format!(
+                "fatal: '{path}' is not a directory; to treat it as a directory anyway, rerun with --skip-checks"
+            ));
+        }
+    }
     let mut cone = listed.to_vec();
     for path in paths {
         let trimmed = path.trim_matches([' ', '\t']).trim_end_matches('/');
@@ -22,11 +33,7 @@ pub(crate) fn sparse_normalize(listed: &[String], paths: &[String]) -> Result<Ve
     }
     cone.sort();
     cone.dedup();
-    let listed = cone.clone();
-    cone.retain(|path| !listed.iter().any(|parent| {
-        path.strip_prefix(parent.as_str()).is_some_and(|rest| rest.starts_with('/'))
-    }));
-    Ok(cone)
+    Ok(drop_nested_paths(&cone))
 }
 
 fn normal_path(path: &str) -> Option<String> {

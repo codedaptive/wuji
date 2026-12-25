@@ -4,9 +4,10 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::windows_form::windows_form;
-use crate::{Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::PathBuf;
+use wuji_types::GitError;
 
 impl Git {
     /// The absolute path of the top of the worktree `repo` is in; on Windows a backslash for each forward slash.

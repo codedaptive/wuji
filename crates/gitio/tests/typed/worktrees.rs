@@ -14,8 +14,8 @@ fn common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_st
     r.git.worktree_add(&linked, &base, None).unwrap();
     r.git.worktree_fill(&linked).unwrap();
     let nested = Git::new(linked.join("keep/deep"));
-    assert_eq!(nested.common_dir().unwrap(), gitio::git_path(&r.path.join(".git").canonicalize().unwrap()));
-    assert_eq!(r.git.common_dir().unwrap(), gitio::git_path(&r.path.join(".git").canonicalize().unwrap()));
+    assert_eq!(nested.common_dir().unwrap(), wuji_types::git_path(&r.path.join(".git").canonicalize().unwrap()));
+    assert_eq!(r.git.common_dir().unwrap(), wuji_types::git_path(&r.path.join(".git").canonicalize().unwrap()));
 }
 
 /// The relative-gitdir case runs only on git 2.48 or newer, the first with worktree.useRelativePaths; the floor is
@@ -59,7 +59,7 @@ fn worktree_list_reads_moved_away_folders_relative_gitdirs_and_admin_dirs() {
 
 /// The path worktree_list reports for an existing folder: canonical, in the form git accepts.
 fn listed(path: &Path) -> PathBuf {
-    gitio::git_path(&path.canonicalize().unwrap())
+    wuji_types::git_path(&path.canonicalize().unwrap())
 }
 
 fn has_relative_paths(git: &Git) -> bool {

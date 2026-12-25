@@ -10,6 +10,7 @@ mod find_done_in;
 mod intent_close;
 mod marked_log;
 mod marked_record;
+mod marked_record_is_remote_marked;
 mod move_changes;
 mod not_full_ref_name;
 mod not_full_ref_name_display;
@@ -23,6 +24,7 @@ mod op_result;
 mod open_intents;
 mod open_intents_in;
 mod open_marked_intents;
+mod open_unremoted_intents;
 mod protected_move_verdict;
 mod protected_ref;
 mod recovery_decision;
@@ -58,6 +60,7 @@ pub use op_result::OpResult;
 pub use open_intents::open_intents;
 pub use open_intents_in::open_intents_in;
 pub use open_marked_intents::open_marked_intents;
+pub use open_unremoted_intents::open_unremoted_intents;
 pub use protected_move_verdict::protected_move_verdict;
 pub use protected_ref::ProtectedRef;
 pub use recovery_decision::RecoveryDecision;
@@ -87,11 +90,17 @@ mod move_changes_tests;
 #[cfg(test)]
 mod not_full_ref_name_display_tests;
 #[cfg(test)]
+mod not_full_ref_name_error_tests;
+#[cfg(test)]
 mod op_label_tests;
 #[cfg(test)]
 mod open_intents_tests;
 #[cfg(test)]
 mod open_marked_intents_tests;
+#[cfg(test)]
+mod open_unremoted_intents_tests;
+#[cfg(test)]
+mod marked_record_is_remote_marked_tests;
 #[cfg(test)]
 mod protected_move_verdict_tests;
 #[cfg(test)]

@@ -1,7 +1,8 @@
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::merge_tree_outcome_from_merge::merge_tree_outcome_from_merge;
-use crate::{Git, GitError, MergeTreeOutcome, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
+use wuji_types::{GitError, MergeTreeOutcome, Oid};
 
 impl Git {
     pub fn merge_tree(

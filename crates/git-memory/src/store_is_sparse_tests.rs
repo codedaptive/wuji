@@ -7,7 +7,7 @@ fn is_sparse() {
     let (git, _) = TestFiles::repo();
     assert!(!git.is_sparse(git.repo()).unwrap());
     git.sparse_set(git.repo(), &[]).unwrap();
-    assert!(git.is_sparse(git.repo()).unwrap());
+    assert!(!git.is_sparse(git.repo()).unwrap());
 
     for (indexed, expected) in [(false, false), (true, true)] {
         let (git, _, dir, _) = TestFiles::sparse_worktree();

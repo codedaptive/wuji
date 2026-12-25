@@ -4,6 +4,7 @@ macro_rules! contract_cases_log_ops {
     ($factory:ident, $git:ident, $hold:ident) => {
         $crate::contract_cases!(@tests log_ops, $factory,
             apply_moves_its_refs_and_reads_back_done($git),
+            apply_with_no_moves_logs_and_reads_back_done($git),
             same_key_again_answers_repeated($git),
             stale_old_value_moves_nothing($git),
             values_read_back_with_their_record($git),

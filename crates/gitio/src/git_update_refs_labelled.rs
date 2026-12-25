@@ -6,8 +6,9 @@ use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::label_for_vcs::label_for_vcs;
 use crate::ref_moves_from_updates::ref_moves_from_updates;
 use crate::update_refs_outcome_from_move::update_refs_outcome_from_move;
-use crate::{Git, GitError, OperationLabel, RefUpdate, UpdateRefsOutcome};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
+use wuji_types::{GitError, OperationLabel, RefUpdate, UpdateRefsOutcome};
 
 impl Git {
     /// Moves every ref in `updates` or none of them, each only if it holds its expected old value. An empty list is

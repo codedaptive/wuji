@@ -5,14 +5,17 @@ use wuji_types::GitError;
 
 #[test]
 fn zero_head() {
-    for (case, index) in [("top", 0), ("linked", 1)] {
-        let (git, _) = TestFiles::repo();
+    for (case, named, index) in [("top", 0, 0), ("linked", 1, 1), ("linked through a symlinked parent", 2, 1)] {
+        let (git, files) = TestFiles::repo();
         let top = git.repo();
         let linked = top.with_file_name("linked");
         let tree = git.tree_of_files(&[]).unwrap();
         let commit = git.commit_tree(&tree, &[], "base", None, None).unwrap();
         git.worktree_add(&linked, &commit, Some("topic")).unwrap();
-        let folder = [top, linked.as_path()][index];
+        let door = top.with_file_name("door");
+        files.make_link(top.parent().unwrap(), &door);
+        let through = door.join("linked");
+        let folder = [top, linked.as_path(), through.as_path()][named];
         let mut expected = git.worktree_list().unwrap();
         expected[index].branch = None;
         expected[index].head = None;

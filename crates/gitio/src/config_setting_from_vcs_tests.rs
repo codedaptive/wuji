@@ -3,7 +3,7 @@ use ccvcslib::{ConfigSetting as VcsConfigSetting, VcsError, VcsFailure};
 use std::path::PathBuf;
 
 use crate::config_setting_from_vcs::config_setting_from_vcs;
-use crate::{ConfigScope, ConfigSetting};
+use wuji_types::{ConfigScope, ConfigSetting};
 
 type Want = Result<Option<(&'static str, ConfigScope, &'static str)>, (Option<i32>, &'static str)>;
 type Answer = Result<Option<VcsConfigSetting>, VcsError>;

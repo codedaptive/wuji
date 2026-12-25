@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::fixture::repo;
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn object_bytes_absent() {

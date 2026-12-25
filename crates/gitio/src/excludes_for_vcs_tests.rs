@@ -1,6 +1,6 @@
 // codechi:test zit
-use crate::Exclude;
 use crate::excludes_for_vcs::excludes_for_vcs;
+use wuji_types::Exclude;
 
 #[test]
 fn converts_excludes_kind_for_kind() {

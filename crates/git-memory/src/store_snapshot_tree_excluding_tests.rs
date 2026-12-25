@@ -1,7 +1,10 @@
 // codechi:test zut
 use crate::{test_files::TestFiles, GitMemory};
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
-use wuji_types::{Exclude, GitError};
+use wuji_types::{Exclude, GitError, TreeEntryKind};
+
+type Files<'a> = &'a [(&'a str, &'a str)];
+type Case<'a> = (&'a str, Files<'a>, Files<'a>, Option<&'a str>, &'a [&'a str], Files<'a>);
 
 #[test]
 fn snapshot_tree_excluding() {
@@ -14,7 +17,7 @@ fn snapshot_tree_excluding() {
     };
     let base = tree(&[("dir/a", "base"), ("far/x", "saved"), ("gone", "deleted"), ("outside", "saved")]);
     git.set_index(root, &base).unwrap();
-    git.sparse_set(root, &["dir".into(), "gone".into()]).unwrap();
+    git.sparse_set(root, &["dir".into()]).unwrap();
     for (path, bytes) in [("dir/a", "edit"), ("dir/b", "new"), ("far/x", "local"), ("outside", "local")] {
         files.write_whole(&root.join(path), bytes.as_bytes()).unwrap();
     }
@@ -45,7 +48,7 @@ fn snapshot_tree_excluding() {
         let expected = tree(&[("src/a", "edit"), ("src/deep/c", "edit"), ("far/x", "saved")]);
         assert_eq!(git.snapshot_tree_excluding(&base, &[]), Ok(expected));
     }
-    let cases: [(&str, &[(&str, &str)], &[(&str, &str)], Option<&str>, &[&str], &[(&str, &str)]); 4] = [
+    let cases: [Case; 4] = [
         ("nested folders", &[], &[("a/build/out/x", "no"), ("a/build/outer/x", "yes"),
             ("build/out/y", "no")], Some("build/out"), &[], &[("a/build/outer/x", "yes")]),
         ("file named folder", &[], &[("skip", "yes")], Some("skip"), &[], &[("skip", "yes")]),
@@ -72,6 +75,47 @@ fn snapshot_tree_excluding() {
         }
         let excludes = excluded.into_iter().map(|path| Exclude::Folder(path.into())).collect::<Vec<_>>();
         assert_eq!(git.snapshot_tree_excluding(&base, &excludes), Ok(tree(expected_files)), "{name}");
+    }
+    #[cfg(unix)]
+    {
+        use wuji_types::TreeEntryKind::{ExecutableFile, File, Link};
+        let (git, files) = TestFiles::repo();
+        let root = git.repo();
+        let tree = |entries: &[(&str, TreeEntryKind, &str)]| {
+            git.tree_of_entries(&entries.iter().map(|(path, kind, text)| {
+                (path.to_string(), *kind, git.write_blob(text.as_bytes()).unwrap())
+            }).collect::<Vec<_>>()).unwrap()
+        };
+        let base = tree(&[("dir/link", Link, "tool"), ("dir/tool", ExecutableFile, "base"),
+            ("dir/held/tool", ExecutableFile, "base"), ("far/tool", ExecutableFile, "saved")]);
+        git.set_index(root, &base).unwrap();
+        git.sparse_set(root, &["dir".into()]).unwrap();
+        files.make_link(std::path::Path::new("tool"), &root.join("dir/link"));
+        for (path, text) in [("dir/tool", "edit"), ("dir/new", "new")] {
+            files.write_whole_executable(&root.join(path), text.as_bytes()).unwrap();
+        }
+        for path in ["dir/held/tool", "dir/plain", "far/tool"] {
+            files.write_whole(&root.join(path), b"local").unwrap();
+        }
+        assert_eq!(git.snapshot_tree_excluding(&base, &[Exclude::Folder("held".into())]), Ok(tree(&[
+            ("dir/link", Link, "tool"), ("dir/tool", ExecutableFile, "edit"), ("dir/new", ExecutableFile, "new"),
+            ("dir/plain", File, "local"), ("dir/held/tool", ExecutableFile, "base"),
+            ("far/tool", ExecutableFile, "saved"),
+        ])), "kinds");
+    }
+    for (case, text, kind) in [
+        ("plain file holding the link's target", "target", TreeEntryKind::Link),
+        ("plain file holding other bytes than the link", "other", TreeEntryKind::File),
+    ] {
+        let (git, files) = TestFiles::repo();
+        let root = git.repo();
+        let tree = |kind, text: &str| {
+            git.tree_of_entries(&[("link".into(), kind, git.write_blob(text.as_bytes()).unwrap())]).unwrap()
+        };
+        let base = tree(TreeEntryKind::Link, "target");
+        git.set_index(root, &base).unwrap();
+        files.write_whole(&root.join("link"), text.as_bytes()).unwrap();
+        assert_eq!(git.snapshot_tree_excluding(&base, &[]), Ok(tree(kind, text)), "{case}");
     }
     for bad in ["", "a/./b", "../a", "/a", "a/", "a//b", "a\0b"] {
         let error = git.snapshot_tree_excluding(&base, &[Exclude::Folder(bad.into())]).unwrap_err();

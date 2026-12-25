@@ -1,10 +1,9 @@
 //! listing_from_query: a BaselineQuery as the Listing ccvcslib's question 51 (`listing_size`) counts
 //! (listing_from_query_tests.rs).
 
-use crate::path_text;
-use crate::{BaselineQuery, GitError};
 use ccvcslib::{Listing, Revision};
 use std::path::PathBuf;
+use wuji_types::{BaselineQuery, GitError, path_text};
 
 /// The Listing for `query`, each revision named in it turned into an id by `resolve`, in the order the query names
 /// them (a range's base, then its tip; a diff's `a`, then its `b`); `resolve`'s error is passed on unchanged.

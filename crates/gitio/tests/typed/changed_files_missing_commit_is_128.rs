@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::fixture::{commit, repo, tree};
-use gitio::Oid;
+use wuji_types::Oid;
 
 #[test]
 fn changed_files_missing_commit_is_128() {

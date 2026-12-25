@@ -2,8 +2,8 @@
 
 use crate::oid_from_revision::oid_from_revision;
 use crate::signing_failure_error::signing_failure_error;
-use crate::{GitError, Oid};
 use ccvcslib::SignedCommitOutcome;
+use wuji_types::{GitError, Oid};
 
 /// Committed reads its commit as an Oid, signed or not (a text that is not an id is `Oid::parse`'s refusal);
 /// SigningFailed is signing_failure_error's GitError holding the signer's output.

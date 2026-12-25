@@ -1,7 +1,8 @@
 // codechi:test zit
 use crate::fixture::{commit, repo, tree};
-use gitio::{Git, MergeTreeOutcome};
+use gitio::Git;
 use std::{fs, path::{Path, PathBuf}};
+use wuji_types::MergeTreeOutcome;
 
 #[test]
 fn linked_worktree_reads_common_info_attributes() {

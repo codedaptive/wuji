@@ -4,7 +4,7 @@ use std::path::Path;
 use ccvcslib::{Revision, RevisionEntryKind, TreeEntry};
 
 use crate::tree_entry_blob::tree_entry_blob;
-use crate::{EntryKind, Oid, TreeEntryError};
+use wuji_types::{EntryKind, Oid, TreeEntryError};
 
 #[test]
 fn converts_tree_entry_to_blob() {

@@ -1,8 +1,8 @@
 //! usable_worktree_path: refuse a worktree path git could not be given.
 
 use crate::no_nul::no_nul;
-use crate::GitError;
 use std::path::Path;
+use wuji_types::GitError;
 
 /// Ok for a non-empty path without a NUL. An empty path names no folder, and a NUL cannot pass through argv; each is
 /// refused naming the path.

@@ -3,9 +3,10 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::paths_from_changes::paths_from_changes;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
 use std::path::PathBuf;
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// Every path added, deleted or changed between `a` and `b`, in git's order, relative to the working copy's root.

@@ -3,8 +3,9 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::oid_from_revision::oid_from_revision;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// The commits on `tip`'s first-parent line that `base` cannot reach, oldest first; a merge's other parents and

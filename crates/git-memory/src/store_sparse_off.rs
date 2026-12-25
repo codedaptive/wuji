@@ -10,13 +10,13 @@ impl Store {
         match index {
             None => self.worktree_fill(files, folder)?,
             Some(tree) => {
-                for (name, id) in self.files(&tree)? {
+                for (name, (kind, id)) in self.entries(&tree)? {
                     if in_cone(sparse.as_deref(), &name) {
                         continue;
                     }
                     let path = folder.join(&name);
                     if files.read(&path).map_err(io_refusal(&path))?.is_none() {
-                        write_file(files, &path, self.blob_bytes(&id)?)?;
+                        write_file(files, &path, kind, self.blob_bytes(&id)?)?;
                     }
                 }
             }

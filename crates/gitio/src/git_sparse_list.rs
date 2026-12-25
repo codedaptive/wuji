@@ -2,9 +2,10 @@
 //! folder and returns its answer unchanged.
 
 use crate::in_folder::in_folder;
-use crate::{Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::{Path, PathBuf};
+use wuji_types::GitError;
 
 impl Git {
     /// The cone folders of `folder`, a sparse worktree of this repository, in git's (sorted) order; an empty cone is

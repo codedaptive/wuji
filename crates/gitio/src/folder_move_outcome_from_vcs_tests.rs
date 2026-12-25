@@ -1,8 +1,8 @@
 // codechi:test zit
 use crate::folder_move_outcome_from_vcs::folder_move_outcome_from_vcs;
-use crate::FolderMoveOutcome;
 use ccvcslib::MoveOutcome;
 use std::path::PathBuf;
+use wuji_types::FolderMoveOutcome;
 
 #[test]
 fn converts_move_outcomes() {

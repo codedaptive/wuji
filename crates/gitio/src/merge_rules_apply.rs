@@ -1,6 +1,7 @@
 use crate::merge_store::MergeStore;
 use crate::union_tables::union_tables;
-use crate::{GitError, MergeRules, MergeTreeOutcome, Oid};
+use crate::MergeRules;
+use wuji_types::{GitError, MergeTreeOutcome, Oid};
 
 impl MergeRules {
     pub(crate) fn apply(
@@ -21,7 +22,7 @@ impl MergeRules {
         let mut blobs = Vec::new();
         let mut remaining = Vec::new();
         for path in files {
-            let file = crate::path_text(&path)?;
+            let file = wuji_types::path_text(&path)?;
             let Some(name) = self.union_tables.get(&file) else {
                 remaining.push(path);
                 continue;

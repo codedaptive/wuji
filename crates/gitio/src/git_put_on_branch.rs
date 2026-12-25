@@ -4,9 +4,10 @@
 
 use crate::in_folder::in_folder;
 use crate::label_for_vcs::label_for_vcs;
-use crate::{Git, GitError, OperationLabel};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::Path;
+use wuji_types::{GitError, OperationLabel};
 
 impl Git {
     /// Points the HEAD of the working copy at `folder` at the existing full ref `full_ref`; files and index are

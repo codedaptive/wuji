@@ -1,7 +1,8 @@
 //! Throwaway repositories and objects built with raw git, never with a method under test.
 use crate::support::{raw_opts, GitRepo};
-use gitio::{Git, Oid};
+use gitio::Git;
 use testkit::{raw_git, RawGitOpts};
+use wuji_types::Oid;
 
 /// A fresh repository; fixture commits take the identity testkit writes into its config,
 /// unless GIT_AUTHOR_*/GIT_COMMITTER_* in the environment override it.

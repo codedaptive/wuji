@@ -1,5 +1,5 @@
-use crate::{GitError, Oid};
 use std::path::Path;
+use wuji_types::{GitError, Oid};
 
 pub(crate) trait MergeStore {
     fn merge_base(&self, ours: &Oid, theirs: &Oid) -> Result<Option<Oid>, GitError>;

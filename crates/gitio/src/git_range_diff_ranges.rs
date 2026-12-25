@@ -2,8 +2,9 @@
 //! (`series_comparison`) in the repository; the text needs no conversion. No gitio test calls it.
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, SeriesRange, Vcs};
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// git's range-diff of `base1..tip1` against `base2..tip2`, for comparing a series remade on a moved base with

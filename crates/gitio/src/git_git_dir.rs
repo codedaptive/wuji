@@ -5,9 +5,10 @@
 
 use crate::in_folder::in_folder;
 use crate::windows_form::windows_form;
-use crate::{Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::{Path, PathBuf};
+use wuji_types::GitError;
 
 impl Git {
     /// The absolute path of `folder`'s git directory: the main worktree's `.git`, or a linked worktree's own

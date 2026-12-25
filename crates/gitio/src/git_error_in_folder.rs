@@ -1,6 +1,6 @@
 use crate::into_git_error::IntoGitError;
-use crate::GitError;
 use std::path::Path;
+use wuji_types::GitError;
 
 pub(crate) fn git_error_in_folder(folder: &Path, error: impl IntoGitError) -> GitError {
     let mut error = error.into_git_error();

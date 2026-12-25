@@ -5,9 +5,10 @@
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::signed_commit_from_vcs::signed_commit_from_vcs;
 use crate::vcs_person::vcs_person;
-use crate::{Git, GitError, Oid, Person};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
 use std::time::SystemTime;
+use wuji_types::{GitError, Oid, Person};
 
 impl Git {
     /// Writes a commit of `tree` with `parents` in order and `message` as given, and returns its id. A None author

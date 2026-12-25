@@ -10,6 +10,7 @@
 - Name both paths of a file moved with identical content — wuji-api contract::history::changed_files_names_differing_paths
 - Preserve spaces and newlines in changed path names as git lists them — tests/typed/changed_files_space_and_newline_names.rs::changed_files_space_and_newline_names
 - Pass through Git's code 128 and stderr naming a missing commit on either side — tests/typed/changed_files_missing_commit_is_128.rs::changed_files_missing_commit_is_128
+- Name a path whose mode alone changed, including a file made a link — wuji-api contract::history::changed_files_names_a_mode_only_change
 
 ## Git::check_ref_format
 
@@ -81,11 +82,14 @@
 - Resolve candidates from a subfolder — tests/typed/folder_move_identical_untracked.rs::folder_move_identical_untracked
 - Overwrite matched receipts only — wuji-api contract::folder::folder_move_takes_receipts
 - Keep unmatched blockers and restore the index on refusal — tests/typed/folder_move_receipts.rs::folder_move_receipts
+- Refuse to move over an unmerged index with code 128 — wuji-api contract::folder::conflicted_index_is_reported_and_refused
 - Protect both files with an empty predicate — tests/typed/folder_move_receipts.rs::folder_move_receipts
 - Leave a deleted receipt outside the sparse selection absent — tests/typed/folder_move_receipts.rs::folder_move_receipts
 - Refuse removal of an unmatched untracked file — tests/typed/folder_move_receipts.rs::folder_move_removed_receipts
 - Delete a matched receipt removed by the target even when its bytes equal the old version — tests/typed/folder_move_receipts.rs::folder_move_removed_receipts
 - Peel annotated tags and commits with non-UTF-8 messages on either side — tests/typed/tree_ish_writes.rs::tree_ish_writes_accept_commits_and_trees
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Write a mode-only move, leaving the file runnable and held by the index, and refuse an untracked file with the same bytes and another mode (unix) — wuji-api contract::folder::folder_move_writes_a_mode_only_change
 
 ## Git::git_dir
 
@@ -121,6 +125,8 @@
 - Return the new tree after a successful folder move — wuji-api contract::folder::folder_move_moves_index_and_files
 - Return the old tree after a folder move is refused — wuji-api contract::folder::folder_move_refuses_over_a_local_edit
 - Distinguish an index tree from ordered unmerged paths — src/index_tree_from_outcome_tests.rs::converts_index_tree_outcomes
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Refuse an unmerged index as Unmerged naming the path — wuji-api contract::folder::conflicted_index_is_reported_and_refused
 
 ## Git::is_ancestor
 
@@ -132,6 +138,8 @@
 ## Git::is_sparse
 
 - Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Report a cone covering every tracked path as not sparse — wuji-api contract::folder::is_sparse_false_when_the_cone_covers_every_path
 
 ## Git::list_refs
 
@@ -145,6 +153,7 @@
 - Match a tail of whole path parts — tests/typed/ls_remote.rs::ls_remote
 - Return no refs for an unmatched pattern — tests/typed/ls_remote.rs::ls_remote
 - Report code 128, read as unreachable, for an unknown remote name, a missing path and a refused connection — tests/typed/ls_remote.rs::ls_remote
+- List every ref under a glob at any depth, not a sibling sharing its prefix, only the named ref for an exact pattern, and a ref by its tail at a whole path boundary — wuji-api contract::remote::ls_remote_glob_lists_the_refs_under_it
 - Answer code 128 and git's text, read as unreachable, for an unknown remote name — wuji-api contract::remote::unknown_remote_name_is_unreachable
 
 ## Git::maintenance
@@ -165,11 +174,13 @@
 - Read common info/attributes in a linked worktree and use its union driver — tests/typed/linked_worktree_reads_common_info_attributes.rs::linked_worktree_reads_common_info_attributes
 - Merge changes to different lines of one file cleanly — tests/typed/merge_tree_line_merge_different_lines.rs::merge_tree_line_merge_different_lines
 - Report a path both sides changed to different gitlinks as conflicted — tests/typed/merge_tree_conflicted_gitlink.rs::merge_tree_conflicted_gitlink
+- Merge a mode-only change on one side, the other side unchanged, cleanly, keeping the executable entry — wuji-api contract::history::merge_tree_mode_only_change_is_clean_and_keeps_executable
 
 ## Git::nested_pins
 
 - Return an empty list when the index has no nested repositories — wuji-api contract::folder::nested_pins_none_is_empty
 - Read index pins from a subfolder without rewriting the index — tests/typed/nested_pins.rs::nested_pins_lists_index_pins_from_any_folder_without_writing
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## Git::new
 
@@ -198,6 +209,7 @@
 
 - Assign the same ID to the same change on different bases — wuji-api contract::history::patch_id_same_change_same_id_on_any_base
 - Return None for an empty change — wuji-api contract::history::patch_id_empty_change_is_none
+- Give a mode-only commit an id, different from the reverse mode change — wuji-api contract::history::patch_id_of_a_mode_only_commit_is_some
 
 ## Git::path_kind
 
@@ -213,6 +225,8 @@
 - Report UpToDate for an unchanged ref — wuji-api contract::remote::push_labelled_up_to_date
 - Refuse a stale lease and keep the remote ref — wuji-api contract::remote::push_labelled_stale_lease_is_refused
 - Leave all remote refs unchanged on one atomic refusal — wuji-api contract::remote::push_labelled_atomic_one_refused_refuses_all
+- Create a remote ref beside a matching same-id guard in an atomic push — wuji-api contract::remote::push_labelled_atomic_same_id_guard_pushes_both
+- Refuse both requests and leave the remote unchanged when the same-id guard is stale — wuji-api contract::remote::push_labelled_atomic_same_id_guard_stale_refuses_all
 - Pass the operation label to local and remote hooks — tests/land_ops/push.rs::push_labelled_passes_the_label_to_local_and_remote_hooks
 - Report each ref outcome for a multi-ref atomic push with valid or stale leases — tests/land_ops/push.rs::atomic_push_labelled_moves_every_ref_or_none
 - Fail without moving any ref when the remote lacks atomic support — tests/land_ops/push.rs::atomic_push_labelled_to_a_remote_without_atomic_is_an_error_and_moves_nothing
@@ -223,6 +237,7 @@
 ## Git::put_on_branch
 
 - Pass the label to the reference-transaction hook — tests/typed/op_label.rs::put_on_branch_passes_the_label_to_the_reference_transaction_hook
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## Git::range_diff_ranges
 
@@ -275,42 +290,56 @@
 - Keep the supplied folder spelling on failure — tests/typed/folder_named_in_error.rs::folder_named_in_error
 - Refuse a missing folder before starting Git — tests/typed/folder_named_in_error.rs::folder_named_in_error
 - Accept tree, commit and annotated tag inputs — tests/typed/tree_ish_writes.rs::tree_ish_writes_accept_commits_and_trees
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## Git::snapshot_tree_excluding
 
 - Omit new files under a folder of the excluded name at the top and at any depth, and take a file named like the folder — wuji-api contract::folder::snapshot_tree_excluding_leaves_out_an_excluded_folder
+- Leave out an untracked ignored path while keeping a tracked file under the same ignore — wuji-api contract::folder::snapshot_tree_excluding_leaves_out_an_untracked_ignored_path
 - Take a top-level tracked edit in a non-sparse working tree — tests/typed/snapshot_tree_excluding_plain_top_edit.rs::snapshot_tree_excluding_plain_top_edit
 - Keep the base value of a tracked file outside the cone even when different on disk, while taking an in-cone change — tests/typed/snapshot_tree_excluding_cone.rs::snapshot_tree_excluding_cone
 - Keep the base value of a tracked file outside the cone when absent from disk — tests/typed/snapshot_tree_excluding_cone.rs::snapshot_tree_excluding_cone
 - Take a new file outside the cone and an in-cone change while keeping the base value of a tracked outside file — tests/typed/snapshot_tree_excluding_cone.rs::snapshot_tree_excluding_cone
+- Keep the kinds of a base executable and link on disk, and take a new executable file as ExecutableFile (unix) — wuji-api contract::folder::snapshot_tree_excluding_keeps_executable_and_link_entries
 
 ## Git::sparse_add
 
 - List both the existing and newly added sparse paths — wuji-api contract::folder::sparse_add_adds_a_path
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — wuji-api contract::folder::sparse_set_refuses_a_tracked_file
 
 ## Git::sparse_list
 
 - List the chosen sparse paths after setting them — wuji-api contract::folder::sparse_set_then_sparse_list
 - List both the existing and newly added sparse paths — wuji-api contract::folder::sparse_add_adds_a_path
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## Git::sparse_off
 
 - Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## Git::sparse_set
 
 - List the chosen sparse paths after setting them — wuji-api contract::folder::sparse_set_then_sparse_list
 - Report sparse mode after setting paths and whole mode after disabling it — wuji-api contract::folder::is_sparse_after_set_and_off
 - Refuse an empty sparse path before Git — wuji-api contract::folder::sparse_set_refuses_an_empty_path
+- Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — wuji-api contract::folder::sparse_set_refuses_a_tracked_file
 - With no paths keep the top-level files, list no paths and leave status clean — tests/typed/sparse_no_paths.rs::sparse_set_with_no_paths_keeps_the_top_level_files
 - Keep an untracked file under a path the new set drops — tests/typed/sparse_dropped_untracked.rs::sparse_set_keeps_an_untracked_file_under_a_dropped_path
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## Git::status_paths
 
 - Separate changed paths from untracked ones — wuji-api contract::folder::status_paths_names_changed_and_untracked
+- List an unmerged path only as conflicted — wuji-api contract::folder::conflicted_index_is_reported_and_refused
+- Leave an ignored file or folder out of untracked — wuji-api contract::folder::ignored_path_is_left_out_of_status
 - Name the supplied folder on Git failure — tests/typed/folder_named_in_error.rs::folder_named_in_error
 - Distinguish an existing non-repository from a missing folder — tests/typed/folder_named_in_error.rs::folder_named_in_error
 - Keep the OS start failure and inaccessible folder in the unavailable reason — tests/typed/unavailable_reason.rs::unavailable_reason
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Report a mode-only change between HEAD, the index and the folder, a file replaced by a link, and list an untracked link (unix) — wuji-api contract::folder::status_paths_sees_mode_and_link_changes
+- Keep the index mode for a folder file on Windows, so a plain file under an executable entry is clean (windows; Nagatha's Windows run) — wuji-api contract::folder::status_paths_on_windows_keeps_the_index_mode
 
 ## Git::toplevel
 
@@ -357,9 +386,11 @@
 - Replace the selected file contents — wuji-api contract::objects::tree_with_blobs_replaces_contents
 - Refuse a path absent from the base — wuji-api contract::objects::tree_with_blobs_refuses_a_path_the_base_lacks
 - Return the base tree for no replacements — wuji-api contract::objects::tree_with_blobs_no_paths_is_the_base_tree
+- Keep executable and link entries as the base holds them in tree_with_blobs and tree_with_paths_answered, and refuse a blob over a link — wuji-api contract::objects::tree_builders_keep_executable_and_link_entries
 - Preserve executable mode and unrelated entries — tests/typed/tree_with_blobs.rs::tree_with_blobs_preserves_kinds_and_other_entries
 - Refuse links and duplicate paths — tests/typed/tree_with_blobs.rs::tree_with_blobs_preserves_kinds_and_other_entries
 - Refuse absent blob IDs — tests/typed/tree_with_blobs.rs::tree_with_blobs_preserves_kinds_and_other_entries
+- Refuse a repeated path over the whole list before any per-path refusal, and a folder with “dir: the base tree holds a Folder, not a file” — wuji-api contract::objects::tree_with_blobs_refuses_repeats_first_then_each_kind
 
 ## Git::tree_with_paths_answered
 
@@ -382,6 +413,9 @@
 ## Git::update_refs_labelled
 
 - Move refs with a label just as without one — wuji-api contract::refs::update_refs_labelled_moves_as_update_refs
+- Create a ref beside a same-id guard when the guard matches — wuji-api contract::refs::update_refs_labelled_same_id_guard_commits_both
+- Leave both refs unchanged when the same-id guard is stale — wuji-api contract::refs::update_refs_labelled_same_id_guard_stale_moves_nothing
+- Answer Updated without moving or creating refs when there are no updates — wuji-api contract::refs::update_refs_labelled_no_updates_moves_nothing
 - Limit the operation label to the labelled Git invocation — tests/typed/op_label.rs::update_refs_labelled_passes_the_label_only_to_its_git_run
 
 ## Git::version
@@ -406,6 +440,7 @@
 ## Git::worktree_fill
 
 - Populate a linked worktree so its nested folder resolves the shared store — tests/typed/worktrees.rs::common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_store
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## Git::worktree_list
 
@@ -422,6 +457,7 @@
 - Refuse removal without force of a worktree whose admin folder holds modules — tests/typed/worktree_remove_modules.rs::worktree_remove_refuses_a_worktree_with_a_modules_folder
 - Without force, drop the entry of a linked worktree whose folder is gone — wuji-api contract::folder::worktree_remove_of_a_gone_folder_drops_its_entry
 - Refuse the main working tree with code 128 even with force — tests/typed/worktree_add.rs::worktree_add_index_status_remove_and_fill
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## Git::write_blob
 
@@ -436,6 +472,8 @@
 - Replace a local edit in the files and index with the selected blob — wuji-api contract::folder::write_blob_paths_writes_over_a_local_edit
 - Succeed with an empty path list and leave the index and working file unchanged — wuji-api contract::folder::write_blob_paths_no_paths_writes_nothing
 - Accept tree, commit and annotated tag inputs — tests/typed/tree_ish_writes.rs::tree_ish_writes_accept_commits_and_trees
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Write an executable entry as a runnable file (unix) — wuji-api contract::folder::write_blob_paths_writes_an_executable_runnable
 
 ## IntoGitError::into_git_error
 

@@ -7,8 +7,9 @@ use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::label_for_vcs::label_for_vcs;
 use crate::push_outcome_from_vcs::push_outcome_from_vcs;
 use crate::ref_pushes_from_push_refs::ref_pushes_from_push_refs;
-use crate::{Git, GitError, OperationLabel, PushOutcome, PushRef};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
+use wuji_types::{GitError, OperationLabel, PushOutcome, PushRef};
 
 impl Git {
     /// Pushes every ref in `refs` to `remote` as push does, with `label`, when given, set on the run's environment:

@@ -1,7 +1,7 @@
 use crate::{history_changes::history_changes, object::Object, patch_lines::patch_lines, sha1::sha1, GitMemory};
 use std::path::PathBuf;
 use wuji_api::GitHistory;
-use wuji_types::{dropped_as_emptied, GitError, MergeTreeOutcome, Oid, PatchId, RefUpdate, ReplayOutcome};
+use wuji_types::{dropped_as_emptied, GitError, MergeTreeOutcome, Oid, PatchId, RefUpdate, ReplayOutcome, TreeEntryKind};
 
 impl GitHistory for GitMemory {
     fn is_ancestor(&self, a: &Oid, b: &Oid) -> Result<bool, GitError> {
@@ -22,25 +22,29 @@ impl GitHistory for GitMemory {
 
     fn changed_files(&self, a: &Oid, b: &Oid) -> Result<Vec<PathBuf>, GitError> {
         let store = self.begin("changed_files")?;
-        Ok(history_changes(&store.files(a)?, &store.files(b)?)
+        Ok(history_changes(&store.entries(a)?, &store.entries(b)?)
             .map(|(path, _, _)| PathBuf::from(path)).collect())
     }
 
     fn patch_id(&self, commit: &Oid) -> Result<Option<PatchId>, GitError> {
         let store = self.begin("patch_id")?;
         let info = store.commit_info(commit)?;
-        let old = info.parents.first().map(|id| store.files(id)).transpose()?.unwrap_or_default();
-        let blob = |id: Option<&Oid>| match id.map(|id| store.object(id)).transpose()? {
+        let old = info.parents.first().map(|id| store.entries(id)).transpose()?.unwrap_or_default();
+        let blob = |entry: Option<&(TreeEntryKind, Oid)>| match entry.map(|(_, id)| store.object(id)).transpose()? {
             Some(Object::Blob(bytes)) => Ok(bytes.as_slice()),
             None => Ok(&[][..]),
             _ => Err(GitError::refusal(vec![], "expected a blob")),
         };
         let mut bytes = Vec::new();
-        for (path, before, after) in history_changes(&old, &store.files(&info.tree)?) {
+        for (path, before, after) in history_changes(&old, &store.entries(&info.tree)?) {
             bytes.extend_from_slice(path.as_bytes());
             bytes.push(0);
             bytes.push(u8::from(before.is_some()));
             bytes.push(u8::from(after.is_some()));
+            let (old_kind, new_kind) = (kind(before), kind(after));
+            if old_kind != new_kind {
+                bytes.extend(format!("{old_kind:?} {new_kind:?}\n").bytes());
+            }
             for (tag, line) in patch_lines(blob(before)?, blob(after)?).into_iter().flatten() {
                 bytes.push(tag);
                 bytes.extend(line.iter().filter(|b| !b.is_ascii_whitespace() && **b != 0x0b));
@@ -113,4 +117,8 @@ impl GitHistory for GitMemory {
         drop(self.begin("replay_available")?);
         Ok(true)
     }
+}
+
+fn kind(entry: Option<&(TreeEntryKind, Oid)>) -> TreeEntryKind {
+    entry.map_or(TreeEntryKind::File, |(kind, _)| *kind)
 }

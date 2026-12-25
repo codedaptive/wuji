@@ -2,7 +2,7 @@
 use ccvcslib::Revision;
 
 use crate::nested_pins_from_vcs::nested_pins_from_vcs;
-use crate::{NestedPin, Oid};
+use wuji_types::{NestedPin, Oid};
 
 fn vcs_pin(path: &str, revision: &str) -> ccvcslib::NestedPin {
     ccvcslib::NestedPin { path: path.into(), revision: Revision(revision.into()) }

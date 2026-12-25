@@ -16,7 +16,7 @@ impl Store {
                      Please make sure you have the correct access rights\n\
                      and the repository exists."
                 ),
-                _ => format!("unknown remote: {name}"),
+                _ => format!("error: No such remote '{name}'"),
             },
         })
     }

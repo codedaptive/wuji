@@ -7,12 +7,12 @@ pub(crate) fn write_tree(
     store: &Store, files: &dyn FileSystem, folder: &Path, tree: &Oid,
 ) -> Result<(), GitError> {
     let mut writes = Vec::new();
-    for (name, id) in store.files(tree)? {
-        writes.push((folder.join(name), store.blob_bytes(&id)?));
+    for (name, (kind, id)) in store.entries(tree)? {
+        writes.push((folder.join(name), kind, store.blob_bytes(&id)?));
     }
     files.create_dir_all(folder).map_err(io_refusal(folder))?;
-    for (path, bytes) in writes {
-        write_file(files, &path, bytes)?;
+    for (path, kind, bytes) in writes {
+        write_file(files, &path, kind, bytes)?;
     }
     Ok(())
 }

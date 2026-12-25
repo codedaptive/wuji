@@ -2,7 +2,7 @@
 use ccvcslib::RevisionEntryKind;
 
 use crate::tree_entry_kind_from_revision_entry_kind::tree_entry_kind_from_revision_entry_kind;
-use crate::TreeEntryKind;
+use wuji_types::TreeEntryKind;
 
 #[test]
 fn converts_revision_entry_kind_one_for_one() {

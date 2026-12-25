@@ -3,9 +3,10 @@
 //! covers it: the main repository's .git from inside a linked worktree and from the main one.
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
-use crate::{git_path, Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::PathBuf;
+use wuji_types::{git_path, GitError};
 
 impl Git {
     /// The absolute, symlink-free path of the git directory every worktree of the repository shares. ccvcslib joins

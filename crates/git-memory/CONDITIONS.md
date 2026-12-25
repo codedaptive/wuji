@@ -9,6 +9,7 @@
 ## GitMemory::with_files
 
 - Let a handle opened by at read files written through the original handle on the supplied file system — src/git_memory_with_files_tests.rs::git_memory_with_files
+- Register the top under its real path, so a top named through a symlinked parent answers as its real path — src/git_memory_with_files_tests.rs::with_files_registers_the_top_under_its_real_path
 
 ## GitMemory::fail_once
 
@@ -57,26 +58,34 @@
 
 - Mark an untracked file or a directory and its descendants as ignored — src/git_memory_mark_ignored_tests.rs::mark_ignored
 - Reject a folder that is not a worktree — src/git_memory_mark_ignored_tests.rs::mark_ignored
+- Reach a worktree named through a symlinked parent at its real path — src/git_memory_mark_ignored_tests.rs::mark_ignored
+
+## GitMemory::tree_of_entries
+
+- Write each entry with its given kind, giving a different tree ID for each kind — src/git_memory_tree_of_entries_tests.rs::tree_of_entries
+- Refuse a Folder kind with “invalid file: <path>” — src/git_memory_tree_of_entries_tests.rs::tree_of_entries
 
 ## GitMemory::zero_head
 
 - Detach only the named worktree at an all-zero HEAD, whether top or linked — src/git_memory_zero_head_tests.rs::zero_head
 - Reject a folder that is not a worktree — src/git_memory_zero_head_tests.rs::zero_head
+- Reach a worktree named through a symlinked parent at its real path — src/git_memory_zero_head_tests.rs::zero_head
 
 ## GitMemory::mark_unmerged
 
 - Accumulate unmerged paths in sorted order without duplicates across calls — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
 - Reject a folder that is not a worktree — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
+- Reach a worktree named through a symlinked parent at its real path — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
 
 ## GitMemory::folder_key
 
-- Look a folder up through a symlinked parent by its real path — src/git_memory_folder_key_tests.rs::folder_through_symlink
+- Look a folder up through a symlinked parent by its real path (unix) — wuji-api contract::folder::a_folder_through_a_symlinked_parent_answers_as_its_real_path
 - Name the path as given when the folder is not registered — src/git_memory_folder_key_tests.rs::folder_through_symlink
 
 ## GitFolder::head
 
 - Refuse an all-zero detached HEAD with gitio’s `-c diff.autoRefreshIndex=false status --porcelain=v2 --branch -z --untracked-files=no --no-renames --ignore-submodules=all`, status 128 and “fatal: bad object HEAD” without a trailing newline — src/git_memory_zero_head_tests.rs::zero_head
-- Answer a folder named through a symlinked parent as its real path (unix) — wuji-api contract::folder::a_folder_through_a_symlinked_parent_answers_as_its_real_path
+- Answer a folder named through a symlinked parent with the real folder's branch and commit (unix) — wuji-api contract::folder::a_folder_through_a_symlinked_parent_answers_as_its_real_path
 - Return the full branch ref and no commit before the first ref update — src/store_head_tests.rs::head
 - Return the same branch and its commit after the ref update — src/store_head_tests.rs::head
 
@@ -89,11 +98,14 @@
 - Leave the ref list and empty index unchanged — src/store_put_on_branch_tests.rs::put_on_branch
 - Resolve the top worktree's HEAD from another folder handle — src/store_put_on_branch_tests.rs::put_on_branch
 - Advertise that commit as HEAD when the other handle is a remote — src/store_put_on_branch_tests.rs::put_on_branch
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::status_paths
 
 - Omit ignored untracked paths but keep edits to marked tracked files — src/git_memory_mark_ignored_tests.rs::mark_ignored
 - Report each unmerged path only in conflicted, sorted — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
+- List an unmerged path only as conflicted — wuji-api contract::folder::conflicted_index_is_reported_and_refused
+- Leave an ignored file or folder out of untracked — wuji-api contract::folder::ignored_path_is_left_out_of_status
 - Refuse with “git-memory holds no files: status_paths needs a FileSystem” when no file system is attached — src/git_memory_with_files_tests.rs::git_memory_with_files
 - Keep the parent clean when only a nested worktree has new files — src/store_status_paths_tests.rs::status_paths
 - Refuse an all-zero HEAD with `-c diff.autoRefreshIndex=false status --porcelain=v2 -z --untracked-files=all --no-renames`, status 128 and “fatal: bad object HEAD” — src/store_status_paths_tests.rs::status_paths
@@ -104,6 +116,11 @@
 - Treat a local file absent from the index as untracked even when it matches HEAD — src/store_status_paths_tests.rs::status_paths
 - Report a path HEAD has and the index lacks as changed, and as untracked too while its file is in the folder — src/store_status_paths_tests.rs::status_paths
 - Report no conflicts for these edits, deletions and untracked files — src/store_status_paths_tests.rs::status_paths
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Report a mode-only change between HEAD, the index and the folder, a file replaced by a link, and list an untracked link (unix) — wuji-api contract::folder::status_paths_sees_mode_and_link_changes
+- Keep the index mode for a folder file on Windows, so a plain file under an executable entry is clean (windows; Nagatha's Windows run) — wuji-api contract::folder::status_paths_on_windows_keeps_the_index_mode
+- List a link in the working folder as untracked — src/store_status_paths_tests.rs::status_paths
+- Report a dropped or staged exec bit and a file replaced by a link as changed, and keep a tracked link written as its text and an executable as written clean (unix) — src/store_status_paths_tests.rs::status_paths
 
 ## GitFolder::path_kind
 
@@ -114,9 +131,11 @@
 ## GitFolder::index_tree
 
 - Return IndexTreeError::Unmerged naming each unmerged path once in sorted order — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
+- Refuse an unmerged index as Unmerged naming the path — wuji-api contract::folder::conflicted_index_is_reported_and_refused
 - Return Git's empty tree ID for a new index — src/store_index_tree_tests.rs::index_tree
 - Make the empty tree readable as zero bytes — src/store_index_tree_tests.rs::index_tree
 - Return the error injected by fail_once as IndexTreeError::Git — src/impl_git_folder_tests.rs::impl_git_folder
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::set_index
 
@@ -124,11 +143,13 @@
 - Set the index to the supplied tree or the tree of the supplied commit — src/store_set_index_tests.rs::set_index
 - Reject an unknown object ID — src/store_set_index_tests.rs::set_index
 - Leave local file contents unchanged — src/store_set_index_tests.rs::set_index
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::folder_move_with_receipts
 
 - Replace an ignored untracked obstruction with the target and leave unrelated ignored files untouched — src/git_memory_mark_ignored_tests.rs::mark_ignored
 - Refuse an unmerged index before removing receipts or changing files or the index with `read-tree --no-sparse-checkout -n -m -u --end-of-options <old> <new>`, status 128 and only “fatal: You need to resolve your current index first” — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
+- Refuse to move over an unmerged index with code 128 — wuji-api contract::folder::conflicted_index_is_reported_and_refused
 - Update clean tracked files, add new files and delete files absent from the target — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Set the index to the target on success and keep the original index on refusal — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Leave the branch and HEAD commit unchanged on success or refusal — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
@@ -144,6 +165,9 @@
 - Refuse to update a missing tracked file but accept its deletion — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Stage an identical untracked file but refuse a differing one unless it is a receipt — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 - Replace a differing untracked receipt with the target bytes in the index and worktree — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Write a mode-only move, leaving the file runnable and held by the index, and refuse an untracked file with the same bytes and another mode (unix) — wuji-api contract::folder::folder_move_writes_a_mode_only_change
+- Move a mode-only change, leaving the file runnable with the same bytes and the index holding ExecutableFile — src/store_folder_move_with_receipts_tests.rs::folder_move_with_receipts
 
 ## GitFolder::write_blob_paths
 
@@ -151,6 +175,9 @@
 - Preserve unrelated index entries — src/store_write_blob_paths_tests.rs::write_blob_paths
 - Leave the index and local bytes unchanged for an empty path list — src/store_write_blob_paths_tests.rs::write_blob_paths
 - Report a missing path, folder or parent traversal as not in the tree without applying earlier paths — src/store_write_blob_paths_tests.rs::write_blob_paths
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Write an executable entry as a runnable file (unix) — wuji-api contract::folder::write_blob_paths_writes_an_executable_runnable
+- Keep an unrelated link entry's mode in the index when writing an executable entry — src/store_write_blob_paths_tests.rs::write_blob_paths
 
 ## GitFolder::snapshot_tree_excluding
 
@@ -158,10 +185,13 @@
 - For non-excluded files, keep base contents despite local edits only outside the cone — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - Keep base files under an excluded folder at their base value, and leave out new files under a folder of that name at the top and at any depth, never a file named like the folder — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - Leave out an untracked path marked with mark_ignored while taking a tracked one — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- Leave out an untracked ignored path while keeping a tracked file under the same ignore — wuji-api contract::folder::snapshot_tree_excluding_leaves_out_an_untracked_ignored_path
 - Exclude an exact path without excluding siblings or descendants — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - Leave the index unchanged and HEAD without a commit — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - Report the invalid folder exclude for empty or absolute paths, dot or parent steps, trailing or doubled slashes and NUL bytes — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - Refuse with “git-memory holds no files: snapshot_tree_excluding needs a FileSystem” when no file system is attached — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- Keep the kinds of a base executable and link on disk, and take a new executable file as ExecutableFile (unix) — wuji-api contract::folder::snapshot_tree_excluding_keeps_executable_and_link_entries
+- Keep the base kind of a link, an edited executable, and excluded or out-of-cone executables, and take a new runnable file as ExecutableFile (unix) — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 
 ## GitFolder::commit_with_hooks
 
@@ -171,8 +201,10 @@
 ## GitFolder::is_sparse
 
 - Report a new worktree as not sparse — src/store_is_sparse_tests.rs::is_sparse
-- Report sparse checkout after setting even an empty path list — src/store_is_sparse_tests.rs::is_sparse
-- Report a folder as not sparse after sparse_set or sparse_add on an all-zero HEAD without an index, keeping the stored list, and as sparse once the folder has an index — src/store_is_sparse_tests.rs::is_sparse
+- Report a folder as sparse only when its index holds a tracked file outside the cone, so an unborn branch with no index is not sparse even after sparse_set — src/store_is_sparse_tests.rs::is_sparse
+- Report a folder as not sparse after sparse_set or sparse_add on an all-zero HEAD without an index, keeping the stored list, and as sparse once the folder has an index holding a file outside the cone — src/store_is_sparse_tests.rs::is_sparse
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Report a cone covering every tracked path as not sparse — wuji-api contract::folder::is_sparse_false_when_the_cone_covers_every_path
 
 ## GitFolder::sparse_add
 
@@ -184,10 +216,14 @@
 - Refuse an empty path, a path starting with `-` or a path holding a line break or NUL as `not a usable path: <path quoted>` without args, an exit code or partial additions, before checking that the folder is sparse — src/store_sparse_add_tests.rs::sparse_add
 - Refuse a folder that is not sparse with `sparse-checkout add -- <paths...>` in supplied order, code 128 and `fatal: no sparse-checkout to add to` without a trailing newline, changing nothing — src/store_sparse_add_tests.rs::sparse_add
 - On an all-zero HEAD, merge and store the normalized, sorted, distinct paths successfully; write newly covered files with an index and write nothing without one — src/store_sparse_add_tests.rs::sparse_add_zero_head
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — src/store_sparse_add_tests.rs::sparse_add
+- Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — wuji-api contract::folder::sparse_set_refuses_a_tracked_file
 
 ## GitFolder::sparse_list
 
 - Return code 128 and name the folder when it is not sparse — src/store_sparse_list_tests.rs::sparse_list
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::sparse_off
 
@@ -196,6 +232,8 @@
 - Leave a folder that is already whole as it is — src/store_sparse_off_tests.rs::sparse_off
 - Fill a folder with no index whole from HEAD before turning sparse checkout off — src/store_sparse_off_tests.rs::sparse_off
 - Refuse when the handle holds no file system, naming sparse_off — src/store_sparse_off_tests.rs::sparse_off
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Write an executable file from outside the cone back as runnable — src/store_sparse_off_tests.rs::sparse_off
 
 ## GitFolder::sparse_set
 
@@ -210,11 +248,15 @@
 - Refuse with `sparse-checkout set --cone -- <paths...>` and code 128, changing nothing, a path starting with `/` or `!` or holding `*?[]` with git's `specify directories rather than patterns` text, and then a path that climbs above the top with `fatal: could not normalize path <path>` — src/store_sparse_set_tests.rs::sparse_set
 - Match the files against the normalized paths, so `./src` covers `src/a` — wuji-api contract::folder::sparse_set_normalizes_the_paths
 - Refuse an empty path, a path starting with `-` or a path holding a line break or NUL as `not a usable path: <path quoted>` without an exit code or a change to the existing paths — src/store_sparse_set_tests.rs::sparse_set
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — src/store_sparse_set_tests.rs::sparse_set
+- Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — wuji-api contract::folder::sparse_set_refuses_a_tracked_file
 
 ## GitFolder::nested_pins
 
 - Return no pins for the initial worktree — src/store_nested_pins_tests.rs::nested_pins
 - Reject an unknown folder — src/store_nested_pins_tests.rs::nested_pins
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::worktree_add
 
@@ -238,7 +280,7 @@
 - Two linked folders with one base name get Git's numbered admin names — src/store_admin_dir_tests.rs::admin_dir
 - Mark neither the top nor linked worktrees as bare — src/store_worktree_list_tests.rs::worktree_list
 - Answer each record with prunable false when no file system is attached — src/store_worktree_list_tests.rs::worktree_list_without_files
-- Mark a worktree whose folder is gone from the files as prunable, keeping its entry — src/store_worktree_list_tests.rs::worktree_list
+- Mark a worktree not prunable when the file system cannot answer for its folder — src/store_worktree_list_tests.rs::worktree_list
 
 ## GitFolder::worktree_remove
 
@@ -249,6 +291,7 @@
 - Keep the removed worktree's branch at its commit — src/store_worktree_remove_tests.rs::worktree_remove
 - Report the removed path as not a worktree on a second removal — src/store_worktree_remove_tests.rs::worktree_remove
 - Without force, drop the registration and free the admin name when the folder is absent, keeping the branch at its commit — src/store_worktree_remove_tests.rs::worktree_remove_of_an_absent_folder
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::worktree_fill
 
@@ -256,6 +299,7 @@
 - Refuse an all-zero HEAD with `read-tree --reset --no-sparse-checkout HEAD`, status 128 and “fatal: failed to unpack tree object HEAD” — src/store_worktree_fill_tests.rs::worktree_fill
 - Write every file of HEAD whatever the sparse list says, over local edits, and keep the list — src/store_worktree_fill_tests.rs::worktree_fill
 - Set the index to the full tree and leave status clean — src/store_worktree_fill_tests.rs::worktree_fill
+- Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::maintenance
 
@@ -280,7 +324,9 @@
 ## walk_folder
 
 - Return no entries for an absent folder — src/walk_folder_tests.rs::walk_folder
-- Return relative paths and file bytes, skipping the top .git directory but keeping a nested .git file — src/walk_folder_tests.rs::walk_folder
+- Return relative paths, each entry's kind and bytes, skipping the top .git directory but keeping a nested .git file — src/walk_folder_tests.rs::walk_folder
+- Give a runnable file as ExecutableFile and any other as File on unix, and neither kind elsewhere — src/walk_folder_tests.rs::walk_folder
+- Give a link to a file, a folder or nothing as Link with its target text as the bytes — src/walk_folder_tests.rs::walk_folder
 - Skip named files and whole subtrees without skipping siblings with a shared prefix — src/walk_folder_tests.rs::walk_folder
 - Skip a folder of a named folder name at the top and at any depth, keeping a folder whose name only starts with it and a file named like it — src/walk_folder_tests.rs::walk_folder
 
@@ -293,17 +339,48 @@
 
 - Refuse with the path and the io error text and no exit code — src/io_refusal_tests.rs::io_refusal
 
+## same_mode
+
+- Take the index kind when the walk gives no mode — src/same_mode_tests.rs::same_mode
+- Take a plain file as a tracked link, never as an untracked one — src/same_mode_tests.rs::same_mode
+- Otherwise require the walked kind to equal the entry's kind — src/same_mode_tests.rs::same_mode
+
 ## Store::blob_bytes
 
 - Give a blob's bytes and refuse any other object as not a blob, naming its ID — src/store_blob_bytes_tests.rs::blob_bytes
 
+## Store::files
+
+- List every file of every kind, nested ones included, with its blob ID — src/store_files_tests.rs::files
+
+## Store::folder_move_plan
+
+- Plan a write for a mode-only change — src/store_folder_move_plan_tests.rs::folder_move_plan
+- Refuse an untracked file with the same bytes and another mode (unix), and take one with the same bytes and mode — src/store_folder_move_plan_tests.rs::folder_move_plan
+- Take a plain file holding exactly a tracked link's text as that link — src/store_folder_move_plan_tests.rs::folder_move_plan
+
+## Store::merge_files
+
+- Take a mode-only change cleanly and leave an unchanged file clean — src/store_merge_files_tests.rs::merge_files
+- Report a content change against a mode change as conflicted, keeping ours in the tree — src/store_merge_files_tests.rs::merge_files
+
+## Store::sparse_write
+
+- Write an in-cone ExecutableFile as runnable — src/store_sparse_write_tests.rs::sparse_write
+
+## Store::tracked_files
+
+- Give no paths for a folder without an index and the index's paths for one with it — src/store_tracked_files_tests.rs::tracked_files
+
 ## write_file
 
 - Write the bytes, creating missing parent folders — src/write_file_tests.rs::write_file
+- Write an ExecutableFile as runnable and a File as not runnable (unix) — src/write_file_tests.rs::write_file
 
 ## write_tree
 
 - Write every file in the tree — src/write_tree_tests.rs::write_tree
+- Write an ExecutableFile entry as runnable and a File entry as not runnable — src/write_tree_tests.rs::write_tree
 
 ## Store::folder
 
@@ -328,12 +405,12 @@
 
 - List HEAD and all remote refs without patterns — src/impl_git_remote_tests.rs::ls_remote
 - List no HEAD entry when the remote's HEAD is all-zero — src/impl_git_remote_tests.rs::ls_remote
-- Match a pattern as git ls-remote does, wildmatch of `*/<pattern>` against `/<refname>` with no pathname flag: `*` crosses `/`, `?` and `[...]` match one character, an exact pattern matches only at a whole tail path boundary — src/impl_git_remote_tests.rs::ls_remote, src/ref_pattern_matches_tests.rs::ref_pattern_matches_rows
+- Match a pattern as git ls-remote does, wuji_types::wildmatch of `*/<pattern>` against `/<refname>` with pathname false: `*` crosses `/`, `?` and `[...]` match one character, an exact pattern matches only at a whole tail path boundary — src/impl_git_remote_tests.rs::ls_remote, src/ref_pattern_matches_tests.rs::ref_pattern_matches_rows
 - List every ref under a glob at any depth, not a sibling sharing its prefix, and only the named ref for an exact pattern — wuji-api contract::remote::ls_remote_glob_lists_the_refs_under_it
 - Return an empty list for no match — src/impl_git_remote_tests.rs::ls_remote
 - Report code 128 for an unknown remote — src/impl_git_remote_tests.rs::ls_remote
 - Answer code 128 and git's text, read as unreachable, for an unknown remote name — wuji-api contract::remote::unknown_remote_name_is_unreachable
-- Answer git's unreachable text for an unknown name at code 128 and keep the unknown-remote text at code 2 — src/store_remote_tests.rs::remote_answers_gits_text_for_an_unknown_name
+- Answer git's unreachable text for an unknown name at code 128 and git's “error: No such remote '<name>'” at code 2 — src/store_remote_tests.rs::remote_answers_gits_text_for_an_unknown_name
 
 ## GitRemote::push_labelled
 
@@ -342,6 +419,8 @@
 - Report UpToDate for an unchanged ref — wuji-api contract::remote::push_labelled_up_to_date
 - Refuse a stale lease and keep the remote ref — wuji-api contract::remote::push_labelled_stale_lease_is_refused
 - Leave all remote refs unchanged on one atomic refusal — wuji-api contract::remote::push_labelled_atomic_one_refused_refuses_all
+- Create a remote ref beside a matching same-id guard in an atomic push — wuji-api contract::remote::push_labelled_atomic_same_id_guard_pushes_both
+- Refuse both requests and leave the remote unchanged when the same-id guard is stale — wuji-api contract::remote::push_labelled_atomic_same_id_guard_stale_refuses_all
 
 ## GitRemote::remote_push_urls
 
@@ -416,6 +495,9 @@
 ## GitRefs::update_refs_labelled
 
 - Move refs with a label just as without one — wuji-api contract::refs::update_refs_labelled_moves_as_update_refs
+- Create a ref beside a same-id guard when the guard matches — wuji-api contract::refs::update_refs_labelled_same_id_guard_commits_both
+- Leave both refs unchanged when the same-id guard is stale — wuji-api contract::refs::update_refs_labelled_same_id_guard_stale_moves_nothing
+- Answer Updated without moving or creating refs when there are no updates — wuji-api contract::refs::update_refs_labelled_no_updates_moves_nothing
 
 ## GitObjects::write_blob
 
@@ -469,13 +551,21 @@
 ## GitObjects::tree_with_blobs
 
 - Replace the selected file contents — wuji-api contract::objects::tree_with_blobs_replaces_contents
-- Refuse a path absent from the base — wuji-api contract::objects::tree_with_blobs_refuses_a_path_the_base_lacks
+- Refuse a path absent from the base, with the GitError '<path>: absent from the base tree' — wuji-api contract::objects::tree_with_blobs_refuses_a_path_the_base_lacks
 - Return the base tree for no replacements — wuji-api contract::objects::tree_with_blobs_no_paths_is_the_base_tree
+- Keep executable and link entries — wuji-api contract::objects::tree_builders_keep_executable_and_link_entries
+- Keep the kind of every entry, including a replaced file or executable file — src/store_tree_with_blobs_tests.rs::tree_with_blobs
+- Refuse a link, nested repository or folder with “<path>: the base tree holds a <kind>, not a file” — src/store_tree_with_blobs_tests.rs::tree_with_blobs
+- Refuse a repeated path with “<path>: given more than once”, checking the whole list before any per-path refusal — src/store_tree_with_blobs_tests.rs::tree_with_blobs
+- Refuse a path absent from the base with “<path>: absent from the base tree” — src/store_tree_with_blobs_tests.rs::tree_with_blobs
+- Refuse a repeated path over the whole list before any per-path refusal, and a folder with “dir: the base tree holds a Folder, not a file” — wuji-api contract::objects::tree_with_blobs_refuses_repeats_first_then_each_kind
 
 ## GitObjects::tree_with_paths_answered
 
 - Replace selected entries, remove selected paths missing at source and keep the rest — wuji-api contract::objects::tree_with_paths_answered_takes_paths_from_from
 - Refuse overlapping paths — wuji-api contract::objects::tree_with_paths_answered_refuses_overlapping_paths
+- Keep executable and link entries — wuji-api contract::objects::tree_builders_keep_executable_and_link_entries
+- Give an answered path the kind the source tree holds and keep the base's kind elsewhere — src/store_tree_with_paths_answered_tests.rs::tree_with_paths_answered
 
 ## GitObjects::trailers
 
@@ -533,6 +623,8 @@
 ## GitHistory::changed_files
 
 - Name the paths that differ between the trees — wuji-api contract::history::changed_files_names_differing_paths
+- Name a path whose mode alone changed, including a file made a link — wuji-api contract::history::changed_files_names_a_mode_only_change
+- Name a path made executable or made a link with the same blob, and leave one with the same kind and blob out — src/impl_git_history_tests.rs::changed_files
 
 ## GitHistory::patch_id
 
@@ -543,6 +635,8 @@
 - Ignore whitespace in changed lines — src/impl_git_history_tests.rs::patch_id
 - Give a different line change a different ID — src/impl_git_history_tests.rs::patch_id
 - Keep the pinned ids for swapped, repeated and mixed delete-insert changes — src/impl_git_history_tests.rs::patch_id_pinned
+- Give a mode-only commit an id, different from the reverse mode change — wuji-api contract::history::patch_id_of_a_mode_only_commit_is_some
+- Give a mode-only commit an id that differs from the reverse change — src/impl_git_history_tests.rs::patch_id_mode_only
 
 ## patch_lines
 
@@ -563,6 +657,7 @@
 - Combine changes to different paths cleanly — wuji-api contract::history::merge_tree_different_paths_is_clean
 - Accept identical changes on both sides without conflict — wuji-api contract::history::merge_tree_same_change_both_sides_is_clean
 - Report the path changed differently on both sides as conflicted — wuji-api contract::history::merge_tree_different_changes_one_path_is_conflicted
+- Merge a mode-only change on one side, the other side unchanged, cleanly, keeping the executable entry — wuji-api contract::history::merge_tree_mode_only_change_is_clean_and_keeps_executable
 
 ## GitHistory::replay
 
@@ -593,6 +688,7 @@
 - Set a file's time, through a link to its target, and never let a later write stamp older — src/test_files/set_mtime_tests.rs::set_mtime
 - Stamp a link when it is made — src/test_files/make_link_tests.rs::make_link
 - Count a link's own time toward newest — src/test_files/tree_size_tests.rs::tree_size
+- Count a folder's time toward newest with no bytes, leaving out the root and skipped folders — src/test_files/tree_size_tests.rs::tree_size
 
 ## TestFiles::write_whole_executable
 

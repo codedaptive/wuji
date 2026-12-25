@@ -1,8 +1,8 @@
 // codechi:test zit
 use crate::git_error_in_folder::git_error_in_folder;
-use crate::GitError;
 use ccvcslib::VcsError;
 use std::path::Path;
+use wuji_types::GitError;
 
 fn error(args: &[&str], code: Option<i32>, stderr: &str) -> GitError {
     GitError { args: args.iter().map(|arg| arg.to_string()).collect(), code, stderr: stderr.into() }

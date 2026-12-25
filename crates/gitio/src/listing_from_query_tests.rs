@@ -3,7 +3,8 @@ use std::path::PathBuf;
 
 use ccvcslib::{Listing, Revision};
 
-use crate::{listing_from_query::listing_from_query, BaselineQuery, GitError};
+use crate::listing_from_query::listing_from_query;
+use wuji_types::{BaselineQuery, GitError};
 
 #[test]
 fn converts_baseline_queries() {

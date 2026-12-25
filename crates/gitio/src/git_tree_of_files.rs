@@ -4,8 +4,9 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::oid_from_revision::oid_from_revision;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Revision, RevisionEntryKind, TreeEntryAt, Vcs};
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// The id of the tree holding exactly `files`, each a plain file (mode 100644) at its path with its blob, folders

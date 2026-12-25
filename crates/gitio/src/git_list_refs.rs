@@ -3,8 +3,9 @@
 
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::ref_list_from_values::ref_list_from_values;
-use crate::{Git, GitError, Oid};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
+use wuji_types::{GitError, Oid};
 
 impl Git {
     /// Each ref whose full name starts with `prefix` (every ref when it is empty) as (id, full refname), in git's

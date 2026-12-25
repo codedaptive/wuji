@@ -17,6 +17,9 @@ impl Guards<'_> {
                 self.stamps.get(key).copied(),
             );
         }
+        for key in self.dirs.iter().filter(|key| key.as_path() != path && included(key)) {
+            size = measure_entry(size, FsEntryKind::Folder, 0, self.stamps.get(key).copied());
+        }
         size
     }
 }

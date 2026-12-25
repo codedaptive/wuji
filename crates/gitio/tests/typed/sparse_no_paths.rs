@@ -1,7 +1,7 @@
 // codechi:test rit
 use crate::fixture::{commit, repo, set_ref, tree};
-use gitio::StatusPaths;
 use std::fs;
+use wuji_types::StatusPaths;
 
 #[test]
 fn sparse_set_with_no_paths_keeps_the_top_level_files() {

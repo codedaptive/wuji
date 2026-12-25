@@ -2,9 +2,10 @@
 //! (`fill_working_copy`) in the folder.
 
 use crate::in_folder::in_folder;
-use crate::{Git, GitError};
+use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::Path;
+use wuji_types::GitError;
 
 impl Git {
     /// Fills `folder` (a worktree of this repository, such as one worktree_add left empty) with every file of its

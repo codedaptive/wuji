@@ -1,8 +1,8 @@
 // codechi:test zit
 use crate::tree_with_paths_answer_from_vcs::tree_with_paths_answer_from_vcs;
-use crate::{GitError, Oid, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 use ccvcslib::{Revision, TreeWithPathsOutcome, VcsError, VcsFailure};
 use std::path::PathBuf;
+use wuji_types::{GitError, Oid, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 
 const TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
