@@ -1,7 +1,6 @@
-use crate::evidence::EvidenceRule;
-use crate::landing::{publish_judging, PublishJudged, PublishRecordedError};
-use crate::squash::LandRefs;
+use crate::landing::publish_judging;
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
+use wuji_types::{EvidenceRule, LandRefs, PublishJudged, PublishRecordedError};
 
 #[allow(clippy::too_many_arguments)]
 pub fn publish_with_push_judged_recorded<

@@ -2,16 +2,14 @@ use std::path::Path;
 use std::time::Duration;
 
 use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, LogOps, Runner};
-use wuji_types::{Oid, WujiTrailerError};
+use wuji_types::{
+    BisectAnswer, BisectError, BisectReport, Culprit, LandRefs, Oid, ProbeOutcome, TestCommand, WujiTrailerError,
+};
 
 use crate::squash::read_wuji_trailers;
-use crate::LandRefs;
 
 use super::probe_commit::probe_commit;
-use super::{
-    culprit_of_landing, decide_bisect_range, on_first_parent_line, search_first_failing, BisectAnswer, BisectError,
-    BisectReport, BisectVerdict, Culprit, ProbeOutcome, TestCommand,
-};
+use super::{culprit_of_landing, decide_bisect_range, on_first_parent_line, search_first_failing, BisectVerdict};
 
 #[allow(clippy::too_many_arguments)]
 pub fn bisect<G: ?Sized + GitRefs + GitHistory + GitObjects + GitFolder, L: ?Sized + LogOps, R: ?Sized + Runner>(

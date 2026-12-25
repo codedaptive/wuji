@@ -1,6 +1,4 @@
-use wuji_types::write_json_string;
-
-use crate::LandRefs;
+use wuji_types::{write_json_string, LandRefs};
 
 pub(crate) fn guard_config_text(refs: &LandRefs, chain: Option<&str>, protected: &[String]) -> String {
     let mut out = String::from("{\"origin_branch\":");

@@ -1,8 +1,7 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use land::LandRefs;
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{ChangeId, Oid, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{ChangeId, LandRefs, Oid, RefUpdate, UpdateRefsOutcome};
 
 pub const ZONE: &str = "land";
 pub const ACTOR: &str = "zit@host";

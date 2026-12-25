@@ -1,9 +1,7 @@
-use crate::after_publish::{
-    conflicted_pause, current_zone_records, replay_records, ZoneReplayPause, ZoneReplayState, ZoneResolveError,
-};
+use crate::after_publish::{conflicted_pause, current_zone_records, replay_records};
 use std::path::PathBuf;
 use wuji_api::{GitObjects, GitRefs, JoinOps};
-use wuji_types::{MappedCommit, Oid, Receipts, ReplayResult, Settled};
+use wuji_types::{MappedCommit, Oid, Receipts, ReplayResult, Settled, ZoneReplayPause, ZoneReplayState, ZoneResolveError};
 
 pub(crate) fn continue_zone_replay<G: ?Sized + GitRefs + GitObjects, J: ?Sized + JoinOps>(
     git: &G,

@@ -1,6 +1,7 @@
-use crate::landing::{decide_commit_files, read_landing_state, CommitFilesError, CommitFilesStart, LandError};
-use crate::squash::{read_tip, LandRefs};
+use crate::landing::{decide_commit_files, read_landing_state, CommitFilesStart};
+use crate::squash::read_tip;
 use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo};
+use wuji_types::{CommitFilesError, LandError, LandRefs};
 
 pub(crate) fn read_commit_files_start<G: ?Sized + GitRepo + GitRefs + GitFolder>(
     git: &G,

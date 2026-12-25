@@ -1,7 +1,6 @@
-use crate::landing::PublishError;
-use crate::squash::{read_tip, LandRefs};
+use crate::squash::read_tip;
 use wuji_api::{GitHistory, GitRefs, GitRemote};
-use wuji_types::{FetchRefOutcome, Oid};
+use wuji_types::{FetchRefOutcome, LandRefs, Oid, PublishError};
 
 pub(crate) fn push_landed<G: ?Sized + GitRefs + GitRemote + GitHistory>(
     git: &G,

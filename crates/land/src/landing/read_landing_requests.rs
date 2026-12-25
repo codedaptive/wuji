@@ -1,5 +1,6 @@
-use crate::landing::{landing_requests, read_landing_state, LandingRequest, LandingStateError};
+use crate::landing::{landing_requests, read_landing_state};
 use wuji_api::{FileSystem, GitRepo};
+use wuji_types::{LandingRequest, LandingStateError};
 
 pub fn read_landing_requests<G: ?Sized + GitRepo>(
     git: &G,

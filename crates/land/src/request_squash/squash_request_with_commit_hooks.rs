@@ -1,11 +1,10 @@
 use crate::request_squash::{
     check_request_landing, read_request_own_commits, replay_request, request_squash_commit, request_taken_commits,
-    SquashRequestAnswer, SquashRequestError,
 };
-use crate::squash::{record_squash, squash_bounds, LandRefs, SquashAnswer, SquashStep};
+use crate::squash::{record_squash, squash_bounds, SquashStep};
 use crate::squash_part::read_zone_commits;
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, JoinOps, LogOps};
-use wuji_types::{Oid, Receipts, Settled};
+use wuji_types::{LandRefs, Oid, Receipts, Settled, SquashAnswer, SquashRequestAnswer, SquashRequestError};
 
 #[allow(clippy::too_many_arguments)]
 pub fn squash_request_with_commit_hooks<

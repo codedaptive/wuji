@@ -1,8 +1,8 @@
 // codechi:test zut
 use std::time::Duration;
-use wuji_types::GroupRunEnd;
+use wuji_types::{GroupRunEnd, ProbeOutcome};
 
-use super::{probe_outcome_of, ProbeOutcome};
+use super::probe_outcome_of;
 
 #[test]
 fn probe_outcome_of_classifies_group_run_ends() {

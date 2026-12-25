@@ -4,11 +4,11 @@ use crate::require_evidence_done::require_evidence_done;
 use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
 use join_memory::JoinMemory;
-use land::{land_batch_checked_settling, publish_with_push_judged_recorded, BatchLandAnswer, PublishAnswer};
+use land::{land_batch_checked_settling, publish_with_push_judged_recorded};
 use oplog_memory::LogMemory;
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{OpPhase, OpResult, Receipts, RefMove};
+use wuji_types::{BatchLandAnswer, OpPhase, OpResult, PublishAnswer, Receipts, RefMove};
 
 #[test]
 fn publish_moves_the_remote_then_the_local_origin_and_cleans_up() {

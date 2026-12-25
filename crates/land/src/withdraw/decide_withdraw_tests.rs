@@ -1,7 +1,7 @@
 // codechi:test zut
-use super::{decide_withdraw, WithdrawError};
+use super::decide_withdraw;
 use crate::landing::{LandingMember, LandingState};
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, Oid, WithdrawError};
 
 const COMMIT: &str = "1111111111111111111111111111111111111111";
 const ORIGIN: &str = "2222222222222222222222222222222222222222";

@@ -1,9 +1,8 @@
 use crate::landing::{
-    integration_op, landing_applied, write_landing_state, CommitFilesError, CommitFilesStart, LandError,
-    LandingMember, LandingState,
+    integration_op, landing_applied, write_landing_state, CommitFilesStart, LandingMember, LandingState,
 };
 use wuji_api::{FileSystem, LogOps};
-use wuji_types::Oid;
+use wuji_types::{CommitFilesError, LandError, Oid};
 
 pub(crate) fn record_integration_commit<L: ?Sized + LogOps>(
     log: &L,

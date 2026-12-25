@@ -2,10 +2,10 @@
 use crate::fixture::{refs, Fixture, ACTOR, NOT_GUARDED, OPEN_PUSH_OP_ID, SQUASH_REF};
 use crate::require_none::REQUIRE_NONE;
 use crate::require_publish_done::require_publish_done;
-use land::{publish_with_push_judged_recorded, PublishAnswer, PublishError, PublishOutcome, PublishRecordedError};
+use land::publish_with_push_judged_recorded;
 use oplog_memory::LogMemory;
 use wuji_api::{GitRefs, LogOps};
-use wuji_types::OpPhase;
+use wuji_types::{OpPhase, PublishAnswer, PublishError, PublishOutcome, PublishRecordedError};
 
 #[test]
 fn open_push_intent_refuses_push_off_then_push_on_finishes() {

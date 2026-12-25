@@ -1,6 +1,6 @@
-use crate::after_publish::{replay_record_ref, AfterPublishError, ZoneRecord};
+use crate::after_publish::{replay_record_ref, ZoneRecord};
 use wuji_api::{GitHistory, GitRefs};
-use wuji_types::Oid;
+use wuji_types::{AfterPublishError, Oid};
 
 pub(crate) fn read_zone_records<G: ?Sized + GitRefs + GitHistory>(
     git: &G,

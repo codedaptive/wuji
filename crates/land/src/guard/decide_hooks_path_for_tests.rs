@@ -4,7 +4,7 @@
 //! drive-relative `C:x` is refused, and on Unix all of those are refused.
 
 use super::decide_hooks_path_for::decide_hooks_path_for;
-use super::HooksPathError;
+use wuji_types::HooksPathError;
 
 /// Each value, host flag and what decide_hooks_path_for must answer: None passes, Some(v) is a Relative refusal
 /// naming v.

@@ -1,9 +1,9 @@
 use wuji_api::{GitHistory, GitObjects};
-use wuji_types::Oid;
+use wuji_types::{Oid, RereviewAnswer, RereviewError};
 
 use crate::squash::read_wuji_trailers;
 
-use super::{plan_rereview, range_diff_answer, same_change, same_patch, RereviewAnswer, RereviewError, RereviewPlan};
+use super::{plan_rereview, range_diff_answer, same_change, same_patch, RereviewPlan};
 
 pub fn answer_rereview<G: ?Sized + GitObjects + GitHistory>(
     git: &G,

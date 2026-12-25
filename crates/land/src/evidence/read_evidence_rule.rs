@@ -1,6 +1,7 @@
-use super::{decode_evidence_rule, EvidenceRule, HotfixRule};
+use super::decode_evidence_rule;
 use std::path::Path;
 use wuji_api::FileSystem;
+use wuji_types::{EvidenceRule, HotfixRule};
 
 pub(crate) fn read_evidence_rule(
     fs: &dyn FileSystem,

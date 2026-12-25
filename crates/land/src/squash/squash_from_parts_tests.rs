@@ -1,6 +1,6 @@
 // codechi:test zut
-use super::{squash_from_parts, Squash, SquashError};
-use wuji_types::{ChangeId, ChangeIdError, Oid, WujiTrailers, WUJI_CHANGE_ID_KEY};
+use super::squash_from_parts;
+use wuji_types::{ChangeId, ChangeIdError, Oid, Squash, SquashError, WujiTrailers, WUJI_CHANGE_ID_KEY};
 
 const COMMIT: &str = "3333333333333333333333333333333333333333";
 const SOURCE: &str = "4444444444444444444444444444444444444444";

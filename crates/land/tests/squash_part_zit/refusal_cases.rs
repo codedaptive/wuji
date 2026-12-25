@@ -1,9 +1,9 @@
 // codechi:test zit
 use crate::fixture::{fix, without, Fixture, SQUASH_REF, ZONE_REF};
 use join_memory::JoinMemory;
-use land::SquashPartAnswer;
 use oplog_memory::LogMemory;
 use wuji_api::{FileSystem, GitObjects, GitRefs, GitRepo, LogOps};
+use wuji_types::SquashPartAnswer;
 
 #[test]
 fn not_joined_refuses_without_and_fix_without_writes() {

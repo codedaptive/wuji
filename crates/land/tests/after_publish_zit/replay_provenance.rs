@@ -1,11 +1,11 @@
 // codechi:test zit
 use git_memory::GitMemory;
 use join_memory::JoinMemory;
-use land::{after_publish_settling, AfterPublishError, LandRefs, ZoneMove, ZoneRequests};
+use land::after_publish_settling;
 use oplog_memory::LogMemory;
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{Oid, Receipts, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{AfterPublishError, LandRefs, Oid, Receipts, RefUpdate, UpdateRefsOutcome, ZoneMove, ZoneRequests};
 
 fn commit(git: &GitMemory, parents: &[Oid], message: &str) -> Oid {
     let tree = git.tree_of_files(&[]).unwrap();

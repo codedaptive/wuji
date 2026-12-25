@@ -1,6 +1,6 @@
-use crate::squash::{read_tip, squash_base, LandRefs, SquashError};
+use crate::squash::{read_tip, squash_base};
 use wuji_api::{GitHistory, GitRefs};
-use wuji_types::Oid;
+use wuji_types::{LandRefs, Oid, SquashError};
 
 pub(crate) fn squash_bounds<G: ?Sized + GitRefs + GitHistory>(
     git: &G,

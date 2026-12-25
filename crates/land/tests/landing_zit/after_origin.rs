@@ -1,10 +1,9 @@
 // codechi:test zit
 use crate::fixture::{state_text, Fixture, ID_A, MERGED_FILES, ORIGIN_FILES, SQUASH_FILES};
 use join_memory::JoinMemory;
-use land::{BatchLandAnswer, LandError};
 use oplog_memory::LogMemory;
 use wuji_api::{GitObjects, LogOps};
-use wuji_types::{OpPhase, RefMove};
+use wuji_types::{BatchLandAnswer, LandError, OpPhase, RefMove};
 
 #[test]
 fn integration_behind_origin_lands_on_origin_from_its_old_tip() {

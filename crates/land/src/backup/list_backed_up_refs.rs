@@ -1,6 +1,6 @@
-use crate::backup::{BackupError, BACKUP_PREFIXES};
+use crate::backup::BACKUP_PREFIXES;
 use wuji_api::GitRefs;
-use wuji_types::Oid;
+use wuji_types::{BackupError, Oid};
 
 pub(crate) fn list_backed_up_refs<G: ?Sized + GitRefs>(git: &G) -> Result<Vec<(Oid, String)>, BackupError> {
     let mut refs = Vec::new();

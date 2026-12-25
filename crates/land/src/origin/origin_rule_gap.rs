@@ -1,4 +1,5 @@
-use crate::evidence::{evidence_items_text, missing_names, EvidenceEntry, EvidenceRule, HotfixRule};
+use crate::evidence::missing_names;
+use wuji_types::{evidence_items_text, EvidenceEntry, EvidenceRule, HotfixRule};
 
 pub(crate) fn origin_rule_gap(
     rule: Option<&EvidenceRule>,

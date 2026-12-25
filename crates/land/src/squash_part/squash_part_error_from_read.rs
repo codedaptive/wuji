@@ -1,7 +1,4 @@
-use crate::after_publish::AfterPublishError;
-use crate::squash::{HookedCommitSquashError, SquashError};
-use crate::squash_part::SquashPartError;
-use wuji_types::GitError;
+use wuji_types::{AfterPublishError, GitError, HookedCommitSquashError, SquashError, SquashPartError};
 
 pub(crate) fn squash_part_error_from_read(error: AfterPublishError) -> SquashPartError {
     let squash = |e: SquashError| SquashPartError::Squash(HookedCommitSquashError::Squash(e));

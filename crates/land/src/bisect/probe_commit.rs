@@ -2,9 +2,9 @@ use std::path::Path;
 use std::time::Duration;
 
 use wuji_api::{GitFolder, LogOps, Runner};
-use wuji_types::{decide_group_run_end, Oid};
+use wuji_types::{decide_group_run_end, BisectError, Oid, Probe, ProbeOutcome, TestCommand};
 
-use super::{probe_outcome_of, BisectError, Probe, ProbeOutcome, TestCommand};
+use super::probe_outcome_of;
 
 pub(crate) fn probe_commit<G: ?Sized + GitFolder, L: ?Sized + LogOps, R: ?Sized + Runner>(
     git: &G,

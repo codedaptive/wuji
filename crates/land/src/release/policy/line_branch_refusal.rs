@@ -2,7 +2,7 @@ use super::bad_policy::bad_policy;
 use super::parse_line_name::parse_line_name;
 use super::render_line_name::render_line_name;
 use super::{LineBranch, LineVersion, PolicyRefusal};
-use crate::squash::LandRefs;
+use wuji_types::LandRefs;
 
 pub(crate) fn line_branch_refusal(branches: &[LineBranch], base: &str, refs: &LandRefs) -> Option<PolicyRefusal> {
     let name_key = |index: usize| format!("line.branch[{index}].name");

@@ -1,7 +1,7 @@
 // codechi:test zut
 
-use super::{encode_evidence_record, EvidenceAttachment, EvidenceRecord};
-use wuji_types::Oid;
+use super::encode_evidence_record;
+use wuji_types::{EvidenceAttachment, EvidenceRecord, Oid};
 
 /// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {

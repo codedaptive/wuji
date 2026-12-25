@@ -1,11 +1,10 @@
 use crate::after_publish::{read_zone_records, replay_records};
 use crate::squash::{extend_settled, squash_base, squash_commit, SquashStep};
 use crate::squash_part::{
-    record_squash_part, reorder_zone, squash_part_error_from_read, squash_part_op, Reorder, SquashPartAnswer,
-    SquashPartError, ZoneCommit, ZoneOrder,
+    record_squash_part, reorder_zone, squash_part_error_from_read, squash_part_op, Reorder, ZoneCommit, ZoneOrder,
 };
 use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, JoinOps, LogOps};
-use wuji_types::{Oid, Receipts, RefMove, Settled};
+use wuji_types::{Oid, Receipts, RefMove, Settled, SquashPartAnswer, SquashPartError};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn squash_reordered<

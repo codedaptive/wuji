@@ -1,11 +1,14 @@
 // codechi:test zit
 use crate::fixture::{hotfix_rule, record, refs, rule, Fixture, ACTOR, NOT_GUARDED, SQUASH_REF};
 use join_memory::JoinMemory;
-use land::{land_batch_checked_settling, publish_hotfix_recorded, publish_with_push_judged_recorded, BatchLandAnswer, CheckedPublish, EvidenceChecked, HotfixJudged, HotfixOutcome, PublishAnswer, PublishJudged, PublishOutcome};
+use land::{land_batch_checked_settling, publish_hotfix_recorded, publish_with_push_judged_recorded};
 use oplog_memory::LogMemory;
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::Receipts;
+use wuji_types::{
+    BatchLandAnswer, CheckedPublish, EvidenceChecked, HotfixJudged, HotfixOutcome, PublishAnswer, PublishJudged,
+    PublishOutcome, Receipts,
+};
 
 #[test]
 fn in_flight_batch_is_preserved_when_hotfix_moves_origin() {

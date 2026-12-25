@@ -1,10 +1,13 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use land::{publish_hotfix_recorded, record_evidence, CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome, HotfixRefusal, HotfixRule, LandRefs, PublishError, PublishRecordedError};
+use land::{publish_hotfix_recorded, record_evidence};
 use oplog_memory::LogMemory;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
-use wuji_types::{LockError, LockName, LockRecord, Op, OplogError, PushLease, PushRef, RefMove, RefUpdate};
+use wuji_types::{
+    CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome, HotfixRefusal, HotfixRule, LandRefs, LockError,
+    LockName, LockRecord, Op, OplogError, PublishError, PublishRecordedError, PushLease, PushRef, RefMove, RefUpdate,
+};
 
 fn guarded(case: &str) {
     let git = GitMemory::new("/repo");

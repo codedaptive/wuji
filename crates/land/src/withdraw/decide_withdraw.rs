@@ -1,6 +1,5 @@
 use crate::landing::LandingState;
-use crate::withdraw::WithdrawError;
-use wuji_types::Oid;
+use wuji_types::{Oid, WithdrawError};
 
 pub(crate) fn decide_withdraw(
     zone: &str,

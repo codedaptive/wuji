@@ -1,10 +1,8 @@
 // codechi:test zut
 
-use wuji_types::Oid;
+use wuji_types::{BisectError, LandRefs, Oid};
 
-use crate::LandRefs;
-
-use super::{decide_bisect_range, BisectError};
+use super::decide_bisect_range;
 
 const TIP: &str = "1111111111111111111111111111111111111111";
 const LAST_PASS: &str = "2222222222222222222222222222222222222222";

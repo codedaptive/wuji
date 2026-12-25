@@ -1,11 +1,11 @@
 // codechi:test zit
 use crate::fixture::{commit, refs, setup, zone, ACTOR};
 use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
-use land::{after_publish_settling, ZoneMove};
+use land::after_publish_settling;
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitRefs, LogOps};
-use wuji_types::{MappedCommit, MappedReplay, OpenRequest, Receipts, ReplayResult, Settled};
+use wuji_types::{MappedCommit, MappedReplay, OpenRequest, Receipts, ReplayResult, Settled, ZoneMove};
 
 #[test]
 fn after_publish_settling_moves_or_reports_conflicted_zones() {

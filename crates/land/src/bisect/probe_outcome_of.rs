@@ -1,6 +1,4 @@
-use wuji_types::GroupRunEnd;
-
-use super::ProbeOutcome;
+use wuji_types::{GroupRunEnd, ProbeOutcome};
 
 pub(crate) fn probe_outcome_of(end: GroupRunEnd) -> Result<ProbeOutcome, String> {
     match end {

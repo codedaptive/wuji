@@ -2,10 +2,9 @@ use super::bad_policy::bad_policy;
 use super::decode_release_policy::decode_release_policy;
 use super::render_line_name::render_line_name;
 use super::{LineVersion, PolicyRefusal, ReleasePolicy};
-use crate::squash::LandRefs;
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs, GitRemote};
-use wuji_types::{GitError, Oid};
+use wuji_types::{GitError, LandRefs, Oid};
 
 pub(crate) fn read_release_policy<G: ?Sized + GitObjects + GitRefs + GitRemote>(
     git: &G, commit: &Oid, branch: &str, refs: &LandRefs,

@@ -1,7 +1,7 @@
-use crate::squash::{extend_settled, SquashError};
-use crate::squash_part::{Reorder, SquashPartAnswer, SquashPartError, ZoneCommit, ZoneOrder};
+use crate::squash::extend_settled;
+use crate::squash_part::{Reorder, ZoneCommit, ZoneOrder};
 use wuji_api::{GitHistory, GitObjects, JoinOps};
-use wuji_types::{Oid, Receipts, ReplayResult, Settled};
+use wuji_types::{Oid, Receipts, ReplayResult, Settled, SquashError, SquashPartAnswer, SquashPartError};
 
 pub(crate) fn reorder_zone<G: ?Sized + GitObjects + GitHistory, J: ?Sized + JoinOps>(
     git: &G,

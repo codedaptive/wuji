@@ -2,13 +2,13 @@
 use crate::fixture::*;
 use git_memory::GitMemory;
 use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
-use land::{after_hotfix_settling, after_publish_settling, land_batch_checked_settling, publish_with_push_judged_recorded, squash_with_commit_hooks_settling,
-    BatchLandAnswer, CheckedPublish, EvidenceChecked, EvidenceRule, PublishAnswer, PublishJudged, PublishOutcome,
-    SquashAnswer, SquashRequestAnswer, ZoneMove, ZoneRequests};
+use land::{after_hotfix_settling, after_publish_settling, land_batch_checked_settling, publish_with_push_judged_recorded, squash_with_commit_hooks_settling};
 use oplog_memory::LogMemory;
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{MappedCommit, MappedReplay, MergeTreeOutcome, Receipts, ReplayResult, Settled};
+use wuji_types::{BatchLandAnswer, CheckedPublish, EvidenceChecked, EvidenceRule, MappedCommit, MappedReplay, MergeTreeOutcome,
+    PublishAnswer, PublishJudged, PublishOutcome, Receipts, ReplayResult, Settled, SquashAnswer, SquashRequestAnswer, ZoneMove,
+    ZoneRequests};
 
 const NOT_GUARDED: Option<(&'static GitMemory, &'static LogMemory<'static, GitMemory>)> = None;
 

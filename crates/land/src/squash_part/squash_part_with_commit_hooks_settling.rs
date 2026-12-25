@@ -1,10 +1,9 @@
-use crate::squash::{squash_bounds, LandRefs};
+use crate::squash::squash_bounds;
 use crate::squash_part::{
-    check_squash_out, decide_order, read_zone_commits, squash_in_place, squash_reordered, taken_commits, SquashPart,
-    SquashPartAnswer, SquashPartError,
+    check_squash_out, decide_order, read_zone_commits, squash_in_place, squash_reordered, taken_commits,
 };
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, JoinOps, LogOps};
-use wuji_types::{Receipts, Settled};
+use wuji_types::{LandRefs, Receipts, Settled, SquashPart, SquashPartAnswer, SquashPartError};
 
 #[allow(clippy::too_many_arguments)]
 pub fn squash_part_with_commit_hooks_settling<

@@ -1,5 +1,6 @@
-use crate::landing::{batch_members, read_landing_state, BatchMember, LandingStateError};
+use crate::landing::{batch_members, read_landing_state};
 use wuji_api::{FileSystem, GitRepo};
+use wuji_types::{BatchMember, LandingStateError};
 
 pub fn read_landing_batch<G: ?Sized + GitRepo>(
     git: &G,

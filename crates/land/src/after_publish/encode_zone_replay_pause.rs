@@ -1,7 +1,6 @@
-use crate::after_publish::ZoneReplayPause;
 use std::fmt::Write;
 use std::path::PathBuf;
-use wuji_types::{write_json_string, RefMove};
+use wuji_types::{write_json_string, RefMove, ZoneReplayPause};
 
 pub(crate) fn encode_zone_replay_pause(pause: &ZoneReplayPause) -> Result<String, PathBuf> {
     let mut out = String::from("{\"zone\":");

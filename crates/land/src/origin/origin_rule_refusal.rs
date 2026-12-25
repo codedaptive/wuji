@@ -1,9 +1,8 @@
 use super::{held_entries, origin_rule_gap, OriginPush};
 use crate::evidence::{evidence_for, read_evidence_rule};
-use crate::landing::PublishError;
 use std::path::Path;
 use wuji_api::{FileSystem, GitObjects, GitRefs};
-use wuji_types::GitError;
+use wuji_types::{GitError, PublishError};
 
 pub(crate) fn origin_rule_refusal<G: ?Sized + GitObjects + GitRefs, G2: ?Sized + GitObjects + GitRefs>(
     git: &G,

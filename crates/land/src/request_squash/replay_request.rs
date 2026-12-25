@@ -1,7 +1,8 @@
-use crate::request_squash::{SquashRequestAnswer, SquashRequestError};
-use crate::squash::{extend_settled, SquashError};
+use crate::squash::extend_settled;
 use wuji_api::{GitObjects, JoinOps};
-use wuji_types::{JoinError, Oid, Receipts, ReplayResult, Settled};
+use wuji_types::{
+    JoinError, Oid, Receipts, ReplayResult, Settled, SquashError, SquashRequestAnswer, SquashRequestError,
+};
 
 pub(crate) fn replay_request<G: ?Sized + GitObjects, J: ?Sized + JoinOps>(
     git: &G,

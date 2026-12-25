@@ -1,9 +1,7 @@
-//! encode_zone_replay_state: a ZoneReplayState as the text of wuji-zone-replay.json. encode_zone_replay_state_tests
-//! covers it; decode_zone_replay_state_tests reads its text back.
-
-use crate::after_publish::{encode_zone_replay_pause, ZoneReplayState};
+use crate::after_publish::encode_zone_replay_pause;
 use std::fmt::Write;
 use std::path::PathBuf;
+use wuji_types::ZoneReplayState;
 
 /// encode_zone_replay_pause's text for the state's pause with, before its closing brace, `,"files_written":` true or
 /// false, then `,"new_tip":<hex>` only when new_tip is Some, then `,"folder_tree":<hex>` only when folder_tree is Some;

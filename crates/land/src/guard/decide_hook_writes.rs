@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use super::{GuardError, HookState};
+use wuji_types::{GuardError, HookState};
 
 /// `hooks` is each hook's path and state, in the order of `names`. Any Foreign: Err(ForeignHook) naming the first
 /// Foreign path, so nothing is written. Else one entry per hook, zipped with `names`: Missing gives (path,

@@ -1,6 +1,5 @@
 mod clear_incoming;
 mod held_entries;
-mod hotfix_refusal;
 mod incoming_cleared_op;
 mod incoming_layout;
 mod incoming_pushes;
@@ -33,7 +32,6 @@ mod origin_rule_gap_tests;
 #[cfg(test)]
 mod received_answer_tests;
 
-pub use hotfix_refusal::HotfixRefusal;
 pub use local_origin::local_origin;
 pub use origin_guarded::origin_guarded;
 

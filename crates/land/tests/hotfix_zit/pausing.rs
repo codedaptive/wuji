@@ -1,11 +1,14 @@
 // codechi:test zit
 use crate::fixture::{commit, hotfix_rule, record, refs, rule, Fixture, ACTOR, NOT_GUARDED};
 use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
-use land::{after_hotfix_pausing, publish_hotfix_recorded, CheckedPublish, HotfixJudged, HotfixOutcome, ZoneMove, ZoneRequests};
+use land::{after_hotfix_pausing, publish_hotfix_recorded};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{MappedCommit, MappedReplay, Receipts, ReplayResult, Settled};
+use wuji_types::{
+    CheckedPublish, HotfixJudged, HotfixOutcome, MappedCommit, MappedReplay, Receipts, ReplayResult, Settled, ZoneMove,
+    ZoneRequests,
+};
 
 #[test]
 fn conflicting_zone_pauses_while_clean_zone_moves() {

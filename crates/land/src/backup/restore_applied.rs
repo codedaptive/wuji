@@ -1,5 +1,4 @@
-use crate::backup::BackupError;
-use wuji_types::{ApplyOutcome, OplogError};
+use wuji_types::{ApplyOutcome, BackupError, OplogError};
 
 pub(crate) fn restore_applied(outcome: Result<ApplyOutcome, OplogError>) -> Result<(), BackupError> {
     match outcome.map_err(BackupError::Oplog)? {

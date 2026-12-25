@@ -1,7 +1,6 @@
-use crate::squash::{record_squash, squash_base, squash_commit, SquashAnswer, SquashStep};
-use crate::squash_part::SquashPartError;
+use crate::squash::{record_squash, squash_base, squash_commit, SquashStep};
 use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, JoinOps, LogOps};
-use wuji_types::{Oid, Receipts, Settled};
+use wuji_types::{Oid, Receipts, Settled, SquashAnswer, SquashPartError};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn squash_in_place<

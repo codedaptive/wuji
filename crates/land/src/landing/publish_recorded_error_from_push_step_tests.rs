@@ -1,10 +1,7 @@
 // codechi:test zit
-//! From<PushStepError> for PublishRecordedError: Publish's error comes back unchanged inside Publish; NotRecorded
-//! becomes PushNotRecorded with its op ID and whether the remote took new.
+use crate::landing::PushStepError;
+use wuji_types::{PublishError, PublishRecordedError};
 
-use crate::landing::{PublishError, PublishRecordedError, PushStepError};
-
-/// The answer in words, naming what each expected arm carries.
 fn described(error: PublishRecordedError) -> String {
     match error {
         PublishRecordedError::Publish(PublishError::RemoteMissing { remote, refname }) => {

@@ -1,7 +1,7 @@
-use crate::after_publish::{move_zone, split_pauses, AfterPublishError, ZoneMove, ZoneRequests};
-use crate::squash::{read_tip, LandRefs};
+use crate::after_publish::{move_zone, split_pauses};
+use crate::squash::read_tip;
 use wuji_api::{GitHistory, GitObjects, GitRefs, JoinOps, LogOps};
-use wuji_types::{Receipts, Settled};
+use wuji_types::{AfterPublishError, LandRefs, Receipts, Settled, ZoneMove, ZoneRequests};
 
 #[allow(clippy::too_many_arguments)]
 pub fn after_publish_settling<G, L, J>(

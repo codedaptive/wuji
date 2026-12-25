@@ -1,12 +1,12 @@
 use std::path::{Path, PathBuf};
 
 use wuji_api::FileSystem;
+use wuji_types::GuardError;
 
 use super::guard_hook_names::GUARD_HOOK_NAMES;
 use super::guard_hook_script::guard_hook_script;
 use super::old_guard_hook_script::old_guard_hook_script;
 use super::read_optional::read_optional;
-use super::GuardError;
 
 pub(crate) fn rewrite_old_hooks_in(fs: &dyn FileSystem, hooks_dir: &Path) -> Result<Vec<PathBuf>, GuardError> {
     let mut rewritten = Vec::new();

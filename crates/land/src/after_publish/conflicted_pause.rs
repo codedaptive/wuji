@@ -1,6 +1,5 @@
-use crate::after_publish::ZoneReplayPause;
 use std::path::PathBuf;
-use wuji_types::{MappedCommit, Oid, RefMove};
+use wuji_types::{MappedCommit, Oid, RefMove, ZoneReplayPause};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn conflicted_pause(

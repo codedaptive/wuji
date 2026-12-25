@@ -1,6 +1,6 @@
 // codechi:test zut
-use super::{decide_commit_files, CommitFilesError, LandingMember, LandingState};
-use wuji_types::{ChangeId, Oid};
+use super::{decide_commit_files, LandingMember, LandingState};
+use wuji_types::{ChangeId, CommitFilesError, Oid};
 
 const ORIGIN: &str = "1111111111111111111111111111111111111111";
 const LANDED: &str = "2222222222222222222222222222222222222222";

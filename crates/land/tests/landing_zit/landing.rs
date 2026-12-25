@@ -1,11 +1,10 @@
 // codechi:test zit
 use crate::fixture::{state_text, tree, Fixture, ID_A, MERGED_FILES, ORIGIN_FILES, SQUASH_FILES};
 use join_memory::{JoinMemory, JoinMemoryAnswer};
-use land::BatchLandAnswer;
 use oplog_memory::LogMemory;
 use std::path::PathBuf;
 use wuji_api::{GitObjects, LogOps};
-use wuji_types::{MergeTreeOutcome, OpPhase, RefMove, Settled};
+use wuji_types::{BatchLandAnswer, MergeTreeOutcome, OpPhase, RefMove, Settled};
 
 #[test]
 fn a_squash_on_origin_fast_forwards_and_repeats_without_another_op() {

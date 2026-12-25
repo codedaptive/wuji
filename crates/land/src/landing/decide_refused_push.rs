@@ -1,5 +1,5 @@
-use crate::landing::{PublishError, PushResult};
-use wuji_types::Oid;
+use crate::landing::PushResult;
+use wuji_types::{Oid, PublishError};
 
 pub(crate) fn decide_refused_push(
     remote: Option<&Oid>,

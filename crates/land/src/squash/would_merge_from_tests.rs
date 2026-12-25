@@ -1,7 +1,7 @@
 // codechi:test zut
-use super::{would_merge_from, WouldMerge};
+use super::would_merge_from;
 use std::path::PathBuf;
-use wuji_types::{MergeTreeOutcome, Oid};
+use wuji_types::{MergeTreeOutcome, Oid, WouldMerge};
 fn tree() -> Oid {
     Oid::parse("4444444444444444444444444444444444444444").unwrap()
 }

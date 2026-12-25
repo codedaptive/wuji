@@ -4,8 +4,8 @@ use super::line_branch_refusal::line_branch_refusal;
 use super::missing_policy_key::missing_policy_key;
 use super::unknown_policy_key::unknown_policy_key;
 use super::{LineBranch, PolicyRefusal, ReleasePolicy, VersionSource};
-use crate::squash::LandRefs;
 use toml_edit::{ImDocument, Item};
+use wuji_types::LandRefs;
 
 pub(crate) fn decode_release_policy(text: &str, refs: &LandRefs) -> Result<ReleasePolicy, PolicyRefusal> {
     let doc = ImDocument::parse(text).map_err(|_| bad_policy("", "is not valid TOML"))?;

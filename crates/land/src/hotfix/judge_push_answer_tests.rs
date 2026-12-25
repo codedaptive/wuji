@@ -1,8 +1,7 @@
 // codechi:test zut
-use super::{judge_push_answer, HotfixJudged};
-use crate::origin::HotfixRefusal;
-use crate::landing::{PublishError, PushResult, PushStepError};
-use wuji_types::PushRefusal;
+use super::judge_push_answer;
+use crate::landing::{PushResult, PushStepError};
+use wuji_types::{HotfixJudged, HotfixRefusal, PublishError, PushRefusal};
 
 #[test]
 fn judge_push_answer_rows() {

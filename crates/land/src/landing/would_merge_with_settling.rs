@@ -1,8 +1,8 @@
-use crate::landing::{landing_target_for, would_merge_step, LandError, WouldMergeWith};
-use crate::squash::{extend_settled, read_tip, LandRefs, Squash};
+use crate::landing::{landing_target_for, would_merge_step};
+use crate::squash::{extend_settled, read_tip};
 use std::ops::ControlFlow;
 use wuji_api::{GitHistory, GitObjects, GitRefs, JoinOps};
-use wuji_types::{Receipts, Settled};
+use wuji_types::{LandError, LandRefs, Receipts, Settled, Squash, WouldMergeWith};
 
 pub fn would_merge_with_settling<G: ?Sized + GitRefs + GitObjects + GitHistory, J: ?Sized + JoinOps>(
     git: &G,

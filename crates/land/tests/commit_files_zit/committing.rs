@@ -1,12 +1,12 @@
 // codechi:test zit
 use crate::fixture::{refs, Fixture, ACTOR, ID, RECEIPT};
 use join_memory::JoinMemory;
-use land::{back_out, commit_files_with_commit_hooks, land_batch_checked_settling, BackOutAnswer, BatchLandAnswer, CommitFilesAnswer, EvidenceChecked, EvidenceRule, Squash};
+use land::{back_out, commit_files_with_commit_hooks, land_batch_checked_settling, BackOutAnswer};
 use oplog_memory::LogMemory;
 use snapshot_memory::SnapshotMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitObjects, LogOps};
-use wuji_types::{ChangeId, CommitPathsOutcome, OpPhase, Receipts, RefMove};
+use wuji_types::{BatchLandAnswer, ChangeId, CommitFilesAnswer, CommitPathsOutcome, EvidenceChecked, EvidenceRule, OpPhase, Receipts, RefMove, Squash};
 
 #[test]
 fn commit_files_records_the_returned_commit() {

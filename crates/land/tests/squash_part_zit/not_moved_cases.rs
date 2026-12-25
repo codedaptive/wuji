@@ -1,10 +1,10 @@
 // codechi:test zit
 use crate::fixture::{fix, made, without, Fixture, SQUASH_REF, ZONE_REF};
 use join_memory::JoinMemory;
-use land::{SquashAnswer, SquashPartAnswer};
 use oplog_memory::LogMemory;
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs, LogOps};
+use wuji_types::{SquashAnswer, SquashPartAnswer};
 
 #[test]
 fn without_last_squashes_the_prefix_and_repeat_is_same() {

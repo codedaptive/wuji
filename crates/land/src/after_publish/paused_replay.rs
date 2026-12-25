@@ -1,6 +1,6 @@
-use crate::after_publish::{conflicted_pause, ZoneReplayPause};
+use crate::after_publish::conflicted_pause;
 use std::path::PathBuf;
-use wuji_types::{MappedReplay, Oid, RefMove, ReplayResult};
+use wuji_types::{MappedReplay, Oid, RefMove, ReplayResult, ZoneReplayPause};
 
 pub(crate) fn paused_replay(
     zone: &str,

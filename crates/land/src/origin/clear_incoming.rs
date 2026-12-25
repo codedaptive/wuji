@@ -1,7 +1,6 @@
 use super::incoming_cleared_op;
-use crate::landing::PublishError;
 use wuji_api::{GitRefs, LogOps};
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, Oid, PublishError};
 
 pub(crate) fn clear_incoming<G: ?Sized + GitRefs, L: ?Sized + LogOps>(
     origin_git: &G,

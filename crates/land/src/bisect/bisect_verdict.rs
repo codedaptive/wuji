@@ -1,6 +1,4 @@
-use wuji_types::Oid;
-
-use super::BisectNotFound;
+use wuji_types::{BisectNotFound, Oid};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum BisectVerdict {

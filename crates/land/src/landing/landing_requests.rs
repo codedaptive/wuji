@@ -1,4 +1,5 @@
-use crate::landing::{LandingRequest, LandingState};
+use crate::landing::LandingState;
+use wuji_types::LandingRequest;
 
 pub(crate) fn landing_requests(state: &LandingState) -> Vec<LandingRequest> {
     state

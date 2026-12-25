@@ -1,8 +1,9 @@
 // codechi:test zit
 
 use git_memory::GitMemory;
-use land::{answer_rereview, RereviewError};
+use land::answer_rereview;
 use wuji_api::GitObjects;
+use wuji_types::RereviewError;
 
 #[test]
 fn answer_rereview_compares_change_ids_and_identical_trees() {

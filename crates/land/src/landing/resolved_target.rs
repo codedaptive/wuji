@@ -1,10 +1,7 @@
-use crate::landing::{
-    landing_message, outside_conflicts, resolution_values, LandError, LandingTarget, Resolution, ResolvedLandAnswer,
-};
-use crate::squash::Squash;
+use crate::landing::{landing_message, outside_conflicts, resolution_values, LandingTarget, Resolution};
 use std::ops::ControlFlow;
 use wuji_api::{GitHistory, GitObjects};
-use wuji_types::Oid;
+use wuji_types::{LandError, Oid, ResolvedLandAnswer, Squash};
 
 pub(crate) fn resolved_target<G: ?Sized + GitObjects + GitHistory>(
     git: &G,

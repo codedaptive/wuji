@@ -1,7 +1,7 @@
-use crate::squash::{read_wuji_request, SquashError};
-use crate::squash_part::{SquashPartError, ZoneCommit};
+use crate::squash::read_wuji_request;
+use crate::squash_part::ZoneCommit;
 use wuji_api::{GitHistory, GitObjects};
-use wuji_types::Oid;
+use wuji_types::{Oid, SquashError, SquashPartError};
 
 pub(crate) fn read_zone_commits<G: ?Sized + GitObjects + GitHistory>(
     git: &G,

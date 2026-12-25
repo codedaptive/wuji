@@ -1,6 +1,5 @@
 use super::IncomingLayout;
-use crate::squash::LandRefs;
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, LandRefs, Oid};
 
 pub(crate) struct OriginPush<'a> {
     pub refs: &'a LandRefs,

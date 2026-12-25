@@ -1,6 +1,5 @@
 use crate::landing::integration_op;
-use crate::squash::LandRefs;
-use wuji_types::{ChangeId, Oid, Op, RefMove};
+use wuji_types::{ChangeId, LandRefs, Oid, Op, RefMove};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn hotfix_op(

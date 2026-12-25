@@ -1,7 +1,6 @@
-use crate::landing::{push_key_moves_to, PublishError, PushIntentState};
-use crate::squash::LandRefs;
+use crate::landing::{push_key_moves_to, PushIntentState};
 use wuji_api::LogOps;
-use wuji_types::{open_intents, Oid, OpPhase, OpRecord};
+use wuji_types::{open_intents, LandRefs, Oid, OpPhase, OpRecord, PublishError};
 
 pub(crate) fn read_push_intent<L: ?Sized + LogOps>(
     log: &L,

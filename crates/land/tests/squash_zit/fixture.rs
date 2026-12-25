@@ -1,9 +1,8 @@
 // codechi:test zit
 use crate::tree_with_files::tree_with_files;
 use git_memory::GitMemory;
-use land::{LandRefs, Squash, SquashAnswer};
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{Oid, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{LandRefs, Oid, RefUpdate, Squash, SquashAnswer, UpdateRefsOutcome};
 
 pub const ZONE: &str = "land";
 pub const SQUASH_REF: &str = "refs/wuji/squash/land";

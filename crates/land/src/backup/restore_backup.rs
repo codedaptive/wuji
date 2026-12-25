@@ -1,10 +1,8 @@
 use crate::backup::{
     backup_prefix, list_backed_up_refs, restore_applied, restore_op, restore_plan, restored_after_fetch,
-    BackupError, Restored,
 };
-use crate::squash::LandRefs;
 use wuji_api::{GitRefs, GitRemote, LogOps};
-use wuji_types::{FetchRefOutcome, Oid};
+use wuji_types::{BackupError, FetchRefOutcome, LandRefs, Oid, Restored};
 
 pub fn restore_backup<G: ?Sized + GitRefs + GitRemote, L: ?Sized + LogOps>(
     git: &G, log: &L, refs: &LandRefs, host: &str, actor: &str,

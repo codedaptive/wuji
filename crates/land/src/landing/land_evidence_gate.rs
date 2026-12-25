@@ -1,8 +1,8 @@
-use crate::evidence::{missing_evidence, EvidenceChecked, EvidenceRule, EvidenceStage};
-use crate::landing::{first_evidence_gap, LandError};
+use crate::evidence::missing_evidence;
+use crate::landing::first_evidence_gap;
 use std::ops::ControlFlow;
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::Oid;
+use wuji_types::{EvidenceChecked, EvidenceRule, EvidenceStage, LandError, Oid};
 
 pub(crate) fn land_evidence_gate<A, G: ?Sized + GitObjects + GitRefs>(
     git: &G,

@@ -1,8 +1,7 @@
-use crate::evidence::{evidence_prefix, is_evidence_name};
-use crate::landing::{evidence_fetched_op, PublishError};
-use crate::squash::LandRefs;
+use crate::evidence::evidence_prefix;
+use crate::landing::evidence_fetched_op;
 use wuji_api::{GitRefs, GitRemote, LogOps};
-use wuji_types::{ChangeId, FetchRefOutcome, Oid};
+use wuji_types::{is_evidence_name, ChangeId, FetchRefOutcome, LandRefs, Oid, PublishError};
 
 pub(crate) fn fetch_evidence<G: ?Sized + GitRefs + GitRemote, L: ?Sized + LogOps>(
     git: &G,

@@ -1,11 +1,7 @@
-use crate::evidence::EvidenceRule;
-use crate::landing::{
-    evidence_gate, publish_with_gate, CheckedPublish, PublishError, PublishGate, PublishJudged, PushStepError,
-    RemoteStand,
-};
-use crate::squash::LandRefs;
+use crate::landing::{evidence_gate, publish_with_gate, PublishGate, PushStepError, RemoteStand};
 use std::ops::ControlFlow;
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
+use wuji_types::{CheckedPublish, EvidenceRule, LandRefs, PublishError, PublishJudged};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn publish_judging<

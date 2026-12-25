@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use super::HooksPathError;
+use wuji_types::HooksPathError;
 
 /// Decides from core.hooksPath as written in the config (None: the key is unset), without expanding it, under the
 /// Windows rule when `windows` is set and the Unix rule otherwise. Unset means git's default hooks folder in the

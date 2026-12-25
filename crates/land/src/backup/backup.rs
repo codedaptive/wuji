@@ -1,10 +1,9 @@
 use crate::backup::{
     backup_answer, backup_intent_closes, backup_op, backup_prefix, list_backed_up_refs, opened_backup_intent,
-    plan_backup, Backup, BackupError,
+    plan_backup,
 };
-use crate::squash::LandRefs;
 use wuji_api::{GitRefs, GitRemote, LogOps};
-use wuji_types::{op_label, IntentClose, PushRef};
+use wuji_types::{op_label, Backup, BackupError, IntentClose, LandRefs, PushRef};
 
 pub fn backup<G: ?Sized + GitRefs + GitRemote, L: ?Sized + LogOps>(
     git: &G, log: &L, refs: &LandRefs, actor: &str,

@@ -1,7 +1,6 @@
-use crate::landing::PublishError;
-use crate::squash::{read_wuji_trailers, SquashError};
+use crate::squash::read_wuji_trailers;
 use wuji_api::{GitObjects, LogOps};
-use wuji_types::ChangeId;
+use wuji_types::{ChangeId, PublishError, SquashError};
 
 pub(crate) fn hotfix_change_id<G: ?Sized + GitObjects, L: ?Sized + LogOps>(
     git: &G,

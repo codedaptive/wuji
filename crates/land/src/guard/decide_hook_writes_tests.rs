@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use super::decide_hook_writes::decide_hook_writes;
-use super::{GuardError, HookState};
+use wuji_types::{GuardError, HookState};
 
 const NAMES: [&str; 2] = ["reference-transaction", "pre-push"];
 const CHAINED: [&str; 3] = ["reference-transaction", "pre-push", "pre-commit"];

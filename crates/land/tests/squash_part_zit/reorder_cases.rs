@@ -1,11 +1,11 @@
 // codechi:test zit
 use crate::fixture::{fix, refs, without, Fixture, ACTOR, SQUASH_REF, ZONE, ZONE_REF};
 use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
-use land::{after_publish_settling, squash_part_with_commit_hooks_settling, SquashAnswer, SquashPartAnswer, ZoneMove, ZoneRequests};
+use land::{after_publish_settling, squash_part_with_commit_hooks_settling};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{MappedCommit, MappedReplay, MergeTreeOutcome, OpPhase, Receipts, ReplayResult, Settled};
+use wuji_types::{MappedCommit, MappedReplay, MergeTreeOutcome, OpPhase, Receipts, ReplayResult, Settled, SquashAnswer, SquashPartAnswer, ZoneMove, ZoneRequests};
 
 #[test]
 fn without_middle_reorders_and_records_the_taken_work() {

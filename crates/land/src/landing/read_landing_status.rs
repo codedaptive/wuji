@@ -1,6 +1,6 @@
-use crate::landing::{open_push_intent_of, read_push_intent, read_resolved_landing_state, LandingStatus, PublishError};
-use crate::squash::LandRefs;
+use crate::landing::{open_push_intent_of, read_push_intent, read_resolved_landing_state, LandingStatus};
 use wuji_api::{FileSystem, GitRefs, GitRepo, LogOps};
+use wuji_types::{LandRefs, PublishError};
 
 pub fn read_landing_status<G: ?Sized + GitRepo + GitRefs, L: ?Sized + LogOps>(
     git: &G,

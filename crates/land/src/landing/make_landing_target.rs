@@ -1,7 +1,7 @@
-use crate::landing::{is_fast_forward, landing_message, LandError, LandingTarget};
-use crate::squash::{check_attr_source, git_error_from_join, Squash};
+use crate::landing::{is_fast_forward, landing_message, LandingTarget};
+use crate::squash::{check_attr_source, git_error_from_join};
 use wuji_api::{GitHistory, GitObjects, GitRefs, JoinOps};
-use wuji_types::{MergeTreeOutcome, Oid, Receipts, Settled};
+use wuji_types::{LandError, MergeTreeOutcome, Oid, Receipts, Settled, Squash};
 
 pub(crate) fn make_landing_target<G: ?Sized + GitRefs + GitObjects + GitHistory, J: ?Sized + JoinOps>(
     git: &G,
