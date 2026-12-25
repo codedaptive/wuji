@@ -345,7 +345,11 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
   `/`, a NUL) is a Git failure naming it.
 - **`worktree_list` derives what q38 does not answer** (ADR 0004). q38 gives each working copy's root, revision
   and branch. gitio's `Worktree` keeps its fields:
-  - `prunable` is true when the root no longer exists on disk;
+  - `prunable` is true when the root no longer exists on disk, as std's `Path::exists` judges it: a link at the
+    root is followed, so a link to some other folder counts as there; a root that cannot be read, such as one
+    whose parent is now a plain file, counts as gone. This is Wuji's own judgement, not git's: git judges by the
+    `.git` file at the recorded path and calls the link case prunable. Nothing in Wuji reads git's verdict, and
+    git never prunes a Wuji folder on absence alone (SPEC-folders WO-folders-8) (Coord-gitio #23192);
   - `bare` is true for the entry that is the shared store itself, with no working copy (q7, q8, q34);
   - `detached` is true when there is no branch;
   - `head` is None when q38 gives no revision, and also when it gives git's null id, forty (or, in a sha256

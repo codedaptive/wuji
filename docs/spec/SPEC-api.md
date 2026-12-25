@@ -886,7 +886,9 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
     sparse list, which stays as it is (q65 fill_working_copy).
   - **prunable.** worktree_list keeps every record and answers each one's `prunable` as gitio judges it, on whether
     the folder is there (SPEC-gitio worktree_list):
-    - a recorded folder the FileSystem no longer holds (entry answers nothing) is prunable;
+    - a recorded folder the FileSystem no longer holds is prunable: entry answers nothing, or answers an error
+      (a parent that is now a file), as `Path::exists` answers false on an error. A link at the root counts as
+      there, as gitio follows it (Coord-gitio #23192);
     - a folder added through a symlinked parent is recorded under its real path, so it is found there and is not
       prunable while it is there;
     - with no FileSystem (`git_memory::new()`) every record answers prunable false and nothing is refused: the

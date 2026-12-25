@@ -348,7 +348,9 @@ still come through the caller. Join stops after a rebase.
   - **The merge conflicting.** When make_partner_merge conflicts over `onto`, the resolve still stands, and the
     request stays on `onto` with base {onto, no partners}. The answer carries the conflict's partner zone and files
     beside the Rebased, so the cli can say that the partners were left and why. The next join naming those partners
-    remerges and answers PartnersConflicted (exit 3, nothing moved), so the request never loops through resolve.
+    remerges. While that merge still conflicts it answers PartnersConflicted (exit 3, nothing moved), so the request
+    never loops through resolve. Once the zone or a partner has moved so that it merges clean, the join goes on onto
+    the new merge, and a replay conflict there pauses as the moved case does (cli #23056).
   - **The resolved work conflicting on the merge.** When the merge is made but the request's resolved work does not
     replay cleanly onto it, the resolve still stands as the merge conflict does: no new pause, the request stays on
     `onto` with base {onto, no partners}, and the answer carries the partners left beside the Rebased. The replay

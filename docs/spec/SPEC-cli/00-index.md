@@ -18,10 +18,14 @@ Neither holds version-control logic of its own: each verb is a sequence of calls
   `libc` or `windows-sys` call, and depends on wuji-types and wuji-api only.
 - **What stays in cli, the program.** A function stays in cli only when it does one of these:
   - `main` and the dispatch: reading the words into a typed command, with the usage refusals (exit 2) and
-    `--help` (01, 08);
+    `--help` (01, 08). The verb table it reads them by (each verb's spec, kind and lock need) and the usage refusal's
+    type and report live in verbs, since verbs decides the actor and the lock from the same table; the program
+    calls them (Coord-cli #23433);
   - reading the environment and the process's own state (the working directory, the temp folder, this binary's
     path, `HOME`, `PATH` and the other variables 01 and 07 read, the actor variables, the guard hook's stdin and
-    whether stdin and stdout are a terminal) and passing the values to verbs as data. A verb that asks the person
+    whether stdin and stdout are a terminal) and passing the values to verbs as data. The folders wait is one: the
+    program reads it, applies its default when none is given (SPEC-oplog's 120 seconds), and passes verbs the
+    Duration, so verbs holds no default of its own. A verb that asks the person
     something mid-run (install's prompts) is given the asking as a closure that writes the prompt and reads one
     line, so the terminal stays in the program;
   - building the implementations and passing them in (SPEC-layers "A crate not yet converted", wave 5),
@@ -42,7 +46,10 @@ Neither holds version-control logic of its own: each verb is a sequence of calls
 - **The answer.** The value a verb answers (its lines, outcome, owner, next, JSON fields and exit code) is data that
   verbs builds and cli renders, so its type lives in verbs: today's `Report` with its exit code, and every function
   that builds one (a failure's report among them). Rendering stays in cli: the plain and JSON renderers and the
-  rule for an answer that prints nothing (ADR 0147). For the MOOT record the answer also carries the verb's folder,
+  rule for an answer that prints nothing (ADR 0147). A word a next names (a path, a folder) is marked in the answer
+  wherever it stands, in `next` or inside a line, and the program fills each mark when it renders: quoted for this
+  platform's shell in plain text, as the bare word in JSON. So the shell quoting stays in cli, and no verb quotes
+  for a shell (Coord-cli #23433). For the MOOT record the answer also carries the verb's folder,
   zone, request and actor and the intents its start-up recover closed (01 "The MOOT-aware mode").
 - **What has no trait method yet.** A need verbs meets with no method on any trait, such as a file write, a
   process, or the time of day, is a method added to the trait whose subject it is (FileSystem, Runner, LogOps).
