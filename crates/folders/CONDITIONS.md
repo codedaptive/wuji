@@ -755,6 +755,8 @@
 - Ignore a gone checkout whose checkout-snap ref has its head's tree — tests/folders/uninit_checks.rs::uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work["same-tree snap"]
 - Ignore a gone checkout with no checkout-snap ref — tests/folders/uninit_checks.rs::uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work["no snap"]
 - Report any checkout-snap ref of a gone checkout whose branch is gone — tests/folders/uninit_checks.rs::uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work["branch gone"]
+- Read a gone checkout's snapshot against its own branch, not its parent — tests/folders/uninit_checks.rs::uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work["parent holds the snap"]
+- Read a gone checkout's snapshot against its own branch, not a HEAD moved to another branch — tests/folders/uninit_checks.rs::uninit_checks_report_a_gone_checkout_only_when_its_snapshot_holds_work["head on another branch"]
 
 ## finish_set_aside
 

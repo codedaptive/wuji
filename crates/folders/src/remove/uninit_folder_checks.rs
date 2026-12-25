@@ -1,7 +1,7 @@
+use std::path::PathBuf;
+
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs};
-use wuji_types::{
-    FolderError, FolderKind, FolderLeft, FolderRecord, ListedRecord, Presence, TRYSNAP_REF_PREFIX, Worktree, snap_ref,
-};
+use wuji_types::{FolderError, FolderKind, FolderLeft, FolderRecord, ListedRecord, Oid, Presence, TRYSNAP_REF_PREFIX, snap_ref};
 
 use super::listed_wuji_folders;
 use crate::drop_request::gone_snapshot_differs;
@@ -15,12 +15,15 @@ pub fn uninit_folder_checks<G: GitRefs + GitFolder + GitObjects + ?Sized>(git: &
             Presence::Present => {}
             Presence::Unreachable { why } => left.push(FolderLeft::Unreachable { path: worktree.path, why }),
             Presence::Gone { .. } => {
-                let snapshot_ref = match record {
-                    ListedRecord::Folder(folder) => folder_snap_name(&folder)?,
-                    ListedRecord::Checkout(checkout) => Some(checkout_snap_name(&checkout)?),
+                let read = match record {
+                    ListedRecord::Folder(folder) => folder_snap_name(&folder)?.map(|name| (name, worktree.head)),
+                    ListedRecord::Checkout(checkout) => {
+                        let tip = git.read_ref(&checkout.branch).map_err(FolderError::Git)?;
+                        Some((checkout_snap_name(&checkout)?, tip))
+                    }
                 };
-                if let Some(snapshot_ref) = snapshot_ref {
-                    left.extend(gone_snapshot(git, worktree, snapshot_ref)?);
+                if let Some((snapshot_ref, tip)) = read {
+                    left.extend(gone_snapshot(git, worktree.path, snapshot_ref, tip)?);
                 }
             }
         }
@@ -36,18 +39,18 @@ fn folder_snap_name(record: &FolderRecord) -> Result<Option<String>, FolderError
     })
 }
 
-fn gone_snapshot<G: GitRefs + GitObjects + ?Sized>(git: &G, worktree: Worktree, snapshot_ref: String) -> Result<Option<FolderLeft>, FolderError> {
+fn gone_snapshot<G: GitRefs + GitObjects + ?Sized>(
+    git: &G,
+    path: PathBuf,
+    snapshot_ref: String,
+    tip: Option<Oid>,
+) -> Result<Option<FolderLeft>, FolderError> {
     let Some(snapshot) = git.read_ref(&snapshot_ref).map_err(FolderError::Git)? else {
         return Ok(None);
     };
-    let tip = worktree.head.as_ref().filter(|head| !head.is_zero());
-    let held = match tip {
+    let held = match tip.filter(|tip| !tip.is_zero()) {
         None => true,
-        Some(tip) => gone_snapshot_differs(git, true, Some(&snapshot), tip)?,
+        Some(tip) => gone_snapshot_differs(git, true, Some(&snapshot), &tip)?,
     };
-    Ok(held.then_some(FolderLeft::GoneSnapshot {
-        path: worktree.path,
-        snapshot_ref,
-        snapshot,
-    }))
+    Ok(held.then_some(FolderLeft::GoneSnapshot { path, snapshot_ref, snapshot }))
 }
