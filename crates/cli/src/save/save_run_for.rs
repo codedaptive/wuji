@@ -7,6 +7,7 @@ use crate::join::RequestRun;
 use verbs::lock::lock_name_for;
 use verbs::opkey::op_key;
 use verbs::report::{failure_report, Report};
+use crate::record_for_verb;
 use crate::shell::ShellContext;
 
 pub fn save_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<RequestRun<'a>, Report> {
@@ -16,11 +17,12 @@ pub fn save_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<Request
     let Some(config) = &context.config else {
         return Err(failure_report(verb, &format!("{verb} runs with the Wuji config, and the shell gave it none")));
     };
-    let Some(target) = snapshot_target_for(&folder.record, &context.actor) else {
+    let record = record_for_verb(verb, folder)?;
+    let Some(target) = snapshot_target_for(record, &context.actor) else {
         return Err(failure_report(verb, "this folder's record names no request; actor_for refuses a zone folder"));
     };
     let (zone, request, _) = request_of_target(&target, verb)?;
-    let branch = match folder.record.kind {
+    let branch = match record.kind {
         FolderKind::Attempt(k) => attempt_branch(zone, request, k),
         FolderKind::Request | FolderKind::Zone => request_branch(zone, request),
     }

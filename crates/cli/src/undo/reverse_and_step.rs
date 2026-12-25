@@ -1,7 +1,7 @@
 use snapshot::snapshot_folder;
 use wuji_api::LogOps;
 use wuji_system::System;
-use wuji_types::{ApplyOutcome, FolderKind, OpRecord, SnapshotError, ValuedRecord};
+use wuji_types::{ApplyOutcome, FolderKind, FolderRecord, OpRecord, SnapshotError, ValuedRecord};
 
 use super::folder_step::folder_step;
 use super::{
@@ -9,6 +9,7 @@ use super::{
     with_kept_resolutions, with_restored, UndoStep,
 };
 use crate::join::RequestRun;
+use verbs::context::folder_record_of;
 use verbs::report::{attempt_head_next, commit_signing_report, Report};
 use crate::save::snapshot_error_report;
 use crate::shell::ShellContext;
@@ -44,9 +45,6 @@ pub(super) fn reverse_and_step<L: LogOps>(
     Ok(restored.iter().fold(report, |report, (join, kept)| with_kept_resolutions(with_restored(report, join), kept)))
 }
 
-/// commit_signing_report under undo for a Git error that is a signing failure. Otherwise snapshot_error_report for
-/// `error` relabelled undo, its next attempt_head_next's when that gives one: the folder's branch is the try branch
-/// only in an attempt folder.
 fn snapshot_refusal(run: &RequestRun, error: &SnapshotError) -> Report {
     let signing = match error {
         SnapshotError::Git(git) => commit_signing_report(VERB, git, None),
@@ -56,9 +54,9 @@ fn snapshot_refusal(run: &RequestRun, error: &SnapshotError) -> Report {
         return report;
     }
     let report = Report { verb: VERB.to_string(), ..snapshot_error_report(error) };
-    let attempt_branch = match run.folder.record.kind {
-        FolderKind::Attempt(_) => run.request_ref.strip_prefix("refs/heads/"),
-        FolderKind::Request | FolderKind::Zone => None,
+    let attempt_branch = match folder_record_of(run.folder) {
+        Ok(FolderRecord { kind: FolderKind::Attempt(_), .. }) => run.request_ref.strip_prefix("refs/heads/"),
+        Ok(_) | Err(_) => None,
     };
     match attempt_head_next(error, attempt_branch) {
         Some(next) => Report { next, ..report },

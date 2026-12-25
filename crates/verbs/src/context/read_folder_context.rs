@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use wuji_api::{FoldersOps, GitRepo};
+use wuji_types::ListedRecord;
 
 use super::{repository_error, ContextError, FolderContext};
 
@@ -12,7 +13,11 @@ where
     let toplevel = git.toplevel().map_err(|error| repository_error(cwd, error))?;
     let git_dir = git.git_dir(&toplevel).map_err(ContextError::Git)?;
     let common = git.common_dir().map_err(ContextError::Git)?;
-    match folders.read_folder_record(&git_dir).map_err(ContextError::Record)? {
+    let record = match folders.read_folder_record(&git_dir).map_err(ContextError::Record)? {
+        Some(record) => Some(ListedRecord::Folder(record)),
+        None => folders.read_checkout_record(&git_dir).map_err(ContextError::Record)?.map(ListedRecord::Checkout),
+    };
+    match record {
         Some(record) => Ok(FolderContext { toplevel, git_dir, common, record }),
         None => Err(ContextError::NotAFolder { toplevel }),
     }

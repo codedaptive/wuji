@@ -73,3 +73,8 @@
 ## encode_config
 
 - Encode a set checkpoint remote after join_wait_seconds and omit an unset one — src/config/encode_config_tests.rs::checkpoint_remote_is_written_only_when_set_after_join_wait
+
+## folder_record_of
+
+- Answer the record of a zone, request or attempt folder — src/context/folder_record_of_tests.rs::a_folder_answers_its_record_and_a_checkout_is_refused_naming_its_path[zone, request, attempt]
+- Refuse a checkout as CheckoutFolder naming the folder's top — src/context/folder_record_of_tests.rs::a_folder_answers_its_record_and_a_checkout_is_refused_naming_its_path[checkout]

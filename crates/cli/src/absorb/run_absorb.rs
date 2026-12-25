@@ -15,7 +15,7 @@ use crate::moot::note_recovered;
 use crate::save::{cap_refused_line, request_of_target, save_rule_for, save_run_for};
 use crate::shell::ShellContext;
 use crate::status::next_as_status;
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "absorb";
 
@@ -24,20 +24,26 @@ pub fn run_absorb(context: &ShellContext) -> Report {
     if let Some(usage) = no_arguments_report(VERB, &args.rest, args.json) {
         return usage;
     }
-    if let Some(refusal) = context.folder.as_ref().and_then(|folder| attempt_refusal(VERB, &folder.record)) {
-        return refusal;
-    }
-    let run = match save_run_for(context, VERB) {
-        Ok(run) => run,
+    let (run, rule) = match run_and_rule(context) {
+        Ok(read) => read,
         Err(report) => return report,
     };
-    let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &[]);
     with_op_log(&run.git, &run.folder.common, |log| {
         note_recovered(locked_act_waiting(log, &run.lock, &run.key, context.join_wait(), &wait_notice, VERB, None, || {
             act(context, &run, log, &rule)
         }))
     })
     .unwrap_or_else(|report| report)
+}
+
+fn run_and_rule(context: &ShellContext) -> Result<(RequestRun<'_>, SaveRule), Report> {
+    let record = context.folder.as_ref().map(|folder| record_for_verb(VERB, folder)).transpose()?;
+    if let Some(refusal) = record.and_then(|record| attempt_refusal(VERB, record)) {
+        return Err(refusal);
+    }
+    let run = save_run_for(context, VERB)?;
+    let rule = save_rule_for(record_for_verb(VERB, run.folder)?, run.config.save_refuse.as_deref(), &[]);
+    Ok((run, rule))
 }
 
 fn act<L: LogOps>(context: &ShellContext, run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Report, Report> {
@@ -64,7 +70,7 @@ fn act<L: LogOps>(context: &ShellContext, run: &RequestRun, log: &L, rule: &Save
     }
     let (fold, rule_left) = absorb_paths(&saved, &refused_paths(rule, &saved));
     let (zone, _, actor) = request_of_target(&run.target, VERB)?;
-    let base = &run.folder.record.base;
+    let base = &record_for_verb(VERB, run.folder)?.base;
     let answer = ::join::absorb(git, log, zone, &run.request_ref, base, &taken.tree, &fold, actor)
         .map_err(|error| absorb_join_refusal(&error, moved.as_deref()))?;
     let done_next = match &answer {

@@ -14,7 +14,7 @@ use crate::args::no_arguments_report;
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "snapshot";
 
@@ -30,13 +30,17 @@ pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
         Ok(folder) => folder,
         Err(error) => return context_report(VERB, &error),
     };
-    let Some(target) = snapshot_target_for(&folder.record, &context.actor) else {
+    let record = match record_for_verb(VERB, &folder) {
+        Ok(record) => record,
+        Err(refusal) => return refusal,
+    };
+    let Some(target) = snapshot_target_for(record, &context.actor) else {
         return zone_folder_refusal(&folder.toplevel);
     };
     let settings = snapshot_settings_for(config);
     let git = Git::new(&folder.toplevel);
     let key = op_key(args.key.as_deref(), VERB, &folder.toplevel, &[]);
-    let Some(lock) = lock_name_for(args.verb.lock, &folder.record.zone) else {
+    let Some(lock) = lock_name_for(args.verb.lock, &record.zone) else {
         return failure_report(VERB, "the verb table gives snapshot no lock; it moves a ref and needs join-<zone>");
     };
     with_op_log(&git, &folder.common, |log| {

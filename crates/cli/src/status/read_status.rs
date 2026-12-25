@@ -27,6 +27,7 @@ use gitio::Git;
 use wuji_api::GitFolder;
 use wuji_types::gaps;
 
+use crate::record_for_verb;
 use super::{left_out_paths, read_overlaps, read_progress, StatusState};
 use verbs::config::SnapshotSettings;
 use verbs::context::FolderContext;
@@ -40,7 +41,7 @@ pub fn read_status(
 ) -> Result<StatusState, Report> {
     let (progress, zone_tip) = read_progress(folder, settings, actor, verb)?;
     let git = Git::new(&folder.toplevel);
-    let record = &folder.record;
+    let record = record_for_verb(verb, folder)?;
     let paths = git.status_paths(&folder.toplevel).map_err(|error| failure_report(verb, &error.to_string()))?;
     Ok(StatusState {
         left_out: left_out_paths(&paths, &settings.excludes),

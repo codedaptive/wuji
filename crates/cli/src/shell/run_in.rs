@@ -7,6 +7,7 @@ use wuji_system::System;
 use super::{dispatch, fill_repeat, floor_command, git_floor, left_old_lines, moves_store, ShellContext, ShellIo};
 use crate::args::{parse_args, ParsedArgs};
 use crate::config_toml::read_merge_toml;
+use crate::record_for_verb;
 use verbs::args::usage_report;
 use verbs::config::{config_path, load_config, protected_refs};
 use verbs::context::{actor_for, context_report, repository_error, repository_report};
@@ -55,7 +56,7 @@ fn shell_context(args: ParsedArgs, cwd: &Path, io: &ShellIo) -> Result<ShellCont
     let slot = &mut folder;
     let actor = actor_for(args.verb, args.actor.as_deref(), move || {
         let read = (io.read_folder)(cwd).map_err(|error| context_report(verb, &error))?;
-        Ok(&slot.insert(read).record)
+        record_for_verb(verb, slot.insert(read))
     })?;
     let config = match (args.verb.needs_config, &folder) {
         (false, _) => None,

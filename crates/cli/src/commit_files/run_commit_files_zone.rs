@@ -20,7 +20,7 @@ use super::{on_merge_refusal, zone_commit_op, PendingCommit};
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "commit-files";
 /// The pending marker's file name in the zone folder's own git dir.
@@ -32,7 +32,10 @@ pub(super) fn run_commit_files_zone(
     paths: &[PathBuf],
     message: &str,
 ) -> Report {
-    let zone = folder.record.zone.as_str();
+    let zone = match record_for_verb(VERB, folder) {
+        Ok(record) => record.zone.as_str(),
+        Err(refusal) => return refusal,
+    };
     let merge = match read_zone_merge(&System, &folder.git_dir) {
         Ok(merge) => merge,
         Err(error) => return failure_report(VERB, &format!("the record of {}: {error}", folder.toplevel.display())),
@@ -64,7 +67,8 @@ fn commit_and_move<L: LogOps>(
     message: &str,
 ) -> Result<Report, Report> {
     let (tip, index_at_tip) = read;
-    let (zone, top, marker) = (folder.record.zone.as_str(), folder.toplevel.as_path(), &folder.git_dir.join(MARKER));
+    let zone = record_for_verb(VERB, folder)?.zone.as_str();
+    let (top, marker) = (folder.toplevel.as_path(), &folder.git_dir.join(MARKER));
     write_pending_commit(marker, &PendingCommit { tip: tip.clone(), paths: paths.to_vec() })?;
     let written = snapshot::commit_paths(&Git::new(top), &System, &tip, paths, message);
     let (answer, remove_marker) = match commit_paths_step(written, zone, &tip, index_at_tip, paths) {

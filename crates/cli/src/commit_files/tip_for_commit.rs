@@ -6,6 +6,7 @@ use wuji_types::{IndexTreeError, Oid};
 
 use super::read_pending_commit::read_pending_commit;
 use super::{stopped_run_refusal, zone_off_tip_refusal};
+use crate::record_for_verb;
 use verbs::context::FolderContext;
 use verbs::report::{failure_report, Report};
 use verbs::zone_folder_move::{find_zone_old, zone_values, ZoneOld};
@@ -18,7 +19,7 @@ pub(super) fn tip_for_commit(
     marker: &Path,
     paths: &[PathBuf],
 ) -> Result<(Oid, bool), Report> {
-    let (zone, top) = (folder.record.zone.as_str(), folder.toplevel.as_path());
+    let (zone, top) = (record_for_verb(VERB, folder)?.zone.as_str(), folder.toplevel.as_path());
     let failed = |what: String| failure_report(VERB, &format!("{what}; no commit was written and no ref moved"));
     let zone_ref = format!("refs/heads/zone/{zone}");
     let tip = match git.read_ref(&zone_ref) {

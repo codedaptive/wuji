@@ -4,6 +4,7 @@ use wuji_api::GitHistory;
 use wuji_system::System;
 use wuji_types::{Oid, StatusPaths};
 
+use crate::record_for_verb;
 use super::{is_saved, joined_from_reads, no_work_yet, read_branch_reads, read_stalled_move, StatusState};
 use verbs::config::SnapshotSettings;
 use verbs::context::FolderContext;
@@ -16,7 +17,7 @@ pub fn read_progress(
     verb: &str,
 ) -> Result<(StatusState, Oid), Report> {
     let fail = |what: String| failure_report(verb, &what);
-    let record = &folder.record;
+    let record = record_for_verb(verb, folder)?;
     let git = Git::new(&folder.toplevel);
     let reads = read_branch_reads(&git, record, settings, actor, verb)?;
     let zone_moved = !git.is_ancestor(&reads.zone_tip, &reads.branch_tip).map_err(|error| fail(error.to_string()))?;

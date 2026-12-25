@@ -22,7 +22,7 @@ use crate::moot::note_recovered;
 use crate::save::{request_of_target, save_run_for};
 use crate::shell::ShellContext;
 use crate::status::next_as_status;
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "undo";
 
@@ -31,11 +31,12 @@ pub fn run_undo(context: &ShellContext) -> Report {
     if let Some(usage) = no_arguments_report(VERB, &args.rest, args.json) {
         return usage;
     }
-    let run = match save_run_for(context, VERB) {
-        Ok(run) => run,
+    let read = save_run_for(context, VERB).and_then(|run| Ok((record_for_verb(VERB, run.folder)?, run)));
+    let (record, run) = match read {
+        Ok(read) => read,
         Err(report) => return report,
     };
-    let Some(own) = own_refs(&run.folder.record) else {
+    let Some(own) = own_refs(record) else {
         return failure_report(VERB, "this folder's record names no branch of its own; actor_for refuses a zone folder");
     };
     with_op_log(&run.git, &run.folder.common, |log| {

@@ -11,7 +11,7 @@ use super::{cone_not_a_folder, folder_kind_refusal, widen_narrow_report};
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "folder";
 
@@ -29,12 +29,16 @@ pub(crate) fn run_cone_verb(
         }
         Err(error) => return context_report(VERB, &error),
     };
-    if let Some(report) = folder_kind_refusal(sub, &folder.toplevel, &folder.record) {
+    let record = match record_for_verb(VERB, &folder) {
+        Ok(record) => record,
+        Err(refusal) => return refusal,
+    };
+    if let Some(report) = folder_kind_refusal(sub, &folder.toplevel, record) {
         return report;
     }
     let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), &format!("folder-{sub}"), &folder.toplevel, &[]);
-    let lock = LockName::Join(folder.record.zone.clone());
+    let lock = LockName::Join(record.zone.clone());
     with_op_log(&git, &folder.common, |log| {
         note_recovered(locked_act_waiting(log, &lock, &key, context.join_wait(), &wait_notice, VERB, None, || {
             Ok(widen_narrow_report(sub, &folder.toplevel, &act(&git, &folder)?))

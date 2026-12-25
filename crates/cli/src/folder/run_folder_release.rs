@@ -27,7 +27,7 @@ use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::save::{paths_refused_report, request_of_target, save_rule_for};
 use crate::shell::ShellContext;
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "folder";
 
@@ -40,10 +40,14 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
         Ok(folder) => folder,
         Err(error) => return context_report(VERB, &error),
     };
-    if let Some(report) = folder_kind_refusal("release", &folder.toplevel, &folder.record) {
+    let record = match record_for_verb(VERB, &folder) {
+        Ok(record) => record,
+        Err(refusal) => return refusal,
+    };
+    if let Some(report) = folder_kind_refusal("release", &folder.toplevel, record) {
         return report;
     }
-    let (zone, Some(request)) = (folder.record.zone.clone(), folder.record.request.clone()) else {
+    let (zone, Some(request)) = (record.zone.clone(), record.request.clone()) else {
         return failure_report(VERB, "this folder's record names no request");
     };
     let branch = match request_branch(&zone, &request) {
@@ -61,7 +65,7 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
         lock: LockName::Join(zone),
         key: op_key(context.args.key.as_deref(), "folder-release", &folder.toplevel, &[]),
     };
-    let rule = save_rule_for(&folder.record, config.save_refuse.as_deref(), &[]);
+    let rule = save_rule_for(record, config.save_refuse.as_deref(), &[]);
     with_op_log(&run.git, &run.folder.common, |log| {
         note_recovered(locked_act_waiting(log, &run.lock, &run.key, context.join_wait(), &wait_notice, VERB, None, || {
             release(&run, log, &rule)

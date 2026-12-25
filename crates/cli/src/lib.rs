@@ -39,6 +39,9 @@ mod publish;
 mod publish_hotfix;
 mod read_local_op_log;
 mod read_local_valued_log;
+mod record_for_verb;
+#[cfg(test)]
+mod record_for_verb_tests;
 mod report;
 mod request_base;
 mod rereview;
@@ -71,6 +74,7 @@ pub(crate) use folder_context_at::folder_context_at;
 pub(crate) use local_valued_records::local_valued_records;
 pub(crate) use read_local_op_log::read_local_op_log;
 pub(crate) use read_local_valued_log::read_local_valued_log;
+pub(crate) use record_for_verb::record_for_verb;
 pub(crate) use report::{prints_nothing, render_json, render_plain};
 pub(crate) use shell::run;
 pub(crate) use with_guarded_origin::with_guarded_origin;

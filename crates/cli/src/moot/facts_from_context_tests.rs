@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use wuji_types::{FolderKind, FolderRecord, Oid};
+use wuji_types::{FolderKind, FolderRecord, ListedRecord, Oid};
 
 use super::{facts_from_context, MootFacts};
 use crate::args::ParsedArgs;
@@ -42,7 +42,7 @@ fn folder(kind: FolderKind, zone: &str, request: Option<&str>) -> FolderContext 
         toplevel: PathBuf::from("/w/top"),
         git_dir: PathBuf::from("/r/.git/worktrees/top"),
         common: PathBuf::from("/r/.git"),
-        record: FolderRecord {
+        record: ListedRecord::Folder(FolderRecord {
             kind,
             zone: zone.to_string(),
             request: request.map(str::to_string),
@@ -50,7 +50,7 @@ fn folder(kind: FolderKind, zone: &str, request: Option<&str>) -> FolderContext 
             work_order_paths: Vec::new(),
             needed_paths: Vec::new(),
             parent: None,
-        },
+        }),
     }
 }
 

@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use wuji_api::GitRepo;
-use wuji_types::{FolderKind, FolderRecord, LockName, Oid, SnapshotTarget};
+use wuji_types::{FolderKind, FolderRecord, ListedRecord, LockName, Oid, SnapshotTarget};
 
 use super::save_run_for;
 use crate::args::ParsedArgs;
@@ -67,7 +67,7 @@ fn context(toplevel: &str, record: FolderRecord, key: Option<&str>) -> ShellCont
             toplevel: PathBuf::from(toplevel),
             git_dir: PathBuf::from("/r/.git/worktrees/fix-1"),
             common: PathBuf::from("/r/.git"),
-            record,
+            record: ListedRecord::Folder(record),
         }),
         config: Some(config()),
         protected: Vec::new(),

@@ -11,7 +11,7 @@ use crate::moot::note_recovered;
 use crate::save::save_run_for;
 use crate::shell::ShellContext;
 use crate::status::next_as_status;
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "save-push";
 
@@ -27,11 +27,12 @@ pub fn run_save_push(context: &ShellContext) -> Report {
         Err(report) if report.exit == ExitCode::Usage => return report,
         Err(report) => return stopped_report(report, &facts(None)),
     };
-    let run = match save_run_for(context, VERB) {
-        Ok(run) => run,
+    let read = save_run_for(context, VERB).and_then(|run| Ok((record_for_verb(VERB, run.folder)?.kind, run)));
+    let (kind, run) = match read {
+        Ok(read) => read,
         Err(report) => return stopped_report(report, &facts(None)),
     };
-    if matches!(run.folder.record.kind, FolderKind::Attempt(_)) {
+    if matches!(kind, FolderKind::Attempt(_)) {
         return save_push_attempt_refusal(&facts(Some(run.request_ref.as_str())));
     }
     let Some(remote) = checkpoint else {

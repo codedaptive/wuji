@@ -1,6 +1,7 @@
 use folders::Folders;
 use snapshot::snapshot_folder;
 use verbs::config::with_receipts;
+use verbs::context::folder_record_of;
 use verbs::lock::locked_act_waiting;
 use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Report};
 use verbs::request_base::{read_request_base, recorded_base_of};
@@ -24,7 +25,8 @@ use crate::with_op_log;
 const VERB: &str = "resolve";
 
 pub fn run_resolve(context: &ShellContext) -> Report {
-    if context.folder.as_ref().is_some_and(|folder| folder.record.kind == FolderKind::Zone) {
+    let record = context.folder.as_ref().and_then(|folder| folder_record_of(folder).ok());
+    if record.is_some_and(|record| record.kind == FolderKind::Zone) {
         return run_zone_resolve(context);
     }
     let run = match request_run_for(context, VERB) {

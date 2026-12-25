@@ -17,7 +17,7 @@ use super::{
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "folder";
 
@@ -26,13 +26,17 @@ pub fn run_folder_drop(context: &ShellContext, config: &Config, cwd: &Path) -> R
         Ok(folder) => folder,
         Err(error) => return context_report(VERB, &error),
     };
-    if let Some(refusal) = request_folder_refusal("folder drop", &folder.record) {
+    let record = match record_for_verb(VERB, &folder) {
+        Ok(record) => record,
+        Err(refusal) => return refusal,
+    };
+    if let Some(refusal) = request_folder_refusal("folder drop", record) {
         return refusal;
     }
-    let Some(request) = folder.record.request.as_deref() else {
+    let Some(request) = record.request.as_deref() else {
         return failure_report(VERB, "the request folder's record names no request");
     };
-    let (zone, actor) = (&folder.record.zone, &context.actor);
+    let (zone, actor) = (&record.zone, &context.actor);
     let git = Git::new(&folder.toplevel);
     let settings = snapshot_settings_for(config);
     let key = op_key(context.args.key.as_deref(), "folder-drop", &folder.toplevel, &[]);

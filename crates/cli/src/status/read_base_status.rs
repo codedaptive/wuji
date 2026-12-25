@@ -7,7 +7,7 @@
 use ::join::partner_side;
 use folders::Folders;
 use gitio::Git;
-use verbs::context::FolderContext;
+use verbs::context::{folder_record_of, FolderContext};
 use verbs::request_base::read_request_base;
 use wuji_api::GitRefs;
 use wuji_system::System;
@@ -43,10 +43,10 @@ pub fn read_base_status(git: &Git, folder: &FolderContext) -> Result<BaseStatus,
     Ok(BaseStatus { base, partners, moved })
 }
 
-/// This request, joining onto its zone's current tip.
 fn joining(git: &Git, folder: &FolderContext) -> Result<Joining, String> {
-    let zone = folder.record.zone.clone();
-    let request = folder.record.request.clone().ok_or("a request folder's record names no request")?;
+    let record = folder_record_of(folder).map_err(|error| error.to_string())?;
+    let zone = record.zone.clone();
+    let request = record.request.clone().ok_or("a request folder's record names no request")?;
     let zone_ref = format!("refs/heads/zone/{zone}");
     let zone_tip = git
         .read_ref(&zone_ref)

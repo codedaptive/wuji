@@ -19,7 +19,7 @@ use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::save::{paths_refused_report, request_of_target, save_rule_for};
 use crate::shell::ShellContext;
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "join";
 
@@ -29,11 +29,15 @@ const JOIN_NOTHING_MOVED: &str =
     "no save commit was written, the branch did not move and nothing was joined; the snapshot ref may have moved";
 
 pub fn run_join(context: &ShellContext) -> Report {
-    let (with, run) = match join_names(context).and_then(|with| Ok((with, request_run_for(context, VERB)?))) {
+    let read = join_names(context).and_then(|with| {
+        let run = request_run_for(context, VERB)?;
+        Ok((with, record_for_verb(VERB, run.folder)?, run))
+    });
+    let (with, record, run) = match read {
         Ok(read) => read,
         Err(report) => return report,
     };
-    let rule = save_rule_for(&run.folder.record, run.config.save_refuse.as_deref(), &[]);
+    let rule = save_rule_for(record, run.config.save_refuse.as_deref(), &[]);
     with_op_log(&run.git, &run.folder.common, |log| {
         let joined = || act(&run, log, &rule, &with);
         let wait = context.join_wait();
