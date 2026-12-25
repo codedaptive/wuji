@@ -5,7 +5,7 @@ use std::process::{Command, Output, Stdio};
 use std::time::Duration;
 
 use wuji_system::System;
-use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
+use crate::support::{Config, OwnDir, ZoneConfig, with_op_log, with_store, write_fixture_config, CHILD_ENV};
 use folders::FolderSetup;
 use gitio::Git;
 use wuji_api::{GitRefs, GitRepo, LogOps};
@@ -58,14 +58,15 @@ impl Fixture {
         let request = repo.path.join("request-folder");
         let dir = repo.path.join("tries");
         let paths: Vec<String> = vec!["src/a".into(), "Cargo.toml".into()];
-        let files = oplog_files::Files::at(&common);
-        let log = oplog::Log::new(&git, files.store());
-        log.recover().unwrap();
-        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
-        save(&repo.path, &tmp.0, &request, "Start the task");
-        let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
-        log.recover().unwrap();
-        folders::make_attempts_waiting(&setup(&git, &dir), &log, "core", "task", &paths, 2, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        let request_tip = with_op_log(&git, &common, |log| {
+            log.recover().unwrap();
+            folders::make_request_folder_waiting(&setup(&git, &request), log, "core", "task", &paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+            save(&repo.path, &tmp.0, &request, "Start the task");
+            let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
+            log.recover().unwrap();
+            folders::make_attempts_waiting(&setup(&git, &dir), log, "core", "task", &paths, 2, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+            request_tip
+        });
         let mut tips = Vec::new();
         let mut trysnaps = Vec::new();
         for (k, content) in [(1, "one\n"), (2, "two\n")] {
@@ -143,7 +144,7 @@ pub(crate) fn text(output: &Output) -> String {
 }
 
 pub(crate) fn ops(common: &Path) -> Vec<OpRecord> {
-    oplog::read_op_log_in(oplog_files::Files::at(common).store()).unwrap().records
+    with_store(common, oplog::read_op_log_in).unwrap().records
 }
 
 #[cfg(unix)]
