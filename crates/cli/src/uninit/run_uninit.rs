@@ -3,13 +3,12 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use gitio::Git;
-use oplog::KillPidProbe;
 use verbs::args::{usage_report, UsageError};
 use verbs::config::read_config;
 use verbs::lock::{lock_report, locked_uninit_act};
 use verbs::opkey::op_key;
 use verbs::report::Report;
-use wuji_api::GitRepo;
+use wuji_api::{GitRepo, LogOps};
 use wuji_system::System;
 use wuji_types::LockName;
 
@@ -47,7 +46,7 @@ fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
             note_recovered(locked_uninit_act(log, &[], &key, wait, context.join_wait(), &wait_notice, VERB, || {
                 let left = read_anything_left(git)?;
                 if !left || !exists {
-                    oplog::clear_dead_locks(&common, &[LockName::Land, LockName::Folders], &KillPidProbe)
+                    log.clear_dead_locks(&[LockName::Land, LockName::Folders])
                         .map_err(|error| lock_report(VERB, &error))?;
                 }
                 Ok(left)
