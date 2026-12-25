@@ -9,8 +9,8 @@ use std::process::{Command, Output, Stdio};
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV, FOLDER_USAGE};
 use folders::make::read_folder_record;
 use folders::FolderKind;
-use gitio::{Git, Oid};
-use oplog::OpRecord;
+use gitio::Git;
+use wuji_types::{Oid, OpRecord};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
@@ -104,7 +104,7 @@ fn member(output: &Output, key: &str) -> String {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let tag = format!("\"{key}\":\"");
     let at = stdout.find(&tag).unwrap_or_else(|| panic!("no {key} in: {stdout}")) + tag.len();
-    oplog::parse_json_string(&stdout, at).unwrap().0
+    wuji_types::parse_json_string(&stdout, at).unwrap().0
 }
 
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to

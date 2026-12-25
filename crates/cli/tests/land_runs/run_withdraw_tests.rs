@@ -8,7 +8,7 @@
 
 use crate::json::{check, Report};
 use crate::support::{raw, Fixture, ZONE};
-use gitio::Oid;
+use wuji_types::Oid;
 
 const SQUASH_CORE: &str = "refs/wuji/squash/core";
 

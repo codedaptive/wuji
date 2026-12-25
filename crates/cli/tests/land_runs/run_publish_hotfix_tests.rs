@@ -2,10 +2,11 @@
 use std::{fs, path::Path};
 
 use crate::{json, require_none_rule::require_none_rule, support::{raw, with_land_log, Fixture, ZONE}};
-use gitio::{Git, Oid};
+use gitio::Git;
 use land::{LandRefs, SquashAnswer};
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use wuji_system::System;
+use wuji_types::{LockName, Oid};
 
 const MAIN: &str = "refs/heads/main";
 const INTEGRATION: &str = "refs/heads/integration";

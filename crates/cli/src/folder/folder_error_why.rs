@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use folders::FolderError;
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::folder_kind_text;
 

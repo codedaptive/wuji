@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use folders::FolderKind;
-use oplog::RefMove;
+use wuji_types::RefMove;
 
 use super::FolderOnRef;
 use crate::report::{ExitCode, Report};

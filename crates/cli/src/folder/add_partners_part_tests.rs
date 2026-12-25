@@ -1,8 +1,8 @@
 // codechi:test zut
 
 use folders::RequestPartner;
-use gitio::Oid;
 use join::{AsZone, PartnerName};
+use wuji_types::Oid;
 
 use super::add_partners_part;
 use crate::report::{ExitCode, OutValue, Report};

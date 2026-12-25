@@ -3,7 +3,7 @@
 //! Its unit tests are snapshot_value_to_check_tests; the integration test crates/cli/tests/log_restore_runs/run_restore_repeat_tests.rs covers it end to
 //! end.
 
-use oplog::RefMove;
+use wuji_types::RefMove;
 
 /// On a repeat (`repeated` true, the moves are a done record's), the move in `moves` whose refname is
 /// `snapshot_ref`: its `old` is the value the first attempt checked the folder against, since the restore may already

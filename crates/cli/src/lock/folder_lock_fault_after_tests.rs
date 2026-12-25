@@ -1,7 +1,7 @@
 // codechi:test zut
 
 use folders::FolderError;
-use oplog::{LockError, LockRecord, OplogError};
+use wuji_types::{LockError, LockRecord, OplogError};
 
 use super::folder_lock_fault_after;
 use crate::report::{ExitCode, Report};

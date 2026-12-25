@@ -1,7 +1,7 @@
 //! The config's `evidence` member.
 
 use land::{EvidenceRule, HotfixRule};
-use oplog::JsonValue;
+use wuji_types::JsonValue;
 
 use super::{take_members, take_strings};
 

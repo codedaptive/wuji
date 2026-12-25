@@ -81,11 +81,11 @@ fn commit_files_zone_commits_only_named_paths_and_logs_the_move() {
     let message = String::from_utf8(raw(&f.git, &["show", "-s", "--format=%B", tip.as_str()])).unwrap();
     assert!(message.contains("src/added") && message.contains("src/file"));
     let records = f.records();
-    let moves: Vec<_> = records[before..].iter().filter(|r| r.phase == oplog::OpPhase::Done
+    let moves: Vec<_> = records[before..].iter().filter(|r| r.phase == wuji_types::OpPhase::Done
         && r.moves.iter().any(|m| m.refname == ZONE)).collect();
     assert_eq!(moves.len(), 1);
     assert_eq!(moves[0].actor, "zone-owner");
-    assert_eq!(moves[0].moves, vec![oplog::RefMove { refname: ZONE.into(), old: Some(old), new: tip }]);
+    assert_eq!(moves[0].moves, vec![wuji_types::RefMove { refname: ZONE.into(), old: Some(old), new: tip }]);
 }
 
 #[test]
@@ -146,7 +146,7 @@ fn commit_files_zone_repeat_after_a_stopped_run_commits_once() {
     assert_eq!(f.blob(&tip, "src/file"), b"stopped edit\n");
     assert!(!marker.exists());
     let records = f.records();
-    assert_eq!(records[before..].iter().filter(|r| r.phase == oplog::OpPhase::Done
+    assert_eq!(records[before..].iter().filter(|r| r.phase == wuji_types::OpPhase::Done
         && r.moves.iter().any(|m| m.refname == ZONE)).count(), 1);
     check(f.command(&f.zone, &["--json", "--actor", "zone-owner", "commit-files", "src/file"])
         .output().unwrap(), "commit-files", 0, "same");

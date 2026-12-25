@@ -1,7 +1,8 @@
 // codechi:test rit
 use super::fixture::World;
-use oplog::{KillPidProbe, LockName, LockRecord};
+use oplog::KillPidProbe;
 use std::fs;
+use wuji_types::{LockName, LockRecord};
 
 #[test]
 fn a_live_land_lock_refuses_before_after_publish_and_names_the_exact_holder() {

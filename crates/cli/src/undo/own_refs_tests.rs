@@ -3,7 +3,7 @@
 //! its trysnap ref, as full ref names in that order; a zone folder has none.
 
 use folders::{FolderKind, FolderRecord};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::own_refs;
 

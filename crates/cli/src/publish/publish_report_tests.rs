@@ -1,8 +1,8 @@
 // codechi:test rit
 use std::path::Path;
 
-use gitio::Oid;
 use land::{LandRefs, PublishAnswer};
+use wuji_types::Oid;
 
 use super::{origin_moved_report, publish_report};
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};

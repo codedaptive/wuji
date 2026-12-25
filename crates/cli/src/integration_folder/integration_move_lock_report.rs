@@ -1,5 +1,5 @@
 use folders::FolderError;
-use oplog::OplogError;
+use wuji_types::OplogError;
 
 use crate::lock::{folder_lock_fault_after, scoped_lock_report};
 use crate::report::Report;

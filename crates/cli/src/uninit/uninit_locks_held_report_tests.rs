@@ -1,5 +1,5 @@
 // codechi:test zut
-use oplog::{LockError, LockRecord};
+use wuji_types::{LockError, LockRecord};
 
 use super::{uninit_locks_held_report, UninitRemoval};
 use crate::report::{ExitCode, OutValue, Report};

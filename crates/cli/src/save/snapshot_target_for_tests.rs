@@ -3,8 +3,8 @@
 //! record with no request gives no target.
 
 use folders::{FolderKind, FolderRecord};
-use gitio::Oid;
 use snapshot::SnapshotTarget;
+use wuji_types::Oid;
 
 use super::snapshot_target_for;
 

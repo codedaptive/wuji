@@ -2,7 +2,7 @@
 //! refused_paths_report: every refused path is one line with its why, in order, then "nothing changed"; exit 3,
 //! this request's to fix, with refused_paths [{path, why}] and the commit.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::refused_paths_report;
 use crate::report::{ExitCode, OutValue, Report};

@@ -2,7 +2,8 @@
 //! Shell/CLI upkeep and snapshot runners joined to real config, folder records and Oplog lock refusal.
 use super::fixture::*;
 use crate::{json::check, support::{raw, write}};
-use oplog::{KillPidProbe, LockName, LockRecord};
+use oplog::KillPidProbe;
+use wuji_types::{LockName, LockRecord};
 use std::fs;
 
 #[test]
@@ -26,7 +27,7 @@ fn snapshot_and_sweep_respect_the_actual_join_and_folders_locks_with_exact_holde
         assert!(lock.path.exists()); oplog::release_lock(&lock).unwrap();
         let done = run(&w, &w.s.f.request, &words, 0, outcome); assert!(!lock.path.exists());
         if verb == "snapshot" {
-            let id = gitio::Oid::parse(done.text("commit")).unwrap(); assert_eq!(w.s.f.blob(&id, "src/file"), b"unsaved bytes\n");
+            let id = wuji_types::Oid::parse(done.text("commit")).unwrap(); assert_eq!(w.s.f.blob(&id, "src/file"), b"unsaved bytes\n");
         } else { assert_eq!(ref_at(&w, "refs/t3/eligible"), None); assert!(!w.s.f.request.join("target").exists()); }
     }
 }

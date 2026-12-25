@@ -1,8 +1,9 @@
 use std::path::Path;
 
-use gitio::{Git, Oid};
+use gitio::Git;
 use land::{EvidenceEntry, EvidenceError, EvidenceRecord, RecordEvidenceAnswer};
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
+use wuji_types::{LockName, Oid};
 
 use super::{evidence_add_report, evidence_error_report, read_evidence_file, resolve_evidence_target, EvidenceAddWords};
 use crate::args::{usage_report, UsageError};

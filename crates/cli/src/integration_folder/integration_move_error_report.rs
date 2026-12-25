@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use folders::FolderError;
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{folder_move_refusal_report, integration_move_lock_report, MoveBlock, RefusedMoveNext};
 use crate::folder::{folder_error_owner, folder_error_why, folder_refusal};

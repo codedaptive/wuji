@@ -2,7 +2,7 @@
 //! No unit test: it writes the process-wide RECOVERED; the integration target crates/cli/tests/moot_runs covers it
 //! through the ccwuji binary (the run after a killed land).
 
-use oplog::OpRecord;
+use wuji_types::OpRecord;
 
 use super::RECOVERED;
 

@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{parse_pending_commit, pending_commit_text, PendingCommit};
 

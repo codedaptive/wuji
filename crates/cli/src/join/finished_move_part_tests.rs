@@ -2,7 +2,7 @@
 //! finished_move_part: no move is no line and two Null fields; a move is its line and its two tips as text, the
 //! line saying whether a rebase, an undo, an absorb or a folder keep put the branch where the folder now stands.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{finished_move_part, MoveCause, PendingMove};
 use crate::report::OutValue;

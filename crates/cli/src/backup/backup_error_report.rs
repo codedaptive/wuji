@@ -6,9 +6,8 @@
 //! An op log lock error is busy_lock_report's report, which prints oplog's own text only for a lock error it has no
 //! words for (any other lock error).
 
-use gitio::PushRefusal;
 use land::BackupError;
-use oplog::OplogError;
+use wuji_types::{OplogError, PushRefusal};
 
 use crate::landing::{landing_refusal, oplog_failure_report};
 use crate::lock::busy_lock_report;

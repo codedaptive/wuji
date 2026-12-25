@@ -2,7 +2,8 @@ use wuji_system::System;
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{read_marked_log, unix_now, OpRecord};
+use oplog::{read_marked_log, unix_now};
+use wuji_types::OpRecord;
 
 use super::{
     count_need_stats, read_savings_log, since_cutoff, stats_args, stats_report, sum_savings_log, tokens_saved_section,

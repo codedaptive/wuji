@@ -1,6 +1,6 @@
 //! An object's members sorted into one slot per expected key.
 
-use oplog::JsonValue;
+use wuji_types::JsonValue;
 
 /// One slot per name in `keys`, holding that key's value, or None when the key is absent (the take_*
 /// helpers refuse a missing key by name). A value that is not an object, an unknown key and a key given

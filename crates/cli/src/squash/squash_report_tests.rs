@@ -3,9 +3,8 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
 use land::{Squash, SquashAnswer};
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::squash_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};

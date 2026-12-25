@@ -3,8 +3,8 @@
 //! <name> --replace`), EvidenceMissing (plain names, and an item with alternatives named in next) and
 //! OriginUnevidenced as publish's (SPEC-land 10), repeating publish-hotfix.
 
-use gitio::Oid;
 use land::LandRefs;
+use wuji_types::Oid;
 
 use super::hotfix_refusal_report;
 use crate::landing::EvidenceRefusal;

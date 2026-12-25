@@ -1,7 +1,8 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{ApplyOutcome, KillPidProbe, OpCaller};
+use oplog::{KillPidProbe, OpCaller};
+use wuji_types::ApplyOutcome;
 
 use super::{
     folders_on_refs, folders_to_move, follow_zone_folders, move_restored_folders, restore_error_report, restore_key,
@@ -64,7 +65,7 @@ fn act<L: wuji_api::LogOps>(run: &Restore, log: &L) -> Result<Report, Report> {
     for zone in run.refs.iter().filter_map(|refname| refname.strip_prefix("refs/heads/zone/")) {
         refuse_if_paused(git, VERB, zone, "nothing was restored")?;
     }
-    let oplog_refusal = |error: oplog::OplogError| restore_error_report(&error, &error.to_string());
+    let oplog_refusal = |error: wuji_types::OplogError| restore_error_report(&error, &error.to_string());
     let found = folders_on_refs(git, run.refs).map_err(|what| failure_report(VERB, &what))?;
     let (moves, repeated) = restore_moves(git, common, &run.key, run.op_id, run.refs).map_err(oplog_refusal)?;
     let (needing, in_place, unsaved, mut left_alone) =

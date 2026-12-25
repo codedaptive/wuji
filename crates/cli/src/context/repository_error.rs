@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::ContextError;
 

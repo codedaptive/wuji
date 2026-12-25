@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use folders::FolderError;
-use oplog::{LockError, LockRecord, OplogError};
+use wuji_types::{LockError, LockRecord, OplogError};
 
 use super::set_aside_lock_fault;
 use crate::report::{ExitCode, OutValue, Report};

@@ -3,8 +3,7 @@
 use std::path::Path;
 
 use folders::FolderError;
-use gitio::Oid;
-use oplog::LockError;
+use wuji_types::{LockError, Oid};
 
 use super::{integration_move_error_report, RefusedMoveNext};
 use crate::report::ExitCode;

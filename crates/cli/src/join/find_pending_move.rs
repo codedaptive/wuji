@@ -10,8 +10,7 @@
 //! find_pending_move_keep_tests.rs for the folder-keep op.
 
 use ::join::FOLDER_TREE;
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, ValuedRecord};
+use wuji_types::{Oid, OpPhase, OpRecord, ValuedRecord};
 
 use super::{MoveCause, PendingMove};
 use crate::undo_reason::{done_record, is_resolve_step, reversed_op};

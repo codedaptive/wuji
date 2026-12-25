@@ -18,12 +18,12 @@ use std::process::{Command, Output, Stdio};
 
 use crate::json::{check, Report};
 use crate::support::{raw, with_land_log, Fixture, ZONE, CHILD_ENV};
-use gitio::{Git, Oid};
+use gitio::Git;
 use crate::require_none_rule::require_none_rule;
 use land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash, SquashAnswer};
-use oplog::{KillPidProbe, LockName, Op, RefMove};
+use oplog::KillPidProbe;
 use wuji_system::System;
-use wuji_types::{IntentClose, RemoteIntentOutcome};
+use wuji_types::{IntentClose, LockName, Oid, Op, RefMove, RemoteIntentOutcome};
 
 const SQUASH: &str = "refs/wuji/squash/core";
 const MAIN: &str = "refs/heads/main";

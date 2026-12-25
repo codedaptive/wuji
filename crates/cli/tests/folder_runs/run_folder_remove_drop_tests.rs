@@ -62,14 +62,14 @@ fn remove_drop_set_aside_lock_held_ends_nothing_set_aside() {
     fs::write(f.request.join("src/file"), b"unsaved work\n").unwrap();
     let request_tip = f.git.read_ref(BRANCH).unwrap();
     let snapshot_before = f.git.read_ref(&snap()).unwrap();
-    let holder = oplog::LockRecord {
+    let holder = wuji_types::LockRecord {
         pid: std::process::id(),
         host: oplog::host_name().unwrap(),
         key: "remove-drop-set-aside-holder".into(),
         start: None,
         since: 456,
     };
-    let held = oplog::acquire_lock(&f.common, &oplog::LockName::Folders, &holder, &oplog::KillPidProbe).unwrap();
+    let held = oplog::acquire_lock(&f.common, &wuji_types::LockName::Folders, &holder, &oplog::KillPidProbe).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command
         .current_dir(&f.repo.path)
@@ -124,7 +124,7 @@ fn remove_drop_folder_id_lock_held_ends_nothing_set_aside() {
     assert!(id.len() <= 100);
     assert!(!matches!(id, "." | ".."));
     assert!(id.chars().all(|c| c.is_ascii() && !c.is_ascii_control() && !matches!(c, '/' | '\\')));
-    let holder = oplog::LockRecord {
+    let holder = wuji_types::LockRecord {
         pid: std::process::id(),
         host: oplog::host_name().unwrap(),
         key: "remove-drop-folder-id-holder".into(),
@@ -133,7 +133,7 @@ fn remove_drop_folder_id_lock_held_ends_nothing_set_aside() {
     };
     let held = oplog::acquire_lock(
         &f.common,
-        &oplog::LockName::Folder(id.to_owned()),
+        &wuji_types::LockName::Folder(id.to_owned()),
         &holder,
         &oplog::KillPidProbe,
     )

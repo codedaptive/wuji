@@ -5,7 +5,7 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use gitio::Version;
+use wuji_types::Version;
 
 use super::below_floor::below_floor;
 use super::{git_floor_report, run_in, ShellIo};

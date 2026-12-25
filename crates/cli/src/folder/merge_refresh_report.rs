@@ -2,7 +2,7 @@
 //! folder on, the partners dropped as already in the zone, and the merge a plain refresh brought it back from.
 
 use folders::RecordedBase;
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::report::{OutValue, Report};
 use crate::request_base::{partners_json, partners_line};

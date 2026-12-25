@@ -1,7 +1,7 @@
 //! failed_undo_report: the report of an undo op oplog answered Failed: a ref was not where the plan read it, or the
 //! op's step refused it, so nothing moved. run_undo holds join-<zone>, so a stale ref moved outside Wuji.
 
-use oplog::{OpRecord, OpResult, OplogError};
+use wuji_types::{OpRecord, OpResult, OplogError};
 
 use super::undo_error_report;
 use crate::report::{failure_report, Report};

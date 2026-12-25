@@ -1,7 +1,7 @@
 //! done_record: the Done record of the op an undo reversed, found by the op id reversed_op reads back from the undo's
 //! reason, so its kind and values can be read.
 
-use oplog::{OpPhase, ValuedRecord};
+use wuji_types::{OpPhase, ValuedRecord};
 
 /// The last record in `records` (log order) with phase Done and op id `op_id`; None when there is none. Intent and
 /// Failed records of that id are skipped.

@@ -1,7 +1,6 @@
 //! The plain lines `ccwuji log` prints for its records.
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, OpResult, RefMove};
+use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 /// Per record: "<op_id> <phase> <kind> by <actor> at <at> key <key>: <reason>"; then one line per move,
 /// "  <ref> <old|absent> -> <new|deleted>" (deleted: an all-zero new, which deletes the ref); then, for a result

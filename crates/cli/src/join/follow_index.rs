@@ -9,7 +9,7 @@
 //! alone (absorb_killed_before_the_index_move_leaves_an_index_elsewhere_alone); an undo of an absorb puts the index
 //! back with the files unchanged (absorb_folds_each_fix_into_its_commit_and_undo_puts_the_index_back).
 
-use gitio::{IndexTreeError, Oid};
+use wuji_types::{IndexTreeError, Oid};
 
 use super::{PendingMove, RequestRun};
 use crate::report::{failure_report, Report};

@@ -5,7 +5,7 @@
 
 use std::cell::Cell;
 
-use gitio::{BaselineQuery, GitError};
+use wuji_types::{BaselineQuery, GitError};
 
 use super::{with_counted_savings, Savings};
 use crate::report::{ExitCode, OutValue, Report};

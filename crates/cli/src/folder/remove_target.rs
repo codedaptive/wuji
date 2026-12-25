@@ -2,9 +2,10 @@ use std::path::Path;
 
 use folders::make::read_folder_record;
 use folders::{FolderError, FolderRecord};
-use gitio::{Git, Worktree};
+use gitio::Git;
 use wuji_api::FileSystem;
 use wuji_system::System;
+use wuji_types::Worktree;
 
 use super::folder_error_report;
 use crate::report::Report;

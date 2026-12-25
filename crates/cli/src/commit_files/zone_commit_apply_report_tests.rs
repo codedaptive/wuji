@@ -5,8 +5,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
-use oplog::{LockError, LockRecord, OplogError};
+use wuji_types::{LockError, LockRecord, Oid, OplogError};
 
 use super::zone_commit_apply_report;
 use crate::report::{ExitCode, OutValue, Report};

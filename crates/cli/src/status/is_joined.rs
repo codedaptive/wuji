@@ -1,6 +1,6 @@
 //! is_joined: whether a request is joined to its zone.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::is_saved;
 

@@ -54,8 +54,8 @@ fn overlap_uses_unsaved_snapshot_tips_without_zone_folder_and_is_read_only_even_
     assert_ne!(ref_at(&w, SNAP), ref_at(&w, REQUEST));
     raw(&w.s.f.git, &["worktree", "unlock", w.s.f.zone.to_str().unwrap()]);
     raw(&w.s.f.git, &["worktree", "remove", w.s.f.zone.to_str().unwrap()]);
-    let holder = oplog::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "overlap-needs-no-lock".into(), since: 1700000000 };
-    let lock = oplog::acquire_lock(&w.s.f.common, &oplog::LockName::Join("core".into()), &holder, &oplog::KillPidProbe).unwrap();
+    let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "overlap-needs-no-lock".into(), since: 1700000000 };
+    let lock = oplog::acquire_lock(&w.s.f.common, &wuji_types::LockName::Join("core".into()), &holder, &oplog::KillPidProbe).unwrap();
     let before = observe(&w); let r = app(&w, &["overlap", "core"], 0, "overlaps");
     assert_eq!(r.strings("pairs"), &["peer task"]);
     assert_eq!(r.strings("lines"), &["requests peer and task both change: src/file"]);

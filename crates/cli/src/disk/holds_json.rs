@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 use super::{FolderHolds, JoinedAnswer};
 

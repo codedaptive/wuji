@@ -1,7 +1,8 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
+use wuji_types::LockName;
 
 use super::{land_checked, parse_land_args};
 use crate::args::{usage_report, UsageError};

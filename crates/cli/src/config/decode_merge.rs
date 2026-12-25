@@ -1,7 +1,7 @@
 use super::{take_members, take_name};
 use gitio::MergeRules;
-use oplog::JsonValue;
 use toml_edit::ImDocument;
+use wuji_types::JsonValue;
 
 fn insert(rules: &mut MergeRules, file: &str, table: &str) -> Result<(), String> {
     if file.split('/').any(|part| matches!(part, "" | "." | ".."))

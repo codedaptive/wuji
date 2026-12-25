@@ -3,8 +3,7 @@
 //! folder record's rewrite can still finish the rewrite (finish_pending_move).
 //! Tested by joined_zone_base_tests.rs.
 
-use gitio::Oid;
-use oplog::ValuedRecord;
+use wuji_types::{Oid, ValuedRecord};
 
 use super::find_pending_move;
 use crate::undo_reason::done_record;

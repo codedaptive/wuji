@@ -1,6 +1,5 @@
 // codechi:test rit
-use gitio::{GitError, Oid};
-use wuji_types::JoinError;
+use wuji_types::{GitError, JoinError, Oid};
 
 use super::join_error_report;
 use crate::report::{ExitCode, OutValue, Report};

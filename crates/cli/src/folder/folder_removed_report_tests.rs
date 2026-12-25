@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use folders::{ContentOn, FolderKind, FolderRecord, GoneEvidence, Kept, Removed};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::folder_removed_report;
 use crate::report::{ExitCode, OutValue, Report};

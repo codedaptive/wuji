@@ -1,6 +1,6 @@
 //! The config's `formatter` member.
 
-use oplog::JsonValue;
+use wuji_types::JsonValue;
 
 use super::{take_members, take_number, take_strings, FormatterConfig};
 

@@ -1,6 +1,6 @@
 // codechi:test zut
 use folders::{FolderError, SetAsideLeft};
-use oplog::LockError;
+use wuji_types::LockError;
 use super::folders_refused_report;
 use crate::report::ExitCode;
 

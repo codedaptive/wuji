@@ -1,7 +1,6 @@
 //! zone_values: the values a zone branch has held, newest first, for finding the commit its folder stands on.
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, RefMove};
+use wuji_types::{Oid, OpPhase, OpRecord, RefMove};
 
 /// `tip` first; then, walking `records` (the op log, oldest first) from the newest, each move of `zone_ref` in a
 /// Done record: its new value, then its old one when it has one. Intent and Failed records are skipped, since a

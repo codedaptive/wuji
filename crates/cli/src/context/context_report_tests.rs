@@ -10,7 +10,7 @@ use std::path::PathBuf;
 
 use folders::record::RecordError;
 use folders::FolderError;
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::{context_report, ContextError};
 use crate::report::{ExitCode, Report};

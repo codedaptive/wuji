@@ -131,7 +131,7 @@ fn join_rebases_diverged_zone_moves_real_folder_and_reports_pending_move_even_wh
     let before = f.observe();
     let repeat = f.report(&["--json", "join"], "join", 0, "joined");
     assert_eq!(repeat.text("finished_move_to"), new.as_str()); assert_eq!(f.observe(), before);
-    assert_eq!(f.records().iter().filter(|r| r.kind == "join-rebase" && r.phase == oplog::OpPhase::Done).count(), 1);
+    assert_eq!(f.records().iter().filter(|r| r.kind == "join-rebase" && r.phase == wuji_types::OpPhase::Done).count(), 1);
 }
 
 #[cfg(unix)]

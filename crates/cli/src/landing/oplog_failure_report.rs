@@ -1,4 +1,4 @@
-use oplog::OplogError;
+use wuji_types::OplogError;
 
 use super::{git_failure_line, protected_refusal};
 use crate::lock::lock_report;

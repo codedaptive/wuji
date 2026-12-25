@@ -1,6 +1,6 @@
 // codechi:test zut
 use folders::{FolderError, SweepBuildOutcome, SweptRefs};
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::sweep_set_aside_failure_report;
 use crate::report::{ExitCode, OutValue, Report};

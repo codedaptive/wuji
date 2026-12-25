@@ -1,7 +1,7 @@
 // codechi:test rit
 use crate::support::{raw, Fixture, REQUEST};
-use oplog::{OpPhase, OpRecord, RefMove};
 use std::fs;
+use wuji_types::{OpPhase, OpRecord, RefMove};
 // A signal: only the test that SIGKILLs ccwuji at testkit's #!/bin/sh git shim uses these.
 #[cfg(unix)]
 use {crate::support::{pass_testkit_real_git, ZONE}, oplog::{KillPidProbe, PidProbe}, std::os::unix::process::ExitStatusExt,
@@ -20,7 +20,7 @@ fn status_reads_a_killed_rebases_open_intent_as_stalled_without_writing_then_joi
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
     let holder_bytes = fs::read(f.lock_path()).unwrap();
     let holder = oplog::decode_lock_record(std::str::from_utf8(&holder_bytes).unwrap()).unwrap();
-    assert_eq!(KillPidProbe.pid_state(holder.pid), oplog::PidState::Dead);
+    assert_eq!(KillPidProbe.pid_state(holder.pid), wuji_types::PidState::Dead);
     let new = f.head(); assert_ne!(new, old);
     assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(zone.clone()));
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![zone]);
@@ -72,6 +72,6 @@ fn status_leaves_a_true_mixed_recovery_intent_open_without_inventing_a_stalled_m
     assert_eq!(report.text("next"), "ccwuji save \"<sentence>\"");
     assert_eq!(f.observe(), before); assert_eq!(fs::read(&index).unwrap(), before_index);
     assert_eq!(oplog::open_intent(&f.common, &intent.op_id).unwrap(), Some(intent.moves.clone()));
-    assert!(matches!(oplog::recover(&f.git, &f.common), Err(oplog::OplogError::Mixed { .. })));
+    assert!(matches!(oplog::recover(&f.git, &f.common), Err(wuji_types::OplogError::Mixed { .. })));
     assert_eq!(f.observe(), before); assert!(!f.lock_path().exists());
 }

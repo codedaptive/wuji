@@ -5,8 +5,7 @@
 
 use std::path::Path;
 
-use gitio::Oid;
-use oplog::RefMove;
+use wuji_types::{Oid, RefMove};
 
 use super::op_key;
 

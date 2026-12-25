@@ -3,7 +3,7 @@
 //! Its unit tests are ref_moved_on_tests; the integration test crates/cli/tests/log_restore_runs/run_restore_repeat_tests.rs covers it end to end
 //! (a repeat after a later restore leaves the folder and its ref).
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// True exactly when `repeated` and the ref's `current` value is not `new`, the done record's new value for it; a
 /// missing ref counts as moved on. A repeat finishes the record's move only while the ref still holds its new value:

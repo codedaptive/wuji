@@ -2,7 +2,7 @@
 //! protected_refusal: a protected ref's move is refused (exit 3) naming the ref, its protector and the move: a move
 //! from an oid, a move from nothing, a delete.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::protected_refusal;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, Report};

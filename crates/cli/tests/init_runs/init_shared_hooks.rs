@@ -9,13 +9,13 @@ fn init_shared_hooks_reports_global_config_or_null() {
     for shared in [true, false] {
         let result = std::panic::catch_unwind(|| {
             let f = Fixture::new();
-            let root = gitio::git_path(&f.root.canonicalize().unwrap());
+            let root = wuji_types::git_path(&f.root.canonicalize().unwrap());
             let folder = root.join("shared-hooks");
             fs::create_dir(&folder).unwrap();
-            let folder = gitio::git_path(&folder.canonicalize().unwrap());
+            let folder = wuji_types::git_path(&folder.canonicalize().unwrap());
             let global = root.join("global-config");
             fs::write(&global, format!("[core]\n\thooksPath = {}\n", folder.display())).unwrap();
-            let global = gitio::git_path(&global.canonicalize().unwrap());
+            let global = wuji_types::git_path(&global.canonicalize().unwrap());
             let mut cmd = f.command(&f.git.repo, &[
                 "--json", "--actor", "test", "init", "--", "--replace", "--origin", "main",
                 "--integration", "integration", "--remote", "origin", "--zone", "core=src,sub",

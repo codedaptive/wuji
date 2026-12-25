@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::same_staged_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};

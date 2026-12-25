@@ -10,8 +10,8 @@ use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
 use gitio::Git;
-use oplog::{Op, RefMove};
 use testkit::{raw_git, RawGitOpts, TestRepo};
+use wuji_types::{Op, RefMove};
 
 use crate::json::check;
 use crate::support::CHILD_ENV;
@@ -29,7 +29,7 @@ macro_rules! zone_folder_follows_restore_case {
         #[test]
         fn $name() {
             let f = crate::support::Fixture::new();
-            let checkpoint = f.records().into_iter().find(|r| r.phase == oplog::OpPhase::Done && r.moves.iter().any(|m| m.refname == crate::support::ZONE)).unwrap().op_id;
+            let checkpoint = f.records().into_iter().find(|r| r.phase == wuji_types::OpPhase::Done && r.moves.iter().any(|m| m.refname == crate::support::ZONE)).unwrap().op_id;
             f.write("src/file", b"joined\n");
             f.report(&["--json", "join"], "join", 0, "joined");
             let joined = f.git.read_ref(crate::support::ZONE).unwrap().unwrap();
@@ -62,12 +62,12 @@ zone_folder_follows_restore_case!(zone_folder_follows_restore_obstructed, true);
 #[test]
 fn repeat_restore_after_zone_ref_moves_on_leaves_zone_folder() {
     let f = crate::support::Fixture::new();
-    let checkpoint = f.records().into_iter().find(|r| r.phase == oplog::OpPhase::Done && r.moves.iter().any(|m| m.refname == crate::support::ZONE)).unwrap().op_id;
+    let checkpoint = f.records().into_iter().find(|r| r.phase == wuji_types::OpPhase::Done && r.moves.iter().any(|m| m.refname == crate::support::ZONE)).unwrap().op_id;
     f.write("src/file", b"joined\n");
     f.report(&["--json", "join"], "join", 0, "joined");
     let args = ["--json", "--actor", "harness", "--key", "zone-restore-repeat", "restore", &checkpoint, crate::support::ZONE];
     let first = f.report(&args, "restore", 0, "restored");
-    let restore_id = f.records().into_iter().find(|r| r.phase == oplog::OpPhase::Done && r.key == first.text("key")).unwrap().op_id;
+    let restore_id = f.records().into_iter().find(|r| r.phase == wuji_types::OpPhase::Done && r.key == first.text("key")).unwrap().op_id;
     assert_eq!(f.git.read_ref(crate::support::ZONE).unwrap(), Some(f.base.clone()));
     assert_eq!(std::fs::read(f.zone.join("src/file")).unwrap(), b"base\n");
     f.report(&["--json", "join"], "join", 0, "joined");
@@ -84,7 +84,7 @@ fn repeat_restore_after_zone_ref_moves_on_leaves_zone_folder() {
 #[test]
 fn repeat_restore_after_zone_folder_is_removed_omits_it() {
     let f = crate::support::Fixture::new();
-    let checkpoint = f.records().into_iter().find(|r| r.phase == oplog::OpPhase::Done && r.moves.iter().any(|m| m.refname == crate::support::ZONE)).unwrap().op_id;
+    let checkpoint = f.records().into_iter().find(|r| r.phase == wuji_types::OpPhase::Done && r.moves.iter().any(|m| m.refname == crate::support::ZONE)).unwrap().op_id;
     f.write("src/file", b"joined\n");
     f.report(&["--json", "join"], "join", 0, "joined");
     let args = ["--json", "--actor", "harness", "--key", "zone-restore-repeat", "restore", &checkpoint, crate::support::ZONE];

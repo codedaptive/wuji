@@ -1,7 +1,6 @@
 //! undo_report: the report of an undo oplog answered Done, after its folder step.
 
-use gitio::Oid;
-use oplog::OpRecord;
+use wuji_types::{Oid, OpRecord};
 
 use super::UndoStep;
 use crate::report::{ExitCode, OutValue, Report};

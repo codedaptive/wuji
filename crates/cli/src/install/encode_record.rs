@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 use super::RecordItem;
 

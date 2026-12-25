@@ -2,7 +2,7 @@
 //! lock_name_for: each need to its oplog lock, the join lock carrying the zone; none for the needs whose verb
 //! chooses its lock (FromRefs, FromFolder).
 
-use oplog::LockName;
+use wuji_types::LockName;
 
 use super::lock_name_for;
 use crate::args::LockNeed;

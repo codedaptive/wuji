@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use gitio::Worktree;
+use wuji_types::Worktree;
 
 /// `common` when the first entry of `worktrees` (git lists the main one first) is bare: a bare store resolves a
 /// relative chain against its git dir. None otherwise, an empty list included.

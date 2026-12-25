@@ -19,7 +19,8 @@ use gitio::Git;
 use crate::json::check;
 use crate::require_none_rule::require_none_rule;
 use land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash, SquashAnswer};
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
+use wuji_types::LockName;
 use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
 use wuji_system::System;
 
@@ -43,9 +44,9 @@ struct Setup {
 /// the repository's HEAD detached so main is checked out nowhere.
 fn setup() -> Setup {
     let repo = TestRepo::new().unwrap();
-    let root = gitio::git_path(&repo.path.canonicalize().unwrap());
+    let root = wuji_types::git_path(&repo.path.canonicalize().unwrap());
     let tmp_repo = TestRepo::new().unwrap();
-    let tmp = gitio::git_path(&tmp_repo.path.canonicalize().unwrap());
+    let tmp = wuji_types::git_path(&tmp_repo.path.canonicalize().unwrap());
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([

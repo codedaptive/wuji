@@ -2,8 +2,9 @@ use std::path::Path;
 
 use folders::make_zone_folder_waiting;
 use folders::plan::zone_branch;
-use gitio::{Git, Oid};
-use oplog::{KillPidProbe, LockName};
+use gitio::Git;
+use oplog::KillPidProbe;
+use wuji_types::{LockName, Oid};
 
 use super::{folder_error_report, folder_made_report, folder_setup_for};
 use crate::config::{origin_tip, Config};
@@ -53,7 +54,7 @@ pub fn run_folder_zone(
 }
 
 fn origin_start(git: &Git, zone: &str, origin_branch: &str) -> Result<Option<Oid>, Report> {
-    let failure = |error: gitio::GitError| failure_report(VERB, &error.to_string());
+    let failure = |error: wuji_types::GitError| failure_report(VERB, &error.to_string());
     let Ok(branch) = zone_branch(zone) else { return Ok(None) };
     if git.read_ref(&format!("refs/heads/{branch}")).map_err(failure)?.is_some() {
         return Ok(None);

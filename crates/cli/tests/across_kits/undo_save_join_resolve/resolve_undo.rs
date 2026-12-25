@@ -1,8 +1,8 @@
 // codechi:test rit
 use super::fixture::{assert_one_undo, done, index_at, observe, ours, World};
 use crate::{json::Report, support::{raw, REQUEST, ZONE}};
-use gitio::Oid;
-use oplog::{JsonValue, KillPidProbe, LockName, OpPhase, ValuedRecord};
+use wuji_types::{JsonValue, LockName, Oid, OpPhase, ValuedRecord};
+use oplog::KillPidProbe;
 use std::{fs, path::{Path, PathBuf}};
 use wuji_system::System;
 
@@ -26,7 +26,7 @@ impl Resolved {
         ours(&w, &["resolve"], 0, "rebased"); let new = w.s.f.head(); assert_ne!(old, new);
         assert_eq!(w.s.f.git.commit_info(&new).unwrap().parents, vec![zone.clone()]);
         let mut resolved = resolve_records(&w); assert_eq!(resolved.len(), 1); let target = resolved.remove(0);
-        assert_eq!(target.record.moves, vec![oplog::RefMove { refname: REQUEST.into(), old: Some(old.clone()), new: new.clone() }]);
+        assert_eq!(target.record.moves, vec![wuji_types::RefMove { refname: REQUEST.into(), old: Some(old.clone()), new: new.clone() }]);
         // Pin the four undo values; remembered-resolution values belong to a separate contract.
         let [before, after] = bases(&w, &zone);
         assert_eq!(without_resolution(&target.values), vec![("folder_tree".into(), folder_tree.to_string()),
@@ -218,7 +218,7 @@ fn binary_log_json_exposes_the_real_resolves_exact_recorded_join_state_on_intent
     // records is log's last field, an array of raw op objects; its values have no JSON booleans.
     let (envelope, array) = body.rsplit_once(",\"records\":").unwrap();
     for field in ["\"verb\":\"log\"", "\"exit\":0", "\"ok\":true", "\"outcome\":\"listed\""] { assert!(envelope.contains(field), "{stdout}"); }
-    let JsonValue::Array(rows) = oplog::parse_json(array).unwrap() else { panic!("records must be an array") };
+    let JsonValue::Array(rows) = wuji_types::parse_json(array).unwrap() else { panic!("records must be an array") };
     let selected: Vec<_> = rows.iter().filter(|row| member(row, "op_id") == &JsonValue::String(s.target.record.op_id.clone())).collect();
     assert_eq!(selected.len(), 2);
     let pair = |(name, value): (String, String)| JsonValue::Object(vec![("name".into(), JsonValue::String(name)), ("value".into(), JsonValue::String(value))]);
@@ -288,10 +288,10 @@ fn a_cli_killed_after_its_actual_undo_transaction_recovers_and_repeats_the_resto
     let files = s.w.folder_state(&s.w.s.f.request).1;
     let output = run_with_kill_gate(&mut command, &s.w.s.f.common).unwrap(); assert_eq!(output.status.signal(), Some(9), "{output:?}");
     let holder = oplog::decode_lock_record(&fs::read_to_string(s.w.s.f.lock_path()).unwrap()).unwrap();
-    assert_eq!(KillPidProbe.pid_state(holder.pid), oplog::PidState::Dead); assert_eq!(s.w.s.f.head(), s.old); assert!(!state(&s.w).exists());
+    assert_eq!(KillPidProbe.pid_state(holder.pid), wuji_types::PidState::Dead); assert_eq!(s.w.s.f.head(), s.old); assert!(!state(&s.w).exists());
     let records = s.w.s.f.records(); let undone: Vec<_> = records.iter().filter(|r| r.kind == "undo").collect();
     assert_eq!(undone.len(), 1); assert_eq!(undone[0].phase, OpPhase::Intent);
-    assert_eq!(undone[0].moves, vec![oplog::RefMove { refname: REQUEST.into(), old: Some(s.new.clone()), new: s.old.clone() }]);
+    assert_eq!(undone[0].moves, vec![wuji_types::RefMove { refname: REQUEST.into(), old: Some(s.new.clone()), new: s.old.clone() }]);
     let repeat = ours(&s.w, &["undo"], 0, "already-done"); s.assert_report(&repeat);
     assert_eq!(s.w.folder_state(&s.w.s.f.request).1, files);
     assert_eq!(oplog::open_intent(&s.w.s.f.common, &undone[0].op_id).unwrap(), None);

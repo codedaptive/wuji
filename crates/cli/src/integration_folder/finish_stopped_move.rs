@@ -1,8 +1,9 @@
 use std::path::Path;
 use std::time::Duration;
 
-use gitio::{Git, IndexTreeError};
+use gitio::Git;
 use oplog::read_op_log;
+use wuji_types::IndexTreeError;
 
 use super::{
     integration_folder, integration_move_stopped, last_integration_old, move_integration_folder, FinishedMove,

@@ -3,7 +3,8 @@
 //! crates/cli/tests/status_need_runs/status_attempt_folder_tests.rs reads an attempt's try branch with it.
 
 use folders::plan::zone_branch;
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 
 use super::ref_tip;
 use crate::report::{failure_report, Report};

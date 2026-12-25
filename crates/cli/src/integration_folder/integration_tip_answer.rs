@@ -1,6 +1,6 @@
 //! integration_tip_answer: integration_tip's decision on what git's read of the integration branch returned.
 
-use gitio::{GitError, Oid};
+use wuji_types::{GitError, Oid};
 
 use super::TipRead;
 use crate::landing::ref_missing_refusal;

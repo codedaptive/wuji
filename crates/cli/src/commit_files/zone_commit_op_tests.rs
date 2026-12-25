@@ -2,8 +2,7 @@
 //! zone_commit_op: kind commit-files, one move of the zone branch from its tip to the commit, and the given key,
 //! actor, op id and time.
 
-use gitio::Oid;
-use oplog::{Op, RefMove};
+use wuji_types::{Oid, Op, RefMove};
 
 use super::zone_commit_op;
 

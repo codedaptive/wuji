@@ -4,8 +4,7 @@
 //! output (commit_signing_report).
 //! commit_paths_error_report_tests covers it.
 
-use gitio::TreeWithPathsRefusal;
-use wuji_types::CommitPathsError;
+use wuji_types::{CommitPathsError, TreeWithPathsRefusal};
 
 use crate::report::{commit_signing_report, failure_report, ExitCode, Report};
 

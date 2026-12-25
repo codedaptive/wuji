@@ -4,7 +4,8 @@ use folders::make_attempts_waiting;
 use folders::plan::attempt_path;
 use folders::FolderRecord;
 use gitio::Git;
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
+use wuji_types::LockName;
 
 use super::{
     attempts_dir, attempts_made_report, attempts_stopped_report, folder_setup_for, request_folder_refusal,

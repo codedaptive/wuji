@@ -1,5 +1,5 @@
 // codechi:test zut
-use oplog::{LockError, LockRecord};
+use wuji_types::{LockError, LockRecord};
 
 use super::lock_report_ran;
 

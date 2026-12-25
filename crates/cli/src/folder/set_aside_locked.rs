@@ -3,7 +3,8 @@ use std::path::Path;
 
 use folders::{finish_set_aside, SetAside};
 use gitio::Git;
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
+use wuji_types::LockName;
 
 use super::set_aside_answer;
 use crate::lock::locked_act_waiting;

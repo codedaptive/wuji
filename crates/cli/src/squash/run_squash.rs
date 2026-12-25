@@ -1,9 +1,8 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::LockName;
 use wuji_system::System;
-use wuji_types::Settled;
+use wuji_types::{LockName, Settled};
 
 use super::{parse_squash_args, run_squash_part, run_squash_request, squash_report, SquashArgs};
 use crate::args::{usage_report, UsageError};

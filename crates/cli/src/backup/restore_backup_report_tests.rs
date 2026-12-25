@@ -2,8 +2,8 @@
 //! restore_backup_report: a host with no backup, one line per restored ref in order for each Restored arm, and a
 //! next step that names the refs left as they are only when one differs.
 
-use gitio::Oid;
 use land::Restored;
+use wuji_types::Oid;
 
 use super::restore_backup_report;
 use crate::report::{ExitCode, OutValue, Report};

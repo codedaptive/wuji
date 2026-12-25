@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use folders::{FolderKind, FolderRecord};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::attempts_made_report;
 use crate::report::{ExitCode, OutValue, Report};

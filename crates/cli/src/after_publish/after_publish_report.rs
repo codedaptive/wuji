@@ -3,9 +3,8 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
 use land::ZoneMove;
-use oplog::LockRecord;
+use wuji_types::{LockRecord, Oid};
 
 use super::{
     after_publish_next, paused_field, paused_zone_line, zone_held_line, zone_left_lines, AfterPublishArgs,

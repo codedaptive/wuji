@@ -13,7 +13,7 @@
 
 use std::path::Path;
 
-use oplog::RefMove;
+use wuji_types::RefMove;
 
 use super::hash_key;
 

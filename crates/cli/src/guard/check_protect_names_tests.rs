@@ -7,7 +7,7 @@ use super::check_protect_names;
 #[test]
 fn checks_full_ref_names_and_refuses_the_first_invalid_or_held_branch() {
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "dev".into(), remote: "origin".into() };
-    let error = gitio::GitError::refusal(vec![], "ref format check failed");
+    let error = wuji_types::GitError::refusal(vec![], "ref format check failed");
     let rows = [
         (vec!["release/v1"], Ok(Ok(()))),
         (

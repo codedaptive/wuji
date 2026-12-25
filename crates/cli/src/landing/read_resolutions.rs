@@ -4,8 +4,9 @@
 //! the common dir; landing_state_error_report_tests covers its error's text. The integration test
 //! crates/cli/tests/land_runs/land_flow/resolution.rs reaches it through the binary.
 
-use gitio::{Git, Oid};
+use gitio::Git;
 use wuji_system::System;
+use wuji_types::Oid;
 
 use super::landing_state_error_report;
 use crate::report::Report;

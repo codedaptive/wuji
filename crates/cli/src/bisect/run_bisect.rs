@@ -2,8 +2,9 @@ use std::path::Path;
 
 use gitio::Git;
 use land::BisectAnswer;
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use wuji_system::System;
+use wuji_types::LockName;
 
 use super::{bisect_error_report, bisect_report, parse_bisect_args};
 use crate::args::{usage_report, UsageError};

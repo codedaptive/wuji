@@ -2,7 +2,7 @@
 //! Tested by choose_undo_tests.rs, including an absorb, a resolve step and an undo of a join-rebase, decided
 //! through undo_reason's is_resolve_step and done_record.
 
-use oplog::{OpPhase, OpRecord, ValuedRecord};
+use wuji_types::{OpPhase, OpRecord, ValuedRecord};
 
 use super::{UndoChoice, UndoStep};
 use crate::undo_reason::{done_record, is_resolve_step, reversed_op};

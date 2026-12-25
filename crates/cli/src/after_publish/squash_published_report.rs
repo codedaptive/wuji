@@ -1,4 +1,4 @@
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::landing::landing_refusal;
 use crate::report::{next_word, OutValue, Report};

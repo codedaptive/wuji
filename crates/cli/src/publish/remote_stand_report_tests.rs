@@ -2,8 +2,8 @@
 //! remote_stand_report: a behind and a diverged remote, each refused as publish with publish's own second line and
 //! next (remote_stand_refusal_tests pins the rest of the report); a Checked answer handed back as it is.
 
-use gitio::Oid;
 use land::{CheckedPublish, LandRefs, PublishJudged};
+use wuji_types::Oid;
 
 use super::remote_stand_report;
 

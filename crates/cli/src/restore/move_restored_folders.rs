@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use gitio::Git;
-use oplog::OpRecord;
+use wuji_types::OpRecord;
 
 use super::{restore_move_refusal_report, restore_move_refused, FolderOnRef};
 use crate::config::Config;

@@ -31,7 +31,7 @@ const X_MAIN: &str = "main edit of x1\nx2\nx3\nx4\nx5\nx6\n";
 /// src/a/x, src/b/y and Cargo.toml, integration at that commit, and its canonical root.
 fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
-    let root = gitio::git_path(&repo.path.canonicalize().unwrap());
+    let root = wuji_types::git_path(&repo.path.canonicalize().unwrap());
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([
@@ -145,7 +145,7 @@ fn squash_of_a_zone_one_commit_ahead_is_squashed_onto_mains_tip() {
     assert_eq!(tip(&root, SQUASH_A).as_deref(), Some(commit));
     assert_eq!(git(&root, &["log", "-1", "--format=%P", commit]), main);
     assert_eq!(git(&root, &["show", &format!("{commit}:src/a/x")]), X_ZONE.trim_end());
-    assert!(git(&root, &["log", "-1", "--format=%B", commit]).contains(&format!("{}: {change_id}", oplog::WUJI_CHANGE_ID_KEY)));
+    assert!(git(&root, &["log", "-1", "--format=%B", commit]).contains(&format!("{}: {change_id}", wuji_types::WUJI_CHANGE_ID_KEY)));
     assert_eq!(tip(&root, "refs/heads/main").unwrap(), main);
     assert_eq!(tip(&root, "refs/heads/integration").unwrap(), main);
     assert_eq!(tip(&root, "refs/heads/zone/a").unwrap(), zone);

@@ -2,8 +2,8 @@
 //! rereview_report: land's text as the report's lines, the empty text, and the outcome, next and same_patch field
 //! for a different patch and for the same patch.
 
-use gitio::Oid;
 use land::RereviewAnswer;
+use wuji_types::Oid;
 
 use super::rereview_report;
 use crate::report::{ExitCode, OutValue, Report};

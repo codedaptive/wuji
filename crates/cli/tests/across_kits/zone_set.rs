@@ -3,8 +3,8 @@ use crate::{
     json::{check, Value},
     support::Fixture,
 };
-use oplog::{parse_json, JsonValue};
 use std::{collections::BTreeMap, fs};
+use wuji_types::{parse_json, JsonValue};
 
 fn config(f: &Fixture) -> BTreeMap<String, JsonValue> {
     let text = fs::read_to_string(f.common.join("wuji/config.json")).unwrap();

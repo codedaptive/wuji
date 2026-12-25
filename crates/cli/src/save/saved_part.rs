@@ -1,8 +1,8 @@
 //! saved_part: what a save says it saved (SPEC-cli 02, "What it says it saved"), the lines and the `saved` --json
 //! value shared by save_report and join's save_part. saved_part_tests covers it.
 
-use oplog::write_json_string;
 use snapshot::{SavedChange, SavedPath};
+use wuji_types::write_json_string;
 
 use crate::report::OutValue;
 

@@ -4,9 +4,8 @@
 
 use std::path::Path;
 
-use gitio::Oid;
 use land::BatchBackOutAnswer;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::back_out_report;
 use crate::report::{ExitCode, OutValue, Report};

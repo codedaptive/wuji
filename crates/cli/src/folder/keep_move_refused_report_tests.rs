@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use folders::FolderError;
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::keep_move_refused_report;
 use crate::report::{ExitCode, Report};

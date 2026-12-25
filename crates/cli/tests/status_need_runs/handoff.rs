@@ -1,10 +1,10 @@
 // codechi:test rit
 use crate::{observe::*, support::*};
-use gitio::IndexTreeError;
 use testkit::raw_git;
+use wuji_types::IndexTreeError;
 // A signal: only the test that SIGKILLs ccwuji at testkit's #!/bin/sh git shim uses these.
 #[cfg(unix)]
-use {oplog::{KillPidProbe, OpPhase, PidProbe}, std::{fs, os::unix::process::ExitStatusExt}, testkit::KillPoint};
+use {oplog::{KillPidProbe, PidProbe}, std::{fs, os::unix::process::ExitStatusExt}, testkit::KillPoint, wuji_types::OpPhase};
 
 #[cfg(unix)]
 #[test]
@@ -21,7 +21,7 @@ fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
     let holder = fs::read(f.lock_path()).unwrap();
     let pid = oplog::decode_lock_record(std::str::from_utf8(&holder).unwrap()).unwrap().pid;
-    assert_eq!(KillPidProbe.pid_state(pid), oplog::PidState::Dead, "shared gate acknowledged kernel reaping before wrapper release");
+    assert_eq!(KillPidProbe.pid_state(pid), wuji_types::PidState::Dead, "shared gate acknowledged kernel reaping before wrapper release");
     let new = f.head(); assert_ne!(new, old);
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![zone]);
     assert_eq!(raw(&f.local(), &["ls-files", "--stage", "-z"]), old_index);

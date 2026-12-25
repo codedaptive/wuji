@@ -1,8 +1,9 @@
 // codechi:test rit
 //! CLI shell/locked_act joined to real Oplog land locks and config loading for bisect, backup and restore-backup.
 use super::fixture::Harness;
-use oplog::{KillPidProbe, LockName, LockRecord};
+use oplog::KillPidProbe;
 use std::fs;
+use wuji_types::{LockName, LockRecord};
 
 fn words<'a>(s: &'a Harness, verb: &'a str) -> Vec<&'a str> {
     match verb {

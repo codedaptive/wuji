@@ -1,7 +1,7 @@
 //! A real paused binary join, plus the independently requested Git merge-tree version of its first conflict.
 use crate::{json::Report, objects::set_zone, support::{Fixture, REQUEST, ZONE}};
-use gitio::{MergeTreeOutcome, Oid};
 use std::{fs, path::PathBuf};
+use wuji_types::{MergeTreeOutcome, Oid};
 
 pub struct Paused {
     pub f: Fixture, pub old: Oid, pub zone: Oid,

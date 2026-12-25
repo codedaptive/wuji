@@ -11,7 +11,8 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
+use wuji_types::LockName;
 
 use super::{backup_error_report, parse_restore_backup_args, restore_backup_report};
 use crate::args::{usage_report, UsageError};

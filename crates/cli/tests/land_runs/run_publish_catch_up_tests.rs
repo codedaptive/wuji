@@ -2,7 +2,8 @@
 //! Publish refuses a behind or diverged remote without moving the landing; catch-up publishes only the behind case.
 use std::{fs, path::PathBuf};
 
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 use crate::{json::{check, Report}, support::{raw, set_identity, write, Fixture, ZONE}};
 
 const MAIN: &str = "refs/heads/main";

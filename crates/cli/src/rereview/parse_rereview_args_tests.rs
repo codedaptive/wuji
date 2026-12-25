@@ -1,7 +1,7 @@
 // codechi:test rit
 //! parse_rereview_args: two full commit ids, and each word count or word it refuses.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::parse_rereview_args;
 

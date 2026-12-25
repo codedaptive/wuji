@@ -6,7 +6,7 @@ pub fn decide_zone_set(config: &Config, args: &ZoneSetArgs) -> ZoneSetDecision {
     if added && !args.add {
         return ZoneSetDecision::Unknown;
     }
-    if added && !oplog::zone_is_valid(&args.zone) {
+    if added && !wuji_types::zone_is_valid(&args.zone) {
         return ZoneSetDecision::BadName;
     }
     let mut updated = config.clone();

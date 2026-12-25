@@ -8,8 +8,7 @@
 //! that request move (cause Rebase, no tree); its zone move is not read.
 //! Unit tests: undo_reason's reversed_op, done_record and is_resolve_step are pure and used directly.
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, RefMove, ValuedRecord};
+use wuji_types::{Oid, OpPhase, OpRecord, RefMove, ValuedRecord};
 
 use super::{find_pending_move, MoveCause, PendingMove};
 

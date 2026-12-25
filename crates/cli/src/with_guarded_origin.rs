@@ -1,5 +1,6 @@
-use gitio::{Git, GitError};
+use gitio::Git;
 use wuji_system::System;
+use wuji_types::GitError;
 
 use crate::with_op_log;
 

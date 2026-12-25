@@ -3,9 +3,7 @@
 //! order given. Unit tests: oplog's record types and gitio's Oid::parse are plain data; the expected lines are literals
 //! written by hand in oplog's key order (the record's keys, then "values", then "remote" last).
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, RefMove};
-use wuji_types::MarkedRecord;
+use wuji_types::{MarkedRecord, Oid, OpPhase, OpRecord, RefMove};
 
 use super::encoded_records;
 

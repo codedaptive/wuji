@@ -3,7 +3,8 @@ use std::path::Path;
 
 use folders::{restart_zone_waiting, FolderError, RestartZone, Restarted};
 use gitio::Git;
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
+use wuji_types::LockName;
 
 use super::folder_error_report;
 use super::resolve_start::resolve_start;

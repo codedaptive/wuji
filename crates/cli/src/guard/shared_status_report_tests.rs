@@ -1,8 +1,8 @@
 // codechi:test rit
 use std::path::{Path, PathBuf};
 
-use gitio::ConfigScope;
 use land::{GuardState, HookState, SharedHooksPath};
+use wuji_types::ConfigScope;
 
 use super::shared_status_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};

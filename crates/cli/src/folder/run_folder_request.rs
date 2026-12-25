@@ -4,9 +4,9 @@ use crate::args::CutPartner;
 use crate::with_op_log;
 use folders::{clone_build_dirs, make_request_folder_waiting, read_recorded_base, RequestPartner};
 use gitio::Git;
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use wuji_system::System;
-use wuji_types::BuildDirClone;
+use wuji_types::{BuildDirClone, LockName};
 
 use super::{
     add_partners_part, build_output_json, build_output_lines, cut_on_partners, folder_error_report,

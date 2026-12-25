@@ -1,6 +1,6 @@
 // codechi:test zut
-use gitio::Oid;
 use land::Promoted::{Held, Moved, Pushed};
+use wuji_types::Oid;
 
 use super::promoted_report;
 use crate::report::{ExitCode, OutValue::{Bool, Null, Text}};

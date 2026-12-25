@@ -2,7 +2,7 @@
 //! never oplog's Display text. oplog_failure_report calls it for its Protected arm, and commit-files in a zone folder
 //! for the op that moves zone/<zone>.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::landing_refusal;
 use crate::report::{next_word, Report};

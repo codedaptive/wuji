@@ -4,7 +4,7 @@
 
 use ::join::{recorded_base, RecordedBase as JoinRecorded};
 use folders::RecordedBase;
-use oplog::ValuedRecord;
+use wuji_types::ValuedRecord;
 
 use super::recorded_base_of;
 

@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use folders::FolderError;
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::disk_error_report;
 use crate::report::{ExitCode, Report};

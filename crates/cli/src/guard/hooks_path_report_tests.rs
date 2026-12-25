@@ -6,8 +6,8 @@
 
 use std::path::{Path, PathBuf};
 
-use gitio::{ConfigScope, GitError};
 use land::HooksPathError;
+use wuji_types::{ConfigScope, GitError};
 
 use super::hooks_path_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};

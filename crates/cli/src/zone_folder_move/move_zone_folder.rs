@@ -6,7 +6,8 @@
 
 use std::path::Path;
 
-use gitio::{FolderMoveOutcome, Git, IndexTreeError, Oid};
+use gitio::Git;
+use wuji_types::{FolderMoveOutcome, IndexTreeError, Oid};
 
 use super::{find_zone_old, FolderRefusal, ZoneFolderOutcome, ZoneOld};
 use crate::config::{with_receipts, Config};

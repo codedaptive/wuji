@@ -7,7 +7,7 @@ use super::{with_moved_first, ExitCode, OutValue, Report, THE_REPEAT};
 /// `moved` first when given, then the signing line, then one "output: " line per line the signer wrote. The owner is
 /// whoever holds the signing key; the next is to make the key available without a prompt, then THE_REPEAT.
 /// The --json field is the signer's whole output.
-pub(crate) fn commit_signing_report(verb: &str, error: &gitio::GitError, moved: Option<&str>) -> Option<Report> {
+pub(crate) fn commit_signing_report(verb: &str, error: &wuji_types::GitError, moved: Option<&str>) -> Option<Report> {
     let output = error.signing_failed()?.output;
     let mut lines =
         vec!["the commit could not be signed: commit.gpgSign is on in this repository's git config".to_string()];

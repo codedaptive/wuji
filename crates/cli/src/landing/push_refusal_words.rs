@@ -1,4 +1,4 @@
-use gitio::PushRefusal;
+use wuji_types::PushRefusal;
 
 pub(crate) fn push_refusal_words(refusal: &PushRefusal) -> String {
     match refusal {

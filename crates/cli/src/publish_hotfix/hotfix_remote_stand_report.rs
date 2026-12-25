@@ -2,8 +2,8 @@
 //! local origin branch turned into publish-hotfix's report, exit 3, nothing pushed or moved (SPEC-cli 06, the
 //! publish-hotfix row: RemoteBehind and RemoteDiverged as publish's).
 
-use gitio::Oid;
 use land::{CheckedPublish, HotfixJudged, HotfixOutcome, LandRefs};
+use wuji_types::Oid;
 
 use crate::landing::{hotfix_refusal_words, landing_refusal, remote_stand_refusal};
 use crate::report::{OutValue, Report};

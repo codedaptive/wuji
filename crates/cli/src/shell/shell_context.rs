@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use oplog::ProtectedRef;
+use wuji_types::ProtectedRef;
 
 use crate::args::ParsedArgs;
 use crate::config::Config;

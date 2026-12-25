@@ -7,7 +7,7 @@
 //! words for (any other lock error).
 
 use land::SquashError;
-use oplog::{OplogError, WUJI_CHANGE_ID_KEY};
+use wuji_types::{OplogError, WUJI_CHANGE_ID_KEY};
 
 use super::{landing_refusal, oplog_failure_report, ref_missing_refusal};
 use crate::lock::busy_lock_report;

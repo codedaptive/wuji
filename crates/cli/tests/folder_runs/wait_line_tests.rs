@@ -20,12 +20,12 @@ fn remove_drop_reports_folder_lock_wait() {
                 .find(|entry| entry.branch.as_deref() == Some("refs/heads/req/core/task"))
                 .and_then(|entry| entry.admin_dir).unwrap();
             let id = admin_dir.file_name().and_then(|name| name.to_str()).unwrap();
-            let holder = oplog::LockRecord {
+            let holder = wuji_types::LockRecord {
                 pid: std::process::id(), host: oplog::host_name().unwrap(),
                 key: "remove-drop-folder-id-holder".into(), start: None, since: 456,
             };
             let held = oplog::acquire_lock(
-                &f.common, &oplog::LockName::Folder(id.to_owned()), &holder, &oplog::KillPidProbe,
+                &f.common, &wuji_types::LockName::Folder(id.to_owned()), &holder, &oplog::KillPidProbe,
             ).unwrap();
             let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
             command.current_dir(&f.repo.path).env_clear().envs(CHILD_ENV)

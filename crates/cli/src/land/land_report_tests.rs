@@ -6,8 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use ::land::{BatchLandAnswer, BatchMember};
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::land_report;
 use crate::report::{ExitCode, OutValue, Report};

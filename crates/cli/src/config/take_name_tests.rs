@@ -1,7 +1,7 @@
 // codechi:test rit
 //! take_name: a non-empty string, or a refusal naming the key.
 
-use oplog::JsonValue as V;
+use wuji_types::JsonValue as V;
 
 use super::take_name;
 

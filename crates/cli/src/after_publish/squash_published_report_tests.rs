@@ -1,5 +1,5 @@
 // codechi:test zut
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::squash_published_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue::{List, Object, Text}, Report};

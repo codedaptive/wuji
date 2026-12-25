@@ -1,7 +1,7 @@
 // codechi:test rit
 //! would_merge_queries: one git log -p from the integration branch's ref to the squash commit, over the whole tree.
 
-use gitio::{BaselineQuery, Oid};
+use wuji_types::{BaselineQuery, Oid};
 
 use super::would_merge_queries;
 

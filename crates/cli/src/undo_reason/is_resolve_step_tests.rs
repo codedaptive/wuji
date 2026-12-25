@@ -2,7 +2,7 @@
 //! is_resolve_step: a join-rebase op carrying a "join_state" value is a resolve's final join step; a join-rebase
 //! with folder_tree only, another kind, or no values is not.
 
-use oplog::{OpPhase, OpRecord, ValuedRecord};
+use wuji_types::{OpPhase, OpRecord, ValuedRecord};
 
 use super::is_resolve_step;
 

@@ -1,7 +1,8 @@
 // codechi:test rit
 use std::fs;
 
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 use crate::{json, support::{raw, set_identity, write, Fixture}};
 
 const MAIN: &str = "refs/heads/main";

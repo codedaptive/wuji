@@ -1,9 +1,9 @@
 use crate::{cid::CID, hook_bin::hook_bin, refs::refs, support::{raw, Fixture, CHILD_ENV}};
-use gitio::{Git, Oid};
-use oplog::{WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY};
+use gitio::Git;
 use std::{ffi::OsString, io::Write, path::PathBuf, process::{Command, Output, Stdio}};
 use testkit::{path_with_first, real_git};
 use wuji_system::System;
+use wuji_types::{Oid, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY};
 
 /// `env` is what the guard's git and ccwuji children get beside CHILD_ENV: a PATH with hook_bin's `ccwuji` (this build)
 /// first, so the installed hooks' `exec ccwuji` runs it, and any variable a test adds (WUJI_OP).

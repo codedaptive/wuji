@@ -3,7 +3,7 @@
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
-use oplog::{parse_json, JsonValue};
+use wuji_types::{parse_json, JsonValue};
 
 use super::{utc_seconds, RepoSavings, SavingsSums};
 

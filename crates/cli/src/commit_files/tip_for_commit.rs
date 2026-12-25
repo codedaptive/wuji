@@ -5,8 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
-use gitio::{Git, IndexTreeError, Oid};
+use gitio::Git;
 use oplog::read_op_log;
+use wuji_types::{IndexTreeError, Oid};
 
 use super::read_pending_commit::read_pending_commit;
 use super::{stopped_run_refusal, zone_off_tip_refusal};

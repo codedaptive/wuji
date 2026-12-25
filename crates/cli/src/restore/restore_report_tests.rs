@@ -4,8 +4,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
-use oplog::{ApplyOutcome, OpPhase, OpRecord, OpResult, RefMove};
+use wuji_types::{ApplyOutcome, Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 use super::restore_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};

@@ -1,7 +1,7 @@
 //! The git floor check every verb but the exempt ones makes before anything else runs.
 //! Unit tests: shell/git_floor_tests.
 
-use gitio::{GitError, Version};
+use wuji_types::{GitError, Version};
 
 use super::{checks_git_floor, git_floor_report};
 use crate::report::Report;

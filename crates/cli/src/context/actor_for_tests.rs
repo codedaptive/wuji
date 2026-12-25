@@ -1,6 +1,6 @@
 // codechi:test rit
 use folders::{FolderKind, FolderRecord};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::actor_for;
 use crate::args::{LockNeed, VerbKind, VerbSpec, VERBS};

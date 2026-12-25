@@ -1,7 +1,8 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 
 use super::{integration_folder, integration_move_error_report, RefusedMoveNext};
 use crate::config::Config;

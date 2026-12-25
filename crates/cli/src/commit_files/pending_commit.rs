@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The run of ccwuji commit-files in a zone folder that passed the tip check at `tip` for `paths` and has not yet moved
 /// zone/<zone>, kept in the folder's git dir as wuji-commit-files-pending.

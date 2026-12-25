@@ -5,8 +5,7 @@
 //! line, byte for byte, is the integration test json_log_holds_the_logs_own_line in
 //! crates/cli/tests/log_restore_runs/run_log_tests.rs.
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, RefMove};
+use wuji_types::{Oid, OpPhase, OpRecord, RefMove};
 
 use super::log_report;
 use crate::report::{ExitCode, OutValue, Report};

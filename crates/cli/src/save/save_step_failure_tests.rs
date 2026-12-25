@@ -2,9 +2,10 @@
 //! save_step_failure: save's own lines for its Git, Trailers, ChangeId and Oplog errors, and every other error
 //! passed to save_error_report. Unit tests: the errors are built as data.
 
-use gitio::GitError;
-use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
+use wuji_types::{
+    ChangeIdError, GitError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY,
+};
 
 use super::{save_error_report, save_step_failure};
 use crate::report::{ExitCode, Report};
@@ -116,7 +117,7 @@ const MOVED: &str = "the snapshot ref moved as the work was saved first";
 
 #[test]
 fn refusal_puts_earlier_snapshot_move_first() {
-    let head = gitio::Oid::parse("1111111111111111111111111111111111111111").unwrap();
+    let head = wuji_types::Oid::parse("1111111111111111111111111111111111111111").unwrap();
     assert_eq!(
         save_step_failure(&SnapshotError::ChangeIdMissing { head }, Some(MOVED)),
         Report {

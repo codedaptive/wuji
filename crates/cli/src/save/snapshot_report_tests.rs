@@ -7,8 +7,8 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use gitio::Oid;
 use snapshot::{FormatterResult, FormatterRun, RefusedFile, SnapshotOutcome};
+use wuji_types::Oid;
 
 use super::snapshot_report;
 use crate::report::{ExitCode, OutValue, Report};

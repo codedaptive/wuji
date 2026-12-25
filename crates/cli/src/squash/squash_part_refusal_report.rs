@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
 use land::{SquashPart, SquashPartAnswer};
+use wuji_types::Oid;
 
 use crate::landing::landing_refusal;
 use crate::report::{failure_report, next_word, ExitCode, OutValue, Report};

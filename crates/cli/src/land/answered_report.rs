@@ -2,8 +2,9 @@ use std::path::Path;
 use std::time::Duration;
 
 use ::land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash};
-use gitio::{Git, Oid};
+use gitio::Git;
 use oplog::read_op_log;
+use wuji_types::Oid;
 
 use super::land_report;
 use super::run_land::VERB;

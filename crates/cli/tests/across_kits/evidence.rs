@@ -4,9 +4,10 @@
 //! guard_decide_with_packs} and real Gitio/Oplog through the binary and installed Git hooks.
 //! Each Harness owns its throwaway repositories; raw Git is the independent ref/state oracle.
 use crate::{bisect_backup::fixture::Harness, json::{check, Report}, support::{write_fixture_rule, ZONE}};
-use gitio::{Git, Oid};
+use gitio::Git;
 use std::{fs, path::Path, process::{Command, Output}};
 use testkit::{path_with_first, real_git};
+use wuji_types::Oid;
 
 const MAIN: &str = "refs/heads/main";
 const INTEGRATION: &str = "refs/heads/integration";

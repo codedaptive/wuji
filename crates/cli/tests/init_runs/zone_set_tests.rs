@@ -2,7 +2,8 @@
 
 use std::fs;
 
-use oplog::{JsonValue, KillPidProbe, LockName, LockRecord};
+use oplog::KillPidProbe;
+use wuji_types::{JsonValue, LockName, LockRecord};
 use crate::{json::{self, Value}, support::{Fixture, ZoneConfig}};
 
 struct Case {
@@ -92,8 +93,8 @@ fn zone_set_cases() {
             lines.push("a folder made from now on takes these; one already made keeps its paths until it is refreshed".into());
             assert_eq!(report.strings("lines"), lines);
             assert_eq!(report.text("next"), "ccwuji folder refresh <zone folder path> --actor <name>");
-            let old_json = oplog::parse_json(&before).unwrap();
-            let new_json = oplog::parse_json(&after).unwrap();
+            let old_json = wuji_types::parse_json(&before).unwrap();
+            let new_json = wuji_types::parse_json(&after).unwrap();
             assert_eq!(member(&old_json, "evidence"), &JsonValue::Object(vec![
                 ("land".into(), JsonValue::Array(vec![JsonValue::String("approval".into())])),
                 ("publish".into(), JsonValue::Array(vec![JsonValue::String("tests-passed".into())])),
@@ -135,7 +136,7 @@ fn zone_set_keeps_json_keys_and_leaves_toml_merge_rules_out() {
     fs::write(f.common.join("wuji/config.toml"), "[merge]\nunion_tables = { \"Cargo.lock\" = \"package\" }\n").unwrap();
     let args = ["--json", "--actor", "test", "zone", "set", "core=lib"];
     json::check(f.command(&f.git.repo, &args).output().unwrap(), "zone", 0, "set");
-    let config = oplog::parse_json(&fs::read_to_string(f.common.join("wuji/config.json")).unwrap()).unwrap();
+    let config = wuji_types::parse_json(&fs::read_to_string(f.common.join("wuji/config.json")).unwrap()).unwrap();
     let second = f.command(&f.git.repo, &args).output().unwrap();
     assert_eq!(member(&config, "join_wait_seconds"), &JsonValue::Number(90));
     let tables = member(member(&config, "merge"), "union_tables");

@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 
 use folders::FolderError;
-use oplog::LockError;
+use wuji_types::LockError;
 
 use super::folder_error_text;
 

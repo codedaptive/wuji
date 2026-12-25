@@ -7,8 +7,8 @@
 
 use std::path::PathBuf;
 
-use gitio::GitError;
 use snapshot::SnapshotError;
+use wuji_types::GitError;
 
 use super::saved_state_report;
 use crate::report::{ExitCode, Report};

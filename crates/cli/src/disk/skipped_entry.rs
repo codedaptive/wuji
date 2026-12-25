@@ -1,5 +1,5 @@
 use folders::{FolderKind, SkipKind, SkippedFolder};
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 use crate::report::{fill_next_words, next_word, shell_word};
 

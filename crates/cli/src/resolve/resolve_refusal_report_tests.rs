@@ -12,8 +12,7 @@
 use std::io::Error;
 use std::path::PathBuf;
 
-use gitio::Oid;
-use wuji_types::{JoinRunError, MarkedFile};
+use wuji_types::{JoinRunError, MarkedFile, Oid};
 
 use super::resolve_refusal_report;
 use crate::report::{ExitCode, Report};

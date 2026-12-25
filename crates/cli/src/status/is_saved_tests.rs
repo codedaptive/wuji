@@ -2,7 +2,7 @@
 //! is_saved: a folder is saved only when its tree equals its branch tip's tree; a tree that equals only the
 //! snapshot's tree is not saved.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::is_saved;
 

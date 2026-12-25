@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{MoveBlock, RefusedMoveNext};
 use crate::report::{ExitCode, OutValue, Report};

@@ -1,4 +1,5 @@
-use gitio::{Git, GitError, MergeTreeOutcome, Oid};
+use gitio::Git;
+use wuji_types::{GitError, MergeTreeOutcome, Oid};
 
 use crate::config::{with_receipts, Config};
 

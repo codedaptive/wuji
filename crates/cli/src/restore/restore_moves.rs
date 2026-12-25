@@ -12,9 +12,8 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{
-    check_restore_ref_names, find_done_record, plan_restore, read_op_log, read_ref_value, OplogError, RefMove,
-};
+use oplog::{check_restore_ref_names, find_done_record, plan_restore, read_op_log, read_ref_value};
+use wuji_types::{OplogError, RefMove};
 
 /// The moves and whether they are a repeat's. When the op log has a done record with `key`, its moves and true: the
 /// restore already ran, and oplog::restore will answer Repeated with that record, so a repeat checks and moves the

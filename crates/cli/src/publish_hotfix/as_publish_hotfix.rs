@@ -1,7 +1,7 @@
 //! as_publish_hotfix: a report publish's own report pieces gave, told as publish-hotfix's, so its refusals read as
 //! publish's do without a copy of their words (SPEC-cli 06: EvidenceMissing and OriginUnevidenced "as publish's").
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::landing::PUBLISH_AGAIN;
 use crate::report::Report;

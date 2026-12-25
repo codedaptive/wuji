@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use folders::{FolderKind, FolderRecord, UnsavedCounts};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{holds_line, FolderHolds, JoinedAnswer};
 

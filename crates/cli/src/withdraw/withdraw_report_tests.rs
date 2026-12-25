@@ -1,7 +1,6 @@
 // codechi:test rit
-use gitio::Oid;
 use land::WithdrawAnswer;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::withdraw_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};

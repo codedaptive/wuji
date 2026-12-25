@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use ::land::Squash;
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::report::{ExitCode, OutValue, Report};
 

@@ -2,7 +2,7 @@
 use std::path::Path;
 
 use folders::{AttemptsStopped, FolderError};
-use oplog::LockError;
+use wuji_types::LockError;
 
 use super::attempts_stopped_report;
 use crate::report::{ExitCode, OutValue, Report};

@@ -2,8 +2,8 @@
 
 use std::path::PathBuf;
 
-use gitio::StatusPaths;
 use snapshot::left_out_by_folder;
+use wuji_types::StatusPaths;
 
 /// Of `paths`' changed and untracked paths (merged, sorted by path, each once; the conflicted paths are not
 /// read), those snapshot's left_out_by_folder leaves out: under `target`, `node_modules` or `.build` at any depth,

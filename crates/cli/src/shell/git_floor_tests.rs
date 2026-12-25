@@ -3,7 +3,7 @@
 
 use std::cell::Cell;
 
-use gitio::Version;
+use wuji_types::Version;
 
 use super::below_floor::below_floor;
 use super::{git_floor, git_floor_report};

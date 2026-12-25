@@ -3,7 +3,7 @@
 
 use ::join::{Partner, RequestBase};
 use folders::{RecordedBase, RequestPartner};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::request_base_of;
 

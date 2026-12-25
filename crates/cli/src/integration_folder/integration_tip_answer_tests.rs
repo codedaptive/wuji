@@ -2,7 +2,7 @@
 //! integration_tip_answer: an existing branch is its tip; a missing one is refused before a write and a failure after
 //! it; a read git failed is a failure either way.
 
-use gitio::{GitError, Oid};
+use wuji_types::{GitError, Oid};
 
 use super::{integration_tip_answer, TipRead};
 use crate::report::ExitCode;

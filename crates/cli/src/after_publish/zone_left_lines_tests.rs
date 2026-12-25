@@ -4,8 +4,8 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
 use land::ZoneMove;
+use wuji_types::Oid;
 
 use super::{zone_left_lines, ZonePauseOutcome};
 

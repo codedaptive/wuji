@@ -2,7 +2,7 @@
 //! A bare type; resolve_report_tests exercises it.
 
 use ::join::JoinAnswer;
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::join::PendingMove;
 

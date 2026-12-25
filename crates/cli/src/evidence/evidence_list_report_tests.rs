@@ -2,8 +2,8 @@
 //! evidence_list_report: the records, the unreadable entries, then the land and publish gaps, under no rule, an empty
 //! rule and a rule with names, with the JSON `records` and `missing`.
 
-use gitio::Oid;
 use land::{EvidenceEntry, EvidenceGap, EvidenceRecord, EvidenceRule};
+use wuji_types::Oid;
 
 use super::evidence_list_report;
 use crate::report::{ExitCode, OutValue};

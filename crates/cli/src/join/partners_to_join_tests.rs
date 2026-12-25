@@ -4,7 +4,7 @@
 
 use ::join::PartnerName;
 use folders::{RecordedBase, RequestPartner};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::partners_to_join;
 

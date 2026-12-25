@@ -1,10 +1,10 @@
 use ::join::AbsorbAnswer;
 use folders::attempts_left;
-use gitio::Oid;
 use oplog::KillPidProbe;
 use snapshot::{refused_paths, saved_paths, snapshot_folder_formatted, SaveRule};
 use wuji_api::LogOps;
 use wuji_system::System;
+use wuji_types::Oid;
 
 use super::{absorb_join_refusal, absorb_paths, absorb_refusal, absorb_report, nothing_to_absorb_report};
 use crate::args::no_arguments_report;

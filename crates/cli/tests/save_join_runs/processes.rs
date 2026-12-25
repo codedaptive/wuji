@@ -34,19 +34,19 @@ fn killed_cli_after_actual_rebase_transaction_recovers_then_moves_folder_before_
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
     assert_eq!(fs::read_to_string(dir.join("git-path-kill-shim.count")).unwrap().lines().count(), 1);
     let holder = oplog::decode_lock_record(&fs::read_to_string(f.lock_path()).unwrap()).unwrap();
-    assert_eq!(KillPidProbe.pid_state(holder.pid), oplog::PidState::Dead, "kernel wait/reap BEFORE releasing the git shim");
+    assert_eq!(KillPidProbe.pid_state(holder.pid), wuji_types::PidState::Dead, "kernel wait/reap BEFORE releasing the git shim");
     let new = f.head(); assert_ne!(new, old); assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(zone.clone()));
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![zone]);
     assert_eq!(f.blob(&new, "src/file"), b"topic work\n"); assert_eq!(f.blob(&new, "src/upstream"), b"upstream work\n");
     assert!(!f.request.join("src/upstream").exists(), "the app has not moved the folder yet");
     let records = f.records();
-    let intent = records.iter().find(|r| r.kind == "join-rebase" && r.phase == oplog::OpPhase::Intent).unwrap();
+    let intent = records.iter().find(|r| r.kind == "join-rebase" && r.phase == wuji_types::OpPhase::Intent).unwrap();
     assert_eq!(oplog::open_intent(&f.common, &intent.op_id).unwrap(), Some(intent.moves.clone()));
     let report = f.report(&["--json", "join"], "join", 0, "joined");
     assert_eq!(report.text("finished_move_from"), old.as_str()); assert_eq!(report.text("finished_move_to"), new.as_str());
     assert!(!report.flag("saved_written"), "folder catch-up must happen BEFORE saving, not save the old folder as new work");
     assert_eq!(f.head(), new); assert_eq!(fs::read(f.request.join("src/upstream")).unwrap(), b"upstream work\n");
-    assert_eq!(f.records().iter().filter(|r| r.kind == "join-rebase" && r.phase == oplog::OpPhase::Done).count(), 1);
+    assert_eq!(f.records().iter().filter(|r| r.kind == "join-rebase" && r.phase == wuji_types::OpPhase::Done).count(), 1);
     assert_eq!(oplog::open_intent(&f.common, &intent.op_id).unwrap(), None); assert!(!f.lock_path().exists());
     let before = f.observe(); f.report(&["--json", "join"], "join", 0, "joined"); assert_eq!(f.observe(), before);
 }

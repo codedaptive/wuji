@@ -1,5 +1,5 @@
 // codechi:test rit
-use gitio::{GitError, Version};
+use wuji_types::{GitError, Version};
 
 use super::below_floor::below_floor;
 use super::git_floor_report;

@@ -5,9 +5,8 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
-use oplog::ChangeId;
 use snapshot::{RefusedFile, SaveOutcome, SavedChange, SavedPath};
+use wuji_types::{ChangeId, Oid};
 
 use super::{save_part, MoveCause, PendingMove};
 use crate::report::OutValue;

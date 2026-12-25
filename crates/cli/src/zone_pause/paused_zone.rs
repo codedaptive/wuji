@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// `folder` is the zone folder whose git dir holds the pause; `commit` the commit whose replay onto `origin`
 /// conflicted; `files` the conflicted paths; `resolved` the conflicted paths of the rounds already resolved;

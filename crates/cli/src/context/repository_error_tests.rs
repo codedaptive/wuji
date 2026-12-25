@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::{repository_error, ContextError};
 

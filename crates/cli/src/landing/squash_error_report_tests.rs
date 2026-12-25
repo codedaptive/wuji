@@ -5,11 +5,10 @@
 
 use std::path::PathBuf;
 
-use gitio::{GitError, Oid};
 use land::SquashError;
-use oplog::{
-    ChangeIdError, LockError, LockRecord, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY,
-    WUJI_SQUASH_OF_KEY,
+use wuji_types::{
+    ChangeIdError, GitError, LockError, LockRecord, Oid, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError,
+    WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY,
 };
 
 use super::{ref_missing_refusal, squash_error_report};

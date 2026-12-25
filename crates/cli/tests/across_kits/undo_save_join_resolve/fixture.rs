@@ -1,8 +1,7 @@
 pub use crate::snapshot_overlap_disk_sweep::fixture::{ref_at, World};
 use crate::{json::{check, Report}, support::REQUEST};
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord};
 use std::{fs, path::{Path, PathBuf}};
+use wuji_types::{Oid, OpPhase, OpRecord};
 
 pub fn observe(w: &World) -> (crate::snapshot_overlap_disk_sweep::fixture::Observation, Vec<(PathBuf, Vec<u8>)>) {
     fn collect(root: &Path, dir: &Path, files: &mut Vec<(PathBuf, Vec<u8>)>) {
@@ -57,7 +56,7 @@ pub fn kill_before_step(w: &World, verb: &str, kind: &str) {
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
     let holder = fs::read_to_string(w.s.f.lock_path()).unwrap();
     let pid = oplog::decode_lock_record(&holder).unwrap().pid;
-    assert_eq!(oplog::PidProbe::pid_state(&oplog::KillPidProbe, pid), oplog::PidState::Dead, "the killed lock holder must be reaped");
+    assert_eq!(oplog::PidProbe::pid_state(&oplog::KillPidProbe, pid), wuji_types::PidState::Dead, "the killed lock holder must be reaped");
     assert_eq!(done(w, kind).len(), 1, "the real op must be durably Done before the missing folder step");
 }
 // A git shim script and a signal: only killed.rs, whose cases need the kill shim, reads it.

@@ -1,5 +1,5 @@
-use gitio::Oid;
 use land::Promoted;
+use wuji_types::Oid;
 
 use super::VERB;
 use crate::report::{ExitCode, OutValue, Report};

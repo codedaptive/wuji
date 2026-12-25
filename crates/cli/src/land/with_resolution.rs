@@ -1,7 +1,7 @@
 //! with_resolution: a landed `ccwuji land --resolution` report with the resolution the landing state records for
 //! its squash.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::report::{OutValue, Report};
 

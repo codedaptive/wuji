@@ -2,8 +2,8 @@
 //! SPEC-cli 06/ADR 0047: run_after_publish joins Land zone replay with the Folders merge record and Gitio index.
 //! A zone branch may advance while its test folder stays on its recorded partner merge until an explicit refresh.
 use crate::{after_publish::fixture::World, json, support::raw};
-use gitio::Oid;
 use std::fs;
+use wuji_types::Oid;
 
 #[test]
 fn after_publish_reports_on_merge_and_preserves_that_zone_folder_until_plain_refresh() {

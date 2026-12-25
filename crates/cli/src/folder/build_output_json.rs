@@ -1,5 +1,4 @@
-use wuji_types::BuildDirClone;
-use oplog::write_json_string;
+use wuji_types::{write_json_string, BuildDirClone};
 
 /// One encoded object per clone, in the order given, for `OutValue::Raw`: `{"dir":..,"outcome":..}` with outcome
 /// "shared", "absent", "kept", "copied" or "refused"; a refused dir adds `"why":..` after the outcome.

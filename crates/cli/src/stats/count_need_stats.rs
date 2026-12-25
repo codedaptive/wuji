@@ -5,7 +5,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
 use folders::{requests_made, NeedLog, NeedRecord};
-use oplog::OpRecord;
+use wuji_types::OpRecord;
 
 use super::{NeedStats, ZoneCounts};
 

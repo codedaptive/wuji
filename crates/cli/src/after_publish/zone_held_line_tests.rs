@@ -1,7 +1,7 @@
 // codechi:test rit
 //! zone_held_line: the zone, its join lock and the holder's pid, host and since.
 
-use oplog::LockRecord;
+use wuji_types::LockRecord;
 
 use super::zone_held_line;
 

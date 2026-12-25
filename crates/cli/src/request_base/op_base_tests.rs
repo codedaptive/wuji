@@ -4,8 +4,7 @@
 //! None; a value that does not decode is an error naming its key.
 
 use folders::{RecordedBase, RequestPartner};
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, ValuedRecord};
+use wuji_types::{Oid, OpPhase, OpRecord, ValuedRecord};
 
 use super::op_base;
 

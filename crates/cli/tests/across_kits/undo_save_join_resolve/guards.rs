@@ -1,8 +1,9 @@
 // codechi:test rit
 //! CLI undo shell setup/locked_act -> actual folder context, config and Oplog join lock.
 use super::fixture::*;
-use oplog::{KillPidProbe, LockName, LockRecord};
+use oplog::KillPidProbe;
 use std::fs;
+use wuji_types::{LockName, LockRecord};
 
 #[test]
 fn actual_live_join_lock_refuses_undo_with_the_complete_holder_report_and_no_act() {

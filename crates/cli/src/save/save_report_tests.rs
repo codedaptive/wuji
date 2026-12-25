@@ -8,9 +8,8 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use gitio::Oid;
-use oplog::ChangeId;
 use snapshot::{FormatterResult, FormatterRun, RefusedFile, SaveOutcome, SavedChange, SavedPath};
+use wuji_types::{ChangeId, Oid};
 
 use super::{save_report, saved_part};
 use crate::join::{MoveCause, PendingMove};

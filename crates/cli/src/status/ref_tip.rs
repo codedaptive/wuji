@@ -4,7 +4,8 @@
 //! through the binary: crates/cli/tests/status_need_runs (the status tests, via read_tips) and
 //! crates/cli/tests/folder_runs/run_folder_remove_tests.rs (a request whose branch is gone, via branch_tip_tree).
 
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 
 use super::missing_branch_report;
 use crate::report::{failure_report, Report};

@@ -5,9 +5,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
-use oplog::{LockError, LockRecord, OpPhase, OpRecord, OplogError};
-use wuji_types::{JoinError, JoinRunError};
+use wuji_types::{JoinError, JoinRunError, LockError, LockRecord, Oid, OpPhase, OpRecord, OplogError};
 
 use super::absorb_join_refusal;
 use crate::report::{ExitCode, OutValue, Report};
@@ -90,7 +88,7 @@ fn absorb_join_refusal_answers() {
     let failed = absorb_join_refusal(&op_failed(), Some(MOVED));
     assert_eq!(failed.lines.len(), 2, "moved first, failed");
     assert_eq!(failed.lines[0], MOVED, "moved first, failed");
-    let signing = gitio::GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
+    let signing = wuji_types::GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
     let unsigned = absorb_join_refusal(&JoinRunError::Git(signing), Some(MOVED));
     assert_eq!(unsigned.verb, "absorb", "moved first, signing");
     assert_eq!(unsigned.outcome, "signing-failed", "moved first, signing");

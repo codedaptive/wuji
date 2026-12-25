@@ -2,8 +2,8 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
 use ::join::PausedJoin;
+use wuji_types::Oid;
 
 use super::{index_back_tree, MoveCause, PendingMove};
 

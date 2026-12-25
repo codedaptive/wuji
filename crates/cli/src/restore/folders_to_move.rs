@@ -14,9 +14,9 @@ use std::path::PathBuf;
 
 use folders::FolderKind;
 use gitio::Git;
-use oplog::RefMove;
 use snapshot::{folder_saved_state, snapshot_ref_name};
 use wuji_system::System;
+use wuji_types::RefMove;
 
 use super::{ref_moved_on, snapshot_value_to_check, FolderOnRef};
 use crate::config::SnapshotSettings;

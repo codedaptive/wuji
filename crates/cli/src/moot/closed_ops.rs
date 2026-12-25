@@ -1,6 +1,6 @@
 //! closed_ops: the intents a start-up recover closed, as a record's `ops` (SPEC-cli 01, "The MOOT-aware mode").
 
-use oplog::{OpPhase, OpRecord};
+use wuji_types::{OpPhase, OpRecord};
 
 /// For each record in order: its op id with "done" for phase Done, "rolled-back" for Failed; an Intent is skipped.
 pub fn closed_ops(records: &[OpRecord]) -> Vec<(String, &'static str)> {

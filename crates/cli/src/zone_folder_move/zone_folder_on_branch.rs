@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Worktree;
+use wuji_types::Worktree;
 
 /// The path of the first worktree in `worktrees`, in the order given, that is neither bare nor prunable and has
 /// `refs/heads/zone/<zone>` checked out; None when there is none.

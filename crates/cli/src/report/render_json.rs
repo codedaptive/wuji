@@ -1,6 +1,6 @@
 //! A report as one line of JSON.
 
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 use super::{fill_next_words, ExitCode, OutValue, Report};
 use crate::json::write_json_strings;

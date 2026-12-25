@@ -1,7 +1,8 @@
 // codechi:test rit
 use wuji_system::System;
 use crate::{json::check, paused::Paused, support::*};
-use oplog::{KillPidProbe, LockName, LockRecord};
+use oplog::KillPidProbe;
+use wuji_types::{LockName, LockRecord};
 use std::fs;
 use std::time::Duration;
 

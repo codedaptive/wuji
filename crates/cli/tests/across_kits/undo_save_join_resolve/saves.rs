@@ -2,7 +2,7 @@
 //! CLI run_save/run_undo -> real Snapshot save, Oplog reverse, Gitio index and Folders attempt isolation.
 use super::fixture::*;
 use crate::support::{raw, write, REQUEST, SNAP};
-use gitio::Oid;
+use wuji_types::Oid;
 use std::fs;
 
 #[test]

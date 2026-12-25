@@ -1,7 +1,7 @@
 // codechi:test rit
 //! take_members: one slot per expected key; non-objects, unknown keys and repeats refused by place.
 
-use oplog::JsonValue as V;
+use wuji_types::JsonValue as V;
 
 use super::take_members;
 

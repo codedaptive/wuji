@@ -2,7 +2,7 @@
 //! ref_moved_on: a repeat leaves a folder whose ref no longer holds the record's new value (or is missing); a first
 //! attempt never does.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::ref_moved_on;
 

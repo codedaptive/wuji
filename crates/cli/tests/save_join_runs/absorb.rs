@@ -1,6 +1,7 @@
 // codechi:test rit
 use std::{collections::BTreeMap, fs, path::Path, process::{Command, Output, Stdio}};
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 use crate::{json::{self, Value}, support::{Config, OwnDir, ZoneConfig, CHILD_ENV, write_fixture_config}};
 

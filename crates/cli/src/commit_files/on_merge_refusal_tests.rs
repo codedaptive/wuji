@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use folders::{RecordedBase, RequestPartner};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::on_merge_refusal;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};

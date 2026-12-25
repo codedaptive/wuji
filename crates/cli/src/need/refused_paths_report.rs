@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::report::{path_why_value, ExitCode, OutValue, Report};
 

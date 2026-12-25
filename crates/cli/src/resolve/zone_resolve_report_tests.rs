@@ -5,9 +5,8 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
 use land::{ZoneMove, ZoneReplayPause, ZoneResolved};
-use wuji_types::OpenRequest;
+use wuji_types::{Oid, OpenRequest};
 
 use super::{zone_resolve_report, IndexAt, ResolvedFolder};
 use crate::report::{ExitCode, OutValue};

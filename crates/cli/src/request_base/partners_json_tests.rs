@@ -2,7 +2,7 @@
 //! partners_json: each RequestPartner as one encoded JSON object, in order, with the zone escaped.
 
 use folders::RequestPartner;
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::partners_json;
 

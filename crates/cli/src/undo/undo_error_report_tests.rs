@@ -10,8 +10,7 @@
 use std::io;
 use std::path::PathBuf;
 
-use gitio::{GitError, Oid};
-use oplog::{LockError, LockRecord, OplogError, RefMove};
+use wuji_types::{GitError, LockError, LockRecord, Oid, OplogError, RefMove};
 
 use super::undo_error_report;
 use crate::report::{ExitCode, OutValue, Report};

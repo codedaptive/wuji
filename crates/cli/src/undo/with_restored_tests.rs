@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use ::join::{PausedJoin, RestoredJoin};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::with_restored;
 use crate::report::{ExitCode, OutValue, Report};

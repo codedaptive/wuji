@@ -5,8 +5,8 @@
 
 use std::path::Path;
 
-use gitio::ConfigScope;
 use land::HooksPathError;
+use wuji_types::ConfigScope;
 
 use crate::report::{failure_report, next_word, ExitCode, OutValue, Report};
 

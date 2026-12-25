@@ -2,9 +2,9 @@ use std::path::{Path, PathBuf};
 
 use gitio::Git;
 use land::ZoneRequests;
-use oplog::{read_op_log, KillPidProbe, LockName, OpRecord};
+use oplog::{read_op_log, KillPidProbe};
 use wuji_system::System;
-use wuji_types::Settled;
+use wuji_types::{LockName, OpRecord, Settled};
 
 use super::{
     after_publish_error_report, after_publish_failure, after_publish_report, parse_after_publish_args, read_named_zones,

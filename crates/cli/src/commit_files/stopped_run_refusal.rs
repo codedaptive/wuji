@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::report::{next_word, ExitCode, OutValue, Report};
 

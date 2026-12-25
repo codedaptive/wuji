@@ -2,7 +2,7 @@
 //! Resolved land and publish through the CLI in disposable repositories.
 use super::fixture::{Landing, NO_EVIDENCE};
 use crate::{json::{check, Value}, support::raw};
-use gitio::Oid;
+use wuji_types::Oid;
 
 fn land(s: &Landing, commit: &Oid, resolution: &Oid, exit: i32, outcome: &str) -> crate::json::Report {
     check(s.command("land", Some(commit.as_str())).args(["--resolution", resolution.as_str()]).output().unwrap(), "land", exit, outcome)

@@ -2,9 +2,8 @@
 //! rereview_error_report: NotSameChange (with and without change ids) and NoParent in the cli's own words. The Git
 //! and Trailers cases are integration tests to write (see rereview_error_report.rs).
 
-use gitio::Oid;
 use land::RereviewError;
-use oplog::{ChangeId, WUJI_CHANGE_ID_KEY};
+use wuji_types::{ChangeId, Oid, WUJI_CHANGE_ID_KEY};
 
 use super::rereview_error_report;
 use crate::report::{ExitCode, OutValue, Report};

@@ -1,8 +1,9 @@
 // codechi:test rit
 use crate::{json::{check, Report}, support::{oid, raw, set_identity, write, OwnDir, CHILD_ENV}};
-use gitio::{Git, Oid};
+use gitio::Git;
 use std::{fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}};
 use testkit::{path_with_first, real_git};
+use wuji_types::Oid;
 
 const CID: &str = "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk";
 const REQUEST: &str = "refs/heads/req/core/task";

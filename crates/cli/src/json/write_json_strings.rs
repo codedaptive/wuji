@@ -1,6 +1,6 @@
 //! An array of strings as JSON text.
 
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 /// Appends `items` to `out` as a JSON array, each item quoted by oplog::write_json_string, no spaces.
 pub(crate) fn write_json_strings(out: &mut String, items: &[String]) {

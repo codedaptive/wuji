@@ -24,10 +24,10 @@ fn guard_hotfix_evidence_allows_origin_move() {
     let end = start + config[start..].find('}').unwrap() + 1;
     config.replace_range(start..end, "\"evidence\":{\"land\":[],\"publish\":[\"tests\"],\"hotfix\":[\"security\"]}");
     fs::write(path, config).unwrap();
-    let op = oplog::Op {
+    let op = wuji_types::Op {
         op_id: "hotfix-guard-test".into(), key: "hotfix-guard-test".into(), kind: "publish-hotfix".into(),
         actor: "test".into(), reason: "hotfix".into(), at: 1_700_000_000,
-        moves: vec![oplog::RefMove { refname: "refs/heads/main".into(), old: Some(g.f.base.clone()), new: g.new.clone() }],
+        moves: vec![wuji_types::RefMove { refname: "refs/heads/main".into(), old: Some(g.f.base.clone()), new: g.new.clone() }],
     };
     oplog::append_op_record(&g.f.common, &oplog::intent_record(&op)).unwrap();
     g.env.push((wuji_types::WUJI_OP_ENV.into(), "hotfix-guard-test".into()));

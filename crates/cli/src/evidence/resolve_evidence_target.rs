@@ -6,7 +6,8 @@
 //! a commit id, and a word naming no commit (exit 3, nothing written).
 //! Integration tests to write (crates/cli/tests): a branch name; a change ID no squash ref carries (exit 3).
 
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 
 use super::{unknown_target_report, EvidenceTarget};
 use crate::landing::{resolve_squash, SquashName};

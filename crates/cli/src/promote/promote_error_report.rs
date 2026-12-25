@@ -1,5 +1,5 @@
 use land::{GuardFile, PromoteError};
-use oplog::OplogError;
+use wuji_types::OplogError;
 
 use super::VERB;
 use crate::landing::{landing_refusal, oplog_failure_report, push_refusal_words};

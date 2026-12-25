@@ -1,9 +1,8 @@
 // codechi:test rit
 //! hooked_squash_error_report: each HookedCommitSquashError arm's report.
 
-use gitio::{HookedCommitRefusal, Oid};
 use land::{HookedCommitSquashError, SquashError};
-use oplog::WUJI_ZONE_KEY;
+use wuji_types::{HookedCommitRefusal, Oid, WUJI_ZONE_KEY};
 
 use super::{hooked_squash_error_report, squash_error_report};
 use crate::report::{ExitCode, OutValue, Report};

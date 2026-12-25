@@ -1,7 +1,8 @@
 // codechi:test rit
 use crate::support::*;
-use oplog::{KillPidProbe, LockName, LockRecord, Op, OpPhase, RefMove};
+use oplog::KillPidProbe;
 use std::fs;
+use wuji_types::{LockName, LockRecord, Op, OpPhase, RefMove};
 
 #[test]
 fn live_join_lock_refuses_join_and_save_with_exact_holder_and_no_act() {

@@ -5,10 +5,10 @@
 
 use std::path::PathBuf;
 
-use gitio::{GitError, Oid};
 use land::{LandError, LandingStateError, SquashError};
-use oplog::{
-    ChangeIdError, LockError, LockRecord, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_ZONE_KEY,
+use wuji_types::{
+    ChangeIdError, GitError, LockError, LockRecord, Oid, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError,
+    WUJI_ZONE_KEY,
 };
 
 use super::land_error_report;

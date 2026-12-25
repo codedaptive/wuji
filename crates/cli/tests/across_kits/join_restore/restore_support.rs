@@ -3,11 +3,10 @@ use super::commit::commit;
 use super::git_out::git_out;
 use super::support::Fixture;
 use super::tree::tree;
-use gitio::Oid;
 use join::{JoinAnswer, PausedJoin, RestoredJoin};
-use oplog::{ApplyOutcome, OpCaller, OpPhase, ValuedRecord};
+use oplog::OpCaller;
 use std::{fs, path::PathBuf};
-use wuji_types::JoinRunError;
+use wuji_types::{ApplyOutcome, JoinRunError, Oid, OpPhase, ValuedRecord};
 
 pub(super) const REQUEST: &str = "refs/heads/requests/rit";
 pub(super) const ZONE: &str = "restore-rit";
@@ -154,7 +153,7 @@ impl Scenario {
         assert_eq!(record.kind, "undo");
         assert_eq!(
             record.moves,
-            vec![oplog::RefMove {
+            vec![wuji_types::RefMove {
                 refname: REQUEST.into(),
                 old: Some(op.record.moves[0].new.clone()),
                 new: self.tip.clone(),

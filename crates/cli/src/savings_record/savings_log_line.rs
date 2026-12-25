@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 /// `{"time":…,"repo":R,"folder":…,"verb":…,"output_tokens":X,"baseline_tokens":B,"session":S}` and a newline: these
 /// snake_case keys in this order. `repo` (the repository's common git dir) and `session` are JSON null when None.

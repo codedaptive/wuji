@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use folders::FolderError;
-use gitio::GitError;
+use wuji_types::GitError;
 
 /// NotARepository: git ran and said `dir` is in no repository. NotAFolder: a worktree with no Wuji
 /// record. Git: git failed some other way (did not start, was killed). Record: the record could not be read

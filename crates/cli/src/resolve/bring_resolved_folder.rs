@@ -13,7 +13,8 @@
 
 use std::path::Path;
 
-use gitio::{FolderMoveOutcome, Git, IndexTreeError, Oid};
+use gitio::Git;
+use wuji_types::{FolderMoveOutcome, IndexTreeError, Oid};
 
 use super::{IndexAt, ResolvedFolder};
 use crate::zone_folder_move::{FolderRefusal, ZoneFolderOutcome};

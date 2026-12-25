@@ -5,10 +5,11 @@ use folders::{
     attempts_left, drop_request_set_aside, folder_presence, Dropped, FolderError, FolderKind, FolderRecord, Presence,
     Removed, SetAside,
 };
-use gitio::{Git, Worktree};
-use oplog::{KillPidProbe, LockName};
+use gitio::Git;
+use oplog::KillPidProbe;
 use snapshot::{snapshot_folder, SnapshotTarget};
 use wuji_system::System;
+use wuji_types::{LockName, Worktree};
 
 use super::{
     folder_error_report, folder_removed_report, not_removed_report, partner_of_report, remove_saved_state,

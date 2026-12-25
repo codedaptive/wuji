@@ -5,9 +5,8 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
 use land::{Squash, WouldMergeWith};
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::would_merge_with_report;
 use crate::report::{ExitCode, OutValue, Report};

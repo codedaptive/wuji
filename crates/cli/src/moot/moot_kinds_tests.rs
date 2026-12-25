@@ -1,7 +1,7 @@
 // codechi:test rit
 //! moot_kinds: each event the spec lists, routine answers giving none, and several kinds at once in order.
 
-use oplog::{OpPhase, OpRecord};
+use wuji_types::{OpPhase, OpRecord};
 
 use super::{moot_kinds, MootKind};
 use crate::report::{ExitCode, OutValue, Report};

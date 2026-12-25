@@ -1,7 +1,7 @@
 // codechi:test rit
 use super::fixture::{done, observe, ours, World};
 use crate::support::{raw, ZONE};
-use gitio::Oid;
+use wuji_types::Oid;
 use std::fs;
 
 fn blob(w: &World, commit: &Oid) -> String {

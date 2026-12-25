@@ -1,7 +1,7 @@
 // codechi:test rit
 use std::collections::BTreeMap;
 
-use oplog::ProtectedRef;
+use wuji_types::ProtectedRef;
 
 use super::{protected_refs, Config};
 

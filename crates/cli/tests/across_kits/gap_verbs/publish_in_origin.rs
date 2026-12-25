@@ -1,8 +1,9 @@
 // codechi:test rit
 use crate::{evidence::Guarded, json::check, support::{raw, set_identity, write_fixture_rule, ZONE}};
-use gitio::{Git, Oid};
-use oplog::{oplog_path, read_op_log, OpPhase};
+use gitio::Git;
+use oplog::{oplog_path, read_op_log};
 use std::{fs, path::Path};
+use wuji_types::{Oid, OpPhase};
 
 const MAIN: &str = "refs/heads/main";
 const INCOMING: &str = "refs/wuji/incoming/";

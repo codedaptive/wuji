@@ -2,8 +2,8 @@
 //! first line of its report, or the second after the line for what earlier steps moved.
 //! It sits beside snapshot_step_failure, its one caller.
 
-use oplog::{OpRecord, OpResult, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
+use wuji_types::{OpRecord, OpResult, WUJI_CHANGE_ID_KEY};
 
 /// What the failed step left, scoped to that step: a no-movement or no-commit claim speaks for the failed snapshot or
 /// op or attempt only, since an earlier step of the same verb (the pending move's snapshot, the formatter's, save's

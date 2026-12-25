@@ -4,10 +4,12 @@ use std::path::PathBuf;
 use ::join::overlap_for;
 use folders::make::read_folder_record;
 use folders::plan::{request_branch, snap_ref};
-use folders::{FolderKind, FolderRecord};
-use gitio::{Git, Oid};
+use folders::{folder_presence, FolderKind, FolderRecord};
+use gitio::Git;
+use wuji_types::Oid;
 
 use super::{open_requests_for, overlaps_with};
+use crate::folder_records::skip_gone_folder;
 use crate::report::{failure_report, Report};
 use crate::request_base::fork_point;
 
@@ -25,11 +27,15 @@ pub fn read_overlaps(
         if worktree.bare || worktree.prunable {
             continue;
         }
-        let git_dir = git.git_dir(&worktree.path).map_err(|error| fail(error.to_string()))?;
-        let record = read_folder_record(&System, &git_dir).map_err(|error| {
-            fail(format!("the folder record of {} cannot be read: {error}", worktree.path.display()))
-        })?;
-        if let Some(record) = record {
+        let read = git.git_dir(&worktree.path).map_err(|error| fail(error.to_string())).and_then(|git_dir| {
+            match read_folder_record(&System, &git_dir) {
+                Ok(record) => Ok(record.map(|record| (git_dir, record))),
+                Err(error) => {
+                    Err(fail(format!("the folder record of {} cannot be read: {error}", worktree.path.display())))
+                }
+            }
+        });
+        if let Some((git_dir, record)) = skip_gone_folder(read, || folder_presence(git, &System, &worktree))? {
             let (branch_tip, snapshot) = tips(git, &record, zone).map_err(fail)?;
             folders.push((record, branch_tip, snapshot));
             git_dirs.push(git_dir);

@@ -1,7 +1,7 @@
 //! The report of `ccwuji stats`: its lines and --json members from what count_need_stats counted, when stats ran in
 //! a repository, and the tokens-saved section. Pure; tested by stats_report_tests.
 
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 use super::{NeedStats, ZoneCounts};
 use crate::report::{ExitCode, OutValue, Report};

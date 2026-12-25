@@ -1,6 +1,6 @@
 use wuji_system::System;
 use folders::{rewrite_request_base, RecordedBase};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{rewrite_refusal, RequestRun};
 use crate::folder::folder_error_why_for;

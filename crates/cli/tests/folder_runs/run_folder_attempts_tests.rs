@@ -13,8 +13,9 @@ use wuji_system::System;
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV, FOLDER_USAGE};
 use folders::make::read_folder_record;
 use folders::{FolderKind, FolderSetup, SweepEstimate};
-use gitio::{Git, Oid};
-use oplog::{KillPidProbe, OpPhase, OpRecord};
+use gitio::Git;
+use wuji_types::{Oid, OpPhase, OpRecord};
+use oplog::KillPidProbe;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 use std::time::Duration;
 
@@ -106,7 +107,7 @@ fn member(output: &Output, key: &str) -> String {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let tag = format!("\"{key}\":\"");
     let at = stdout.find(&tag).unwrap_or_else(|| panic!("no {key} in: {stdout}")) + tag.len();
-    oplog::parse_json_string(&stdout, at).unwrap().0
+    wuji_types::parse_json_string(&stdout, at).unwrap().0
 }
 
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
@@ -148,8 +149,8 @@ fn attempts_report_checkout_failure_before_later_make_refusal() {
     let fx = Fixture::new();
     fs::create_dir(&fx.dir).unwrap();
     fs::write(fx.dir.join("try-3"), b"in the way").unwrap();
-    let holder = oplog::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "test-held".into(), since: 1 };
-    let lock = oplog::acquire_lock(&fx.common, &oplog::LockName::Folder("try-1".into()), &holder, &KillPidProbe).unwrap();
+    let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "test-held".into(), since: 1 };
+    let lock = oplog::acquire_lock(&fx.common, &wuji_types::LockName::Folder("try-1".into()), &holder, &KillPidProbe).unwrap();
     let out = command(&fx.repo.path, &fx.tmp.0, &fx.request)
         .env("WUJI_FOLDERS_WAIT_SECS", "0")
         .args(["--actor", ACTOR, "--json", "folder", "attempts", "3", fx.dir_arg()]).output().unwrap();

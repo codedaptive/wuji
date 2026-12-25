@@ -4,9 +4,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use folders::{FolderKind, FolderRecord};
-use gitio::Oid;
-use oplog::LockName;
 use snapshot::SnapshotTarget;
+use wuji_types::{LockName, Oid};
 
 use super::request_run_for;
 use crate::args::{find_verb, ParsedArgs};

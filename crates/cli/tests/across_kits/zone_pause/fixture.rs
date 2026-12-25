@@ -1,6 +1,6 @@
 use crate::{after_publish::fixture::World, json::{self, Report, Value}, support::write};
-use gitio::Oid;
 use std::path::PathBuf;
+use wuji_types::Oid;
 
 pub fn conflict() -> (World, Oid, Oid) {
     conflict_with_core(&[("src/file", b"published change\n")])

@@ -4,8 +4,8 @@
 
 use std::path::PathBuf;
 
-use gitio::GitError;
 use land::GuardError;
+use wuji_types::GitError;
 
 use super::hook_step_report;
 use crate::report::{ExitCode, Report};

@@ -3,7 +3,7 @@
 //! save_run_for), `ccwuji need` (run_need) and `ccwuji snapshot` (run_snapshot) call it; the other verbs that move a
 //! ref name their lock themselves.
 
-use oplog::LockName;
+use wuji_types::LockName;
 
 use crate::args::LockNeed;
 

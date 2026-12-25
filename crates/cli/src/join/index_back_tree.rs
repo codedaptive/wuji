@@ -1,5 +1,5 @@
-use gitio::Oid;
 use ::join::PausedJoin;
+use wuji_types::Oid;
 
 use super::PendingMove;
 

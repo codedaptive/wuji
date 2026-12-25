@@ -1,6 +1,6 @@
 // codechi:test zut
 
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::git_failure_line;
 

@@ -1,9 +1,8 @@
 // codechi:test rit
 //! culprit_line: what the culprit's squash trailers name, for each of the four ways they can be present or absent.
 
-use gitio::Oid;
 use land::Culprit;
-use oplog::{ChangeId, WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
+use wuji_types::{ChangeId, Oid, WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
 
 use super::culprit_line;
 

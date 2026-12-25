@@ -1,6 +1,6 @@
 //! The user config's answer for the "[ccwuji] tokens saved" line.
 
-use oplog::{parse_json, JsonValue};
+use wuji_types::{parse_json, JsonValue};
 
 /// What `config` (the text of the user's config.json) says about the line: the last top-level "savings_line" member
 /// holding a boolean, read with oplog::parse_json; members of nested values do not count, and keys match after their

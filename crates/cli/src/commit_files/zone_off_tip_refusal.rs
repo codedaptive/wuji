@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::report::{next_word, ExitCode, OutValue, Report};
 use crate::zone_folder_move::ZoneOld;

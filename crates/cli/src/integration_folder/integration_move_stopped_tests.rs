@@ -2,7 +2,7 @@
 //! integration_move_stopped: a stall only when integration moved past old and the folder's index is still at old's
 //! tree; each input flips the answer.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::integration_move_stopped;
 

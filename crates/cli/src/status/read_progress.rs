@@ -1,6 +1,7 @@
 use ::join::paused_join;
-use gitio::{Git, Oid, StatusPaths};
+use gitio::Git;
 use wuji_system::System;
+use wuji_types::{Oid, StatusPaths};
 
 use super::{is_saved, joined_from_reads, no_work_yet, read_branch_reads, read_stalled_move, StatusState};
 use crate::config::SnapshotSettings;

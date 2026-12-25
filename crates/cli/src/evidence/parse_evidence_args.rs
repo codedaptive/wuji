@@ -1,6 +1,6 @@
 //! The words of `ccwuji evidence` after its globals, read into the sub-verb and what it names.
 
-use oplog::ChangeId;
+use wuji_types::ChangeId;
 
 use super::{EvidenceAddWords, EvidenceTarget, EvidenceWords};
 use crate::args::{evidence_sub_verb, EvidenceSub};

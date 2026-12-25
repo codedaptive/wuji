@@ -1,5 +1,5 @@
 use folders::FolderError;
-use oplog::{LockError, OplogError};
+use wuji_types::{LockError, OplogError};
 
 pub(crate) fn folder_lock_fault_line(error: &FolderError) -> Option<String> {
     let (FolderError::Lock(LockError::BadName(id)) | FolderError::Oplog(OplogError::Lock(LockError::BadName(id)))) =

@@ -6,11 +6,11 @@
 
 use std::path::PathBuf;
 
-use gitio::{GitError, Oid};
-use oplog::{
-    ChangeIdError, LockError, LockRecord, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY,
-};
 use snapshot::SnapshotError;
+use wuji_types::{
+    ChangeIdError, GitError, LockError, LockRecord, Oid, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError,
+    WUJI_CHANGE_ID_KEY,
+};
 
 use super::snapshot_error_report;
 use crate::report::{ExitCode, OutValue, Report};

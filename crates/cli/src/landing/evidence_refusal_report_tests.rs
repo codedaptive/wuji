@@ -2,8 +2,8 @@
 //! evidence_refusal_report: each refusal for land, publish and publish --no-push, with the exit, outcome, lines,
 //! owner, next and fields written out from SPEC-land 10 and the function's contract.
 
-use gitio::Oid;
 use land::LandRefs;
+use wuji_types::Oid;
 
 use super::{evidence_refusal_report, EvidenceRefusal};
 use crate::report::{ExitCode, OutValue, Report};

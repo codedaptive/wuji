@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::find_zone_old;
 use crate::zone_folder_move::ZoneOld;

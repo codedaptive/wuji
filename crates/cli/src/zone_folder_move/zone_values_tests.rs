@@ -3,8 +3,7 @@
 //! newest (the op log is oldest first) each move of the zone's ref, its new then its old; intent and failed records
 //! and other refs are skipped, and each value keeps its first place.
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, RefMove};
+use wuji_types::{Oid, OpPhase, OpRecord, RefMove};
 
 use super::zone_values;
 

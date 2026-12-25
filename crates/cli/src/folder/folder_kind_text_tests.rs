@@ -2,7 +2,7 @@
 //! folder_kind_text: each folder kind in the cli's words, with its zone and request.
 
 use folders::{FolderKind, FolderRecord};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::folder_kind_text;
 

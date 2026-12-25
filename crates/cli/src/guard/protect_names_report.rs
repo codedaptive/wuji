@@ -2,7 +2,7 @@ use crate::args::{usage_report, UsageError};
 use crate::report::{failure_report, Report};
 
 pub fn protect_names_report(
-    checked: Result<Result<(), String>, gitio::GitError>,
+    checked: Result<Result<(), String>, wuji_types::GitError>,
     verb: &str,
     json: bool,
 ) -> Option<Report> {

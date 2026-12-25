@@ -7,8 +7,8 @@
 
 use std::path::{Path, PathBuf};
 
-use gitio::ConfigScope;
 use land::SharedHooksPath;
+use wuji_types::ConfigScope;
 
 use super::{init_report, InitDecision};
 use crate::report::{ExitCode, OutValue, Report};

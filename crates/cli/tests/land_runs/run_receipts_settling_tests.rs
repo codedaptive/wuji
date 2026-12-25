@@ -2,7 +2,7 @@
 //! Receipt conflicts through the squash and would-merge commands.
 use crate::{json::{check, Value}, support::{raw, write_fixture_rule, Fixture, ZoneConfig, ZONE}};
 
-fn receipt_base() -> (Fixture, gitio::Oid) {
+fn receipt_base() -> (Fixture, wuji_types::Oid) {
     let f = Fixture::new();
     let mut config = f.init_args.clone();
     config.root_files.push("check.receipt".into());

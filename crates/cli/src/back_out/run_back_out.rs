@@ -1,10 +1,11 @@
 use std::path::Path;
 use std::time::Duration;
 
-use gitio::{Git, Oid};
+use gitio::Git;
 use land::{BatchBackOutAnswer, LandRefs};
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use wuji_system::System;
+use wuji_types::{LockName, Oid};
 
 use super::back_out_report;
 use crate::args::no_arguments_report;

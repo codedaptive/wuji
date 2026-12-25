@@ -2,7 +2,7 @@ use super::{ExitCode, OutValue, Report, THE_REPEAT};
 
 pub(crate) fn hooked_commit_refusal_report(
     verb: &str,
-    refusal: &gitio::HookedCommitRefusal,
+    refusal: &wuji_types::HookedCommitRefusal,
     nothing_moved: &str,
 ) -> Report {
     let hook = refusal.hook;

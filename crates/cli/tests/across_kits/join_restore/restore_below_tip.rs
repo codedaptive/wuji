@@ -5,9 +5,9 @@ use super::restore_support::{ACTOR, REQUEST, ZONE};
 use super::support::Fixture;
 use super::tree::tree;
 use join::{JoinAnswer, PausedJoin, RestoredJoin};
-use oplog::{ApplyOutcome, OpCaller, OpPhase};
+use oplog::OpCaller;
 use std::{fs, path::PathBuf};
-use wuji_types::JoinRunError;
+use wuji_types::{ApplyOutcome, JoinRunError, OpPhase};
 
 #[test]
 fn restore_of_a_pause_below_the_request_tip_answers_the_paused_commit_and_the_request_tip() {

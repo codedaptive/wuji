@@ -32,9 +32,9 @@ use std::path::Path;
 
 use gitio::Git;
 use land::{read_guard_evidence, read_guard_packs, EvidenceRule, GuardHook, GuardVerdict, LandRefs};
-use oplog::{open_intent, RefMove};
+use oplog::open_intent;
 use wuji_system::System;
-use wuji_types::WUJI_OP_ENV;
+use wuji_types::{RefMove, WUJI_OP_ENV};
 
 use super::{
     decide_with_intent, guard_hook_from_args, guard_hook_report, needs_rule, read_guard_refs, run_chain, GuardFacts,

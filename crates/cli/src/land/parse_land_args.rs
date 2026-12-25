@@ -1,8 +1,7 @@
 //! The words of `ccwuji land` after its globals, read into the squash commit it lands and the resolution it may
 //! land on.
 
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::LandWords;
 

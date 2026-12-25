@@ -2,8 +2,9 @@ use std::path::{Path, PathBuf};
 
 use gitio::Git;
 use land::{CommitFilesAnswer, HookedCommitFilesCommitError};
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use wuji_system::System;
+use wuji_types::LockName;
 
 use super::{commit_files_error_report, commit_files_report};
 use crate::config::Config;

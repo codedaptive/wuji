@@ -1,6 +1,6 @@
 use folders::RecordedBase;
-use gitio::Oid;
 use wuji_api::LogOps;
+use wuji_types::Oid;
 
 use super::{move_refusal_report, partners_conflicted_report, read_pending_move, rewrite_record_to, RequestRun};
 use crate::folder::move_folder_with_config;

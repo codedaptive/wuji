@@ -3,9 +3,10 @@ use std::io::{self, ErrorKind};
 use std::path::Path;
 use std::time::Duration;
 
-use gitio::{Git, UpdateRefsOutcome};
-use oplog::{KillPidProbe, LockName};
+use gitio::Git;
+use oplog::KillPidProbe;
 use wuji_system::System;
+use wuji_types::{LockName, UpdateRefsOutcome};
 
 use super::{
     failed, folders_refused_report, guard_line, uninit_locks_held_report, uninit_set_aside_failure_report,

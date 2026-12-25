@@ -1,4 +1,5 @@
-use gitio::{Git, GitError, Oid};
+use gitio::Git;
+use wuji_types::{GitError, Oid};
 
 pub fn held_elsewhere(git: &Git, tip: &Oid, keepers: &[Oid]) -> Result<bool, GitError> {
     for keeper in keepers {

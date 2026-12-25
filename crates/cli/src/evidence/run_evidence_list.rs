@@ -10,8 +10,9 @@
 
 use std::path::Path;
 
-use gitio::{Git, GitError, Oid};
+use gitio::Git;
 use land::{missing_evidence, EvidenceGap, EvidenceRule, EvidenceStage};
+use wuji_types::{GitError, Oid};
 
 use super::{evidence_list_report, resolve_evidence_target, EvidenceTarget};
 use crate::config::Config;

@@ -5,7 +5,8 @@
 //! against the branch tip (a request whose files equal only its last snapshot refused as unsaved).
 
 use folders::FolderKind;
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 
 use crate::report::{failure_report, Report};
 use crate::status::{branchless_request_line, progress_branch, ref_tip};

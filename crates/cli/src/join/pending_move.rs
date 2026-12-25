@@ -3,7 +3,7 @@
 //! index alone). The last mover is a join rebase, a joined partner request, an undo, an absorb or a folder keep.
 //! A bare type; find_pending_move_tests exercises it.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::MoveCause;
 

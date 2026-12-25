@@ -1,7 +1,8 @@
 use super::{oid, raw, stdin, write, write_fixture_config, Config, OwnDir, ZoneConfig, CHILD_ENV, REQUEST, ZONE};
-use gitio::{Git, Oid};
+use gitio::Git;
 use std::{collections::BTreeMap, path::Path, process::{Command, Output, Stdio}};
 use testkit::{raw_git, RawGitOpts, TestRepo};
+use wuji_types::Oid;
 
 pub struct Partners {
     pub repo: TestRepo,
