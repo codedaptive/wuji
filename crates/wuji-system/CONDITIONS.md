@@ -174,7 +174,7 @@
 - append_line: Sync the file and on Unix its parent folder, using dot for an empty parent: a sync leaves nothing a wuji-system test can observe; SPEC-api gives the syncs to oplog-files' own test
 - free_bytes: Give a fallback reason when the macOS query supplies no error or no readable error description: the fallback wording is a default no spec names; the no-error case is src/space/volume_available_capacity_tests.rs::description_of_no_error_is_the_fallback_alone
 - clone_tree: Clone or copy a regular file named directly as build output: no spec names a file as a build dir
-- clone_tree: Keep an existing link at the destination leaf without following it: the spec names a folder that has the dir as Kept, not a link
+- clone_tree: Keep an existing link at the destination leaf without following it: SPEC-api clone_tree names a symlink at the dir in the folder Kept; no test makes one yet
 - clone_tree: Refuse failure to create a missing destination root naming the holder: an error path no spec names; holder-naming refusals for obstacles are proven under clone_tree
 - clone_tree: Refuse a newly made ancestor that disappears or becomes a link before opening: a race between create and open that wuji-system cannot force; symlinked ancestors are proven under clone_tree
 - clone_tree: Report both errors when cleanup of a failed Windows copy also fails: an error path no spec names, Windows only

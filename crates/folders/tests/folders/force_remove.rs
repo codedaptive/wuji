@@ -88,6 +88,7 @@ macro_rules! force_rows {
 force_rows! {
     ff_fs_force_present_branch_snapshot: false, true, true;
     ff_fs_force_gone_branch_snapshot: true, true, true;
+    ff_fs_force_gone_snapshot_without_branch: true, false, true;
     ff_fs_force_present_snapshot_without_branch: false, false, true;
     ff_fs_force_without_branch_or_snapshot: false, false, false;
 }
