@@ -149,6 +149,7 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 
 - Undo and restore run the twins' steps over records without a remote mark — tests/contract.rs::log_ops::undo_puts_the_moved_ref_back, tests/contract.rs::log_ops::restore_puts_refs_back_to_an_ops_values
 - lock_path answers lock_file_name's relative path — tests/contract.rs::log_ops::lock_path_names_the_lock_file
+- lock_path gives land.lock for Land and join-gitio.lock for Join("gitio"), and refuses Join("a/b") with BadName — src/lock_path_tests.rs
 
 ## LogOps::move_old_refs (LogMemory)
 
@@ -166,6 +167,9 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 - Dead locks answer sorted by file name — tests/clear_dead_locks.rs::clear_dead_locks[two dead]
 - One live lock refuses Held and removes nothing — tests/clear_dead_locks.rs::clear_dead_locks[one dead, one alive]
 - A lock the caller holds is untouched — tests/clear_dead_locks.rs::clear_dead_locks[dead but held by the caller]
+- Keep a lock whose holder was replaced since the first judge — src/clear_dead_locks_retake_tests.rs[replaced holder]
+- Keep a lock whose record changed since the first judge, even when its holder is still dead — src/clear_dead_locks_retake_tests.rs[record changed]
+- Answer Held and keep the lock when a holder judged dead is alive at the retake — src/clear_dead_locks_retake_tests.rs[judged dead now live]
 
 ## LogOps::check_restore_ref_names, read_ref_value (LogMemory)
 
