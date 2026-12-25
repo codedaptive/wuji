@@ -60,7 +60,7 @@ fn decide(context: &ShellContext, cwd: &Path) -> Result<Report, Report> {
     let file = read_guard_refs(&git, &common)?;
     let rest = &context.args.rest;
     if let Some((name, words)) = rest.split_first().filter(|(name, _)| !GUARDED.contains(&name.as_str())) {
-        return Ok(run_chain(&git, &common, name, None, words, None));
+        return Ok(run_chain(&git, cwd, &common, name, None, words, None));
     }
     let hook = hook(context, &git, &file.refs)?;
     let input = read_input()?;
@@ -68,7 +68,9 @@ fn decide(context: &ShellContext, cwd: &Path) -> Result<Report, Report> {
         read_facts(&git, &common, &hook, &input, &file)
     })?;
     Ok(match verdict {
-        GuardVerdict::Allow => run_chain(&git, &common, &rest[0], Some(&verdict), &rest[1..], Some(input.as_bytes())),
+        GuardVerdict::Allow => {
+            run_chain(&git, cwd, &common, &rest[0], Some(&verdict), &rest[1..], Some(input.as_bytes()))
+        }
         GuardVerdict::Refuse { .. } => guard_hook_report(&verdict),
     })
 }
