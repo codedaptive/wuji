@@ -55,6 +55,9 @@ class_check "a GAP rit file still runs in the zone's unit run" post unit "test -
 class_check "the landing run's selection is identical to before" land integration \
 "test -p demo --lib -- integration::
 test -p demo --test across --test solo"
+class_check "a run with no CLASS keeps the landing run's selection" "" integration \
+"test -p demo --lib -- integration::
+test -p demo --test across --test solo"
 rm -r -f "$work"
 
 [ "$fails" = 0 ] && echo "test_one_tests: all passed" || { echo "test_one_tests: $fails failed"; exit 1; }

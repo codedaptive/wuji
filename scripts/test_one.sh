@@ -42,7 +42,7 @@ run_unit() {
 }
 
 run_integration() {
-    [ "${CLASS:-}" = land ] || { run_zone_integration; return; }
+    [ "${CLASS:-}" != post ] || { run_zone_integration; return; }
     rc=0
     if has_lib; then $cargo test -p "$p" --lib $args $sep integration:: || rc=1; fi
     targets=$(integration_targets)
