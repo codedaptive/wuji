@@ -2,8 +2,7 @@
 //! joined_from_reads: joined when the zone holds the tip, the tip is past the base and the folder's tree is the
 //! tip's tree.
 
-use snapshot::SavedState;
-use wuji_types::Oid;
+use wuji_types::{Oid, SavedState};
 
 use super::{joined_from_reads, BranchReads};
 

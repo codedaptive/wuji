@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use wuji_types::Oid;
 
-use crate::report::{next_word, ExitCode, Report};
+use verbs::report::{next_word, ExitCode, Report};
 
 /// Exit 3 "refused", owner "zone <zone>", no fields: zone/<zone> moved after the run read it at `tip`, so no ref
 /// moved, and the named paths were left staged as committed onto `tip`. Next puts them back as `tip` has them, then

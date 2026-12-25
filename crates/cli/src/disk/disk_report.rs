@@ -1,8 +1,8 @@
-use folders::DiskReport;
+use wuji_types::DiskReport;
 
 use super::{holds_json, holds_line, skipped_entry, FolderHolds};
-use crate::folder::folder_kind_text;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::folder::folder_kind_text;
+use verbs::report::{ExitCode, OutValue, Report};
 
 pub fn disk_report(report: &DiskReport, holds: &[FolderHolds]) -> Report {
     let mut lines: Vec<String> = report

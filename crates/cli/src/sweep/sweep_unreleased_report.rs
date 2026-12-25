@@ -1,7 +1,7 @@
-use folders::{SetAsideSwept, SweepBuildOutcome, SweptRefs};
+use wuji_types::{SetAsideSwept, SweepBuildOutcome, SweptRefs};
 
 use super::sweep_report;
-use crate::report::Report;
+use verbs::report::Report;
 
 pub fn sweep_unreleased_report(swept: &SweptRefs, build: Option<&SweepBuildOutcome>, release: Report) -> Report {
     let mut swept_report = sweep_report(swept, build, &SetAsideSwept::default());

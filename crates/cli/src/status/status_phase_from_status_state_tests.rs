@@ -4,8 +4,7 @@
 
 use std::path::PathBuf;
 
-use ::join::PausedJoin;
-use wuji_types::{Oid, StatusPaths};
+use wuji_types::{Oid, PausedJoin, StatusPaths};
 
 use super::{StatusPhase, StatusState};
 use crate::join::{MoveCause, PendingMove};

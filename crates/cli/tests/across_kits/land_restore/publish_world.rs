@@ -1,11 +1,14 @@
 use super::support::{git_oid, require_evidence_done, REQUIRE_NONE};
 use crate::support::{oid, raw, with_land_log};
 use gitio::Git;
-use land::{BatchLandAnswer, EvidenceRule, LandRefs, PublishJudged, PublishRecordedError, RecordEvidenceAnswer, Squash};
 use std::{fs, path::PathBuf};
 use testkit::{raw_git, RawGitOpts, TestRepo};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
-use wuji_types::{ChangeId, MarkedRecord, Oid, Receipts};
+use wuji_types::{
+    BatchLandAnswer, ChangeId, EvidenceRule, LandRefs, MarkedRecord, Oid, PublishJudged, PublishRecordedError,
+    Receipts, RecordEvidenceAnswer, Squash,
+};
 
 pub const ACTOR: &str = "zit@host";
 pub const MAIN: &str = "refs/heads/main";
@@ -21,10 +24,10 @@ pub fn refs() -> LandRefs {
 pub fn commit(git: &Git, parent: Option<&Oid>, extra: Option<(&str, &str)>, message: &str) -> Oid {
     let mut listing = String::new();
     for (name, text) in std::iter::once(("a.txt", "base\n")).chain(extra) {
-        let blob = git_oid(&git.repo, &["hash-object", "-w", "--stdin"], Some(text.as_bytes()));
+        let blob = git_oid(git.repo(),&["hash-object", "-w", "--stdin"], Some(text.as_bytes()));
         listing.push_str(&format!("100644 blob {blob}\t{name}\n"));
     }
-    let tree = git_oid(&git.repo, &["mktree"], Some(listing.as_bytes()));
+    let tree = git_oid(git.repo(),&["mktree"], Some(listing.as_bytes()));
     dated_commit(git, &tree, parent, message, DATE)
 }
 
@@ -36,7 +39,7 @@ pub fn dated_commit(git: &Git, tree: &Oid, parent: Option<&Oid>, message: &str, 
         ("GIT_COMMITTER_NAME", "Zit"), ("GIT_COMMITTER_EMAIL", "zit@example.invalid"), ("GIT_COMMITTER_DATE", date),
     ].into_iter().map(|(k, v)| (k.into(), v.into())).collect();
     let opts = RawGitOpts { stdin: Some(message.as_bytes().to_vec()), env, ..Default::default() };
-    oid(&raw_git(&git.repo, &args, &opts).stdout)
+    oid(&raw_git(git.repo(),&args, &opts).stdout)
 }
 
 pub fn record(git: &Git, name: &str, commit: &Oid) -> (String, Oid) {
@@ -70,7 +73,7 @@ impl World {
         raw(&git, &["config", "commit.gpgsign", "false"]);
         let base = commit(&git, None, None, "base\n");
         let remote = Git::new(repo.path.join("remote.git"));
-        let bare = remote.repo.to_str().unwrap();
+        let bare = remote.repo().to_str().unwrap();
         raw(&git, &["init", "--bare", "--object-format=sha1", "--initial-branch=main", bare]);
         for name in [MAIN, INTEGRATION] { raw(&git, &["update-ref", name, base.as_str()]); }
         raw(&git, &["remote", "add", "origin", bare]);
@@ -88,7 +91,7 @@ impl World {
         raw(git, &["update-ref", SQUASH_REF, squash.commit.as_str()]);
         let answer = with_land_log(git, |log| {
             land::land_batch_checked_settling(
-                git, log, &join::Join::new(git, &System), &System, &refs(), &squash, ACTOR,
+                git, log, &join::Join::new(git, log, &System), &System, &refs(), &squash, ACTOR,
                 Some(&REQUIRE_NONE), &Receipts(&|_| false),
             )
         }).unwrap();
@@ -97,8 +100,8 @@ impl World {
     }
 
     pub fn other_push(&self, branch: &str) -> (Git, Oid) {
-        let other = Git::new(self.git.repo.join("other"));
-        raw(&self.git, &["clone", "-q", self.remote.repo.to_str().unwrap(), other.repo.to_str().unwrap()]);
+        let other = Git::new(self.git.repo().join("other"));
+        raw(&self.git, &["clone", "-q", self.remote.repo().to_str().unwrap(), other.repo().to_str().unwrap()]);
         let moved = commit(&other, Some(&self.base), Some(("o.txt", "other\n")), "other\n");
         raw(&other, &["push", "origin", &format!("{moved}:refs/heads/{branch}")]);
         (other, moved)
@@ -122,8 +125,8 @@ impl World {
         let config = format!(r#"{{"origin_branch":"main","integration_branch":"integration","remote":"origin",
             "zones":{{}},"root_files":[],"build_dirs":[],"cap_bytes":1000000,"floor_bytes":0,
             "formatter":null,"evidence":{evidence}}}"#);
-        crate::support::write(&self.remote.repo, "wuji/config.json", config.as_bytes());
+        crate::support::write(self.remote.repo(),"wuji/config.json", config.as_bytes());
         land::guard_install_chained(&self.remote, &System, &refs(), None, &[]).unwrap();
-        super::guard_install_fixture::put_ccwuji_on_path(&self.remote.repo.join("hooks/reference-transaction"));
+        super::guard_install_fixture::put_ccwuji_on_path(&self.remote.repo().join("hooks/reference-transaction"));
     }
 }

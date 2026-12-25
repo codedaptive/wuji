@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::super::{install_in, InstallEnv, InstallOptions, SkillLocation};
-use crate::report::Report;
+use verbs::report::Report;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 

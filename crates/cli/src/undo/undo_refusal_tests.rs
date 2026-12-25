@@ -4,7 +4,7 @@
 //! already-undone op are not refused.
 
 use super::{undo_refusal, UndoChoice, UndoStep};
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const NOTHING_CHANGED: &str = "nothing was changed";
 /// Commands an agent cannot run: harness verbs, and --actor, which agent verbs refuse.

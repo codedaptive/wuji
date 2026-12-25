@@ -7,7 +7,8 @@
 use std::path::{Path, PathBuf};
 
 use super::refresh_conflict_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode, OutValue, Report};
 
 /// name, partner, files, lines, printed next.
 type Row<'a> = (&'a str, &'a str, &'a [&'a str], &'a [&'a str], &'a str);

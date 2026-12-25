@@ -3,27 +3,28 @@ use super::publish_world::{publish, refs, World, ACTOR, INTEGRATION, MAIN};
 use super::support::{require_publish_done, REQUIRE_NONE};
 use crate::support::{raw, with_land_log, write, write_hook};
 use gitio::Git;
-use land::{CommitFilesAnswer, HookedCommitFilesCommitError, PublishAnswer};
 use oplog::{oplog_path, read_op_log};
 use std::fs;
+use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_system::System;
-use wuji_types::{Oid, OpPhase};
+use wuji_types::{CommitFilesAnswer, HookedCommitFilesCommitError, Oid, OpPhase, PublishAnswer};
 
 const RECEIPT: &str = "validation/r.txt";
 
 fn with_receipt() -> (World, Oid, Git) {
     let fx = World::new();
     let squash = fx.land(&fx.base);
-    let git = Git::new(fx.git.repo.join("integration"));
-    raw(&fx.git, &["worktree", "add", git.repo.to_str().unwrap(), "integration"]);
-    write(&git.repo, RECEIPT, b"receipt\n");
+    let git = Git::new(fx.git.repo().join("integration"));
+    raw(&fx.git, &["worktree", "add", git.repo().to_str().unwrap(), "integration"]);
+    write(git.repo(), RECEIPT, b"receipt\n");
     (fx, squash, git)
 }
 
 fn commit_receipt(git: &Git) -> Result<CommitFilesAnswer, HookedCommitFilesCommitError> {
     with_land_log(git, |log| {
         land::commit_files_with_commit_hooks(
-            git, log, &snapshot::Snapshot::new(git, &System), &System, &refs(), &[RECEIPT.into()], "receipt\n", ACTOR,
+            git, log, &snapshot::Snapshot::new(git, log, &System, &System), &System, &refs(), &[RECEIPT.into()],
+            "receipt\n", ACTOR,
         )
     })
 }
@@ -31,7 +32,7 @@ fn commit_receipt(git: &Git) -> Result<CommitFilesAnswer, HookedCommitFilesCommi
 #[test]
 fn named_commit_is_published_without_the_unnamed_edit() {
     let (fx, squash, git) = with_receipt();
-    write(&git.repo, "a.txt", b"uncommitted\n");
+    write(git.repo(), "a.txt", b"uncommitted\n");
     let before = read_op_log(&fx.common).unwrap().records;
     let CommitFilesAnswer::Committed { commit } = commit_receipt(&git).unwrap() else {
         panic!("named receipt must be committed");
@@ -42,7 +43,7 @@ fn named_commit_is_published_without_the_unnamed_edit() {
     for (path, content) in [("a.txt", "base\n"), ("s.txt", "squash\n"), (RECEIPT, "receipt\n")] {
         assert_eq!(raw(&git, &["show", &format!("{commit}:{path}")]), content.as_bytes());
     }
-    assert_eq!(fs::read(git.repo.join("a.txt")).unwrap(), b"uncommitted\n");
+    assert_eq!(fs::read(git.repo().join("a.txt")).unwrap(), b"uncommitted\n");
     let after = read_op_log(&fx.common).unwrap().records;
     assert_eq!(after.len(), before.len() + 2);
     let phases: Vec<_> = after.iter().filter(|r| r.kind == "land-commit-files").map(|r| r.phase).collect();
@@ -57,7 +58,7 @@ fn named_commit_is_published_without_the_unnamed_edit() {
 
 fn assert_hook_refuses(hook: &str, script: &[u8], code: i32, output_ok: fn(&str) -> bool) {
     let (fx, squash, git) = with_receipt();
-    write(&git.repo, "a.txt", b"staged edit\n");
+    write(git.repo(), "a.txt", b"staged edit\n");
     raw(&git, &["add", "a.txt"]);
     write_hook(&fx.common, hook, script);
     let state = fx.common.join("wuji/landing.json");

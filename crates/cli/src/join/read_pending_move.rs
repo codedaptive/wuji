@@ -1,7 +1,8 @@
 use std::path::Path;
 
-use folders::RecordedBase;
 use gitio::Git;
+use wuji_api::GitRefs;
+use wuji_types::RecordedBase;
 
 use super::{find_pending_move, pending_base, PendingMove};
 

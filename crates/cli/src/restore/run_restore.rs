@@ -1,21 +1,26 @@
 use std::path::Path;
 
+use folders::Folders;
 use gitio::Git;
-use oplog::{KillPidProbe, OpCaller};
+use oplog::OpCaller;
+use verbs::args::{usage_report, UsageError};
+use verbs::config::{snapshot_settings_for, Config, SnapshotSettings};
+use verbs::context::{repository_error, repository_report};
+use verbs::lock::locked_act_waiting;
+use verbs::report::{failure_report, Report};
+use verbs::zone_pause::refuse_if_paused;
+use wuji_api::GitRepo;
+use wuji_system::System;
 use wuji_types::ApplyOutcome;
 
 use super::{
     folders_on_refs, folders_to_move, follow_zone_folders, move_restored_folders, restore_error_report, restore_key,
     restore_lock, restore_moves, restore_refusal, restore_report,
 };
-use crate::args::{usage_report, UsageError};
-use crate::config::{snapshot_settings_for, Config, SnapshotSettings};
-use crate::context::{repository_error, repository_report};
-use crate::lock::locked_act_waiting;
-use crate::report::{failure_report, Report};
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
-use crate::zone_pause::refuse_if_paused;
 
 const VERB: &str = "restore";
 
@@ -53,17 +58,18 @@ pub fn run_restore(context: &ShellContext, cwd: &Path) -> Report {
     let settings = snapshot_settings_for(config);
     let run = Restore { context, config, git, common: &common, key, op_id, refs, settings };
     with_op_log(&run.git, &common, |log| {
-        locked_act_waiting(&run.git, run.common, &lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || {
+        note_recovered(locked_act_waiting(log, &lock, &run.key, context.join_wait(), &wait_notice, VERB, None, || {
             act(&run, log)
-        })
+        }))
     })
     .unwrap_or_else(|report| report)
 }
 
 fn act<L: wuji_api::LogOps>(run: &Restore, log: &L) -> Result<Report, Report> {
     let (git, common, actor) = (&run.git, run.common, &run.context.actor);
+    let folders = Folders::new(git, log, &System);
     for zone in run.refs.iter().filter_map(|refname| refname.strip_prefix("refs/heads/zone/")) {
-        refuse_if_paused(git, VERB, zone, "nothing was restored")?;
+        refuse_if_paused(git, &folders, &System, VERB, zone, "nothing was restored")?;
     }
     let oplog_refusal = |error: wuji_types::OplogError| restore_error_report(&error, &error.to_string());
     let found = folders_on_refs(git, run.refs).map_err(|what| failure_report(VERB, &what))?;
@@ -82,7 +88,7 @@ fn act<L: wuji_api::LogOps>(run: &Restore, log: &L) -> Result<Report, Report> {
             let repeated = matches!(outcome, ApplyOutcome::Repeated(_));
             let moved =
                 move_restored_folders(git, log, run.config, &needing, run.op_id, record, actor, run.context.folders_wait)?;
-            let (followed, zones_left) = follow_zone_folders(git, run.config, common, record, repeated);
+            let (followed, zones_left) = follow_zone_folders(git, log, run.config, record, repeated);
             left_alone.extend(zones_left);
             (moved, followed)
         }

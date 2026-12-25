@@ -2,7 +2,7 @@
 //! Refusal when the home folder's variable (HOME_VAR, pinned by home_var_tests) is not set.
 
 use crate::home::HOME_VAR;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 use super::home_unset_refusal;
 
 #[test]

@@ -5,7 +5,7 @@
 use wuji_types::StatusPaths;
 
 use super::{attempt_status_report, status_report, StatusState};
-use crate::report::{ExitCode, OutValue};
+use verbs::report::{ExitCode, OutValue};
 
 fn state(saved: bool) -> StatusState {
     StatusState {

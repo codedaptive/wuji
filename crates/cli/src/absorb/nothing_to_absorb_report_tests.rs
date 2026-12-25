@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::nothing_to_absorb_report;
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 #[test]
 fn nothing_to_absorb_report_says_so_then_the_cap_lines() {

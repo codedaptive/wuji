@@ -5,7 +5,7 @@
 use wuji_types::{GitError, Oid};
 
 use super::{integration_tip_answer, TipRead};
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 const TIP: &str = "1111111111111111111111111111111111111111";
 

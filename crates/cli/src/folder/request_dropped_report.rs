@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use super::dropped_object;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 pub fn request_dropped_report(
     path: &Path,

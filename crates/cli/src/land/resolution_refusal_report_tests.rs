@@ -4,10 +4,10 @@
 
 use std::path::PathBuf;
 
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, Oid, Squash};
 
 use super::resolution_refusal_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const COMMIT: &str = "1111111111111111111111111111111111111111";
 const SOURCE: &str = "2222222222222222222222222222222222222222";
@@ -39,7 +39,7 @@ fn refused(outcome: &str, line: &str, owner: Option<&str>, next: &str, paths: Op
 
 #[test]
 fn resolution_refusal_report_answers_not_conflicted_and_outside_conflicts() {
-    let squash = ::land::Squash {
+    let squash = Squash {
         commit: Oid::parse(COMMIT).unwrap(),
         change_id: ChangeId::parse(CHANGE).unwrap(),
         source: Oid::parse(SOURCE).unwrap(),

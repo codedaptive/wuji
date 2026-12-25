@@ -3,6 +3,7 @@
 use super::fixture::GapFixture;
 use crate::support::{raw, ZONE};
 use gitio::Git;
+use wuji_api::{GitFolder, GitObjects, GitRepo};
 use wuji_types::Oid;
 use std::fs;
 

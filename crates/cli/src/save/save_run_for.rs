@@ -2,16 +2,15 @@
 //! RequestRun, so that each can finish a pending folder move with join's finish_pending_move.
 //! Shell API: run_save, run_undo and run_absorb call it.
 
-use folders::plan::{attempt_branch, request_branch};
-use folders::FolderKind;
 use gitio::Git;
+use wuji_types::{attempt_branch, request_branch, FolderKind};
 
 use super::snapshot_target_for;
-use crate::config::snapshot_settings_for;
+use verbs::config::snapshot_settings_for;
 use crate::join::RequestRun;
-use crate::lock::lock_name_for;
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use verbs::lock::lock_name_for;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
 use crate::shell::ShellContext;
 
 /// The run of `verb` (save, undo or absorb) in a request folder or attempt folder k; neither is refused (an attempt

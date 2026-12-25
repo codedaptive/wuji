@@ -3,8 +3,7 @@
 
 use std::path::PathBuf;
 
-use folders::FolderRecord;
-use snapshot::SaveRule;
+use wuji_types::{FolderRecord, SaveRule};
 
 use super::DEFAULT_SAVE_REFUSE;
 

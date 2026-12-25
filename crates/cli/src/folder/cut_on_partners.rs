@@ -1,17 +1,19 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use ::join::{make_partner_merge_settling, cut_partner_side, AsZone, Partner, PartnerMerge};
-use folders::plan::zone_branch;
-use folders::{make_request_folder_on_waiting, FolderError, FolderRecord, FolderSetup};
+use ::join::{make_partner_merge_settling, cut_partner_side};
+use folders::{make_request_folder_on_waiting, FolderSetup};
 use gitio::Git;
-use wuji_types::{JoinError, JoinRunError, Settled};
+use wuji_api::GitRefs;
+use wuji_types::{
+    zone_branch, AsZone, FolderError, FolderRecord, JoinError, JoinRunError, Partner, PartnerMerge, Settled,
+};
 
 use super::{folder_error_report, partner_conflict_report};
-use crate::config::{with_receipts, Config};
+use verbs::config::{with_receipts, Config};
 use crate::lock::folder_wait;
-use crate::report::{commit_signing_report, failure_report, Report};
-use crate::request_base::recorded_base_of;
+use verbs::report::{commit_signing_report, failure_report, Report};
+use verbs::request_base::recorded_base_of;
 
 const VERB: &str = "folder";
 
@@ -53,13 +55,13 @@ pub(crate) fn cut_on_partners<L: wuji_api::LogOps>(
             let pin = partner.pin.as_deref().unwrap_or_default();
             return Err(Report {
                 verb: VERB.into(),
-                exit: crate::report::ExitCode::Refused,
+                exit: verbs::report::ExitCode::Refused,
                 outcome: "refused".into(),
                 lines: vec![format!("{}@{pin} is not a commit on zone {} or one of its request branches", name.zone, name.zone),
                     "nothing was made".into()],
                 owner: Some(format!("the coordinator of zone {}", name.zone)),
                 next: "repeat with a commit reachable from the partner zone or one of its requests".into(),
-                fields: vec![("partner".into(), crate::report::OutValue::Text(name.zone.clone()))],
+                fields: vec![("partner".into(), verbs::report::OutValue::Text(name.zone.clone()))],
             });
         };
         if let (Some(request), Some(why)) = (&name.request, side.as_zone) {

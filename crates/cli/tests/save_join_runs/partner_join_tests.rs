@@ -2,6 +2,9 @@
 use wuji_system::System;
 use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, REQUEST, ZONE}};
 use oplog::KillPidProbe;
+#[cfg(unix)]
+use wuji_api::GitFolder;
+use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_types::{LockName, LockRecord};
 use std::fs;
 // A signal: only the tests that SIGKILL ccwuji at testkit's #!/bin/sh git shim use these.

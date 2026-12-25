@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use wuji_types::{GitError, LockError, LockRecord, Oid, OplogError};
 
 use super::oplog_failure_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn git(code: Option<i32>, stderr: &str) -> OplogError {
     OplogError::Git(GitError {

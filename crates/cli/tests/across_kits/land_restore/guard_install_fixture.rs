@@ -4,8 +4,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use gitio::Git;
-use land::{GuardState, HookState, LandRefs};
 use testkit::TestRepo;
+use wuji_types::{GuardState, HookState, LandRefs};
 
 pub(super) const CONFIG: &str = "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n";
 pub(super) const REFERENCE_TRANSACTION: &str = "#!/bin/sh\nexec ccwuji guard-hook reference-transaction \"$@\"\n";

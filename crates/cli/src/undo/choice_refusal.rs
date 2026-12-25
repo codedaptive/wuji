@@ -3,8 +3,8 @@
 use std::path::Path;
 
 use super::{undo_refusal, UndoChoice};
-use crate::report::Report;
-use crate::zone_pause::{resolve_in_next, zone_paused_refusal};
+use verbs::report::Report;
+use verbs::zone_pause::{resolve_in_next, zone_paused_refusal};
 
 /// ZoneOwns while `zone` is paused in `paused_folder`: zone_paused_refusal (SPEC-cli 06: undo of a zone op refuses
 /// while the zone is paused), next `cd <folder>, then ccwuji resolve --actor <name>` (resolve_in_next), since backing

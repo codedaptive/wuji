@@ -5,7 +5,7 @@
 use wuji_types::Oid;
 
 use super::with_resolution;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const RESOLUTION: &str = "4444444444444444444444444444444444444444";
 

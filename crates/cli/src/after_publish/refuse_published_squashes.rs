@@ -1,8 +1,8 @@
 use gitio::Git;
-use land::LandRefs;
+use wuji_types::LandRefs;
 
 use super::{after_publish_error_report, squash_published_report};
-use crate::report::Report;
+use verbs::report::Report;
 
 pub(crate) fn refuse_published_squashes(
     git: &Git,

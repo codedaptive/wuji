@@ -1,6 +1,9 @@
 // codechi:test rit
 use crate::support::{raw, Fixture, REQUEST};
 use std::fs;
+#[cfg(unix)]
+use wuji_api::GitObjects;
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{OpPhase, OpRecord, RefMove};
 // A signal: only the test that SIGKILLs ccwuji at testkit's #!/bin/sh git shim uses these.
 #[cfg(unix)]

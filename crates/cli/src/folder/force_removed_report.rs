@@ -1,9 +1,9 @@
 use std::path::Path;
 
-use folders::FolderRecord;
+use wuji_types::FolderRecord;
 
 use super::dropped_object;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 pub fn force_removed_report(
     path: &Path,

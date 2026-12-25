@@ -1,12 +1,12 @@
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use verbs::report::Report;
+use verbs::zone_pause::read_zone_pause;
 use wuji_system::System;
 
 use super::{failed, Unfinished};
 use crate::commit_files::parse_pending_commit;
-use crate::report::Report;
-use crate::zone_pause::read_zone_pause;
 
 pub fn read_unfinished(dir: &Path, folder: &Path, zone: &str) -> Result<Vec<Unfinished>, Report> {
     let mut found = Vec::new();
@@ -20,7 +20,7 @@ pub fn read_unfinished(dir: &Path, folder: &Path, zone: &str) -> Result<Vec<Unfi
             next: format!("cd {path}, then ccwuji resolve"),
         });
     }
-    if let Some(pause) = read_zone_pause(dir, folder).map_err(failed)? {
+    if let Some(pause) = read_zone_pause(&System, dir, folder).map_err(failed)? {
         found.push(Unfinished {
             line: format!(
                 "paused replay of zone {zone}: {} conflicted replaying onto origin {} in {path}",

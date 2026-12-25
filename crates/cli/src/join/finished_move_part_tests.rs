@@ -5,7 +5,7 @@
 use wuji_types::Oid;
 
 use super::{finished_move_part, MoveCause, PendingMove};
-use crate::report::OutValue;
+use verbs::report::OutValue;
 
 #[test]
 fn no_move_is_no_line_and_null_tips() {

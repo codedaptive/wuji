@@ -2,11 +2,10 @@
 //! bisect_error_report: every BisectError arm, CulpritError's two included, in the cli's own words; never gitio's,
 //! oplog's or a probe's OS text.
 
-use land::{BisectError, CulpritError};
-use wuji_types::{GitError, Oid, WujiTrailerError};
+use wuji_types::{BisectError, CulpritError, GitError, Oid, WujiTrailerError};
 
 use super::bisect_error_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const LAST: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const COMMIT: &str = "9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e";

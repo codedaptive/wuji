@@ -1,7 +1,8 @@
 // codechi:test rit
 use super::fixture::{assert_one_undo, done, index_at, observe, ours, World};
 use crate::{json::Report, support::{raw, REQUEST, ZONE}};
-use wuji_types::{JsonValue, LockName, Oid, OpPhase, ValuedRecord};
+use wuji_api::{GitObjects, GitRepo};
+use wuji_types::{JoinAnswer, JsonValue, LockName, Oid, OpPhase, ValuedRecord};
 use oplog::KillPidProbe;
 use std::{fs, path::{Path, PathBuf}};
 use wuji_system::System;
@@ -110,7 +111,7 @@ fn binary_undo_precheck_keeps_another_real_paused_join_before_snapshot_ref_or_in
         )
         .map(|s| s.answer)
     }).unwrap();
-    assert!(matches!(answer, join::JoinAnswer::Conflicted { commit, files, .. }
+    assert!(matches!(answer, JoinAnswer::Conflicted { commit, files, .. }
         if commit == other && files == vec![PathBuf::from("src/file")]));
     let paused = fs::read(state(&s.w)).unwrap(); let before = observe(&s.w); let index = index_bytes(&s.w);
     let r = ours(&s.w, &["undo"], 3, "refused");
@@ -145,7 +146,7 @@ fn corrupt_recorded_value(s: &Resolved, name: &str) {
         }
     }
     assert_eq!(changed, 2);
-    let text: String = log.records.iter().map(|m| format!("{}\n", oplog::encode_marked_record(&m.record, &m.values, m.remote.as_deref()))).collect();
+    let text: String = log.records.iter().map(|m| format!("{}\n", wuji_types::encode_marked_record(&m.record, &m.values, m.remote.as_deref()))).collect();
     fs::write(oplog::oplog_path(&s.w.s.f.common), text).unwrap();
 }
 
@@ -190,7 +191,7 @@ fn binary_undo_refuses_a_real_resolve_record_in_the_legacy_format_without_record
     }
     assert_eq!(removed, 2, "one value removed from the genuine resolve's intent and done, retaining all other fields");
     // Public Oplog encoding makes an actual persisted legacy input; no regex or private Join codec.
-    let text: String = log.records.iter().map(|m| format!("{}\n", oplog::encode_marked_record(&m.record, &m.values, m.remote.as_deref()))).collect();
+    let text: String = log.records.iter().map(|m| format!("{}\n", wuji_types::encode_marked_record(&m.record, &m.values, m.remote.as_deref()))).collect();
     fs::write(oplog::oplog_path(&s.w.s.f.common), text).unwrap();
     // Exactly folder_tree and the two bases, which are unchanged.
     let [before, after] = bases(&s.w, &s.zone);

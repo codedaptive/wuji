@@ -1,6 +1,7 @@
 // codechi:test zit
 use super::fixture::{app, ref_at, saved, World};
 use crate::{json::{self, Value}, support::write};
+use wuji_api::GitRepo;
 
 #[test]
 fn sweep_dropped_ref_only_when_explicitly_named() {
@@ -18,7 +19,7 @@ fn sweep_dropped_ref_only_when_explicitly_named() {
     assert!(branch.starts_with("refs/wuji/dropped/core/discard/"));
     assert!(branch.ends_with("/branch"));
     assert_eq!(ref_at(&w, branch), Some(tip.clone()));
-    let out = w.s.f.command(&w.s.f.git.repo, &["--json", "--actor", "snapshot-overlap-disk-sweep", "sweep"]).output().unwrap();
+    let out = w.s.f.command(w.s.f.git.repo(), &["--json", "--actor", "snapshot-overlap-disk-sweep", "sweep"]).output().unwrap();
     let plain = json::read(out, "sweep", 0);
     assert!(!plain.strings("deleted").contains(branch));
     assert_eq!(ref_at(&w, branch), Some(tip));
@@ -56,7 +57,7 @@ fn force_remove_keeps_branch_and_unsaved_snapshot_until_explicit_sweep() {
     assert!(!request.exists());
     assert_eq!(ref_at(&w, "refs/heads/req/core/force-task"), None);
 
-    let sweep = w.s.f.command(&w.s.f.git.repo, &["--json", "--actor", "snapshot-overlap-disk-sweep", "sweep"]).output().unwrap();
+    let sweep = w.s.f.command(w.s.f.git.repo(), &["--json", "--actor", "snapshot-overlap-disk-sweep", "sweep"]).output().unwrap();
     let plain = json::read(sweep, "sweep", 0);
     assert!(!plain.strings("deleted").contains(&branch.to_string()));
     assert!(!plain.strings("deleted").contains(&snapshot.to_string()));

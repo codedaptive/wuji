@@ -2,6 +2,7 @@
 use std::{fs, path::{Path, PathBuf}};
 use crate::support::raw;
 use super::uninit::{initialized, run};
+use wuji_api::GitRepo;
 
 fn siblings(folder: &Path) -> Vec<PathBuf> {
     let prefix = format!(".{}.wuji-set-aside.", folder.file_name().unwrap().to_string_lossy());
@@ -14,7 +15,7 @@ fn removed_folder_directories_are_finished_on_repeat() {
     let f = initialized();
     fs::remove_dir_all(&f.request).unwrap();
     fs::remove_dir_all(&f.zone).unwrap();
-    run(&f, &f.git.repo, &["uninit"], "uninit", 0, "removed");
+    run(&f, f.git.repo(), &["uninit"], "uninit", 0, "removed");
     assert!(!f.common.join("wuji").exists());
     let worktrees = String::from_utf8(raw(&f.git, &["worktree", "list", "--porcelain"])).unwrap();
     assert!(!worktrees.contains(f.request.to_str().unwrap()));
@@ -31,7 +32,7 @@ fn git_refusal_sweeps_earlier_set_aside_then_repeat_finishes() {
     let modules = f.git.git_dir(&f.request).unwrap().join("modules");
     fs::create_dir(&modules).unwrap();
     let branches = raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)", "refs/heads/"]);
-    let report = run(&f, &f.git.repo, &["uninit"], "uninit", 5, "failed");
+    let report = run(&f, f.git.repo(), &["uninit"], "uninit", 5, "failed");
     assert!(report.lines().contains(f.request.to_str().unwrap()));
     assert!(!attempt.exists());
     assert!(f.request.exists());
@@ -42,7 +43,7 @@ fn git_refusal_sweeps_earlier_set_aside_then_repeat_finishes() {
     assert_eq!(raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)", "refs/heads/"]), branches);
     assert!(f.common.join("wuji/config.json").exists());
     fs::remove_dir(modules).unwrap();
-    run(&f, &f.git.repo, &["uninit"], "uninit", 0, "removed");
+    run(&f, f.git.repo(), &["uninit"], "uninit", 0, "removed");
     assert!(!f.common.join("wuji").exists());
     assert!(!f.request.exists());
     assert!(!f.zone.exists());
@@ -51,9 +52,9 @@ fn git_refusal_sweeps_earlier_set_aside_then_repeat_finishes() {
 #[test]
 fn repeat_removes_empty_lock_and_state_directories() {
     let f = initialized();
-    run(&f, &f.git.repo, &["uninit"], "uninit", 0, "removed");
+    run(&f, f.git.repo(), &["uninit"], "uninit", 0, "removed");
     let state = f.common.join("wuji");
     fs::create_dir_all(state.join("locks")).unwrap();
-    run(&f, &f.git.repo, &["uninit"], "uninit", 0, "nothing");
+    run(&f, f.git.repo(), &["uninit"], "uninit", 0, "nothing");
     assert!(!state.exists());
 }

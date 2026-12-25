@@ -1,4 +1,4 @@
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 pub fn no_config_report(anything_left: bool) -> Report {
     let (exit, outcome, line, next) = if anything_left {

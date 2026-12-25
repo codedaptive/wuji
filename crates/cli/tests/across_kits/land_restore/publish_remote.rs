@@ -2,14 +2,17 @@
 use super::publish_world::{publish, record, World, INTEGRATION, MAIN, SQUASH_REF};
 use super::support::{require_publish_done, REQUIRE_NONE};
 use crate::support::{raw, write_hook};
-use land::{EvidenceRule, HotfixRefusal, PublishAnswer, PublishError, PublishOutcome, PublishRecordedError};
-use wuji_types::{OpPhase, OpResult, PushRefusal, RefMove};
+use wuji_api::{GitRefs, GitRepo};
+use wuji_types::{
+    EvidenceRule, HotfixRefusal, OpPhase, OpResult, PublishAnswer, PublishError, PublishOutcome, PublishRecordedError,
+    PushRefusal, RefMove,
+};
 
 #[test]
 fn a_push_refused_with_the_remote_still_at_expected_is_push_refused_and_keeps_the_landing() {
     let fx = World::new();
     let squash = fx.land(&fx.base);
-    write_hook(&fx.remote.repo, "pre-receive", b"#!/bin/sh\nexit 1\n");
+    write_hook(fx.remote.repo(), "pre-receive", b"#!/bin/sh\nexit 1\n");
     let result = publish(&fx.git, None, false, &REQUIRE_NONE);
     assert!(matches!(&result, Err(PublishRecordedError::Publish(PublishError::PushRefused {
         refname, refusal: HotfixRefusal::Push(PushRefusal::Hook),
@@ -29,7 +32,7 @@ fn a_remote_moved_while_the_push_was_refused_answers_origin_moved() {
         "#!/bin/sh\nset -e\nunset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES\n\
          git update-ref refs/heads/main {moved} {}\nexit 1\n", fx.base
     );
-    write_hook(&fx.remote.repo, "pre-receive", script.as_bytes());
+    write_hook(fx.remote.repo(), "pre-receive", script.as_bytes());
     let outcome = require_publish_done(publish(&fx.git, None, false, &REQUIRE_NONE).unwrap());
     assert_eq!(outcome.answer, PublishAnswer::OriginMoved { found: moved.clone() });
     assert_eq!(fx.remote.read_ref(MAIN).unwrap().unwrap(), moved);

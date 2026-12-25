@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use super::request_unsaved;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn request_unsaved_names_the_folder_and_this_request() {

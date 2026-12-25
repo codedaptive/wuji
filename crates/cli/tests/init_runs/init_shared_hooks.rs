@@ -2,6 +2,7 @@
 use std::fs;
 
 use crate::{json::{self, Value}, support::Fixture};
+use wuji_api::GitRepo;
 
 #[test]
 fn init_shared_hooks_reports_global_config_or_null() {
@@ -16,7 +17,7 @@ fn init_shared_hooks_reports_global_config_or_null() {
             let global = root.join("global-config");
             fs::write(&global, format!("[core]\n\thooksPath = {}\n", folder.display())).unwrap();
             let global = wuji_types::git_path(&global.canonicalize().unwrap());
-            let mut cmd = f.command(&f.git.repo, &[
+            let mut cmd = f.command(f.git.repo(), &[
                 "--json", "--actor", "test", "init", "--", "--replace", "--origin", "main",
                 "--integration", "integration", "--remote", "origin", "--zone", "core=src,sub",
                 "--root-file", "shared-check.txt",

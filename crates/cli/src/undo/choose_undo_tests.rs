@@ -5,8 +5,7 @@
 //! step; an undo of a join-rebase missing from the log is already undone with the folder step.
 //! Unit tests: undo_reason's is_resolve_step and done_record are pure and used directly.
 
-use ::join::JOIN_STATE;
-use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove, ValuedRecord};
+use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove, ValuedRecord, JOIN_STATE};
 
 use super::{choose_undo, UndoChoice, UndoStep};
 

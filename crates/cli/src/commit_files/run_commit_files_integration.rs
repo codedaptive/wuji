@@ -1,17 +1,18 @@
 use std::path::{Path, PathBuf};
 
 use gitio::Git;
-use land::{CommitFilesAnswer, HookedCommitFilesCommitError};
-use oplog::KillPidProbe;
+use verbs::config::Config;
+use verbs::lock::locked_act;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, hooked_commit_refusal_report, Report};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
-use wuji_types::LockName;
+use wuji_types::{CommitFilesAnswer, HookedCommitFilesCommitError, LockName};
 
 use super::{commit_files_error_report, commit_files_report};
-use crate::config::Config;
 use crate::guard::guard_refs_for;
-use crate::lock::locked_act;
-use crate::opkey::op_key;
-use crate::report::{failure_report, hooked_commit_refusal_report, Report};
+use crate::lock::{wait_notice, FOLDERS_WAIT_DEFAULT};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -33,9 +34,9 @@ pub(super) fn run_commit_files_integration(
     let integration = &config.integration_branch;
     let integration_ref = format!("refs/heads/{integration}");
     let key = op_key(context.args.key.as_deref(), VERB, &common, &[]);
-    let snapshot = snapshot::Snapshot::new(&git, &System);
     with_op_log(&git, &common, |log| {
-        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+        let snapshot = snapshot::Snapshot::new(&git, log, &System, &System);
+        note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {
             let old = match git.read_ref(&integration_ref) {
                 Ok(Some(tip)) => tip,
                 Ok(None) => return Err(failure_report(VERB, &format!("{integration_ref} does not exist"))),
@@ -60,7 +61,7 @@ pub(super) fn run_commit_files_integration(
                     ),
                 ),
             })
-        })
+        }))
     })
     .unwrap_or_else(|report| report)
 }

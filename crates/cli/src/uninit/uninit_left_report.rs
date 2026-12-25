@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 pub fn uninit_left_report(mut before: Vec<String>, left: &[PathBuf]) -> Report {
     before.extend(left.iter().map(|path| format!("{} is left in Wuji's state", path.display())));

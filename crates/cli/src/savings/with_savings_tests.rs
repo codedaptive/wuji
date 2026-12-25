@@ -1,8 +1,9 @@
 // codechi:test zit
 //! with_savings: a Done report gains ("savings", Saved) last; any other exit comes back unchanged.
 
-use super::{with_savings, Savings};
-use crate::report::{ExitCode, OutValue, Report};
+use super::with_savings;
+use verbs::report::{ExitCode, OutValue, Report};
+use verbs::savings::Savings;
 
 fn report(exit: ExitCode) -> Report {
     Report {

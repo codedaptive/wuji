@@ -1,9 +1,9 @@
 // codechi:test zut
 use std::path::PathBuf;
 
-use snapshot::{SnapshotError, SnapshotTarget};
+use wuji_types::{SnapshotError, SnapshotTarget};
 
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 use super::{force_saved_state_failure, saved_state_failure};
 
 #[test]

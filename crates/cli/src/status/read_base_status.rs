@@ -4,14 +4,17 @@
 //! crates/cli/tests/status_need_runs/status_partners_tests.rs cover it through `ccwuji status --json` in a request folder
 //! cut with and without `--with`, before and after a partner zone moves.
 
-use folders::RecordedBase;
+use ::join::partner_side;
+use folders::Folders;
 use gitio::Git;
-use join::{partner_side, Joining, PartnerName, PartnerSide};
-use wuji_types::{JoinRunError, Oid};
+use verbs::context::FolderContext;
+use verbs::request_base::read_request_base;
+use wuji_api::GitRefs;
+use wuji_system::System;
+use wuji_types::{JoinRunError, Joining, Oid, PartnerName, PartnerSide, RecordedBase};
 
 use super::{partner_moved, BaseStatus};
-use crate::context::FolderContext;
-use crate::request_base::read_request_base;
+use crate::with_op_log;
 
 /// read_request_base on the folder, each partner's side read as join reads it (join's partner_side: a zone
 /// partner's zone tip, a request partner's branch tip or its zone's tip), then partner_moved. Only when a request
@@ -21,7 +24,9 @@ use crate::request_base::read_request_base;
 /// request partner), or a git read that fails, is its error's text. A plain request reads no ref. Reads only: no
 /// lock, no ref move.
 pub fn read_base_status(git: &Git, folder: &FolderContext) -> Result<BaseStatus, String> {
-    let RecordedBase { base, partners } = read_request_base(folder)?;
+    let RecordedBase { base, partners } = with_op_log(git, &folder.common, |log| {
+        read_request_base(&Folders::new(git, log, &System), folder)
+    })?;
     let joining = if partners.iter().any(|partner| partner.request.is_some()) {
         Some(joining(git, folder)?)
     } else {

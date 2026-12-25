@@ -4,10 +4,11 @@
 //! crates/cli/tests/land_runs/run_publish_tests.rs reach it through the binary.
 
 use gitio::Git;
+use wuji_api::GitRefs;
 use wuji_types::Oid;
 
 use super::{integration_tip_answer, TipRead};
-use crate::report::Report;
+use verbs::report::Report;
 
 /// refs/heads/<integration>'s tip. A missing branch read BeforeWrite is refused (exit 3) naming the ref; one read
 /// AfterWrite, or a ref git cannot read, is `verb`'s failure (exit 5): "git could not read the integration branch

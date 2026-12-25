@@ -9,10 +9,11 @@
 //! alone (absorb_killed_before_the_index_move_leaves_an_index_elsewhere_alone); an undo of an absorb puts the index
 //! back with the files unchanged (absorb_folds_each_fix_into_its_commit_and_undo_puts_the_index_back).
 
+use wuji_api::{GitFolder, GitObjects};
 use wuji_types::{IndexTreeError, Oid};
 
 use super::{PendingMove, RequestRun};
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 /// The folder's index set to the tree of `pending`'s new tip, only while it holds the old tip's tree: an index
 /// elsewhere (already moved, moved on by the agent, or unmerged) is left as it is, the rule status's move_stalled

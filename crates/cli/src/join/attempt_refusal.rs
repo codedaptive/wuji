@@ -2,10 +2,10 @@
 //! attempt folder k they run nothing. save is not refused there (it saves under attempt k), so the rule
 //! is per verb and its caller decides whether to ask.
 
-use folders::{FolderKind, FolderRecord};
+use wuji_types::{FolderKind, FolderRecord};
 
 use super::attempt_next;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Some for an attempt folder record: exit 3 "refused" naming k and the request, "nothing ran", owned by this
 /// request, next attempt_next(verb) ("keep or drop the attempts, then ccwuji absorb in the request's folder" for verb

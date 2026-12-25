@@ -3,7 +3,7 @@
 
 use wuji_types::Oid;
 
-use crate::report::{OutValue, Report};
+use verbs::report::{OutValue, Report};
 
 /// `report` with the field `resolution` pushed: the commit's text, and the line `landed on the resolution
 /// <resolution>` placed right after the landed line (lines[1]); Null and no line when `resolution` is None (the

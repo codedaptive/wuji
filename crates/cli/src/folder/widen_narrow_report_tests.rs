@@ -5,10 +5,11 @@
 
 use std::path::Path;
 
-use folders::ConeSet;
+use wuji_types::ConeSet;
 
 use super::widen_narrow_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode, OutValue, Report};
 
 /// sub, folder, changed, outcome, lines, next.
 type Row<'a> = (&'a str, &'a str, bool, &'a str, Vec<&'a str>, &'a str);

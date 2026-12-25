@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use super::{plan_placement, BinaryAt, InstallFacts, InstallItem, InstallPaths, InstallStep};
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 fn paths() -> InstallPaths {
     InstallPaths {

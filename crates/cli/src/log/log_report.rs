@@ -3,7 +3,7 @@
 use wuji_types::OpRecord;
 
 use super::log_lines;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Exit 0, outcome "listed" with log_lines and next the restore step with the --actor restore requires (a
 /// step the reader can run now); with no records, outcome "empty" and next the unfiltered log. The one --json field,

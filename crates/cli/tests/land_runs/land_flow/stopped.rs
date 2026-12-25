@@ -6,7 +6,7 @@
 use super::fixture::Landing;
 use crate::{json::Report, require_none_rule::require_none_rule, support::{raw, with_land_log, write}};
 use gitio::Git;
-use wuji_types::Oid;
+use wuji_types::{CheckedPublish, Oid, PublishAnswer, PublishJudged, PublishOutcome};
 use wuji_system::System;
 
 #[test]
@@ -138,8 +138,8 @@ fn stopped_move_finishes_even_when_the_kit_repeat_answers_nothing(verb: &str) {
             })
             .unwrap()
         });
-        let moved = land::PublishOutcome { answer: land::PublishAnswer::OriginMoved { found: tip.clone() }, pushed: false };
-        assert_eq!(judged, land::PublishJudged::Checked(land::CheckedPublish::Done(moved)));
+        let moved = PublishOutcome { answer: PublishAnswer::OriginMoved { found: tip.clone() }, pushed: false };
+        assert_eq!(judged, PublishJudged::Checked(CheckedPublish::Done(moved)));
         tip
     };
     assert_eq!(s.bytes(), b"zone work\n");

@@ -2,11 +2,10 @@
 
 use std::path::PathBuf;
 
-use folders::FolderError;
-use wuji_types::{GitError, LockError, LockRecord, OplogError};
+use wuji_types::{FolderError, GitError, LockError, LockRecord, OplogError};
 
 use super::sweep_build_failure_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const FIRST: &str = "the refs listed were deleted; clearing the idle build dirs failed";
 

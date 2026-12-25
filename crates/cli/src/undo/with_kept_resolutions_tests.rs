@@ -3,7 +3,7 @@
 //! lines; exit, outcome, next, owner and fields stay as they were.
 
 use super::with_kept_resolutions;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn report(lines: &[&str]) -> Report {
     Report {

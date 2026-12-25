@@ -3,10 +3,10 @@ use std::{fs, path::Path};
 
 use crate::{json, require_none_rule::require_none_rule, support::{raw, with_land_log, Fixture, ZONE}};
 use gitio::Git;
-use land::{LandRefs, SquashAnswer};
 use oplog::KillPidProbe;
+use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
-use wuji_types::{LockName, Oid};
+use wuji_types::{LandRefs, LockName, Oid, SquashAnswer};
 
 const MAIN: &str = "refs/heads/main";
 const INTEGRATION: &str = "refs/heads/integration";
@@ -46,7 +46,7 @@ fn remote(f: &Fixture) -> Oid {
 fn publish(f: &Fixture, tip: &Oid, no_push: bool, exit: i32) -> json::Report {
     let mut args = vec!["--json", "--actor", "test", "publish-hotfix", tip.as_str()];
     if no_push { args.push("--no-push"); }
-    json::read(f.command(&f.git.repo, &args).output().unwrap(), "publish-hotfix", exit)
+    json::read(f.command(f.git.repo(), &args).output().unwrap(), "publish-hotfix", exit)
 }
 
 fn published(no_push: bool) {
@@ -81,7 +81,7 @@ fn hotfix_landing_in_flight_stays() {
         oplog::recover(&f.git, &f.common).unwrap();
         let none = &wuji_types::Receipts(&|_: &Path| false);
         with_land_log(&f.git, |log| {
-            let join = join::Join::new(&f.git, &System);
+            let join = join::Join::new(&f.git, log, &System);
             let SquashAnswer::Made(squash) = land::squash_with_commit_hooks_settling(&f.git, log, &join, &refs, "core", "setup", None, none).unwrap().answer else { panic!("no squash") };
             land::land_batch_checked_settling(&f.git, log, &join, &System, &refs, &squash, "setup", Some(&require_none_rule()), none).unwrap();
         });
@@ -166,7 +166,7 @@ fn hotfix_remote_moved_without_evidence_moves_nothing() {
     raw(&f.git, &["push", "-q", "origin", &format!("{found}:refs/heads/main")]);
     evidence_rule(&f, "\"proof\"", "\"security\"");
     let args = ["--json", "--actor", "test", "evidence", "add", "security", tip.as_str()];
-    json::read(f.command(&f.git.repo, &args).output().unwrap(), "evidence", 0);
+    json::read(f.command(f.git.repo(), &args).output().unwrap(), "evidence", 0);
     let report = publish(&f, &tip, false, 3);
     assert_eq!(report.text("outcome"), "origin-unevidenced");
     assert_eq!(report.strings("missing"), ["proof".to_string()]);

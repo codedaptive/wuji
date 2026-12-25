@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use super::dropped_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn report(outcome: &str, lines: &[&str], dropped: &[&str], remade: &[&str]) -> Report {
     Report {

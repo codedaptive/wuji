@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use super::parse_after_publish_args;
 use crate::after_publish::AfterPublishArgs;
-use crate::config::{Config, ZoneConfig};
+use verbs::config::{Config, ZoneConfig};
 
 fn config() -> Config {
     Config {

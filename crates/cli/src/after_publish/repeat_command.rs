@@ -1,7 +1,7 @@
 //! repeat_command: the same after-publish command again, which a refused or failed folder's next ends with.
 
 use super::AfterPublishArgs;
-use crate::report::next_word;
+use verbs::report::next_word;
 
 /// `ccwuji after-publish [<published>] [--move <zone>]... --actor <name>`, the --moves in their order; with no
 /// published zone (after a hotfix), the --moves alone. Each zone goes in as a fill-in word (report::next_word): one

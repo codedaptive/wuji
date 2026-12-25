@@ -1,9 +1,9 @@
 use std::path::Path;
 
-use land::GuardError;
+use wuji_types::GuardError;
 
 use super::VERB;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 pub(super) fn guard_file_refusal(common: &Path, bad: Option<&GuardError>) -> Report {
     let (outcome, line, next) = match bad {

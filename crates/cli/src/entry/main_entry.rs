@@ -37,10 +37,12 @@ use super::folders_wait_from;
 use crate::guard_hook::CHAINED_EXIT;
 use crate::help::{help_asked, help_report, scan_help_words};
 use crate::moot::hand_to_moot;
-use crate::report::Report;
+use verbs::report::Report;
 use crate::savings_record::record_savings;
 use crate::version::{version_asked, version_text};
-use crate::{failure_report, prints_nothing, render_json, render_plain, run, usage_report, UsageError};
+use crate::{prints_nothing, render_json, render_plain, run};
+use verbs::args::{usage_report, UsageError};
+use verbs::report::failure_report;
 
 pub fn main_entry(folders_wait_var: Option<OsString>) -> i32 {
     // Keeps WUJI_MARKER's bytes in the binary, debug and release, so `ccwuji guard install` can find them.

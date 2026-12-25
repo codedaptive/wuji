@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::{GitObjects, GitRepo};
 use wuji_system::System;
 use super::fixture::GapFixture;
 use crate::support::REQUEST;

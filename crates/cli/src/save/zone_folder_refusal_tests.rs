@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use super::zone_folder_refusal;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn a_zone_folder_is_refused_naming_it() {

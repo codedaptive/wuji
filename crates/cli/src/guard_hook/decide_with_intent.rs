@@ -1,4 +1,4 @@
-use land::{guard_decide_with_packs, GuardHook, GuardVerdict, LandRefs};
+use wuji_types::{guard_decide_with_packs, GuardHook, GuardVerdict, LandRefs};
 
 use super::GuardFacts;
 

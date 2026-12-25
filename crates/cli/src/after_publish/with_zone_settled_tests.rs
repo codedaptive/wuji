@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use super::with_zone_settled;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn report() -> Report {
     Report {

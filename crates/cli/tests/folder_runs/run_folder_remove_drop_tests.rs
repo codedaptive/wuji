@@ -4,10 +4,11 @@ use std::process::{Command, Stdio};
 use crate::support::CHILD_ENV;
 use super::set_aside_support::{git, stdout, Fixture};
 use crate::json::{self, Value};
+use wuji_api::{GitFolder, GitRefs, GitRepo};
 
 const BRANCH: &str = "refs/heads/req/core/task";
 
-fn snap() -> String { folders::plan::snap_ref("core", "task").unwrap() }
+fn snap() -> String { wuji_types::snap_ref("core", "task").unwrap() }
 
 fn drop_case(unsaved: bool, gone: bool, flag_first: bool) {
     let f = Fixture::new(false);
@@ -20,7 +21,7 @@ fn drop_case(unsaved: bool, gone: bool, flag_first: bool) {
     let args = if flag_first { ["folder", "remove", "--drop", path] } else { ["folder", "remove", path, "--drop"] };
     let out = f.run(&f.repo.path, &args);
     let report = json::check(out, "folder", 0, "dropped");
-    let listed = f.git.repo.canonicalize().unwrap().join("request-folder");
+    let listed = f.git.repo().canonicalize().unwrap().join("request-folder");
     assert_eq!(report.text("path"), listed.to_str().unwrap());
     assert_eq!(report.text("zone"), "core");
     assert_eq!(report.text("request"), "task");
@@ -354,7 +355,7 @@ fn drop_unreachable_folder_refused_without_changes() {
     json::check(f.run(&f.repo.path, &["folder", "request", "core", "other", request.to_str().unwrap(), "--paths", "src"]), "folder", 0, "made");
     let branch = "refs/heads/req/core/other";
     let tip = f.git.read_ref(branch).unwrap();
-    let snapshot = folders::plan::snap_ref("core", "other").unwrap();
+    let snapshot = wuji_types::snap_ref("core", "other").unwrap();
     let before = f.git.read_ref(&snapshot).unwrap();
     fs::set_permissions(&parent, fs::Permissions::from_mode(0o000)).unwrap();
     let inaccessible = fs::metadata(&request).unwrap_err().kind();

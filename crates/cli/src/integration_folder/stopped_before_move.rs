@@ -1,7 +1,7 @@
 //! stopped_before_move: the report of a read that failed after a verb moved integration and before the integration
 //! folder moved, in move_integration_folder's refusal shape. land and back-out call it.
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Exit 3 "folder-not-moved": `done` (what the verb did to integration) first, then `error`'s lines joined "; " and
 /// that the integration folder was not moved, then that `error`'s verb stopped. `error`'s verb, owner and fields

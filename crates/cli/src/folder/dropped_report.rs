@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use super::with_remade_lines;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 pub fn dropped_report(dropped: &[u32], remade: &[PathBuf]) -> Report {
     let numbers: Vec<String> = dropped.iter().map(u32::to_string).collect();

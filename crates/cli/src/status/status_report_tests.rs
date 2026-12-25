@@ -6,13 +6,12 @@
 
 use std::path::PathBuf;
 
-use ::join::PausedJoin;
-use snapshot::RefusedFile;
-use wuji_types::{Oid, StatusPaths};
+use wuji_types::{Oid, PausedJoin, RefusedFile, StatusPaths};
 
 use super::{status_report, StatusState};
 use crate::join::{MoveCause, PendingMove};
-use crate::report::{render_json, render_plain, ExitCode, OutValue, Report};
+use crate::report::{render_json, render_plain};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const OLD: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";

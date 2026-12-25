@@ -5,9 +5,9 @@ use gitio::Git;
 use wuji_types::OpRecord;
 
 use super::{restore_move_refusal_report, restore_move_refused, FolderOnRef};
-use crate::config::Config;
+use verbs::config::Config;
 use crate::folder::move_folder_with_config;
-use crate::report::Report;
+use verbs::report::Report;
 
 #[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
 pub fn move_restored_folders<L: wuji_api::LogOps>(

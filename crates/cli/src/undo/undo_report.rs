@@ -3,7 +3,7 @@
 use wuji_types::{Oid, OpRecord};
 
 use super::UndoStep;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Done (exit 0), outcome "undone". Lines: the kind and id of the op `undone`; the undo's own op `undo_op`; the
 /// snapshot commit that keeps the folder as it stood before the undo; then the folder step's: for SetIndex the files

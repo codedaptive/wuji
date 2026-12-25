@@ -7,7 +7,7 @@
 //! Unit test: verb_notes and the verb table are pure.
 
 use super::verb_notes;
-use crate::args::VERBS;
+use verbs::args::VERBS;
 
 #[test]
 fn squash_notes_name_the_message_its_trailers_and_the_two_misread_shapes() {

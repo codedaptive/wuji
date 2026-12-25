@@ -1,0 +1,42 @@
+# verbs
+
+## skip_gone_folder
+
+- A listed folder whose read fails is skipped only when its presence is Gone or it holds no folder record; present, unreachable or any other presence error stays the read's error — src/folder_records/skip_gone_folder_tests.rs::skip_gone_folder_skips_a_gone_or_record_less_folder
+
+## locked_act_waiting
+
+- Return the failed intent closed by recovery beside the successful act answer — src/lock/locked_act_waiting_tests.rs::the_records_recover_closed_come_back_beside_the_answer[open intent, act succeeds]
+- Return the failed intent closed by recovery beside the act's refusal — src/lock/locked_act_waiting_tests.rs::the_records_recover_closed_come_back_beside_the_answer[open intent, act refuses]
+- Return an empty recovered record list when there is no open intent — src/lock/locked_act_waiting_tests.rs::the_records_recover_closed_come_back_beside_the_answer[no open intent]
+
+## add_merge_pairs
+
+- Leave the JSON map unchanged when there is no TOML input — src/config/add_merge_pairs_tests.rs::add_merge_pairs_extends_the_json_map_or_refuses[1]
+- Leave the JSON map unchanged when the TOML pair list is empty — src/config/add_merge_pairs_tests.rs::add_merge_pairs_extends_the_json_map_or_refuses[2]
+- Add valid TOML pairs, including nested paths, to the JSON map — src/config/add_merge_pairs_tests.rs::add_merge_pairs_extends_the_json_map_or_refuses[3]
+- Propagate the TOML read or parse error unchanged — src/config/add_merge_pairs_tests.rs::add_merge_pairs_extends_the_json_map_or_refuses[4]
+- Refuse a file path that traverses up a directory — src/config/add_merge_pairs_tests.rs::add_merge_pairs_extends_the_json_map_or_refuses[5]
+- Refuse a drive-prefixed file path — src/config/add_merge_pairs_tests.rs::add_merge_pairs_extends_the_json_map_or_refuses[6]
+- Refuse a whitespace-only table name — src/config/add_merge_pairs_tests.rs::add_merge_pairs_extends_the_json_map_or_refuses[7]
+- Refuse a TOML file key already present in the JSON map — src/config/add_merge_pairs_tests.rs::add_merge_pairs_extends_the_json_map_or_refuses[8]
+- Refuse a duplicate file key within the TOML pairs — src/config/add_merge_pairs_tests.rs::add_merge_pairs_extends_the_json_map_or_refuses[9]
+
+## bare_word
+
+- Reject an empty word — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[1]
+- Accept a word of ASCII letters and digits — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[2]
+- Accept a hyphen — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[3]
+- Accept an underscore — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[4]
+- Accept a period — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[5]
+- Accept a slash — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[6]
+- Accept a comma — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[7]
+- Accept a colon — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[8]
+- Accept an at sign — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[9]
+- Accept an equals sign — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[10]
+- Accept a plus sign — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[11]
+- Accept a percent sign — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[12]
+- Reject a word containing a space — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[13]
+- Reject a word containing an apostrophe — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[14]
+- Reject a word containing a backslash — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[15]
+- Reject a word containing non-ASCII text — src/report/bare_word_tests.rs::bare_word_accepts_only_nonempty_safe_ascii[16]

@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use wuji_types::{GitError, Version};
 
-use crate::context::{ContextError, FolderContext};
-use crate::report::Report;
+use verbs::context::{ContextError, FolderContext};
+use verbs::report::Report;
 
 /// What the rename's move answers: the old files it left beside new ones, or the report that stops the verb.
 type Moved = Result<Vec<PathBuf>, Report>;

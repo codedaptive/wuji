@@ -1,10 +1,10 @@
 // codechi:test rit
 use gitio::Git;
-use land::{check_hooks_path, guard_status, HooksPathError, SharedHooksPath};
+use land::{check_hooks_path, guard_status};
 use std::{fs, panic::catch_unwind, path::{Path, PathBuf}};
 use testkit::{raw_git, test_child, RawGitOpts, TestRepo};
 use wuji_system::System;
-use wuji_types::ConfigScope;
+use wuji_types::{ConfigScope, HooksPathError, SharedHooksPath};
 
 fn run_row(name: &str) {
     let home = TestRepo::new().unwrap();

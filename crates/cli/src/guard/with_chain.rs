@@ -1,9 +1,9 @@
 //! The chain an `ccwuji guard` report names: guard.json's chain folder and the chain files no hook of Wuji's runs, on
 //! status's report and install's.
 
-use land::GuardChainState;
+use wuji_types::GuardChainState;
 
-use crate::report::{next_word, ExitCode, OutValue, Report};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
 
 /// `report` with fields "chain" (the chain, or null) and "chain_unrun" (each unrun name, [] when none) appended. With a
 /// chain, the lines gain "chain <chain>", then "no hook of Wuji's runs <chain>/<name>" for each unrun name; when one

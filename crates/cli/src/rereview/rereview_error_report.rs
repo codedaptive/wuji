@@ -4,10 +4,9 @@
 //! fail to read a commit or produce the range-diff, or a commit's Wuji trailers must be unreadable, and the test
 //! checks the cli's words are printed, not gitio's or oplog's.
 
-use land::RereviewError;
-use wuji_types::{ChangeId, WUJI_CHANGE_ID_KEY};
+use wuji_types::{ChangeId, RereviewError, WUJI_CHANGE_ID_KEY};
 
-use crate::report::{failure_report, ExitCode, OutValue, Report};
+use verbs::report::{failure_report, ExitCode, OutValue, Report};
 
 const VERB: &str = "rereview";
 const NEXT: &str = "name two squash commits of one change: ccwuji rereview <reviewed commit> <new commit> --actor <name>";

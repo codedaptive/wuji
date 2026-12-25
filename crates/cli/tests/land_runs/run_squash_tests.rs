@@ -38,7 +38,7 @@ fn repo() -> (TestRepo, PathBuf) {
             ("a".into(), ZoneConfig { paths: vec!["src/a".into()] }),
             ("b".into(), ZoneConfig { paths: vec!["src/b".into()] }),
         ]),
-        root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: snapshot::DEFAULT_SIZE_CAP,
+        root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: wuji_types::DEFAULT_SIZE_CAP,
         floor_bytes: 0, formatter: None,
     }).unwrap();
     write(&root, "src/a/x", X);

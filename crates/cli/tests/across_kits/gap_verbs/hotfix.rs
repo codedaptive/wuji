@@ -3,11 +3,12 @@
 //! The identical evidenced commit is refused by direct Git first, then published by Wuji; this is not a no-op push.
 use crate::{evidence::Guarded, support::{raw, write_fixture_rule}};
 use gitio::Git;
+use wuji_api::{GitRefs, GitRepo};
 
 #[test]
 fn hotfix_only_evidence_passes_the_installed_guard_but_the_same_commit_cannot_be_pushed_directly() {
     let g = Guarded::new();
-    write_fixture_rule(&g.h.f.git.repo, &g.h.f.init_args,
+    write_fixture_rule(g.h.f.git.repo(), &g.h.f.init_args,
         &["--require-land", "approval", "--require-publish", "ccjin-proven", "--require-hotfix", "hotfix-reviewed"]).unwrap();
     let fix = g.candidate();
     let evidence_ref = g.record("hotfix-reviewed", &fix);

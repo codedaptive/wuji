@@ -7,11 +7,12 @@
 //! Integration tests to write (crates/cli/tests): a branch name; a change ID no squash ref carries (exit 3).
 
 use gitio::Git;
+use wuji_api::GitRefs;
 use wuji_types::Oid;
 
 use super::{unknown_target_report, EvidenceTarget};
 use crate::landing::{resolve_squash, SquashName};
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 const VERB: &str = "evidence";
 

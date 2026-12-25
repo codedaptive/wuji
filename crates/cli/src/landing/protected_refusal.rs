@@ -5,7 +5,7 @@
 use wuji_types::Oid;
 
 use super::landing_refusal;
-use crate::report::{next_word, Report};
+use verbs::report::{next_word, Report};
 
 /// A protected ref's move that is neither a fast-forward nor a creation: an all-zero `new` is a delete, a None
 /// `current` an absent ref. Refused (exit 3), owner "whoever publishes this repository", the line naming the ref, its

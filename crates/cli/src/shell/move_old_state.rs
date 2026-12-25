@@ -9,10 +9,11 @@
 use std::path::{Path, PathBuf};
 
 use gitio::Git;
+use wuji_api::GitRepo;
 use wuji_system::System;
 
 use super::{common_dir_refusal, hook_step_report, refs_outcome_report, rename_error_report};
-use crate::report::Report;
+use verbs::report::Report;
 
 /// The tool moves these refs, whatever the verb, before any folder or actor is read: the op's actor is always
 /// `ccwuji` (SPEC-oplog "The rename's move", step 3; SPEC-cli 01 Actor), so an agent's undo never picks it.

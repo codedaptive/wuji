@@ -2,7 +2,7 @@ use std::io::Write;
 
 use wuji_types::{LockName, LockRecord};
 
-pub(super) fn wait_notice(name: &LockName, holder: &LockRecord) {
+pub(crate) fn wait_notice(name: &LockName, holder: &LockRecord) {
     let lock = match name {
         LockName::Join(zone) => format!("join-{zone}"),
         LockName::Folders => "folders".into(),

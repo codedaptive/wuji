@@ -3,7 +3,7 @@ use wuji_types::{GitError, Version};
 
 use super::below_floor::below_floor;
 use super::git_floor_report;
-use crate::report::{self, ExitCode, Report};
+use verbs::report::{self, ExitCode, Report};
 
 #[test]
 fn below_floor_is_refused_with_the_found_version_and_install_step() {

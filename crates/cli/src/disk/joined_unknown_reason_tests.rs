@@ -2,7 +2,7 @@
 //! joined_unknown_reason: one line as it is; two lines joined with "; ".
 
 use super::joined_unknown_reason;
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 #[test]
 fn one_line_is_the_reason() {

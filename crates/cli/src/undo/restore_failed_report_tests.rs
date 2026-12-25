@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use wuji_types::{GitError, JoinRunError, Oid};
 
 use super::restore_failed_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const STATE: &str = "/w/.git/wuji-join.json";
 const FIRST: &str = "op op-7 was undone by op op-12; the paused join was not put back";

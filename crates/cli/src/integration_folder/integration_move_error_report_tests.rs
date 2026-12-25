@@ -2,11 +2,10 @@
 
 use std::path::Path;
 
-use folders::FolderError;
-use wuji_types::{LockError, Oid};
+use wuji_types::{FolderError, LockError, Oid};
 
 use super::{integration_move_error_report, RefusedMoveNext};
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 #[test]
 fn integration_move_error_report_keeps_done_before_each_error() {

@@ -1,6 +1,7 @@
 pub use crate::after_publish::fixture::World;
 use crate::{json::{check, Report}, support::raw};
 use std::{fs, path::{Path, PathBuf}};
+use wuji_api::{GitFolder, GitRefs, GitRepo};
 
 #[cfg(unix)]
 pub struct DeniedAccess { path: PathBuf, mode: u32 }
@@ -28,7 +29,7 @@ pub fn run(w: &World, cwd: &Path, words: &[&str], exit: i32, outcome: &str) -> R
     check(command.output().unwrap(), words[0], exit, outcome)
 }
 pub fn app(w: &World, words: &[&str], exit: i32, outcome: &str) -> Report {
-    run(w, &w.s.f.git.repo, words, exit, outcome)
+    run(w, w.s.f.git.repo(), words, exit, outcome)
 }
 #[derive(Debug, PartialEq, Eq)]
 pub struct Observation {

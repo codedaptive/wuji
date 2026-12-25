@@ -1,6 +1,5 @@
 // codechi:test rit
-use folders::{FolderKind, FolderLeft};
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderLeft, Oid};
 use super::{uninit_findings, BranchFact, Unfinished, UninitFacts, UninitFinding, UnsavedFolder};
 
 fn finding(check: u8, name: &str, line: &str, next: &str) -> UninitFinding {

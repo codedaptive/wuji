@@ -4,10 +4,10 @@
 
 use std::path::PathBuf;
 
-use land::GuardError;
+use wuji_types::GuardError;
 
 use super::guard_error_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn a_foreign_hook_is_refused_with_nothing_written() {

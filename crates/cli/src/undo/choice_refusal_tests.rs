@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use super::{choice_refusal, UndoChoice};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn report(outcome: &str, lines: &[&str], owner: Option<&str>, next: &str, fields: Vec<(String, OutValue)>) -> Report {
     Report {

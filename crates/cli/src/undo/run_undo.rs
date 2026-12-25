@@ -1,4 +1,9 @@
-use oplog::KillPidProbe;
+use folders::Folders;
+use verbs::join::snapshot_failure;
+use verbs::lock::locked_act_waiting;
+use verbs::report::{failure_report, Report};
+use verbs::undo_reason::done_record;
+use verbs::zone_pause::find_paused_zone;
 use wuji_api::LogOps;
 use wuji_system::System;
 use wuji_types::ValuedRecord;
@@ -11,15 +16,13 @@ use super::{
     undo_error_report, with_kept_resolutions, with_restored, UndoChoice, UndoStep,
 };
 use crate::args::no_arguments_report;
-use crate::join::{finish_pending_move, snapshot_failure, RequestRun};
-use crate::lock::locked_act_waiting;
-use crate::report::{failure_report, Report};
+use crate::join::{finish_pending_move, RequestRun};
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 use crate::save::save_run_for;
 use crate::shell::ShellContext;
 use crate::status::next_as_status;
-use crate::undo_reason::done_record;
 use crate::with_op_log;
-use crate::zone_pause::find_paused_zone;
 
 const VERB: &str = "undo";
 
@@ -36,7 +39,7 @@ pub fn run_undo(context: &ShellContext) -> Report {
         return failure_report(VERB, "this folder's record names no branch of its own; actor_for refuses a zone folder");
     };
     with_op_log(&run.git, &run.folder.common, |log| {
-        locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || {
+        note_recovered(locked_act_waiting(log, &run.lock, &run.key, context.join_wait(), &wait_notice, VERB, None, || {
             let records = crate::read_local_valued_log(&run.folder.common).map_err(|error| undo_error_report(&error))?;
             let choice = choose_undo(&records, &context.actor, &own, &format!("refs/heads/zone/{}", run.target.zone));
             match choice {
@@ -44,7 +47,9 @@ pub fn run_undo(context: &ShellContext) -> Report {
                 UndoChoice::ZoneOwns { .. } | UndoChoice::Resolved { .. } | UndoChoice::NotAStep { .. } => {
                     let paused = match choice {
                         UndoChoice::ZoneOwns { .. } => {
-                            find_paused_zone(&run.git, &run.target.zone).map_err(|why| failure_report(VERB, &why))?
+                            let folders = Folders::new(&run.git, log, &System);
+                            find_paused_zone(&run.git, &folders, &System, &run.target.zone)
+                                .map_err(|why| failure_report(VERB, &why))?
                         }
                         _ => None,
                     };
@@ -63,7 +68,7 @@ pub fn run_undo(context: &ShellContext) -> Report {
                     already_undone(&run, log, &records, &undo_op, &reversed_op, step)
                 }
             }
-        })
+        }))
     })
     .unwrap_or_else(|report| report)
 }

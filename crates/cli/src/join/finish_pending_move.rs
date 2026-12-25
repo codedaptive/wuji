@@ -1,16 +1,15 @@
-use folders::FolderError;
 use ::join::paused_join;
-use snapshot::{snapshot_folder, SnapshotError};
-use wuji_api::LogOps;
+use snapshot::snapshot_folder;
+use wuji_api::{GitFolder, GitObjects, LogOps};
 use wuji_system::System;
-use wuji_types::IndexTreeError;
+use wuji_types::{FolderError, IndexTreeError, SnapshotError};
 
 use super::{
     finished_by_paused_join, follow_index, index_back_to_old_tip, index_back_tree, move_refusal_report, moved_before,
     read_pending_move, rewrite_record_to, MoveCause, PendingMove, RequestRun,
 };
 use crate::folder::move_folder_with_config;
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 /// Undo's verb: its reports name no ref the snapshot moved, so its refused move carries no moved line.
 const UNDO: &str = "undo";

@@ -1,9 +1,9 @@
 //! release_report: the report of a `ccwuji folder release` that join's release_partners_settling answered, or that
 //! found no partners to release (SPEC-cli 05).
 
-use ::join::ReleaseAnswer;
+use wuji_types::ReleaseAnswer;
 
-use crate::report::{with_moved_first, ExitCode, OutValue, Report};
+use verbs::report::{with_moved_first, ExitCode, OutValue, Report};
 
 /// For request `request`, with `moved` (moved_before's line for what the save before the release moved) first among
 /// the lines. NotOnPartners: exit 0 "not-on-partners", that the request stands on no partners and nothing changed.

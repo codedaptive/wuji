@@ -1,4 +1,5 @@
 use gitio::Git;
+use wuji_api::GitRefs;
 use wuji_types::{GitError, Oid};
 
 use super::is_wuji_ref;

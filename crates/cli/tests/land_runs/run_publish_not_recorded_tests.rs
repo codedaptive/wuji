@@ -2,6 +2,7 @@
 use std::fs;
 
 use gitio::Git;
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::Oid;
 use crate::{json, during_push::during_push, support::{raw, Fixture, ZONE}};
 
@@ -28,15 +29,15 @@ fn push_not_recorded(hotfix: bool, refuse: bool) {
     } else {
         let zone = f.commit(&f.base, &[("src/file", b"zone\n")], "zone\n");
         raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
-        let report = json::check(f.command(&f.git.repo, &["--json", "--actor", "test", "squash", "core"]).output().unwrap(), "squash", 0, "squashed");
+        let report = json::check(f.command(f.git.repo(), &["--json", "--actor", "test", "squash", "core"]).output().unwrap(), "squash", 0, "squashed");
         let tip = Oid::parse(report.text("commit")).unwrap();
-        json::check(f.command(&f.git.repo, &["--json", "--actor", "test", "land", tip.as_str()]).output().unwrap(), "land", 0, "landed");
+        json::check(f.command(f.git.repo(), &["--json", "--actor", "test", "land", tip.as_str()]).output().unwrap(), "land", 0, "landed");
         tip
     };
     let verb = if hotfix { "publish-hotfix" } else { "publish" };
     let mut args = vec!["--json", "--actor", "test", verb];
     if hotfix { args.push(tip.as_str()); }
-    let output = during_push(&f.git.repo, &f.common, refuse, || f.command(&f.git.repo, &args).output().unwrap());
+    let output = during_push(f.git.repo(), &f.common, refuse, || f.command(f.git.repo(), &args).output().unwrap());
     let report = json::read(output, verb, 5);
     let state = if refuse { "refused" } else { "pushed" };
     assert!(report.lines().contains(&format!("the push ran ({state}) but the op log did not record it")));

@@ -1,7 +1,7 @@
 //! absorb_refusal: absorb refused before anything is taken (SPEC-cli 02, "ccwuji absorb"). absorb_refusal_tests
 //! covers it.
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Exit 3, outcome "refused", owner this request, nothing changed: a join `paused` in the folder, next `ccwuji
 /// resolve`; else any of this request's `attempts` remaining (their branches and orphan attempt folders, named), next

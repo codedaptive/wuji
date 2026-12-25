@@ -1,9 +1,9 @@
 //! saved_state_report: the report of a folder_saved_state read that failed, for a verb that reads a folder's saved
 //! state (ccwuji status, ccwuji disk). saved_state_report_tests covers each arm.
 
-use snapshot::SnapshotError;
+use wuji_types::SnapshotError;
 
-use crate::report::{attempt_head_next, failure_report, head_refusal, repeat_head_refusal, Report};
+use verbs::report::{attempt_head_next, failure_report, head_refusal, repeat_head_refusal, Report};
 use crate::save::save_error_report;
 
 /// folder_saved_state's error for `verb`, about request `request` in zone `zone`; `attempt_branch` is an attempt

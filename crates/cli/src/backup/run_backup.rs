@@ -9,15 +9,17 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::KillPidProbe;
+use verbs::lock::locked_act;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
+use wuji_api::GitRepo;
 use wuji_types::LockName;
 
 use super::{backup_error_report, backup_report};
 use crate::args::no_arguments_report;
 use crate::guard::guard_refs_for;
-use crate::lock::locked_act;
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::lock::{wait_notice, FOLDERS_WAIT_DEFAULT};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -39,12 +41,12 @@ pub fn run_backup(context: &ShellContext, cwd: &Path) -> Report {
     let refs = guard_refs_for(config);
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     with_op_log(&git, &common, |log| {
-        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+        note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {
             Ok(match land::backup(&git, log, &refs, &context.actor) {
                 Ok(answer) => backup_report(&answer),
                 Err(error) => backup_error_report(VERB, &error, &refs.remote),
             })
-        })
+        }))
     })
     .unwrap_or_else(|report| report)
 }

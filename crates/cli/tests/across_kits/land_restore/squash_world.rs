@@ -3,14 +3,14 @@ use crate::bisect_backup::fixture::NO_RECEIPTS;
 use crate::support::{with_land_log, write_hook};
 use gitio::Git;
 use join::Join;
-use land::{
-    squash_with_commit_hooks_settling, would_merge_settling, would_merge_with_settling, HookedCommitSquashError,
-    LandError, LandRefs, Squash, SquashAnswer, SquashError, WouldMerge, WouldMergeWith,
-};
+use land::{squash_with_commit_hooks_settling, would_merge_settling, would_merge_with_settling};
 use std::path::{Path, PathBuf};
 use testkit::TestRepo;
 use wuji_system::System;
-use wuji_types::{Oid, WUJI_CHANGE_ID_KEY};
+use wuji_types::{
+    HookedCommitSquashError, LandError, LandRefs, Oid, Squash, SquashAnswer, SquashError, WouldMerge, WouldMergeWith,
+    WUJI_CHANGE_ID_KEY,
+};
 
 pub const ZONE: &str = "land";
 pub const SQUASH_REF: &str = "refs/wuji/squash/land";
@@ -71,7 +71,7 @@ impl Fixture {
     pub fn squash(&self, zone: &str, message: Option<&str>) -> Result<SquashAnswer, HookedCommitSquashError> {
         let git = self.land_git();
         with_land_log(&git, |log| {
-            let join = Join::new(&git, &System);
+            let join = Join::new(&git, log, &System);
             squash_with_commit_hooks_settling(&git, log, &join, &refs(), zone, ACTOR, message, &NO_RECEIPTS)
         })
         .map(|settled| settled.answer)
@@ -79,14 +79,18 @@ impl Fixture {
 
     pub fn merges(&self, squash: &Squash) -> Result<WouldMerge, SquashError> {
         let git = self.land_git();
-        would_merge_settling(&git, &Join::new(&git, &System), &refs(), squash, &NO_RECEIPTS)
-            .map(|settled| settled.answer)
+        with_land_log(&git, |log| {
+            would_merge_settling(&git, &Join::new(&git, log, &System), &refs(), squash, &NO_RECEIPTS)
+        })
+        .map(|settled| settled.answer)
     }
 
     pub fn merges_with(&self, squash: &Squash, with: &[Squash]) -> Result<WouldMergeWith, LandError> {
         let git = self.land_git();
-        would_merge_with_settling(&git, &Join::new(&git, &System), &refs(), squash, with, &NO_RECEIPTS)
-            .map(|settled| settled.answer)
+        with_land_log(&git, |log| {
+            would_merge_with_settling(&git, &Join::new(&git, log, &System), &refs(), squash, with, &NO_RECEIPTS)
+        })
+        .map(|settled| settled.answer)
     }
 
     pub fn install_hook(&self, name: &str, script: &str) {

@@ -6,12 +6,11 @@
 //! An op log lock error is busy_lock_report's report, which prints oplog's own text only for a lock error it has no
 //! words for (any other lock error).
 
-use land::SquashError;
-use wuji_types::{OplogError, WUJI_CHANGE_ID_KEY};
+use wuji_types::{OplogError, SquashError, WUJI_CHANGE_ID_KEY};
 
 use super::{landing_refusal, oplog_failure_report, ref_missing_refusal};
-use crate::lock::busy_lock_report;
-use crate::report::{commit_signing_report, failure_report, Report};
+use verbs::lock::busy_lock_report;
+use verbs::report::{commit_signing_report, failure_report, Report};
 
 /// - Git: commit_signing_report for a squash commit git could not sign; else, and Trailers, failure_report (exit 5)
 ///   naming what failed.

@@ -3,6 +3,7 @@
 use super::fixture::GapFixture;
 use crate::json;
 use std::fs;
+use wuji_api::GitRepo;
 
 #[test]
 fn harness_widen_then_narrow_restores_request_and_zone_cones_without_recording_a_need() {

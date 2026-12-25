@@ -1,8 +1,8 @@
 //! snapshot_report: the report of a `ccwuji snapshot` that ran (exit 0, written or not).
 
-use snapshot::{FormatterResult, FormatterRun, SnapshotOutcome};
+use wuji_types::{FormatterResult, FormatterRun, SnapshotOutcome};
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Done, next "nothing to do". Written: "snapshotted", naming the commit and its tree; not written: "unchanged",
 /// naming the snapshot the ref already holds. Then one line per file the size cap left out, with its size and the

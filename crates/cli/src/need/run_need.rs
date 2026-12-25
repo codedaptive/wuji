@@ -1,16 +1,18 @@
 use wuji_system::System;
-use folders::{gaps, need_waiting};
+use folders::need_waiting;
 use gitio::Git;
-use oplog::KillPidProbe;
+use verbs::args::{usage_report, UsageError};
+use verbs::config::snapshot_settings_for;
+use verbs::context::FolderContext;
+use verbs::lock::{lock_name_for, locked_act_waiting};
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
+use wuji_types::gaps;
 
 use super::{need_error_report, need_report, need_with_next, read_need_paths};
-use crate::args::{usage_report, UsageError};
-use crate::config::snapshot_settings_for;
-use crate::context::FolderContext;
 use crate::join::attempt_refusal;
-use crate::lock::{folder_wait, lock_name_for, locked_act_waiting};
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::lock::{folder_wait, wait_notice};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::status::{read_branch_tips, read_progress};
 use crate::with_op_log;
@@ -42,19 +44,19 @@ fn act(context: &ShellContext) -> Result<Report, Report> {
         return Err(failure_report("need", "the verb table gives need no lock; need runs under join-<zone>"));
     };
     with_op_log(&git, &folder.common, |log| {
-        let needed = locked_act_waiting(
-            &git,
-            &folder.common,
+        let needed = note_recovered(locked_act_waiting(
+            log,
             &lock,
             &op_key(args.key.as_deref(), "need", &folder.toplevel, &[]),
-            context.join_wait(), &KillPidProbe,
+            context.join_wait(),
+            &wait_notice,
             "need",
             None,
             || {
                 need_waiting(&git, log, &System, &folder.toplevel, &clean, &context.actor, folder_wait(context.folders_wait))
                     .map_err(|error| need_error_report(&error))
             },
-        )?;
+        ))?;
         let report = need_report(&clean, &needed.added, &gaps(&needed.record), String::new());
         let progress = read_progress(
             &FolderContext { record: needed.record, ..folder.clone() },

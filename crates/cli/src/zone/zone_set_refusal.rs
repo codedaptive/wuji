@@ -1,5 +1,5 @@
-use crate::config::Config;
-use crate::report::{ExitCode, Report, THE_REPEAT};
+use verbs::config::Config;
+use verbs::report::{ExitCode, Report, THE_REPEAT};
 
 pub fn zone_set_refusal(zone: &str, config: &Config) -> Report {
     let names = config.zones.keys().cloned().collect::<Vec<_>>().join(", ");

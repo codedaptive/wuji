@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::{uninit_refusal_report, UninitFinding};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 #[test]
 fn uninit_refusal_report_cases() {

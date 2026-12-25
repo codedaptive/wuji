@@ -3,10 +3,10 @@
 
 use std::path::Path;
 
-use folders::{FolderKind, FolderRecord};
+use wuji_types::{FolderKind, FolderRecord};
 
-use super::folder_kind_text;
-use crate::report::{ExitCode, Report};
+use verbs::folder::folder_kind_text;
+use verbs::report::{ExitCode, Report};
 
 /// None when `sub` takes the folder: release a request folder, any other sub a request or zone folder. Otherwise
 /// exit 3 "refused": a line naming `path`, what the folder is (folder_kind_text) and what `sub` takes, then "nothing

@@ -7,11 +7,10 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use snapshot::{FormatterResult, FormatterRun, RefusedFile, SnapshotOutcome};
-use wuji_types::Oid;
+use wuji_types::{FormatterResult, FormatterRun, Oid, RefusedFile, SnapshotOutcome};
 
 use super::snapshot_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";

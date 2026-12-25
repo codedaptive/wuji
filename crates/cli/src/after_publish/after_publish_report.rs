@@ -3,15 +3,14 @@
 
 use std::path::PathBuf;
 
-use land::ZoneMove;
-use wuji_types::{LockRecord, Oid};
+use wuji_types::{LockRecord, Oid, ZoneMove};
 
 use super::{
     after_publish_next, paused_field, paused_zone_line, zone_held_line, zone_left_lines, AfterPublishArgs,
     ZonePauseOutcome,
 };
-use crate::report::{ExitCode, OutValue, Report};
-use crate::zone_folder_move::{followed_folder_note, zone_folder_lines, FollowedFolder, ZoneFolderOutcome};
+use verbs::report::{ExitCode, OutValue, Report};
+use verbs::zone_folder_move::{followed_folder_note, zone_folder_lines, FollowedFolder, ZoneFolderOutcome};
 
 const VERB: &str = "after-publish";
 

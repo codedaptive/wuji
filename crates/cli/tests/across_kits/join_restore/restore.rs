@@ -4,9 +4,9 @@ use super::commit::commit;
 use super::git_out::git_out;
 use super::restore_support::{Scenario, ACTOR, REQUEST, ZONE};
 use super::tree::tree;
-use join::{JoinAnswer, PausedJoin};
 use std::{fs, path::PathBuf};
-use wuji_types::JoinRunError;
+use wuji_api::GitObjects;
+use wuji_types::{JoinAnswer, JoinRunError, PausedJoin};
 
 #[test]
 fn restore_after_real_resolve_and_oplog_undo_restores_exact_pause_then_resolves_the_same_tree() {

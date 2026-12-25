@@ -2,21 +2,23 @@ use std::path::Path;
 
 use crate::args::CutPartner;
 use crate::with_op_log;
-use folders::{clone_build_dirs, make_request_folder_waiting, read_recorded_base, RequestPartner};
+use folders::{clone_build_dirs, make_request_folder_waiting, read_recorded_base};
 use gitio::Git;
-use oplog::KillPidProbe;
+use verbs::config::Config;
+use verbs::context::{repository_error, repository_report};
+use verbs::lock::locked_act_waiting;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, with_settled, OutValue, Report};
+use wuji_api::GitRepo;
 use wuji_system::System;
-use wuji_types::{BuildDirClone, LockName};
+use wuji_types::{BuildDirClone, LockName, RequestPartner};
 
 use super::{
     add_partners_part, build_output_json, build_output_lines, cut_on_partners, folder_error_report,
     folder_made_report, folder_setup_for, zone_folder_of,
 };
-use crate::config::Config;
-use crate::context::{repository_error, repository_report};
-use crate::lock::{folder_wait, locked_act_waiting};
-use crate::opkey::op_key;
-use crate::report::{failure_report, with_settled, OutValue, Report};
+use crate::lock::{folder_wait, wait_notice};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
@@ -40,38 +42,40 @@ pub fn run_folder_request(
     let path = cwd.join(path);
     let key = op_key(context.args.key.as_deref(), "folder-request", &path, &[]);
     let lock = LockName::Join(zone.to_string());
-    locked_act_waiting(&git, &common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
-        let setup = folder_setup_for(&git, path.clone(), config, &context.actor);
-        let (record, as_zone, settled) = with_op_log(&git, &common, |log| {
-            if partners.is_empty() {
-                let made = make_request_folder_waiting(&setup, log, zone, request, paths, folder_wait(context.folders_wait));
-                Ok((made.map_err(|error| folder_error_report("request", &error))?, Vec::new(), Vec::new()))
+    with_op_log(&git, &common, |log| {
+        note_recovered(locked_act_waiting(log, &lock, &key, context.join_wait(), &wait_notice, VERB, None, || {
+            let setup = folder_setup_for(&git, path.clone(), config, &context.actor);
+            let (record, as_zone, settled) = if partners.is_empty() {
+                let wait = folder_wait(context.folders_wait);
+                let made = make_request_folder_waiting(&setup, log, zone, request, paths, wait)
+                    .map_err(|error| folder_error_report("request", &error))?;
+                (made, Vec::new(), Vec::new())
             } else {
-                cut_on_partners(&setup, log, config, zone, request, paths, partners, context.folders_wait)
+                cut_on_partners(&setup, log, config, zone, request, paths, partners, context.folders_wait)?
+            };
+            let clones = if config.build_dirs.is_empty() {
+                Vec::new()
+            } else {
+                match zone_folder_of(&git, zone) {
+                    Ok(parent) => clone_build_dirs(&System, &parent, &path, &config.build_dirs),
+                    Err(why) => config
+                        .build_dirs
+                        .iter()
+                        .map(|dir| BuildDirClone::Refused { dir: dir.clone(), why: why.clone() })
+                        .collect(),
+                }
+            };
+            let mut report = folder_made_report("request", &path, &record);
+            if !partners.is_empty() {
+                add_partners_part(&mut report, zone, partners, &recorded_partners(&git, &path)?, &as_zone);
             }
-        })?;
-        let clones = if config.build_dirs.is_empty() {
-            Vec::new()
-        } else {
-            match zone_folder_of(&git, zone) {
-                Ok(parent) => clone_build_dirs(&System, &parent, &path, &config.build_dirs),
-                Err(why) => config
-                    .build_dirs
-                    .iter()
-                    .map(|dir| BuildDirClone::Refused { dir: dir.clone(), why: why.clone() })
-                    .collect(),
+            report.lines.extend(build_output_lines(&clones));
+            report.fields.push(("build_output".to_string(), OutValue::Raw(build_output_json(&clones))));
+            match partners.is_empty() {
+                true => Ok(report),
+                false => Ok(with_settled(report, &settled, "zone")),
             }
-        };
-        let mut report = folder_made_report("request", &path, &record);
-        if !partners.is_empty() {
-            add_partners_part(&mut report, zone, partners, &recorded_partners(&git, &path)?, &as_zone);
-        }
-        report.lines.extend(build_output_lines(&clones));
-        report.fields.push(("build_output".to_string(), OutValue::Raw(build_output_json(&clones))));
-        match partners.is_empty() {
-            true => Ok(report),
-            false => Ok(with_settled(report, &settled, "zone")),
-        }
+        }))
     })
     .unwrap_or_else(|report| report)
 }

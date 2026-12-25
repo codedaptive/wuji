@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 use super::{item_json, item_line, InstallItem};
 

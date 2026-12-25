@@ -5,8 +5,8 @@ use std::path::Path;
 
 use wuji_types::Oid;
 
-use crate::report::{next_word, ExitCode, OutValue, Report};
-use crate::zone_folder_move::{folder_part, zone_folder_lines, ZoneFolderOutcome, FOLDER_PARTS};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
+use verbs::zone_folder_move::{folder_part, zone_folder_lines, ZoneFolderOutcome, FOLDER_PARTS};
 
 /// Lines: the paths set ("set the zone folder <folder>'s paths to: ...") when `paths_changed`, else that the folder
 /// already holds the zone's paths; then zone_folder_lines at `tip`, the commit it was to move to. Failed is exit

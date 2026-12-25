@@ -1,5 +1,5 @@
 use super::{ZoneSetArgs, ZoneSetChange, ZoneSetDecision};
-use crate::config::{Config, ZoneConfig};
+use verbs::config::{Config, ZoneConfig};
 
 pub fn decide_zone_set(config: &Config, args: &ZoneSetArgs) -> ZoneSetDecision {
     let added = !config.zones.contains_key(&args.zone);

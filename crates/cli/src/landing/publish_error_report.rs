@@ -1,12 +1,11 @@
-use land::{LandError, LandRefs, PublishError};
-use wuji_types::{OpPhase, OplogError};
+use wuji_types::{LandError, LandRefs, OpPhase, OplogError, PublishError};
 
 use super::{
     git_failure_line, hotfix_refusal_words, land_error_report, landing_refusal, landing_state_error_report,
     oplog_failure_report, squash_error_report, PUBLISH_AGAIN,
 };
-use crate::lock::busy_lock_report;
-use crate::report::{failure_report, OutValue, Report};
+use verbs::lock::busy_lock_report;
+use verbs::report::{failure_report, OutValue, Report};
 
 const VERB: &str = "publish";
 const EARLIER_STEP: &str = "an earlier step of this publish may already have run";

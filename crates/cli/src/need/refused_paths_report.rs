@@ -4,7 +4,7 @@ use std::path::Path;
 
 use wuji_types::Oid;
 
-use crate::report::{path_why_value, ExitCode, OutValue, Report};
+use verbs::report::{path_why_value, ExitCode, OutValue, Report};
 
 /// Exit 3 "refused", owned by this request: one line per refused path in the order given (its why), then
 /// `nothing changed`, since the check runs before any lock. next names paths the repository holds at the folder's

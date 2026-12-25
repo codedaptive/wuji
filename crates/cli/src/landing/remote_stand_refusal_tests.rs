@@ -2,11 +2,10 @@
 //! remote_stand_refusal: behind (at a commit, and absent) and diverged, each with its exit, outcome, lines, owner,
 //! next and fields, under the verb given.
 
-use land::LandRefs;
-use wuji_types::Oid;
+use wuji_types::{LandRefs, Oid};
 
 use super::remote_stand_refusal;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const FOUND: &str = "1111111111111111111111111111111111111111";
 const EXPECTED: &str = "2222222222222222222222222222222222222222";

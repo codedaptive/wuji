@@ -1,8 +1,8 @@
 use std::path::Path;
 
-use folders::FolderError;
+use wuji_types::FolderError;
 
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 use crate::upkeep::folders_error_report;
 
 pub fn disk_error_report(error: &FolderError, cwd: &Path) -> Report {

@@ -1,10 +1,11 @@
 // codechi:test rit
 use crate::{json, support::{raw, write_fixture_rule, Fixture, ZONE}};
 use std::fs;
+use wuji_api::GitRepo;
 
 fn join_move_receipts_case(pattern: &str, overwritten: bool) {
     let f = Fixture::new();
-    write_fixture_rule(&f.git.repo, &f.init_args, &["--require-none", "--receipts", pattern]).unwrap();
+    write_fixture_rule(f.git.repo(), &f.init_args, &["--require-none", "--receipts", pattern]).unwrap();
     let path = "src/d/out";
     let zone = f.commit(&f.base, &[(path, b"zone output\n")], "zone output\n");
     raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
@@ -27,7 +28,7 @@ fn join_move_receipts_case(pattern: &str, overwritten: bool) {
 
 fn join_move_receipts_pending_case(first: &str) {
     let f = Fixture::new();
-    write_fixture_rule(&f.git.repo, &f.init_args, &["--require-none", "--receipts", "src/d/receipts/**"]).unwrap();
+    write_fixture_rule(f.git.repo(), &f.init_args, &["--require-none", "--receipts", "src/d/receipts/**"]).unwrap();
     let receipt = "src/d/receipts/run.json";
     let zone = f.commit(&f.base, &[("src/d/block", b"zone block\n"), (receipt, b"zone receipt\n")], "zone output\n");
     raw(&f.git, &["update-ref", ZONE, zone.as_str()]);

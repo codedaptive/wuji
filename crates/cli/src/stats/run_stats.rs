@@ -3,16 +3,17 @@ use std::path::Path;
 
 use gitio::Git;
 use oplog::{read_marked_log, unix_now};
+use wuji_api::GitRepo;
 use wuji_types::OpRecord;
 
 use super::{
     count_need_stats, read_savings_log, since_cutoff, stats_args, stats_report, sum_savings_log, tokens_saved_section,
     NeedStats,
 };
-use crate::args::{usage_report, UsageError};
-use crate::context::{repository_error, repository_report, ContextError};
+use verbs::args::{usage_report, UsageError};
+use verbs::context::{repository_error, repository_report, ContextError};
 use crate::folder::unknown_zone_report;
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 use crate::shell::{load_config, ShellContext};
 
 /// --actor or --key is stats' usage, exit 2, before anything is read (SPEC-cli 05: stats is not log, which filters

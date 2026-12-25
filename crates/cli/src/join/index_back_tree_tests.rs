@@ -2,8 +2,7 @@
 
 use std::path::PathBuf;
 
-use ::join::PausedJoin;
-use wuji_types::Oid;
+use wuji_types::{Oid, PausedJoin};
 
 use super::{index_back_tree, MoveCause, PendingMove};
 

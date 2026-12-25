@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use crate::report::{next_word, ExitCode, Report};
+use verbs::report::{next_word, ExitCode, Report};
 
 /// Exit 3, outcome "refused": `<path> is gone, and its last snapshot holds work its branch lacks`, then "nothing
 /// changed". The owner is the request, `<zone>/<request>`; next is the --drop that removes the folder and keeps the

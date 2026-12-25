@@ -2,22 +2,23 @@ use std::path::Path;
 use std::time::Duration;
 
 use gitio::Git;
-use land::{BatchBackOutAnswer, LandRefs};
-use oplog::KillPidProbe;
+use verbs::config::Config;
+use verbs::lock::locked_act;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
-use wuji_types::{LockName, Oid};
+use wuji_types::{BatchBackOutAnswer, LandRefs, LockName, Oid};
 
 use super::back_out_report;
 use crate::args::no_arguments_report;
-use crate::config::Config;
 use crate::guard::guard_refs_for;
 use crate::integration_folder::{
     finish_stopped_move, move_integration_folder, note_finished_move, stopped_before_move, RefusedMoveNext,
 };
 use crate::landing::land_error_report;
-use crate::lock::locked_act;
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::lock::{wait_notice, FOLDERS_WAIT_DEFAULT};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -42,13 +43,13 @@ pub fn run_back_out(context: &ShellContext, cwd: &Path) -> Report {
     let integration = &config.integration_branch;
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     with_op_log(&git, &common, |log| {
-        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+        note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {
             let finished =
                 finish_stopped_move(&git, log, config, &common, VERB, integration, &context.actor, REPEAT, context.folders_wait)?;
             back_out(&git, log, config, &refs, integration, &context.actor, context.folders_wait)
                 .map(|report| note_finished_move(report, finished.as_ref()))
                 .map_err(|report| note_finished_move(report, finished.as_ref()))
-        })
+        }))
     })
     .unwrap_or_else(|report| report)
 }

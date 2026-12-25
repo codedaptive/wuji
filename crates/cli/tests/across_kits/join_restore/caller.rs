@@ -1,6 +1,7 @@
 use super::restore_support::{ACTOR, ZONE};
 use gitio::Git;
 use oplog::{with_lock, KillPidProbe};
+use wuji_api::GitRepo;
 use wuji_types::{HeldLockError, JoinRunError, LockName};
 
 pub(super) fn caller<T>(

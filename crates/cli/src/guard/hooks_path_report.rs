@@ -5,10 +5,9 @@
 
 use std::path::Path;
 
-use land::HooksPathError;
-use wuji_types::ConfigScope;
+use wuji_types::{ConfigScope, HooksPathError};
 
-use crate::report::{failure_report, next_word, ExitCode, OutValue, Report};
+use verbs::report::{failure_report, next_word, ExitCode, OutValue, Report};
 
 const VERB: &str = "guard";
 

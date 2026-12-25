@@ -1,9 +1,9 @@
-use folders::FolderError;
-use wuji_types::OplogError;
+use wuji_types::{FolderError, OplogError};
 
-use super::{folder_error_owner, folder_error_why_for, folder_refusal};
-use crate::lock::{folder_lock_fault, lock_report};
-use crate::report::{commit_signing_report, failure_report, ExitCode, Report};
+use super::{folder_error_owner, folder_refusal};
+use verbs::folder::folder_error_why_for;
+use verbs::lock::{folder_lock_fault, lock_report};
+use verbs::report::{commit_signing_report, failure_report, ExitCode, Report};
 
 const VERB: &str = "folder";
 

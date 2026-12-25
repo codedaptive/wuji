@@ -1,11 +1,10 @@
 //! absorb_report: the report of join's answer to an absorb (SPEC-cli 02, "ccwuji absorb"). absorb_report_tests
 //! covers each answer.
 
-use ::join::{AbsorbAnswer, Fold, Left};
-use wuji_types::Oid;
+use wuji_types::{AbsorbAnswer, Fold, Left, Oid};
 
 use super::short_id;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// What keeps a fix that absorb did not fold: a commit of its own.
 pub(super) const SAVE_NEXT: &str = "ccwuji save \"<sentence>\"";

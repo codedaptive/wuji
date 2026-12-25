@@ -4,7 +4,7 @@
 use wuji_types::{OpPhase, OpRecord};
 
 use super::{moot_kinds, MootKind};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn report(verb: &str, exit: ExitCode, outcome: &str) -> Report {
     Report {

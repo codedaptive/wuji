@@ -3,7 +3,8 @@
 //! error.
 //! Unit test: args/find_verb and the verb table are pure and used directly.
 
-use super::{parse_args, ParsedArgs, UsageError, VERBS};
+use super::{parse_args, ParsedArgs};
+use verbs::args::{UsageError, VERBS};
 
 fn argv(words: &[&str]) -> Vec<String> {
     words.iter().map(|w| w.to_string()).collect()

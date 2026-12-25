@@ -2,8 +2,8 @@
 use super::fixture::World;
 use crate::json::check;
 use crate::support::{raw, write};
-use folders::RecordedBase;
-use wuji_types::Oid;
+use wuji_api::{GitRefs, GitRepo};
+use wuji_types::{Oid, RecordedBase};
 use std::fs;
 use std::path::{Path, PathBuf};
 use wuji_system::System;

@@ -1,9 +1,9 @@
-use folders::FolderError;
-use wuji_types::OplogError;
+use wuji_types::{FolderError, OplogError};
 
-use crate::folder::{folder_error_owner, folder_error_why, folder_error_why_for, folder_refusal, OWN_FOLDER_OWNER};
-use crate::lock::scoped_lock_report;
-use crate::report::{failure_report, with_moved_first, ExitCode, Report};
+use crate::folder::{folder_error_owner, folder_refusal, OWN_FOLDER_OWNER};
+use verbs::folder::{folder_error_why, folder_error_why_for};
+use verbs::lock::scoped_lock_report;
+use verbs::report::{failure_report, with_moved_first, ExitCode, Report};
 
 const VERB: &str = "join";
 
@@ -33,7 +33,7 @@ pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Opti
                 if lines.is_empty() {
                     return fallback_report(other);
                 }
-                let mut report = crate::lock::folder_lock_fault_after(VERB, other)
+                let mut report = verbs::lock::folder_lock_fault_after(VERB, other)
                     .unwrap_or_else(|| fallback_report(other));
                 lines.append(&mut report.lines);
                 report.lines = lines;
@@ -53,7 +53,7 @@ pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Opti
 }
 
 fn fallback_report(error: &FolderError) -> Report {
-    if let Some(report) = crate::lock::folder_lock_fault(VERB, error) {
+    if let Some(report) = verbs::lock::folder_lock_fault(VERB, error) {
         return report;
     }
     match error {

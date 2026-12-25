@@ -22,7 +22,7 @@ use crate::overlap::run_overlap;
 use crate::promote::run_promote;
 use crate::publish::run_publish;
 use crate::publish_hotfix::run_publish_hotfix;
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 use crate::rereview::run_rereview;
 use crate::resolve::run_resolve;
 use crate::restore::run_restore;

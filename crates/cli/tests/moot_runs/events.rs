@@ -1,5 +1,6 @@
 // codechi:test rit
 use crate::{json, moot::{config, Moot}, support::{write, Fixture}};
+use wuji_api::GitRepo;
 
 #[test]
 fn conflicted_join_writes_one_conflict_record() {
@@ -46,13 +47,13 @@ fn undo_writes_one_undo_record() {
 fn collision_writes_overlapping_paths() {
     let f = Fixture::new(); config(&f, "--moot"); let moot = Moot::new("ok");
     let peer = f.root.join("peer");
-    let out = f.command(&f.git.repo, &["--json", "--actor", "test", "folder", "request", "core", "peer", peer.to_str().unwrap(), "--paths", "src", "sub"]).output().unwrap();
+    let out = f.command(f.git.repo(), &["--json", "--actor", "test", "folder", "request", "core", "peer", peer.to_str().unwrap(), "--paths", "src", "sub"]).output().unwrap();
     json::check(out, "folder", 0, "made");
     for (path, bytes) in [(&f.request, b"task\n".as_slice()), (&peer, b"peer\n".as_slice())] {
         write(path, "src/file", bytes);
         json::check(f.command(path, &["--json", "save", "Save changes"]).output().unwrap(), "save", 0, "saved");
     }
-    json::check(moot.run(&f, &f.git.repo, &["--json", "--actor", "test", "overlap", "core"], "", "positive"), "overlap", 0, "overlaps");
+    json::check(moot.run(&f, f.git.repo(), &["--json", "--actor", "test", "overlap", "core"], "", "positive"), "overlap", 0, "overlaps");
     let record = moot.one("positive", "collision", "overlap", 0);
     assert!(record.contains("\"paths\":[\"src/file\"]"), "{record}");
 }

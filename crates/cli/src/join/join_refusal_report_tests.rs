@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use wuji_types::{JoinError, JoinRunError, LockError, LockRecord, Oid, OplogError};
 
 use super::join_refusal_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const COMMIT: &str = "1111111111111111111111111111111111111111";
 

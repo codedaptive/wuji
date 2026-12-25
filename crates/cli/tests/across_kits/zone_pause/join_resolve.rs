@@ -2,6 +2,7 @@
 use super::fixture::{conflict, conflict_with_core, pause_path, paused, request_work};
 use crate::{json::{self, check}, support::{raw, write}};
 use std::fs;
+use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, GitRepo};
 
 #[test]
 fn undo_refuses_when_its_joined_zone_is_paused() {
@@ -79,7 +80,7 @@ fn resolve_failed_index_write_keeps_zone_move_and_restore_then_refresh_finishes(
     ));
 
     raw(&w.git(&w.b), &["restore", "--staged", &format!("--source={old}"), "--", "src/file"]);
-    let refresh = || w.s.f.command(&w.s.f.git.repo, &["--json", "--actor", "x", "folder", "refresh", w.b.to_str().unwrap()]).output().unwrap();
+    let refresh = || w.s.f.command(w.s.f.git.repo(), &["--json", "--actor", "x", "folder", "refresh", w.b.to_str().unwrap()]).output().unwrap();
     let first = check(refresh(), "folder", 3, "folder-not-moved");
     assert!(first.lines().contains("src/file"));
     assert_eq!(first.text("next"), format!(
@@ -121,7 +122,7 @@ fn resolve_refused_folder_move_resets_index_then_refresh_finishes() {
     assert_eq!(fs::read(w.b.join("src/origin-only")).unwrap(), b"untracked obstruction\n");
 
     fs::remove_file(w.b.join("src/origin-only")).unwrap();
-    let refresh = || w.s.f.command(&w.s.f.git.repo, &["--json", "--actor", "x", "folder", "refresh", w.b.to_str().unwrap()]).output().unwrap();
+    let refresh = || w.s.f.command(w.s.f.git.repo(), &["--json", "--actor", "x", "folder", "refresh", w.b.to_str().unwrap()]).output().unwrap();
     let first = check(refresh(), "folder", 3, "folder-not-moved");
     assert!(first.lines().contains("src/file"));
     assert_eq!(first.text("next"), format!(

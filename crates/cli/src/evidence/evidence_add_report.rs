@@ -1,10 +1,10 @@
 //! evidence_add_report: the answer of `ccwuji evidence add`, from land's record_evidence answer (SPEC-cli 06; SPEC-land
 //! 10 "An evidence record").
 
-use land::{EvidenceEntry, EvidenceRecord, RecordEvidenceAnswer};
+use wuji_types::{EvidenceEntry, EvidenceRecord, RecordEvidenceAnswer};
 
 use super::record_value;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const VERB: &str = "evidence";
 

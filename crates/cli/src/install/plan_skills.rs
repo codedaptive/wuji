@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 use super::{content_hash, HarnessSpec, InstallFacts, InstallItem, InstallStep, RecordItem, SkillAt};
 

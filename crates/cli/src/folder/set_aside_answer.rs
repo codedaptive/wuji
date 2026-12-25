@@ -1,10 +1,10 @@
 //! The answer of a `ccwuji folder` act that set folders aside (remove, remove --drop, keep, drop), once locked_act has
 //! answered (SPEC-cli 05 folder remove, keep, drop): the set-aside folders are deleted only with the lock released.
 
-use folders::{SetAside, SetAsideLeft};
+use wuji_types::{SetAside, SetAsideLeft};
 
 use super::with_set_aside_left;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const UNRELEASED: &str = "the lock was not released, so nothing was deleted";
 

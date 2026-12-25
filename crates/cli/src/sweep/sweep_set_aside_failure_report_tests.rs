@@ -1,9 +1,8 @@
 // codechi:test zut
-use folders::{FolderError, SweepBuildOutcome, SweptRefs};
-use wuji_types::GitError;
+use wuji_types::{FolderError, GitError, SweepBuildOutcome, SweptRefs};
 
 use super::sweep_set_aside_failure_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 #[test]
 fn sweep_set_aside_failure_report_cases() {

@@ -5,11 +5,10 @@
 
 use std::path::PathBuf;
 
-use folders::FolderError;
-use wuji_types::Oid;
+use wuji_types::{FolderError, Oid};
 
 use super::resolve_move_refusal_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const OLD: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";

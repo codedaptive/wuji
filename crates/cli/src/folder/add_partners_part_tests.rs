@@ -1,11 +1,9 @@
 // codechi:test zut
 
-use folders::RequestPartner;
-use join::{AsZone, PartnerName};
-use wuji_types::Oid;
+use wuji_types::{AsZone, Oid, PartnerName, RequestPartner};
 
 use super::add_partners_part;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const TIP: &str = "abababababababababababababababababababab";
 

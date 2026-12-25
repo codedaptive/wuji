@@ -23,13 +23,14 @@
 //! - status moves no ref and leaves the repository's files alone: refs, the folder's index and the op log are
 //!   unchanged after it.
 
-use folders::gaps;
 use gitio::Git;
+use wuji_api::GitFolder;
+use wuji_types::gaps;
 
 use super::{left_out_paths, read_overlaps, read_progress, StatusState};
-use crate::config::SnapshotSettings;
-use crate::context::FolderContext;
-use crate::report::{failure_report, Report};
+use verbs::config::SnapshotSettings;
+use verbs::context::FolderContext;
+use verbs::report::{failure_report, Report};
 
 pub fn read_status(
     folder: &FolderContext,

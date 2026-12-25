@@ -1,11 +1,11 @@
 //! Real-object setup shared by the land_flow tests; never used against an existing repository.
 use crate::{json::{check, Report}, require_none_rule::require_none_rule, support::{raw, with_land_log, write, write_fixture_rule, Fixture, ZONE}};
 use gitio::Git;
-use land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash, SquashAnswer};
 use oplog::KillPidProbe;
 use std::{fs, path::{Path, PathBuf}, process::{Command, Output}};
+use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo};
 use wuji_system::System;
-use wuji_types::{LockName, Oid};
+use wuji_types::{BatchLandAnswer, EvidenceChecked, LandRefs, LockName, Oid, Squash, SquashAnswer};
 
 /// The last line of every land and publish answer under the fixtures' rule with both lists empty (SPEC-land 10).
 pub const NO_EVIDENCE: &str = "no evidence required by this repository's rule";
@@ -34,7 +34,7 @@ impl Landing {
         raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
         let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
         let squash = locked(&f, || {
-            let SquashAnswer::Made(squash) = with_land_log(&f.git, |log| land::squash_with_commit_hooks_settling(&f.git, log, &join::Join::new(&f.git, &System), &refs, "core", "land-flow-setup", None, &wuji_types::Receipts(&none))).unwrap().answer else { panic!("expected squash") };
+            let SquashAnswer::Made(squash) = with_land_log(&f.git, |log| land::squash_with_commit_hooks_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &refs, "core", "land-flow-setup", None, &wuji_types::Receipts(&none))).unwrap().answer else { panic!("expected squash") };
             squash
         });
         let folder = f.root.join("integration");
@@ -43,7 +43,7 @@ impl Landing {
         Self { f, refs, squash, folder, bare }
     }
     pub fn command(&self, verb: &str, word: Option<&str>) -> Command {
-        let mut command = self.f.command(&self.f.git.repo, &["--json", "--actor", "land-flow", verb]);
+        let mut command = self.f.command(self.f.git.repo(), &["--json", "--actor", "land-flow", verb]);
         if let Some(word) = word { command.arg(word); }
         command
     }
@@ -57,7 +57,7 @@ impl Landing {
         check(self.command("evidence", None).args(words).output().unwrap(), "evidence", exit, outcome)
     }
     /// The fixture's config written again with `rule`, init's evidence rule flags; none at all leaves no rule.
-    pub fn rule(&self, rule: &[&str]) { write_fixture_rule(&self.f.git.repo, &self.f.init_args, rule).unwrap(); }
+    pub fn rule(&self, rule: &[&str]) { write_fixture_rule(self.f.git.repo(), &self.f.init_args, rule).unwrap(); }
     pub fn tip(&self) -> Oid { self.f.git.read_ref("refs/heads/integration").unwrap().unwrap() }
     pub fn folder_git(&self) -> Git { Git::new(self.folder.clone()) }
     pub fn index(&self) -> Vec<u8> { raw(&self.folder_git(), &["ls-files", "--stage", "-z"]) }
@@ -67,11 +67,11 @@ impl Landing {
     }
     pub fn locked<T>(&self, act: impl FnOnce() -> T) -> T { locked(&self.f, act) }
     pub fn kit_land(&self) {
-        assert_eq!(self.locked(|| with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, &System), &System, &self.refs, &self.squash, "land-flow-setup", Some(&require_none_rule()), &wuji_types::Receipts(&none))).unwrap().answer),
+        assert_eq!(self.locked(|| with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs, &self.squash, "land-flow-setup", Some(&require_none_rule()), &wuji_types::Receipts(&none))).unwrap().answer),
             EvidenceChecked::Done(BatchLandAnswer::Landed { integration: self.squash.commit.clone() }));
     }
     pub fn kit_append(&self, squash: &Squash) {
-        assert!(matches!(self.locked(|| with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, &System), &System, &self.refs, squash, "land-flow-setup", Some(&require_none_rule()), &wuji_types::Receipts(&none))).unwrap().answer),
+        assert!(matches!(self.locked(|| with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs, squash, "land-flow-setup", Some(&require_none_rule()), &wuji_types::Receipts(&none))).unwrap().answer),
             EvidenceChecked::Done(BatchLandAnswer::Landed { .. })));
     }
     pub fn kit_back_out(&self) {
@@ -92,13 +92,13 @@ impl Landing {
         let core = s.f.commit(&s.f.base, &[("src/file", b"core\ntwo\nthree\nfour\nfive\nsix\nseven\n")], "core edit\n");
         raw(&s.f.git, &["update-ref", ZONE, core.as_str()]);
         s.squash = s.locked(|| {
-            let SquashAnswer::Made(squash) = with_land_log(&s.f.git, |log| land::squash_with_commit_hooks_settling(&s.f.git, log, &join::Join::new(&s.f.git, &System), &s.refs, "core", "land-flow-core", None, &wuji_types::Receipts(&none))).unwrap().answer else { panic!("expected core squash") };
+            let SquashAnswer::Made(squash) = with_land_log(&s.f.git, |log| land::squash_with_commit_hooks_settling(&s.f.git, log, &join::Join::new(&s.f.git, log, &System), &s.refs, "core", "land-flow-core", None, &wuji_types::Receipts(&none))).unwrap().answer else { panic!("expected core squash") };
             squash
         });
         let peer = s.f.commit(&s.f.base, &[("src/file", b"one\ntwo\nthree\nfour\nfive\nsix\npeer\n")], "peer edit\n");
         raw(&s.f.git, &["update-ref", "refs/heads/zone/peer", peer.as_str()]);
         let peer = s.locked(|| {
-            let SquashAnswer::Made(squash) = with_land_log(&s.f.git, |log| land::squash_with_commit_hooks_settling(&s.f.git, log, &join::Join::new(&s.f.git, &System), &s.refs, "peer", "land-flow-peer", None, &wuji_types::Receipts(&none))).unwrap().answer else { panic!("expected peer squash") };
+            let SquashAnswer::Made(squash) = with_land_log(&s.f.git, |log| land::squash_with_commit_hooks_settling(&s.f.git, log, &join::Join::new(&s.f.git, log, &System), &s.refs, "peer", "land-flow-peer", None, &wuji_types::Receipts(&none))).unwrap().answer else { panic!("expected peer squash") };
             squash
         });
         (s, peer)
@@ -114,14 +114,14 @@ impl Landing {
         (origin, resolution)
     }
     pub fn kit_land_resolution(&self, resolution: &Oid) {
-        assert!(matches!(self.locked(|| with_land_log(&self.f.git, |log| land::land_batch_checked_with_resolution(&self.f.git, log, &join::Join::new(&self.f.git, &System), &System, &self.refs, &self.squash, resolution, "land-flow-setup", Some(&require_none_rule()), &wuji_types::Receipts(&none))).unwrap().answer),
-            EvidenceChecked::Done(land::ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { .. }))));
+        assert!(matches!(self.locked(|| with_land_log(&self.f.git, |log| land::land_batch_checked_with_resolution(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs, &self.squash, resolution, "land-flow-setup", Some(&require_none_rule()), &wuji_types::Receipts(&none))).unwrap().answer),
+            EvidenceChecked::Done(wuji_types::ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { .. }))));
     }
     pub fn peer_squash(&self) -> Squash {
         let commit = self.f.commit(&self.f.base, &[("src/peer", b"peer work\n")], "peer work\n");
         raw(&self.f.git, &["update-ref", "refs/heads/zone/peer", commit.as_str()]);
         self.locked(|| {
-            let SquashAnswer::Made(squash) = with_land_log(&self.f.git, |log| land::squash_with_commit_hooks_settling(&self.f.git, log, &join::Join::new(&self.f.git, &System), &self.refs, "peer", "land-flow-peer", None, &wuji_types::Receipts(&none))).unwrap().answer else { panic!("expected peer squash") };
+            let SquashAnswer::Made(squash) = with_land_log(&self.f.git, |log| land::squash_with_commit_hooks_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &self.refs, "peer", "land-flow-peer", None, &wuji_types::Receipts(&none))).unwrap().answer else { panic!("expected peer squash") };
             squash
         })
     }
@@ -130,7 +130,7 @@ impl Landing {
         let next = self.f.commit(&zone, &[("src/further", b"further work\n")], "further work\n");
         raw(&self.f.git, &["update-ref", ZONE, next.as_str()]);
         self.locked(|| {
-            let SquashAnswer::Made(squash) = with_land_log(&self.f.git, |log| land::squash_with_commit_hooks_settling(&self.f.git, log, &join::Join::new(&self.f.git, &System), &self.refs, "core", "land-flow-further", None, &wuji_types::Receipts(&none))).unwrap().answer else { panic!("expected further squash") };
+            let SquashAnswer::Made(squash) = with_land_log(&self.f.git, |log| land::squash_with_commit_hooks_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &self.refs, "core", "land-flow-further", None, &wuji_types::Receipts(&none))).unwrap().answer else { panic!("expected further squash") };
             squash
         })
     }

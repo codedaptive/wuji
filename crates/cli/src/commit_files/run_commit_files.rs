@@ -13,15 +13,18 @@
 use std::path::Path;
 
 use gitio::Git;
+use verbs::args::{usage_report, UsageError};
+use verbs::context::{context_report, read_folder_context, repository_error, repository_report, ContextError};
+use verbs::report::{failure_report, Report};
+use wuji_api::GitRepo;
+use wuji_system::System;
 
 use super::run_commit_files_integration::run_commit_files_integration;
 use super::run_commit_files_zone::run_commit_files_zone;
 use super::{commit_files_folder_refusal, default_commit_message, parse_commit_files_args};
-use crate::args::{usage_report, UsageError};
-use crate::context::{context_report, read_folder_context, repository_error, repository_report};
 use crate::integration_folder::integration_folder;
-use crate::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 const VERB: &str = "commit-files";
 
@@ -52,7 +55,12 @@ pub fn run_commit_files(context: &ShellContext, cwd: &Path) -> Report {
         Ok(_) => {}
         Err(reason) => return failure_report(VERB, &reason),
     }
-    let folder = match read_folder_context(cwd) {
+    let read = git.common_dir().map_err(ContextError::Git).and_then(|common| {
+        with_op_log(&git, &common, |log| {
+            read_folder_context(&git, &::folders::Folders::new(&git, log, &System), cwd)
+        })
+    });
+    let folder = match read {
         Ok(folder) => folder,
         Err(error) => return context_report(VERB, &error),
     };

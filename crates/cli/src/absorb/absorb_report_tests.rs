@@ -1,8 +1,7 @@
 // codechi:test rit
 use super::absorb_report;
-use ::join::{AbsorbAnswer, Fold, Left};
-use crate::report::{ExitCode, OutValue};
-use wuji_types::Oid;
+use verbs::report::{ExitCode, OutValue};
+use wuji_types::{AbsorbAnswer, Fold, Left, Oid};
 
 #[test]
 fn absorb_report_answers() {

@@ -4,10 +4,10 @@
 
 use std::path::Path;
 
-use folders::FolderKind;
+use wuji_types::FolderKind;
 
 use super::commit_files_folder_refusal;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 fn refused(first: &str) -> Option<Report> {
     Some(Report {

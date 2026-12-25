@@ -5,8 +5,8 @@
 use std::path::Path;
 
 use super::config_refusal;
-use crate::config::ConfigError;
-use crate::report::{ExitCode, Report};
+use verbs::config::ConfigError;
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn an_unreadable_config_is_usage_naming_the_file() {

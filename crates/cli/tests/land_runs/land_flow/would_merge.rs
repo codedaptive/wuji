@@ -2,6 +2,7 @@
 //! Joins the `ccwuji would-merge` binary command with Land's squash lookup/merge check and real Git/Oplog locks.
 use super::fixture::Landing;
 use crate::support::{raw, with_land_log};
+use wuji_api::GitRepo;
 use wuji_system::System;
 
 #[test]
@@ -68,11 +69,11 @@ fn would_merge_savings_large_patch_and_conflict() {
     let patch: String = (0..400).map(|i| format!("zone change {i} é\n")).collect();
     let zone = s.f.commit(&s.f.base, &[("src/file", patch.as_bytes())], "large zone\n");
     raw(&s.f.git, &["update-ref", "refs/heads/zone/core", zone.as_str()]);
-    let land::SquashAnswer::Made(squash) = s.locked(|| with_land_log(&s.f.git, |log| land::squash_with_commit_hooks_settling(&s.f.git, log, &join::Join::new(&s.f.git, &System), &s.refs, "core", "savings-setup", None, &wuji_types::Receipts(&|_: &std::path::Path| false))).unwrap().answer) else { panic!("squash") };
+    let wuji_types::SquashAnswer::Made(squash) = s.locked(|| with_land_log(&s.f.git, |log| land::squash_with_commit_hooks_settling(&s.f.git, log, &join::Join::new(&s.f.git, log, &System), &s.refs, "core", "savings-setup", None, &wuji_types::Receipts(&|_: &std::path::Path| false))).unwrap().answer) else { panic!("squash") };
     let range = format!("refs/heads/integration..{}", squash.commit);
-    let b = crate::run_rereview_savings_tests::git_count(&s.f.git.repo, &s.f.root,
+    let b = crate::run_rereview_savings_tests::git_count(s.f.git.repo(), &s.f.root,
         &["--no-pager", "-c", "color.ui=never", "log", "-p", "--no-color", "--no-ext-diff", &range, "--"]);
-    let output = s.f.command(&s.f.git.repo, &["--actor", "land-flow", "would-merge", squash.commit.as_str()]).output().unwrap();
+    let output = s.f.command(s.f.git.repo(), &["--actor", "land-flow", "would-merge", squash.commit.as_str()]).output().unwrap();
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     let text = std::str::from_utf8(&output.stdout).unwrap();
     assert!(text.starts_with("[ccwuji] tokens saved ≈ "), "{text}");
@@ -80,7 +81,7 @@ fn would_merge_savings_large_patch_and_conflict() {
     assert!(line.ends_with("), estimate"), "{line}");
     assert!(line.strip_prefix("[ccwuji] tokens saved ≈ ").unwrap().split_whitespace().next().unwrap().replace(',', "").parse::<usize>().unwrap() > 0);
     assert!(b > body.chars().count());
-    let output = s.f.command(&s.f.git.repo, &["--json", "--actor", "land-flow", "would-merge", squash.commit.as_str()]).output().unwrap();
+    let output = s.f.command(s.f.git.repo(), &["--json", "--actor", "land-flow", "would-merge", squash.commit.as_str()]).output().unwrap();
     let json = std::str::from_utf8(&output.stdout).unwrap();
     assert!(json.ends_with(&format!("\"savings\":{{\"baseline\":\"git log -p <base>..<commit>\",\"baselineChars\":{b},\"outputChars\":{}}}}}\n", body.chars().count())), "{json}");
     let log = std::fs::read_to_string(s.f.root.join(".local/state/ccwuji/savings.jsonl")).unwrap();
@@ -89,7 +90,7 @@ fn would_merge_savings_large_patch_and_conflict() {
     let next = s.f.commit(&s.f.base, &[("src/file", b"conflicting work\n")], "conflict\n");
     raw(&s.f.git, &["update-ref", "refs/heads/integration", next.as_str()]);
     for json in [false, true] {
-        let mut cmd = s.f.command(&s.f.git.repo, &[]);
+        let mut cmd = s.f.command(s.f.git.repo(), &[]);
         if json { cmd.arg("--json"); }
         let out = cmd.args(["--actor", "land-flow", "would-merge", squash.commit.as_str()]).output().unwrap();
         assert_eq!(out.status.code(), Some(1), "{out:?}");

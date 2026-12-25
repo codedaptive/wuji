@@ -5,10 +5,11 @@ use crate::bisect_backup::fixture::NO_RECEIPTS;
 use crate::support::with_land_log;
 use gitio::Git;
 use join::Join;
-use land::{land_batch_checked_settling, land_batch_checked_with_resolution, BatchLandAnswer, LandError, Squash};
+use land::{land_batch_checked_settling, land_batch_checked_with_resolution};
 use oplog::read_op_log;
+use wuji_api::GitObjects;
 use wuji_system::System;
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{BatchLandAnswer, ChangeId, LandError, Oid, Squash};
 
 const ID_A: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
 
@@ -76,7 +77,7 @@ fn a_landing_merge_runs_no_hooks() {
 
     let git = &world.git;
     let answer = with_land_log(git, |log| {
-        let join = Join::new(git, &System);
+        let join = Join::new(git, log, &System);
         land_batch_checked_settling(git, log, &join, &System, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &NO_RECEIPTS)
     });
     let BatchLandAnswer::Landed { integration } = answer.map(require_evidence_done).unwrap() else {
@@ -101,7 +102,7 @@ fn non_blob_resolution_at_conflicted_path_is_refused_without_state() {
     let git = &world.git;
     for attempt in 1..=2 {
         let answer = with_land_log(git, |log| {
-            let join = Join::new(git, &System);
+            let join = Join::new(git, log, &System);
             land_batch_checked_with_resolution(
                 git, log, &join, &System, &refs(), &squash, &resolution, ACTOR, Some(&REQUIRE_NONE), &NO_RECEIPTS,
             )

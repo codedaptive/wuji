@@ -1,8 +1,9 @@
 // codechi:test zit
 //! answer_chars: the characters of the plain body, without the savings line, counted as chars, not bytes.
 
-use super::{answer_chars, Savings};
-use crate::report::{ExitCode, OutValue, Report};
+use super::answer_chars;
+use verbs::report::{ExitCode, OutValue, Report};
+use verbs::savings::Savings;
 
 fn report(lines: &[&str], fields: Vec<(String, OutValue)>) -> Report {
     Report {

@@ -3,6 +3,7 @@ use std::{collections::BTreeMap, process::{Command, Output, Stdio}};
 
 use crate::{json, support::{fixture_partners::Partners, raw, signing_config, write, write_fixture_rule, Config, Fixture, ZoneConfig, CHILD_ENV}};
 use gitio::Git;
+use wuji_api::GitRepo;
 
 fn check_signing(output: Output, verb: &str) {
     let report = json::check(output, verb, 5, "signing-failed");
@@ -74,9 +75,9 @@ fn routed_signing_folder_release() {
             ("web".into(), ZoneConfig { paths: vec!["web".into()] }),
         ]),
         root_files: vec!["Cargo.toml".into(), "check.receipt".into()], build_dirs: vec![],
-        cap_bytes: snapshot::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None,
+        cap_bytes: wuji_types::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None,
     };
-    write_fixture_rule(&f.git.repo, &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
+    write_fixture_rule(f.git.repo(), &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
     let base = f.advance("refs/heads/zone/core", &[("check.receipt", b"zone\n")]);
     raw(&f.git, &["update-ref", "refs/heads/zone/web", base.as_str()]);
     f.advance("refs/heads/zone/web", &[("web/w.txt", b"partner work\n"), ("check.receipt", b"partner\n")]);

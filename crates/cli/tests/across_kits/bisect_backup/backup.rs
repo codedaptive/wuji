@@ -3,6 +3,7 @@
 //! Independent ref/OID inventories prove a round trip, repeat safety, local divergence preservation and hook refusal.
 use super::fixture::Harness;
 use crate::{json::Report, support::{raw, write_hook, CHILD_ENV, REQUEST, SNAP, ZONE}};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::Oid;
 use std::{fs, path::Path, process::Command};
 

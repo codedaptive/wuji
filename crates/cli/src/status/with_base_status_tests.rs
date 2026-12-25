@@ -2,11 +2,10 @@
 //! with_base_status: base, partners and partner_moved after the report's own fields for every request; the base,
 //! partners and moved lines only for a request with partners.
 
-use folders::RequestPartner;
-use wuji_types::Oid;
+use wuji_types::{Oid, RequestPartner};
 
 use super::{with_base_status, BaseStatus};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";

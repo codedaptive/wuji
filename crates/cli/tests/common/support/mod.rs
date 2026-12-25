@@ -55,9 +55,10 @@ pub use write_fixture_config::write_fixture_config;
 // status_need_runs, validation) do not.
 #[allow(unused_imports)]
 pub use write_fixture_rule::write_fixture_rule;
-use folders::{FolderSetup, SweepEstimate};
+use folders::FolderSetup;
 use gitio::Git;
-use wuji_types::{HeldLockError, LockName, Oid};
+use wuji_api::{GitRefs, GitRepo};
+use wuji_types::{HeldLockError, LockName, Oid, SweepEstimate};
 use oplog::{with_lock, KillPidProbe};
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, sync::atomic::{AtomicU64, Ordering}};
 use testkit::{raw_git, RawGitOpts};
@@ -90,9 +91,9 @@ impl Fixture {
         oplog::recover(&git, &common).unwrap();
         let files = oplog::Files::at(&common);
         let log = oplog::Log::new(&git, files.store());
-        folders::make_zone_folder_waiting(&setup(&git, &zone), &log, "core", &paths, Some(&base), folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        folders::make_zone_folder_waiting(&setup(&git, &zone), &log, "core", &paths, Some(&base), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         oplog::recover(&git, &common).unwrap();
-        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let init_args = configure_main(&git);
         Self { root, git, common, request, zone, base, init_args, _owned: owned, tmp: OwnDir::new() }
     }
@@ -106,7 +107,7 @@ impl Fixture {
     }
     pub fn app(&self, args: &[&str]) -> Output { self.command(&self.request, args).output().unwrap() }
     pub fn report(&self, args: &[&str], verb: &str, exit: i32, outcome: &str) -> Report { check(self.app(args), verb, exit, outcome) }
-    pub fn configure(&self, config: &Config) { write_fixture_config(&self.git.repo, config).unwrap(); }
+    pub fn configure(&self, config: &Config) { write_fixture_config(self.git.repo(), config).unwrap(); }
     /// Read the binary's status; each caller pins the relevant public fields and keeps its raw-state oracle.
     pub fn status(&self) -> Report { crate::json::read(self.app(&["--json", "status"]), "status", 0) }
     /// Audit the last real Done record moving this fixture's request, without cli's pending-move detector.
@@ -131,7 +132,7 @@ impl Fixture {
         raw(&self.git, &["update-ref", ZONE, next.as_str()]); next
     }
     pub fn commit(&self, parent: &Oid, edits: &[(&str, &[u8])], message: &str) -> Oid {
-        let repo = &self.git.repo;
+        let repo = self.git.repo();
         let index = RawGitOpts { env: vec![("GIT_INDEX_FILE".into(), self.common.join("validation-oracle-index").into())], ..Default::default() };
         raw_git(repo, &["read-tree", parent.as_str()], &index);
         for (path, bytes) in edits {
@@ -160,7 +161,7 @@ impl Fixture {
             .map(|s| s.answer)
         });
         let answer = match answer { Ok(a) => a, Err(HeldLockError::Work(e)) => panic!("setup rebase: {e:?}"), Err(e) => panic!("setup lock: {e:?}") };
-        let join::JoinAnswer::Rebased { from, to, folder_tree: None, .. } = answer else { panic!("expected plain rebase") };
+        let wuji_types::JoinAnswer::Rebased { from, to, folder_tree: None, .. } = answer else { panic!("expected plain rebase") };
         assert_eq!(from, old); assert!(!self.request.join("src/upstream").exists());
         (old, to, zone)
     }
@@ -174,7 +175,7 @@ fn main_repo() -> (OwnDir, Git, Oid) {
     raw_git(&owned.0, &["init", "-q", "--initial-branch=main", main.to_str().unwrap()], &RawGitOpts::default());
     set_identity(&main);
     let git = Git::new(main);
-    write(&git.repo, "root.txt", b"root\n"); write(&git.repo, "src/file", b"base\n"); write(&git.repo, "sub/keep", b"keep\n");
+    write(git.repo(), "root.txt", b"root\n"); write(git.repo(), "src/file", b"base\n"); write(git.repo(), "sub/keep", b"keep\n");
     raw(&git, &["add", "-A"]); raw(&git, &["commit", "-qm", "base"]);
     let base = git.rev_parse("HEAD").unwrap().unwrap();
     (owned, git, base)
@@ -183,18 +184,18 @@ fn zone_paths() -> Vec<String> { vec!["src".into(), "sub".into()] }
 fn main_config() -> Config {
     Config { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([("core".into(), ZoneConfig { paths: zone_paths() })]), root_files: vec!["root.txt".into()],
-        build_dirs: vec!["d/".into()], cap_bytes: snapshot::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None }
+        build_dirs: vec!["d/".into()], cap_bytes: wuji_types::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None }
 }
 fn configure_main(git: &Git) -> Config {
     let config = main_config();
-    write_fixture_config(&git.repo, &config).unwrap();
+    write_fixture_config(git.repo(), &config).unwrap();
     config
 }
 pub fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a, Git> {
     FolderSetup { git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None }, fs: &System, actor: "validation-fixture".into() }
 }
 /// `git <args>` in `git`'s repository (testkit's raw_git), its stdout; it panics with git's stderr when git fails.
-pub fn raw(git: &Git, args: &[&str]) -> Vec<u8> { raw_git(&git.repo, args, &RawGitOpts::default()).stdout }
+pub fn raw(git: &Git, args: &[&str]) -> Vec<u8> { raw_git(git.repo(), args, &RawGitOpts::default()).stdout }
 pub fn oid(bytes: &[u8]) -> Oid { Oid::parse(std::str::from_utf8(bytes).unwrap().trim_end()).unwrap() }
 pub fn write(root: &Path, name: &str, bytes: &[u8]) { let path = root.join(name); fs::create_dir_all(path.parent().unwrap()).unwrap(); fs::write(path, bytes).unwrap(); }
 // An exec bit: the file is run directly as a program, which Windows does by extension, not by a mode bit.

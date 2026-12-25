@@ -9,8 +9,9 @@ use std::path::Path;
 use wuji_types::Oid;
 
 use super::zone_off_tip_refusal;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
-use crate::zone_folder_move::ZoneOld;
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words, ExitCode, OutValue, Report};
+use verbs::zone_folder_move::ZoneOld;
 
 const TIP: &str = "1111111111111111111111111111111111111111";
 const OLD: &str = "2222222222222222222222222222222222222222";

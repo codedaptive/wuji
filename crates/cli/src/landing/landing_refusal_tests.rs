@@ -2,7 +2,7 @@
 //! landing_refusal: exit 3 "refused" with the lines, owner and next given, and no fields.
 
 use super::landing_refusal;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn a_refusal_carries_its_lines_owner_and_next_with_no_fields() {

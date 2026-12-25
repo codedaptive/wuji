@@ -1,4 +1,4 @@
-use land::HotfixRefusal;
+use wuji_types::HotfixRefusal;
 
 use super::push_refusal_words;
 

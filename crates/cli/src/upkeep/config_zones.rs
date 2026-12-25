@@ -1,6 +1,6 @@
 //! The zone list disk and sweep pass to folders: every key of the config's zones, never an empty list.
 
-use crate::config::Config;
+use verbs::config::Config;
 
 /// Every key of `config.zones` in map order; None when the map is empty. Given an empty zone list, folders picks
 /// every zone's replay records (refs/wuji/replayed/) for deletion (inside folders), so an empty list is never

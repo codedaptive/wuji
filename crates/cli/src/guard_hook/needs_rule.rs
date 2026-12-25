@@ -1,7 +1,7 @@
 //! needs_rule: whether the guard's verdict on the origin lines needs the config's evidence rule, so whether
 //! run_guard_hook reads config.json. Pure; needs_rule_tests covers it.
 
-use land::{OriginEvidence, RefFacts};
+use wuji_types::{OriginEvidence, RefFacts};
 
 /// True when some entry of `evidence` is not a pack's create. `origin` is the origin branch's refname
 /// (`refs/heads/<origin_branch>`). A pack's create is a line `0… X` (`old` None) where the first entry of `packs`

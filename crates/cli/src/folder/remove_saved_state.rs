@@ -1,13 +1,13 @@
 use std::path::{Path, PathBuf};
 
-use folders::FolderKind;
 use gitio::Git;
-use snapshot::{folder_saved_state, SnapshotTarget};
+use snapshot::folder_saved_state;
 use wuji_system::System;
+use wuji_types::{FolderKind, SnapshotTarget};
 
 use super::{branch_tip_tree, saved_state_failure};
-use crate::config::SnapshotSettings;
-use crate::report::Report;
+use verbs::config::SnapshotSettings;
+use verbs::report::Report;
 use crate::status::is_saved;
 
 const VERB: &str = "folder";

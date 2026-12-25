@@ -5,7 +5,7 @@
 use wuji_types::Oid;
 
 use super::refused_paths_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const BAD: &str = "sparse path \"../x\" has a \".\", \"..\" or empty component";

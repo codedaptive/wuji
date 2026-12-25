@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use join::PartnerName;
+use wuji_types::PartnerName;
 
 use super::{parse_folder_args, FolderCommand};
 

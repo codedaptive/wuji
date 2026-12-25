@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 use super::{uninstall_report, InstallItem};
 

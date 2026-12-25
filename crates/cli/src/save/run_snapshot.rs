@@ -1,17 +1,18 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::KillPidProbe;
 use snapshot::snapshot_folder_formatted;
+use verbs::config::snapshot_settings_for;
+use verbs::context::context_report;
+use verbs::lock::{lock_name_for, locked_act_waiting};
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
 use wuji_system::System;
 
 use super::{snapshot_error_report, snapshot_report, snapshot_target_for, zone_folder_refusal};
 use crate::args::no_arguments_report;
-use crate::config::snapshot_settings_for;
-use crate::context::{context_report, read_folder_context};
-use crate::lock::{lock_name_for, locked_act_waiting};
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -25,7 +26,7 @@ pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
     let Some(config) = &context.config else {
         return failure_report(VERB, "no config for a verb that needs it; the shell loads it before snapshot runs");
     };
-    let folder = match read_folder_context(cwd) {
+    let folder = match crate::folder_context_at(cwd) {
         Ok(folder) => folder,
         Err(error) => return context_report(VERB, &error),
     };
@@ -39,7 +40,7 @@ pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
         return failure_report(VERB, "the verb table gives snapshot no lock; it moves a ref and needs join-<zone>");
     };
     with_op_log(&git, &folder.common, |log| {
-        locked_act_waiting(&git, &folder.common, &lock, &key, context.join_wait(), &KillPidProbe, VERB, None, || {
+        note_recovered(locked_act_waiting(log, &lock, &key, context.join_wait(), &wait_notice, VERB, None, || {
             snapshot_folder_formatted(
                 &git,
                 log,
@@ -52,7 +53,7 @@ pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
             )
             .map(|outcome| snapshot_report(&outcome))
             .map_err(|error| snapshot_error_report(&error))
-        })
+        }))
     })
     .unwrap_or_else(|report| report)
 }

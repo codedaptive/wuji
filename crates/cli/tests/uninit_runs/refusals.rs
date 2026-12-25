@@ -2,6 +2,7 @@
 use std::{fs, path::{Path, PathBuf}};
 use crate::{json, support::{raw, Fixture}};
 use super::uninit::{command, initialized, run};
+use wuji_api::{GitRefs, GitRepo};
 
 fn files(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
     fn visit(root: &Path, dir: &Path, out: &mut Vec<(PathBuf, Vec<u8>)>) {
@@ -23,7 +24,7 @@ fn refuses(f: &Fixture, paths: &[&Path], named: &str) -> json::Report {
     let worktrees = raw(&f.git, &["worktree", "list", "--porcelain"]);
     let hooks = files(&f.common.join("hooks"));
     let before: Vec<_> = paths.iter().map(|path| files(path)).collect();
-    let report = run(f, &f.git.repo, &["uninit"], "uninit", 3, "work-left");
+    let report = run(f, f.git.repo(), &["uninit"], "uninit", 3, "work-left");
     assert!(report.lines().contains(named), "{}", report.lines());
     assert_eq!(raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
     assert_eq!(raw(&f.git, &["worktree", "list", "--porcelain"]), worktrees);
@@ -68,7 +69,7 @@ fn joined_but_unlanded_zone_is_not_removed() {
 fn dropped_work_is_not_removed() {
     let f = initialized();
     saved(&f);
-    run(&f, &f.git.repo, &["folder", "remove", f.request.to_str().unwrap(), "--drop"], "folder", 0, "dropped");
+    run(&f, f.git.repo(), &["folder", "remove", f.request.to_str().unwrap(), "--drop"], "folder", 0, "dropped");
     let refs = String::from_utf8(raw(&f.git, &["for-each-ref", "--format=%(refname)", "refs/wuji/dropped/"])).unwrap();
     let dropped = refs.lines().find(|name| name.ends_with("/branch")).unwrap();
     refuses(&f, &[&f.zone], &format!("{dropped} keeps a dropped request's work"));

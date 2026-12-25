@@ -4,8 +4,8 @@
 
 use wuji_types::OplogError;
 
-use crate::lock::scoped_lock_report;
-use crate::report::{failure_report, ExitCode, Report};
+use verbs::lock::scoped_lock_report;
+use verbs::report::{failure_report, ExitCode, Report};
 
 const VERB: &str = "undo";
 /// The snapshot is taken before oplog's undo, so a refusal or a held lock keeps it.

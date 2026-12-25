@@ -4,7 +4,7 @@
 //! the next step it is given.
 
 use super::need_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn item(path: &str, added: bool, gap: bool) -> OutValue {
     OutValue::Object(vec![

@@ -1,6 +1,7 @@
 use crate::{json::{check, Report}, support::*};
 use std::{fs, path::{Path, PathBuf}};
 use std::time::Duration;
+use wuji_api::GitRepo;
 
 pub fn record_path(f: &Fixture, folder: &Path) -> PathBuf {
     folders::record::record_path(&f.git.git_dir(folder).unwrap())
@@ -33,6 +34,6 @@ pub fn peer(f: &Fixture, name: &str, paths: &[String]) -> PathBuf {
     oplog::recover(&f.git, &f.common).unwrap();
     let files = oplog::Files::at(&f.common);
     let log = oplog::Log::new(&f.git, files.store());
-    folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "core", name, paths, folders::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+    folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "core", name, paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     folder
 }

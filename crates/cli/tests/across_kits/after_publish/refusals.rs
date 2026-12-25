@@ -3,6 +3,7 @@ use super::fixture::World;
 use crate::support::{raw, stdin, write};
 use std::fs;
 use testkit::raw_git;
+use wuji_api::{GitObjects, GitRepo};
 
 macro_rules! gone_folder_case {
     ($name:ident, $zone_folder:expr) => {
@@ -63,7 +64,7 @@ fn unstaged_untracked_and_unmerged_refusals_preserve_every_byte_leave_other_zone
             let oid = |bytes: Vec<u8>| String::from_utf8(bytes).unwrap().trim().to_string();
             let base = oid(base); let incoming = oid(incoming);
             let data = format!("0 0000000000000000000000000000000000000000\tsrc/file\n100644 {base} 1\tsrc/file\n100644 {base} 2\tsrc/file\n100644 {incoming} 3\tsrc/file\n");
-            raw_git(&git.repo, &["update-index", "--index-info"], &stdin(data.as_bytes()));
+            raw_git(git.repo(), &["update-index", "--index-info"], &stdin(data.as_bytes()));
             assert!(!raw(&git, &["ls-files", "-u"]).is_empty());
         }
         let before_folder = w.folder_state(folder); let r = w.after(3, "folder-not-moved");

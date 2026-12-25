@@ -1,7 +1,7 @@
 // codechi:test rit
 use crate::land_restore::{batch_fixture::IDS, push_fixture::{done, Prepared, ACTOR, MAIN}, push_kill::{interrupt, recover_leaves_open}};
-use land::PublishAnswer;
-use wuji_types::{MarkedRecord, OpPhase, OpRecord, OpResult, RefMove};
+use wuji_api::GitRefs;
+use wuji_types::{MarkedRecord, OpPhase, OpRecord, OpResult, PublishAnswer, RefMove};
 use std::time::{SystemTime, UNIX_EPOCH};
 use testkit::KillPoint;
 

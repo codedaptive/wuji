@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
-use crate::config::ConfigError;
-use crate::report::{ExitCode, Report};
+use verbs::config::ConfigError;
+use verbs::report::{ExitCode, Report};
 
 /// Usage (exit 2: a configuration problem), outcome "bad-config": `error`'s reason, which names the file, then
 /// that nothing changed; the next step is to fix or remove the file at `path`.

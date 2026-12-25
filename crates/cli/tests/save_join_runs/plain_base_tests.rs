@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::{GitFolder, GitObjects, GitRepo};
 use wuji_system::System;
 use crate::support::*;
 use std::fs;

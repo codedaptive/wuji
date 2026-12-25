@@ -5,7 +5,6 @@
 
 mod answer_chars;
 mod report_savings;
-mod savings;
 mod savings_help_lines;
 mod savings_line;
 mod tokens_of;
@@ -43,7 +42,6 @@ mod write_saved_json_tests;
 
 pub(crate) use answer_chars::answer_chars;
 pub(crate) use report_savings::report_savings;
-pub(crate) use savings::Savings;
 pub(crate) use savings_help_lines::savings_help_lines;
 pub(crate) use savings_line::savings_line;
 pub(crate) use tokens_of::tokens_of;

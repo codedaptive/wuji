@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use super::StatusState;
-use crate::report::OutValue;
+use verbs::report::OutValue;
 
 /// zone and request (Text); changed and untracked (Texts); left_out (Texts: the changed and untracked paths the
 /// snapshot leaves out by folder, empty when none); conflicted (Texts); saved (Bool); refused (the paths) and cap

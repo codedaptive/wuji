@@ -2,7 +2,7 @@
 //! Pure: it decides from the facts install read. A skip reason decides first; only without one does what stands
 //! at the path count, and a foreign program there is the one refusal.
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 use super::{BinaryAt, InstallFacts, InstallItem, InstallPaths, InstallStep};
 

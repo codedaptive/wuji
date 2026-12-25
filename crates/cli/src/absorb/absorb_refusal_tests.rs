@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::absorb_refusal;
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 /// A row's name, whether a join is paused, the attempts, then the expected why line and next (None: no refusal).
 type Row<'a> = (&'a str, bool, &'a [String], Option<(&'a str, &'a str)>);

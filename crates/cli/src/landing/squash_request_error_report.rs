@@ -1,7 +1,7 @@
-use land::SquashRequestError;
+use wuji_types::SquashRequestError;
 
 use super::{hooked_squash_error_report, join_error_report, landing_refusal, landing_state_error_report};
-use crate::report::Report;
+use verbs::report::Report;
 
 pub(crate) fn squash_request_error_report(verb: &str, zone: &str, request: &str, error: &SquashRequestError) -> Report {
     let refname = format!("refs/wuji/request-squash/{zone}/{request}");

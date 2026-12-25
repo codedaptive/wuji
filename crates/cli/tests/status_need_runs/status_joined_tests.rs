@@ -14,6 +14,7 @@ use crate::support::{Fixture, SNAP};
 // An exec bit: only the test whose formatter is a #!/bin/sh script uses it.
 #[cfg(unix)]
 use crate::support::script;
+use wuji_api::GitRefs;
 use wuji_types::Oid;
 
 /// `ccwuji snapshot` in the request folder as the harness runs it (actor core/task): the folder's work goes to its
@@ -58,7 +59,7 @@ fn joined_with_nothing_new_stays_joined() {
 fn set_formatter(f: &Fixture, formatter: &str) {
     let report = f.report(&["--json", "--actor", "harness", "init", "--origin", "main", "--integration", "integration",
         "--remote", "origin", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/",
-        "--cap-bytes", &snapshot::DEFAULT_SIZE_CAP.to_string(), "--floor-bytes", "0", "--formatter", formatter, "--formatter-timeout", "30", "--require-none", "--replace"],
+        "--cap-bytes", &wuji_types::DEFAULT_SIZE_CAP.to_string(), "--floor-bytes", "0", "--formatter", formatter, "--formatter-timeout", "30", "--require-none", "--replace"],
         "init", 0, "replaced");
     // The first line names what changed; the evidence rule (both lists empty, as the fixture's) is not among it.
     assert!(report.lines().lines().next().is_some_and(|line| line.ends_with("; changed: formatter")), "{}", report.lines());

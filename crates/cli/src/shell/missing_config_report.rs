@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Usage (exit 2: a configuration problem), outcome "no-config", naming the missing file; the next step is `ccwuji init`.
 pub fn missing_config_report(verb: &str, path: &Path) -> Report {

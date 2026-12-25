@@ -1,11 +1,10 @@
 // codechi:test zut
 use std::path::{Path, PathBuf};
 
-use folders::FolderError;
-use wuji_types::LockError;
+use wuji_types::{FolderError, LockError};
 
 use crate::folder::with_checkout_lines;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 #[test]
 fn with_checkout_lines_preserves_the_report_and_names_each_failed_checkout_first() {

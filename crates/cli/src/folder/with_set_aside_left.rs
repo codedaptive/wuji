@@ -1,9 +1,9 @@
 //! A `ccwuji folder` removal's report with the set-aside folders finish_set_aside could not delete (SPEC-cli 05
 //! folder remove, keep, drop).
 
-use folders::SetAsideLeft;
+use wuji_types::SetAsideLeft;
 
-use crate::report::{path_why_value, ExitCode, OutValue, Report};
+use verbs::report::{path_why_value, ExitCode, OutValue, Report};
 
 /// `report` with one line `its files set aside at <path> were not all deleted: <why>` per `left`; its exit and
 /// outcome stand, as the removal does. When any is left, a Done report's next becomes `ccwuji sweep` and any other

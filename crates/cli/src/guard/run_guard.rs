@@ -1,13 +1,15 @@
 use std::path::Path;
 
 use gitio::Git;
+use wuji_api::GitRefs;
 
 use super::{
     check_protect_names, guard_refs_for, parse_guard_args, protect_names_report, run_guard_install,
     run_guard_status, GuardArgs,
 };
-use crate::args::{usage_report, GuardSub, UsageError};
-use crate::report::{failure_report, Report};
+use crate::args::GuardSub;
+use verbs::args::{usage_report, UsageError};
+use verbs::report::{failure_report, Report};
 use crate::shell::ShellContext;
 
 const VERB: &str = "guard";

@@ -1,8 +1,7 @@
 // codechi:test zut
-use folders::{FolderError, SetAsideLeft};
-use wuji_types::LockError;
+use wuji_types::{FolderError, LockError, SetAsideLeft};
 use super::folders_refused_report;
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 #[test]
 fn folders_refused_report_cases() {

@@ -2,6 +2,9 @@
 use wuji_system::System;
 use crate::{paused::Paused, support::{raw, REQUEST}};
 use std::fs;
+#[cfg(unix)]
+use wuji_api::GitObjects;
+use wuji_api::GitRepo;
 // A signal: only the test that SIGKILLs ccwuji at testkit's #!/bin/sh git shim uses these.
 #[cfg(unix)]
 use {std::os::unix::process::ExitStatusExt, testkit::KillPoint};

@@ -1,10 +1,10 @@
 // codechi:test zut
 use std::path::PathBuf;
 
-use ::join::LeftPartner;
+use wuji_types::LeftPartner;
 
 use super::left_set_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const LEFT: &str = "the request has left its set's merge: it stands on the zone tip without its partners; its unit \
                     tests run without them, and the set's tests run it with them after ccwuji join";

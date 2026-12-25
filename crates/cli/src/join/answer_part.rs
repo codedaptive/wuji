@@ -1,10 +1,10 @@
 //! The lines, fields, exit, outcome and next step a join answer gives its report.
 //! Shell API: base_answer_part and resolve_report call it.
 
-use ::join::JoinAnswer;
+use wuji_types::JoinAnswer;
 
 use super::{then_moved, AnswerPart};
-use crate::report::{ExitCode, OutValue};
+use verbs::report::{ExitCode, OutValue};
 
 /// Joined and FastForwarded are exit 0 "joined", next "wait for the zone's tests"; Rebased is exit 0 "rebased", next
 /// "ccwuji join", since the unit tests must run again first; Conflicted is exit 1 "conflicted", each file

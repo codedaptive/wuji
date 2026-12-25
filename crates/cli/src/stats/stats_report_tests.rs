@@ -4,7 +4,7 @@
 //! section alone with its own next step. Unit test: NeedStats and the section are plain data.
 
 use super::{stats_report, NeedStats, ZoneCounts};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn counts(requests: u64, needs: u64, gaps: u64, requests_that_needed: u64) -> ZoneCounts {
     ZoneCounts { requests, needs, gaps, requests_that_needed }

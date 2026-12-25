@@ -3,6 +3,7 @@
 use super::fixture::Landing;
 use crate::support::raw;
 use oplog::KillPidProbe;
+use wuji_api::GitObjects;
 use wuji_types::{LockName, LockRecord};
 
 #[test]

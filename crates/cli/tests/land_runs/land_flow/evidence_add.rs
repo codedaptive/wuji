@@ -5,6 +5,7 @@
 //! by its base name.
 use super::fixture::Landing;
 use crate::{json::{check, Value}, support::write};
+use wuji_api::{GitObjects, GitRefs};
 
 fn member<'a>(object: &'a [(String, Value)], key: &str) -> &'a Value {
     &object.iter().find(|(name, _)| name == key).unwrap_or_else(|| panic!("no member {key}")).1

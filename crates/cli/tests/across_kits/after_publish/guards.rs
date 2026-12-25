@@ -2,6 +2,7 @@
 use super::fixture::World;
 use oplog::KillPidProbe;
 use std::fs;
+use wuji_api::GitRepo;
 use wuji_types::{LockName, LockRecord};
 
 #[test]
@@ -27,7 +28,7 @@ fn held_join_lock_skips_that_zone_but_finishes_the_other() {
     crate::support::join_wait(&w.s.f.common, 0);
     let lock = oplog::acquire_lock(&w.s.f.common, &LockName::Join("b".into()), &holder, &KillPidProbe).unwrap();
     let before_tip = w.tip("b"); let before_folder = w.folder_state(&w.b);
-    let output = w.s.command(&w.s.f.git.repo, &["after-publish", "core", "--move", "b"]).output().unwrap();
+    let output = w.s.command(w.s.f.git.repo(), &["after-publish", "core", "--move", "b"]).output().unwrap();
     let r = crate::json::read(output, "after-publish", 3);
     assert!(r.strings("lines").contains(&format!("zone b not moved: join-b is held by pid {} on {} since {} (unix seconds)", holder.pid, holder.host, holder.since)));
     assert_eq!(r.strings("held"), &["b"]);
@@ -64,7 +65,7 @@ fn after_publish_moves_before_short_holders_can_reacquire() {
         since: 1700000000, start: None,
     };
     let first = oplog::acquire_lock(&f.common, &name, &holder, &KillPidProbe).unwrap();
-    let mut child = w.s.command(&f.git.repo, &["after-publish", "--move", "b"]).spawn().unwrap();
+    let mut child = w.s.command(f.git.repo(), &["after-publish", "--move", "b"]).spawn().unwrap();
     let mut notices = BufReader::new(child.stderr.take().unwrap()).lines();
     let notice = notices.next().transpose().unwrap();
     let start = Instant::now();

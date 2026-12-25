@@ -1,11 +1,11 @@
 use std::path::{Path, PathBuf};
 
-use land::{GuardState, HookState, HooksPathError, LandRefs, SharedHooksPath};
+use wuji_types::{GuardState, HookState, HooksPathError, LandRefs, SharedHooksPath};
 
 use super::{
     foreign_hook_report, guard_fields, guard_in_place, guard_installed_report, hooks_path_report, shared_status_report,
 };
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const HOOKS: [&str; 2] = ["reference-transaction", "pre-push"];
 

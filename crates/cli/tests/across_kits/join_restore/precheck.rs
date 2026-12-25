@@ -3,9 +3,9 @@ use super::commit::commit;
 use super::git_out::git_out;
 use super::restore_support::{Scenario, ACTOR, REQUEST, ZONE};
 use super::tree::tree;
-use join::{JoinAnswer, PausedJoin};
 use std::{fs, path::PathBuf};
-use wuji_types::JoinRunError;
+use wuji_api::{GitObjects, GitRefs};
+use wuji_types::{JoinAnswer, JoinRunError, PausedJoin};
 
 fn check(r: &Scenario, op: &wuji_types::ValuedRecord) -> Result<(), JoinRunError> {
     r.call(|_log| {

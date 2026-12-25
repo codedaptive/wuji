@@ -7,6 +7,8 @@
 use std::{fs, os::unix::fs::PermissionsExt, path::Path};
 #[cfg(unix)]
 use crate::{guard_fixture::Guard, json::check};
+#[cfg(unix)]
+use wuji_api::GitRepo;
 
 #[cfg(unix)]
 const NEXT: &str = "move the repository's own hooks to their own folder, then ccwuji guard install --actor <name> \
@@ -20,7 +22,7 @@ fn script(path: &Path, body: &str) {
 
 #[cfg(unix)]
 fn chain(g: &Guard, name: &str, body: &str) {
-    let dir = g.f.git.repo.join("own-hooks");
+    let dir = g.f.git.repo().join("own-hooks");
     fs::create_dir_all(&dir).unwrap();
     script(&dir.join(name), body);
 }
@@ -46,7 +48,7 @@ fn chain_install_writes_hooks_and_tracks_changes() {
     assert_eq!(fs::read_to_string(g.f.common.join("hooks/post-commit")).unwrap(),
         "#!/bin/sh\nexec ccwuji guard-hook post-commit \"$@\"\n");
     install(&g, "own-hooks", "already-installed");
-    fs::create_dir(g.f.git.repo.join("other-hooks")).unwrap();
+    fs::create_dir(g.f.git.repo().join("other-hooks")).unwrap();
     install(&g, "other-hooks", "installed");
     install(&g, "own-hooks", "installed");
     check(g.ccwuji(&["--actor", "harness", "--json", "guard", "install"]), "guard", 0, "installed");
@@ -132,7 +134,7 @@ fn signal_killed_chain_reports_failure() {
     install(&g, "own-hooks", "installed");
     let report = check(g.hook(&["--json", "guard-hook", "post-commit"], b""), "guard-hook", 5, "failed");
     assert!(report.strings("lines").contains(&format!("the repository's own hook {} was killed by signal 9",
-        g.f.git.repo.join("own-hooks/post-commit").display())));
+        g.f.git.repo().join("own-hooks/post-commit").display())));
 }
 
 #[cfg(unix)]
@@ -176,7 +178,7 @@ fn refusal(case: &str) {
         }
         assert_eq!(fs::read(&config).unwrap(), before_config, "{case}");
         assert_eq!(fs::read(&pre_push).unwrap(), before_hook, "{case}");
-        assert!(!g.f.git.repo.join("myhooks").exists(), "{case}");
+        assert!(!g.f.git.repo().join("myhooks").exists(), "{case}");
 }
 
 #[cfg(unix)]

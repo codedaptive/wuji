@@ -1,6 +1,7 @@
 // codechi:test zit
 use crate::{json, support::{fixture_partners::{text, Partners}, REQUEST}};
 use std::fs;
+use wuji_api::GitObjects;
 
 #[test]
 fn resolve_partners_left_on_conflicting_rebuild_then_join_pauses() {

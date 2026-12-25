@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 use wuji_types::Oid;
 
 use super::stopped_run_refusal;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words,ExitCode, OutValue, Report};
 
 const STAGED_ON: &str = "1111111111111111111111111111111111111111";
 const TIP: &str = "2222222222222222222222222222222222222222";

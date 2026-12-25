@@ -1,7 +1,7 @@
-use land::SquashPart;
+use wuji_types::SquashPart;
 
 use super::SquashArgs;
-use crate::config::Config;
+use verbs::config::Config;
 use crate::landing::known_zone;
 
 #[derive(Clone, Copy, PartialEq, Eq)]

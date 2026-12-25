@@ -3,8 +3,7 @@
 
 use std::time::Duration;
 
-use land::TestCommand;
-use wuji_types::Oid;
+use wuji_types::{Oid, TestCommand};
 
 /// The two ends of the range, each probe's time limit, and the test command given after `--`.
 #[derive(Debug, Clone, PartialEq, Eq)]

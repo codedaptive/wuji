@@ -2,7 +2,7 @@
 //! Reports for a failed install whose record was written: every recovery names `ccwuji uninstall` (SPEC-cli 07).
 
 use std::path::PathBuf;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 use super::{apply_failure, RecordItem};
 
 #[test]

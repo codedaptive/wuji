@@ -1,7 +1,8 @@
 // codechi:test zit
 //! savings_line: the number and percent only, each expectation worked out by hand.
 
-use super::{savings_line, Savings};
+use super::savings_line;
+use verbs::savings::Savings;
 
 fn savings(baseline_chars: u64) -> Savings {
     Savings { baseline: "git grep -n over the scope".to_string(), baseline_chars }

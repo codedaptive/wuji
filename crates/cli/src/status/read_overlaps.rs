@@ -3,15 +3,16 @@ use std::path::PathBuf;
 
 use ::join::overlap_for;
 use folders::make::read_folder_record;
-use folders::plan::{request_branch, snap_ref};
-use folders::{folder_presence, FolderKind, FolderRecord};
+use folders::{folder_presence, Folders};
 use gitio::Git;
-use wuji_types::{Oid, Worktree};
+use verbs::folder_records::skip_gone_folder;
+use verbs::report::{failure_report, Report};
+use verbs::request_base::fork_point;
+use wuji_api::{GitRefs, GitRepo};
+use wuji_types::{request_branch, snap_ref, FolderKind, FolderRecord, Oid, Worktree};
 
 use super::{open_requests_for, overlaps_with};
-use crate::folder_records::skip_gone_folder;
-use crate::report::{failure_report, Report};
-use crate::request_base::fork_point;
+use crate::with_op_log;
 
 pub fn read_overlaps(
     git: &Git,
@@ -42,17 +43,21 @@ pub fn read_overlaps(
             git_dirs.push(git_dir);
         }
     }
-    let fork_at = |name: &str, tip: &Oid| {
-        let folder = folders.iter().zip(&git_dirs).find(|((record, ..), _)| {
-            record.kind == FolderKind::Request && record.zone == zone && record.request.as_deref() == Some(name)
-        });
-        let folder = folder.map(|((record, ..), git_dir)| (record, git_dir.as_path()));
-        fork_point(git, folder, zone, tip, || Ok(zone_tip.clone()), |error| match error {
-            None => format!("the request {name} shares no commit with the zone {zone}"),
-            Some(error) => error.to_string(),
+    let common = git.common_dir().map_err(|error| fail(error.to_string()))?;
+    let open = with_op_log(git, &common, |log| {
+        let folders_ops = Folders::new(git, log, &System);
+        open_requests_for(zone, &folders, |name, tip| {
+            let folder = folders.iter().zip(&git_dirs).find(|((record, ..), _)| {
+                record.kind == FolderKind::Request && record.zone == zone && record.request.as_deref() == Some(name)
+            });
+            let folder = folder.map(|((record, ..), git_dir)| (record, git_dir.as_path()));
+            fork_point(git, &folders_ops, folder, zone, tip, || Ok(zone_tip.clone()), |error| match error {
+                None => format!("the request {name} shares no commit with the zone {zone}"),
+                Some(error) => error.to_string(),
+            })
         })
-    };
-    let open = open_requests_for(zone, &folders, fork_at).map_err(fail)?;
+    })
+    .map_err(fail)?;
     let pairs = overlap_for(git, &open, request).map_err(|error| fail(error.to_string()))?;
     Ok(overlaps_with(request, &pairs))
 }

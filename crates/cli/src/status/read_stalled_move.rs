@@ -1,13 +1,17 @@
 use gitio::Git;
 use ::join::paused_join;
-use oplog::{read_marked_log, read_ref_value, recovery_close_valued, unix_now};
+use oplog::{read_marked_log, unix_now};
+use wuji_api::read_ref_value;
+use wuji_api::{GitFolder, GitObjects, GitRefs};
 use wuji_system::System;
-use wuji_types::{decide_recovery, IndexTreeError, MarkedRecord, OplogError, ValuedRecord};
+use wuji_types::{
+    decide_recovery, recovery_close_valued, IndexTreeError, MarkedRecord, OplogError, ValuedRecord,
+};
 
 use super::{move_stalled, recovered_records};
-use crate::context::FolderContext;
+use verbs::context::FolderContext;
 use crate::join::{find_pending_move, finished_by_paused_join, PendingMove};
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 
 pub fn read_stalled_move(
     git: &Git,

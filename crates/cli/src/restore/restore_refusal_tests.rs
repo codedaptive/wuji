@@ -4,11 +4,10 @@
 
 use std::path::PathBuf;
 
-use folders::{FolderKind, FolderRecord};
-use wuji_types::{Oid, RefMove};
+use wuji_types::{FolderKind, FolderRecord, Oid, RefMove};
 
 use super::{restore_refusal, FolderOnRef};
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const SAVE_NEXT: &str = "have the folder's agent run ccwuji save, then repeat";
 const DELETE_NEXT: &str =

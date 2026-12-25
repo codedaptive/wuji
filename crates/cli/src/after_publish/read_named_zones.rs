@@ -21,16 +21,17 @@
 
 use std::path::{Path, PathBuf};
 
-use folders::plan::{request_branch, snap_ref, PlanError};
-use folders::{FolderKind, FolderRecord};
 use gitio::Git;
-use wuji_types::Oid;
+use verbs::folder_records::read_folder_records;
+use verbs::report::{failure_report, Report};
+use verbs::request_base::fork_point;
+use wuji_system::System;
+use wuji_api::{GitRefs, GitRepo};
+use wuji_types::{request_branch, snap_ref, FolderKind, FolderRecord, Oid, PlanError};
 
 use super::NamedZone;
-use crate::folder_records::read_folder_records;
-use crate::report::{failure_report, Report};
-use crate::request_base::fork_point;
 use crate::status::open_requests_for;
+use crate::with_op_log;
 
 const VERB: &str = "after-publish";
 
@@ -43,26 +44,38 @@ const VERB: &str = "after-publish";
 /// (requests_to_rebase), and a recorded merge of a zone and its partners is never a zone tip. Every failure is
 /// failure_report in the cli's words. Reads only.
 pub fn read_named_zones(git: &Git, zones: &[String]) -> Result<Vec<NamedZone>, Report> {
-    let records = read_folder_records(git, |_| false).map_err(|what| failure_report(VERB, &what))?;
-    zones.iter().map(|zone| named_zone(git, zone, &records)).collect()
+    let common = git
+        .common_dir()
+        .map_err(|_| failure_report(VERB, "git could not name the repository's common dir"))?;
+    with_op_log(git, &common, |log| {
+        let folders = ::folders::Folders::new(git, log, &System);
+        let records =
+            read_folder_records(git, &folders, |_| false).map_err(|what| failure_report(VERB, &what))?;
+        zones.iter().map(|zone| named_zone(git, &folders, zone, &records)).collect()
+    })
 }
 
-/// `zone`'s folder and open requests from `records`.
-fn named_zone(git: &Git, zone: &str, records: &[(PathBuf, PathBuf, FolderRecord)]) -> Result<NamedZone, Report> {
+fn named_zone<F: wuji_api::FoldersOps>(
+    git: &Git,
+    folders: &F,
+    zone: &str,
+    records: &[(PathBuf, PathBuf, FolderRecord)],
+) -> Result<NamedZone, Report> {
     let fail = |what: String| failure_report(VERB, &what);
     let request_folders: Vec<_> =
         records.iter().filter(|(.., record)| record.kind == FolderKind::Request && record.zone == zone).collect();
-    let mut folders = Vec::new();
+    let mut tips = Vec::new();
     for (path, _, record) in &request_folders {
         let (branch_tip, snapshot) = request_tips(git, record, zone, path).map_err(fail)?;
-        folders.push((record.clone(), branch_tip, snapshot));
+        tips.push((record.clone(), branch_tip, snapshot));
     }
     let zone_ref = format!("refs/heads/zone/{zone}");
     let mut zone_tip = None;
-    let requests = open_requests_for(zone, &folders, |name, tip| {
+    let requests = open_requests_for(zone, &tips, |name, tip| {
         let folder = request_folders.iter().find(|(.., record)| record.request.as_deref() == Some(name));
         let folder = folder.map(|(_, git_dir, record)| (record, git_dir.as_path()));
-        fork_point(git, folder, zone, tip, || read_zone_tip(git, &zone_ref, &mut zone_tip), |error| match error {
+        let zone_tip = || read_zone_tip(git, &zone_ref, &mut zone_tip);
+        fork_point(git, folders, folder, zone, tip, zone_tip, |error| match error {
             None => format!("the request {name} shares no commit with zone {zone}"),
             Some(_) => format!("git could not find where the request {name} forked from zone {zone}"),
         })

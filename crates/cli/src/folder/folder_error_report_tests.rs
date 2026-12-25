@@ -5,11 +5,10 @@
 
 use std::path::PathBuf;
 
-use folders::FolderError;
-use wuji_types::{LockError, LockRecord, OplogError};
+use wuji_types::{FolderError, LockError, LockRecord, OplogError};
 
 use super::folder_error_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 #[test]
 fn a_refusal_carries_folder_error_owners_owner() {

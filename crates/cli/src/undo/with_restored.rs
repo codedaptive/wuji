@@ -1,8 +1,8 @@
 //! with_restored: a `ccwuji undo` report of a resolve step with the paused join that restore_join_state put back.
 
-use ::join::RestoredJoin;
+use wuji_types::RestoredJoin;
 
-use crate::report::{OutValue, Report};
+use verbs::report::{OutValue, Report};
 
 /// `report` with lines naming the commit the paused join stopped at (put back now, or already put back by an
 /// earlier run) and, when there are any, its conflicted files; and the fields paused_commit and conflicted. Exit,

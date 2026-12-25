@@ -1,10 +1,9 @@
 // codechi:test rit
 use super::guard_world::{GuardWorld, PRE_PUSH, REFERENCE_TRANSACTION, USER};
-use land::{
-    check_chain, guard_chain_status, read_guard_chain, read_guard_config, ChainError, GuardChainState, GuardError,
-};
+use land::{check_chain, guard_chain_status, read_guard_chain, read_guard_config};
 use std::fs;
 use wuji_system::System;
+use wuji_types::{ChainError, GuardChainState, GuardError};
 
 #[test]
 fn chain_install_and_repeat() {

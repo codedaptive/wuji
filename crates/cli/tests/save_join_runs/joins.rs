@@ -5,6 +5,7 @@ use crate::support::fixture_partners::Partners;
 #[cfg(unix)]
 use crate::support::FormatterConfig;
 use std::fs;
+use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo};
 use wuji_system::System;
 
 fn zone_folder_fixture() -> (Partners, std::path::PathBuf) {

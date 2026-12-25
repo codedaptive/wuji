@@ -1,7 +1,6 @@
 use crate::land_restore::support::Fixture;
 use gitio::Git;
-use wuji_types::Oid;
-use land::Squash;
+use wuji_types::{Oid, Squash};
 
 mod actor;
 #[cfg(unix)]

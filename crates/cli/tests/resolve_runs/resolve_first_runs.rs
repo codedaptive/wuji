@@ -4,6 +4,9 @@ use crate::{objects::set_zone, paused::Paused, support::*};
 #[cfg(unix)]
 use crate::{json::check, support::FormatterConfig};
 use std::fs;
+#[cfg(unix)]
+use wuji_api::GitObjects;
+use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
 
 #[test]

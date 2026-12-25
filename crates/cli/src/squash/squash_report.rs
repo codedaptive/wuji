@@ -1,8 +1,8 @@
 //! The report of a `ccwuji squash` that land's squash answered.
 
-use land::{Squash, SquashAnswer};
+use wuji_types::{Squash, SquashAnswer};
 
-use crate::report::{next_word, ExitCode, OutValue, Report};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
 
 const VERB: &str = "squash";
 

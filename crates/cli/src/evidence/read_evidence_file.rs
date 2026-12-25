@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use land::EvidenceFile;
+use wuji_types::EvidenceFile;
 
 /// `path`, relative to `cwd` unless absolute, read whole: the file's name (the path's last part) and its bytes. The
 /// Err is the usage reason: a path with no file name (or one that is not UTF-8), or a file that cannot be read.

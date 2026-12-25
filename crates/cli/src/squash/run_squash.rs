@@ -1,20 +1,23 @@
 use std::path::Path;
 
 use gitio::Git;
+use verbs::args::{usage_report, UsageError};
+use verbs::config::with_receipts;
+use verbs::lock::locked_pair_act;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, with_settled, Report};
+use verbs::zone_pause::refuse_if_paused;
+use wuji_api::GitRepo;
 use wuji_system::System;
 use wuji_types::{LockName, Settled};
 
 use super::{parse_squash_args, run_squash_part, run_squash_request, squash_report, SquashArgs};
-use crate::args::{usage_report, UsageError};
-use crate::config::with_receipts;
 use crate::guard::guard_refs_for;
 use crate::landing::hooked_squash_error_report;
-use crate::lock::locked_pair_act;
-use crate::opkey::op_key;
-use crate::report::{failure_report, with_settled, Report};
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
-use crate::zone_pause::refuse_if_paused;
 
 const VERB: &str = "squash";
 
@@ -42,10 +45,11 @@ pub fn run_squash(context: &ShellContext, cwd: &Path) -> Report {
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     let join_lock = LockName::Join(zone.clone());
-    let join = ::join::Join::new(&git, &System);
     with_op_log(&git, &common, |log| {
-        locked_pair_act(&git, &common, &LockName::Land, &join_lock, &key, context.join_wait(), VERB, || {
-            refuse_if_paused(&git, VERB, &zone, "nothing was squashed and no ref moved")?;
+        let join = ::join::Join::new(&git, log, &System);
+        note_recovered(locked_pair_act(log, &LockName::Land, &join_lock, &key, context.join_wait(), &wait_notice, VERB, || {
+            let folders = ::folders::Folders::new(&git, log, &System);
+            refuse_if_paused(&git, &folders, &System, VERB, &zone, "nothing was squashed and no ref moved")?;
             let refs = guard_refs_for(config);
             let squashed = with_receipts(config, |receipts| {
                 let (actor, message) = (&context.actor, message.as_deref());
@@ -55,7 +59,7 @@ pub fn run_squash(context: &ShellContext, cwd: &Path) -> Report {
                 Ok(Settled { answer, settled }) => with_settled(squash_report(&zone, &answer), &settled, "origin"),
                 Err(error) => hooked_squash_error_report(VERB, &error),
             })
-        })
+        }))
     })
     .unwrap_or_else(|report| report)
 }

@@ -2,9 +2,10 @@ use wuji_system::System;
 use folders::folder_presence;
 use folders::make::read_folder_record;
 use gitio::Git;
+use wuji_api::{GitFolder, GitRepo};
 
 use super::FolderOnRef;
-use crate::folder_records::skip_gone_folder;
+use verbs::folder_records::skip_gone_folder;
 
 pub fn folders_on_refs(git: &Git, refs: &[String]) -> Result<Vec<FolderOnRef>, String> {
     let mut found = Vec::new();

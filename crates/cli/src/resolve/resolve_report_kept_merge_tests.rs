@@ -1,9 +1,8 @@
 // codechi:test zut
-use ::join::JoinAnswer;
-use wuji_types::Oid;
+use wuji_types::{JoinAnswer, Oid};
 
 use super::{resolve_report, ResolveOutcome};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const ONE: &str = "1111111111111111111111111111111111111111";
 const TWO: &str = "2222222222222222222222222222222222222222";

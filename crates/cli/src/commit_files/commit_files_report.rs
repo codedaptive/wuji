@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use wuji_types::Oid;
 
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// Exit 0, no owner, `next` as given. Fields commit, ref, moved and paths, in that order.
 /// - Some(c): outcome "committed"; the commit, the ref's move from `old` to c, and that the folder's other changes

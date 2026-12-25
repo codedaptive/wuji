@@ -1,7 +1,7 @@
 //! parse_join_args: the partners `ccwuji join --with` names (SPEC-cli 03, ADR 0047). Tested by
 //! parse_join_args_tests.rs.
 
-use ::join::PartnerName;
+use wuji_types::PartnerName;
 
 use crate::args::partner_names;
 

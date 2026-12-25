@@ -2,6 +2,7 @@
 use super::fixture::*;
 use crate::{json::{self, Value}, support::{raw, write}};
 use std::{fs, path::{Path, PathBuf}};
+use wuji_api::{GitFolder, GitRepo};
 
 struct SweepRequest { path: PathBuf, listed: PathBuf, admin: PathBuf, branch: String, snapshot: String }
 
@@ -28,7 +29,7 @@ fn sweep_gone_snapshot_work_is_held() {
     assert_eq!(ref_at(&w, &folder.branch), Some(tip.clone()));
     fs::remove_dir_all(&folder.path).unwrap();
 
-    let report = json::check(w.s.f.command(&w.s.f.git.repo, &["--json", "--actor", "harness", "sweep"]).output().unwrap(), "sweep", 0, "nothing-to-sweep");
+    let report = json::check(w.s.f.command(w.s.f.git.repo(), &["--json", "--actor", "harness", "sweep"]).output().unwrap(), "sweep", 0, "nothing-to-sweep");
     let why = "its last snapshot holds work its branch lacks";
     assert!(report.strings("lines").contains(&format!("left gone folder {}: {why}", folder.listed.display())));
     assert!(report.strings("lines").contains(&"nothing to sweep".into()));

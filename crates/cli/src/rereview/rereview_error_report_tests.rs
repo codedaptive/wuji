@@ -2,11 +2,10 @@
 //! rereview_error_report: NotSameChange (with and without change ids) and NoParent in the cli's own words. The Git
 //! and Trailers cases are integration tests to write (see rereview_error_report.rs).
 
-use land::RereviewError;
-use wuji_types::{ChangeId, Oid, WUJI_CHANGE_ID_KEY};
+use wuji_types::{ChangeId, Oid, RereviewError, WUJI_CHANGE_ID_KEY};
 
 use super::rereview_error_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const REVIEWED: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";

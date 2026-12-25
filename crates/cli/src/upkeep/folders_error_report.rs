@@ -1,9 +1,9 @@
-use folders::FolderError;
-use wuji_types::OplogError;
+use wuji_types::{FolderError, OplogError};
 
-use crate::folder::{folder_error_owner, folder_error_why, folder_refusal};
-use crate::lock::{folder_lock_fault, lock_report};
-use crate::report::{failure_report, next_word, ExitCode, Report};
+use crate::folder::{folder_error_owner, folder_refusal};
+use verbs::folder::folder_error_why;
+use verbs::lock::{folder_lock_fault, lock_report};
+use verbs::report::{failure_report, next_word, ExitCode, Report};
 
 pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
     if let Some(report) = folder_lock_fault(verb, error) {

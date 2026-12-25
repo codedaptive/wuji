@@ -1,10 +1,11 @@
 use std::path::PathBuf;
 
-use folders::{FolderSetup, SweepEstimate};
+use folders::FolderSetup;
 use gitio::Git;
 use wuji_system::System;
+use wuji_types::SweepEstimate;
 
-use crate::config::Config;
+use verbs::config::Config;
 
 pub fn folder_setup_for<'a>(git: &'a Git, path: PathBuf, config: &Config, actor: &str) -> FolderSetup<'a, Git> {
     FolderSetup {

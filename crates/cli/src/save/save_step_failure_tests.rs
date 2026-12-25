@@ -2,13 +2,13 @@
 //! save_step_failure: save's own lines for its Git, Trailers, ChangeId and Oplog errors, and every other error
 //! passed to save_error_report. Unit tests: the errors are built as data.
 
-use snapshot::SnapshotError;
 use wuji_types::{
-    ChangeIdError, GitError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY,
+    ChangeIdError, GitError, OpPhase, OpRecord, OpResult, OplogError, SnapshotError, WujiTrailerError,
+    WUJI_CHANGE_ID_KEY,
 };
 
 use super::{save_error_report, save_step_failure};
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 fn git_error() -> GitError {
     GitError {

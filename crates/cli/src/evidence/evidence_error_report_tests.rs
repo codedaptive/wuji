@@ -4,11 +4,10 @@
 
 use std::path::PathBuf;
 
-use land::EvidenceError;
-use wuji_types::{GitError, LockError, LockRecord, OplogError};
+use wuji_types::{EvidenceError, GitError, LockError, LockRecord, OplogError};
 
 use super::evidence_error_report;
-use crate::report::{ExitCode, OutValue};
+use verbs::report::{ExitCode, OutValue};
 
 #[test]
 fn evidence_error_report_refuses_bad_words_and_fails_on_git() {

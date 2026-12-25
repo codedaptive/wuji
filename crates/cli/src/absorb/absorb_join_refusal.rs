@@ -6,8 +6,8 @@ use wuji_types::{JoinError, JoinRunError, OplogError};
 use super::absorb_report::SAVE_NEXT;
 use super::short_id;
 use crate::join::join_signing_report;
-use crate::lock::lock_report;
-use crate::report::{failure_report, with_moved_first, ExitCode, Report};
+use verbs::lock::lock_report;
+use verbs::report::{failure_report, with_moved_first, ExitCode, Report};
 
 /// A missing zone, and a zone ref moved sideways (the op log's Protected), are exit 3 "refused", owner the zone
 /// coordinator, next "ask the zone coordinator". A missing request, and a request commit replay cannot take (a merge,

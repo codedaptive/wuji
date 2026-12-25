@@ -6,10 +6,10 @@
 
 use std::path::PathBuf;
 
-use snapshot::SnapshotError;
+use wuji_types::SnapshotError;
 
 use super::attempt_snapshot_failure;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 #[test]
 fn attempt_snapshot_failure_reports_each_error() {

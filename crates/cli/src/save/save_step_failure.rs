@@ -5,10 +5,10 @@
 //! Its Git, Trailers, ChangeId and Oplog errors are snapshot_step_failure's; every other error is save_error_report's,
 //! which ccwuji status shares.
 
-use snapshot::SnapshotError;
+use wuji_types::SnapshotError;
 
 use super::save_error_report;
-use crate::report::{snapshot_step_failure, with_moved_first, Report};
+use verbs::report::{snapshot_step_failure, with_moved_first, Report};
 
 /// `moved` is moved_before's line for what save's steps before the failed one moved (None when nothing did).
 /// snapshot_step_failure under "save", with `moved`, for a Git, Trailers, ChangeId or Oplog error (its doc says why

@@ -1,9 +1,9 @@
 // codechi:test rit
-use land::WithdrawAnswer;
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, Oid, WithdrawAnswer};
 
 use super::withdraw_report;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words,ExitCode, OutValue, Report};
 
 const COMMIT: &str = "1111111111111111111111111111111111111111";
 const CHANGE: &str = "kkkkllllmmmmnnnnooooppppqqqqrrrr";

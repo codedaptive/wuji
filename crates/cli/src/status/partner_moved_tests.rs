@@ -1,8 +1,7 @@
 // codechi:test rit
 //! partner_moved: the partners whose side is gone or no longer the recorded tip, in record order.
 
-use folders::RequestPartner;
-use wuji_types::Oid;
+use wuji_types::{Oid, RequestPartner};
 
 use super::partner_moved;
 

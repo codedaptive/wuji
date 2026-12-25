@@ -1,8 +1,6 @@
 // codechi:test rit
-//! partners_json: each RequestPartner as one encoded JSON object, in order, with the zone escaped.
 
-use folders::RequestPartner;
-use wuji_types::Oid;
+use wuji_types::{Oid, RequestPartner};
 
 use super::partners_json;
 

@@ -1,7 +1,7 @@
 // codechi:test rit
-use folders::SetAsideLeft;
+use wuji_types::SetAsideLeft;
 use super::{uninit_removed_report, UninitRemoval};
-use crate::report::{ExitCode, OutValue};
+use verbs::report::{ExitCode, OutValue};
 
 #[test]
 fn uninit_removed_report_cases() {

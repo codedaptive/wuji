@@ -10,7 +10,7 @@ fn repo() -> (TestRepo, PathBuf, PathBuf, PathBuf) {
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src/a".into()] })]),
-        root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: snapshot::DEFAULT_SIZE_CAP,
+        root_files: vec!["Cargo.toml".into()], build_dirs: vec![], cap_bytes: wuji_types::DEFAULT_SIZE_CAP,
         floor_bytes: 0, formatter: None,
     }).unwrap();
     let folder = root.join("shared-hooks");

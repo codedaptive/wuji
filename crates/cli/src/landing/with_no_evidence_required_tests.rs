@@ -2,10 +2,10 @@
 //! with_no_evidence_required: the line appended only for a rule with both lists empty; the line's text is SPEC-land
 //! 10's, written out.
 
-use land::EvidenceRule;
+use wuji_types::EvidenceRule;
 
 use super::with_no_evidence_required;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 fn report() -> Report {
     Report {

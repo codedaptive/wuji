@@ -1,17 +1,18 @@
 use std::path::Path;
 
 use gitio::Git;
-use land::BisectAnswer;
-use oplog::KillPidProbe;
+use verbs::args::{usage_report, UsageError};
+use verbs::lock::locked_act;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
+use wuji_api::GitRepo;
 use wuji_system::System;
-use wuji_types::LockName;
+use wuji_types::{BisectAnswer, LockName};
 
 use super::{bisect_error_report, bisect_report, parse_bisect_args};
-use crate::args::{usage_report, UsageError};
 use crate::guard::guard_refs_for;
-use crate::lock::locked_act;
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use crate::lock::{wait_notice, FOLDERS_WAIT_DEFAULT};
+use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -35,7 +36,7 @@ pub fn run_bisect(context: &ShellContext, cwd: &Path) -> Report {
     };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     with_op_log(&git, &common, |log| {
-        locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
+        note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {
             let refs = guard_refs_for(config);
             let (probe_root, command) = (std::env::temp_dir(), &words.command);
             let bisected =
@@ -52,7 +53,7 @@ pub fn run_bisect(context: &ShellContext, cwd: &Path) -> Report {
                 BisectAnswer::NotFound(_) => None,
             };
             Ok(bisect_report(&report, &words.last_pass, &words.failed, resolution.as_ref()))
-        })
+        }))
     })
     .unwrap_or_else(|report| report)
 }

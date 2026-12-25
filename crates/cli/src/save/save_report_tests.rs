@@ -8,12 +8,11 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use snapshot::{FormatterResult, FormatterRun, RefusedFile, SaveOutcome, SavedChange, SavedPath};
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, FormatterResult, FormatterRun, Oid, RefusedFile, SaveOutcome, SavedChange, SavedPath};
 
 use super::{save_report, saved_part};
 use crate::join::{MoveCause, PendingMove};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const TREE: &str = "89abcdef0123456789abcdef0123456789abcdef";

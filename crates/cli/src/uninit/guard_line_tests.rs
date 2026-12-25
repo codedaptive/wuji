@@ -1,6 +1,5 @@
 // codechi:test rit
-use land::{GuardRemoved, SharedHooksPath, SharedRemoval};
-use wuji_types::{ConfigScope, ConfigSetting};
+use wuji_types::{ConfigScope, ConfigSetting, GuardRemoved, SharedHooksPath, SharedRemoval};
 use super::guard_line;
 
 #[test]

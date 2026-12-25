@@ -5,11 +5,10 @@
 
 use std::path::PathBuf;
 
-use snapshot::{RefusedFile, SaveOutcome, SavedChange, SavedPath};
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, Oid, RefusedFile, SaveOutcome, SavedChange, SavedPath};
 
 use super::{save_part, MoveCause, PendingMove};
-use crate::report::OutValue;
+use verbs::report::OutValue;
 use crate::save::saved_part;
 
 const COMMIT: &str = "4444444444444444444444444444444444444444";

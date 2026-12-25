@@ -3,8 +3,9 @@
 use std::collections::BTreeMap;
 
 use super::unknown_zone_report;
-use crate::config::{Config, ZoneConfig};
-use crate::report::{fill_next_words, shell_word_for, ExitCode};
+use crate::report::shell_word_for;
+use verbs::config::{Config, ZoneConfig};
+use verbs::report::{fill_next_words, ExitCode};
 
 #[test]
 fn a_zone_not_in_the_config_is_refused_with_zone_set_add_next() {

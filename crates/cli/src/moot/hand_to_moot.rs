@@ -7,12 +7,14 @@
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use verbs::config::read_config;
+use verbs::report::Report;
+use wuji_system::System;
+
 use super::{
     closed_ops, find_common_dir, find_mootx01, moot_args, moot_kinds, moot_on, moot_paths, moot_record, start_mootx01,
     RecordParts, NOTED_PATHS, RECOVERED, RUN_FACTS,
 };
-use crate::config::read_config;
-use crate::report::Report;
 use crate::savings_record::{rfc3339_utc, savings_session};
 
 /// In order, returning at the first step that fails or says no, with no process started, no file written and nothing
@@ -36,7 +38,11 @@ pub fn hand_to_moot(report: &Report, cwd: Option<&Path>) {
     let config_moot = match facts.config_moot {
         None if !env_decides => {
             facts.repo = facts.repo.or_else(|| cwd.and_then(find_common_dir));
-            facts.repo.as_deref().and_then(|common| read_config(common).ok().flatten()).and_then(|config| config.moot)
+            facts
+                .repo
+                .as_deref()
+                .and_then(|common| read_config(&System, common).ok().flatten())
+                .and_then(|config| config.moot)
         }
         config_moot => config_moot,
     };

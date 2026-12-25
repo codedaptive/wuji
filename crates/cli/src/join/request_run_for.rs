@@ -1,13 +1,12 @@
-use folders::plan::request_branch;
 use gitio::Git;
-use snapshot::SnapshotTarget;
+use wuji_types::{request_branch, SnapshotTarget};
 
 use super::{attempt_refusal, RequestRun};
 use crate::args::no_arguments_report;
-use crate::config::snapshot_settings_for;
-use crate::lock::lock_name_for;
-use crate::opkey::op_key;
-use crate::report::{failure_report, Report};
+use verbs::config::snapshot_settings_for;
+use verbs::lock::lock_name_for;
+use verbs::opkey::op_key;
+use verbs::report::{failure_report, Report};
 use crate::shell::ShellContext;
 
 pub fn request_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<RequestRun<'a>, Report> {

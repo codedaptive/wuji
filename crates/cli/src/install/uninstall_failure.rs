@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 /// Exit Failure, outcome "failed": `error`, then what is left. `stuck_in` Some (the bin folder): the placed binary
 /// is the program running and could neither be deleted nor moved aside, so the record is still in place and the next

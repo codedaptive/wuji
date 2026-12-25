@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use folders::UnsavedCounts;
+use wuji_types::UnsavedCounts;
 
 use super::{holds_json, FolderHolds, JoinedAnswer};
 

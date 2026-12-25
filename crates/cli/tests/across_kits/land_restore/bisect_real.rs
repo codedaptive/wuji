@@ -1,11 +1,10 @@
 // codechi:test rit
 use super::bisect_world::{assert_clean, bisect_between, build, check_script, off_main, Third};
-use land::{BisectError, TestCommand};
+use wuji_types::{BisectError, TestCommand};
 #[cfg(unix)]
 use {
     super::bisect_world::{assert_probes_removed, IDS},
-    land::{BisectAnswer, Culprit},
-    wuji_types::ChangeId,
+    wuji_types::{BisectAnswer, ChangeId, Culprit},
 };
 
 #[cfg(unix)]

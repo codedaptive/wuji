@@ -2,7 +2,7 @@
 
 use wuji_types::write_json_string;
 
-use super::Savings;
+use verbs::savings::Savings;
 
 /// Appends {"baseline":<words>,"baselineChars":<baseline chars>,"outputChars":<output_chars>}: counts in
 /// characters, not tokens, keys in that order.

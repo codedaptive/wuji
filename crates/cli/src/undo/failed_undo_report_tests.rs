@@ -5,7 +5,7 @@
 use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 use super::failed_undo_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const REQ: &str = "refs/heads/req/a/r1";
 

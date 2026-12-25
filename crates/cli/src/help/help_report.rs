@@ -3,8 +3,8 @@
 use super::{
     help_entry_json, operator_help_lines, program_help_lines, verb_help_lines, HelpRequest, HelpTopic, HELP_GROUPS,
 };
-use crate::args::{usage_report, UsageError};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::args::{usage_report, UsageError};
+use verbs::report::{ExitCode, OutValue, Report};
 
 /// The program help or one verb's: exit Done, outcome "help", next "ccwuji status", and the `--json` member "verbs"
 /// holding every verb's entry in group order, or the one verb's. The operator's flow: exit Done, outcome "help",

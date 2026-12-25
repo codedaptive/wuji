@@ -1,7 +1,6 @@
 //! partner_moved: which partners moved since a request folder's base was made.
 
-use folders::RequestPartner;
-use wuji_types::Oid;
+use wuji_types::{Oid, RequestPartner};
 
 /// The partners, in the order of `partners`, whose current side (`current[i]` is the tip read for `partners[i]` as
 /// join reads its side; None when its zone ref is gone) differs from the recorded tip: a zone partner named

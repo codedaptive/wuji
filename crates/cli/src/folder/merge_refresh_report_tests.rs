@@ -2,11 +2,10 @@
 //! merge_refresh_report: the back-from line and outcome, the partners line and the merge's fields with the zone's tip,
 //! and the partners already in the zone, each added after the report's first line in that order.
 
-use folders::{RecordedBase, RequestPartner};
-use wuji_types::Oid;
+use wuji_types::{Oid, RecordedBase, RequestPartner};
 
 use super::merge_refresh_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const TIP: &str = "1111111111111111111111111111111111111111";
 const MERGE: &str = "2222222222222222222222222222222222222222";

@@ -1,10 +1,9 @@
 use std::path::Path;
 
-use folders::FolderError;
-use wuji_types::GitError;
+use wuji_types::{FolderError, GitError};
 
 use super::disk_error_report;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 use crate::upkeep::folders_error_report;
 
 #[test]

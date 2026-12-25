@@ -10,6 +10,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use gitio::Git;
+use wuji_api::GitObjects;
 use wuji_types::Oid;
 
 use super::parse_pending_commit;

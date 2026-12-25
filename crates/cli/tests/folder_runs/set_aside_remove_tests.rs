@@ -18,6 +18,7 @@ fn set_aside_remove_clean() {
 #[test]
 fn set_aside_remove_failed_lock_release_and_sweep() {
     use std::path::Path;
+    use wuji_api::{GitFolder, GitRefs};
 
     let f = Fixture::new(false);
     let lock = oplog::lock_path(&f.common, &wuji_types::LockName::Join("core".into())).unwrap();
@@ -41,7 +42,7 @@ fn set_aside_remove_failed_lock_release_and_sweep() {
     assert_eq!(fs::read(Path::new(path).join("src/file")).unwrap(), b"base\n");
     assert_eq!(f.git.worktree_list().unwrap().len(), 1);
     assert_eq!(f.git.read_ref("refs/heads/req/core/task").unwrap(), None);
-    assert_eq!(f.git.read_ref(&folders::plan::snap_ref("core", "task").unwrap()).unwrap(), None);
+    assert_eq!(f.git.read_ref(&wuji_types::snap_ref("core", "task").unwrap()).unwrap(), None);
 
     let folders_lock = oplog::lock_path(&f.common, &wuji_types::LockName::Folders).unwrap();
     let out = f.run_lock_lost(&f.repo.path, &["sweep"], &folders_lock);

@@ -4,9 +4,12 @@ join logic
 land logic
 oplog logic
 snapshot logic
+verbs logic
+folders-memory implementation
 git-memory implementation
 gitio implementation
 join-memory implementation
+land-memory implementation
 oplog-files implementation
 oplog-memory implementation
 snapshot-memory implementation

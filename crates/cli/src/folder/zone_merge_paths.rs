@@ -1,7 +1,7 @@
 //! The sparse paths of a zone folder on a partner merge: its zone's paths and each partner zone's, from the config.
 
 use super::request_folder_paths;
-use crate::config::Config;
+use verbs::config::Config;
 
 /// The zone's paths, then each of `partners`' paths in the order given, then the root files, a path given more than
 /// once kept at its first place only (request_folder_paths' rule); with no partners it is zone_folder_paths' answer.

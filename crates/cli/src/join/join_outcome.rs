@@ -1,10 +1,9 @@
 //! What one `ccwuji join` did, as join_report reads it.
 //! A bare type; join_report_tests exercises it.
 
-use ::join::{AsZone, BaseJoinAnswer};
-use snapshot::SaveOutcome;
+use wuji_types::{AsZone, BaseJoinAnswer, SaveOutcome};
 
-use crate::zone_folder_move::FollowedFolder;
+use verbs::zone_folder_move::FollowedFolder;
 
 use super::PendingMove;
 

@@ -1,11 +1,13 @@
 // codechi:test rit
 use std::path::PathBuf;
 
-use land::{HookedCommitSquashError, LandingStateError, SquashPartError};
-use wuji_types::{HookedCommitRefusal, JoinError, Oid, OpPhase, OpRecord, OpResult, RefMove};
+use wuji_types::{
+    HookedCommitRefusal, HookedCommitSquashError, JoinError, LandingStateError, Oid, OpPhase, OpRecord, OpResult,
+    RefMove, SquashPartError,
+};
 
 use super::{hooked_squash_error_report, squash_part_error_report};
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
 

@@ -1,18 +1,17 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use ::land::{BatchLandAnswer, EvidenceChecked, LandRefs, ResolvedLandAnswer, Squash};
 use gitio::Git;
 use wuji_system::System;
-use wuji_types::Settled;
+use wuji_types::{BatchLandAnswer, EvidenceChecked, LandRefs, ResolvedLandAnswer, Settled, Squash};
 
 use super::answered_report::answered_report;
 use super::run_land::VERB;
 use super::{resolution_refusal_report, with_repeat_next, with_resolution, LandWords};
-use crate::config::{with_receipts, Config};
+use verbs::config::{with_receipts, Config};
 use crate::integration_folder::{integration_tip, TipRead};
 use crate::landing::{land_error_report, landing_state_error_report, resolve_squash, SquashName};
-use crate::report::{with_settled, Report};
+use verbs::report::{with_settled, Report};
 
 #[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
 pub(crate) fn land_checked<L: wuji_api::LogOps>(
@@ -29,7 +28,7 @@ pub(crate) fn land_checked<L: wuji_api::LogOps>(
     let squash = resolve_squash(git, VERB, &SquashName::Commit(words.commit.clone()))?;
     let before = integration_tip(git, VERB, &refs.integration_branch, TipRead::BeforeWrite)?;
     let land_error = |error| land_error_report(VERB, &error, &refs.integration_branch);
-    let join = ::join::Join::new(git, &System);
+    let join = ::join::Join::new(git, log, &System);
     let rule = config.evidence.as_ref();
     let Some(resolution) = &words.resolution else {
         let Settled { answer, settled } = with_receipts(config, |receipts| {

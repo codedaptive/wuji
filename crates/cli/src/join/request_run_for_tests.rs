@@ -3,15 +3,15 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use folders::{FolderKind, FolderRecord};
-use snapshot::SnapshotTarget;
-use wuji_types::{LockName, Oid};
+use wuji_api::GitRepo;
+use wuji_types::{FolderKind, FolderRecord, LockName, Oid, SnapshotTarget};
 
 use super::request_run_for;
-use crate::args::{find_verb, ParsedArgs};
-use crate::config::Config;
-use crate::context::FolderContext;
-use crate::report::{ExitCode, Report};
+use crate::args::ParsedArgs;
+use verbs::args::find_verb;
+use verbs::config::Config;
+use verbs::context::FolderContext;
+use verbs::report::{ExitCode, Report};
 use crate::shell::ShellContext;
 
 pub(super) fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
@@ -122,5 +122,5 @@ fn a_request_folder_gives_its_ref_lock_target_and_key() {
             actor: "core/fix-1".to_string(),
         }
     );
-    assert_eq!(run.git.repo, PathBuf::from("/w/fix-1"));
+    assert_eq!(run.git.repo(), PathBuf::from("/w/fix-1"));
 }

@@ -1,11 +1,12 @@
 // codechi:test rit
 use crate::{json, support::{raw, write_fixture_rule, Fixture, REQUEST, ZONE}};
+use wuji_api::GitRepo;
 
 fn join_receipt_case(json_output: bool) {
     let f = Fixture::new();
     let mut config = f.init_args.clone();
     config.root_files.push("check.receipt".into());
-    write_fixture_rule(&f.git.repo, &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
+    write_fixture_rule(f.git.repo(), &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
     let base = f.commit(&f.base, &[("check.receipt", b"base\n")], "receipt base\n");
     let request = f.commit(&base, &[("check.receipt", b"request\n")], "request receipt\n");
     let zone = f.commit(&base, &[("check.receipt", b"zone\n")], "zone receipt\n");

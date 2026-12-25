@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use land::GuardRemoved;
+use wuji_types::GuardRemoved;
 
 pub fn guard_line(removed: &GuardRemoved, common: &Path) -> Option<String> {
     if let Some(shared) = &removed.shared {

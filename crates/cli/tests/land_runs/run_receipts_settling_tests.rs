@@ -1,12 +1,13 @@
 // codechi:test rit
 //! Receipt conflicts through the squash and would-merge commands.
 use crate::{json::{check, Value}, support::{raw, write_fixture_rule, Fixture, ZoneConfig, ZONE}};
+use wuji_api::{GitRefs, GitRepo};
 
 fn receipt_base() -> (Fixture, wuji_types::Oid) {
     let f = Fixture::new();
     let mut config = f.init_args.clone();
     config.root_files.push("check.receipt".into());
-    write_fixture_rule(&f.git.repo, &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
+    write_fixture_rule(f.git.repo(), &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
     raw(&f.git, &["checkout", "-q", "--detach"]);
     let base = f.commit(&f.base, &[("check.receipt", b"base\n")], "receipt base\n");
     raw(&f.git, &["update-ref", "refs/heads/main", base.as_str()]);
@@ -22,12 +23,12 @@ fn squash_settles_receipt_to_origin() {
     raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
     raw(&f.git, &["update-ref", "refs/heads/main", origin.as_str()]);
 
-    let output = f.command(&f.git.repo, &["--json", "--actor", "receipt-test", "squash", "core"]).output().unwrap();
+    let output = f.command(f.git.repo(), &["--json", "--actor", "receipt-test", "squash", "core"]).output().unwrap();
     let report = check(output, "squash", 0, "squashed");
     assert_eq!(report.strings("settled"), &["check.receipt"]);
     assert_eq!(raw(&f.git, &["show", &format!("{}:check.receipt", report.text("commit"))]), b"origin\n");
     raw(&f.git, &["update-ref", "-d", "refs/wuji/squash/core"]);
-    let output = f.command(&f.git.repo, &["--actor", "receipt-test", "squash", "core"]).output().unwrap();
+    let output = f.command(f.git.repo(), &["--actor", "receipt-test", "squash", "core"]).output().unwrap();
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(String::from_utf8(output.stdout).unwrap().lines().any(|line| line == "settled 1 receipt paths to origin"));
 }
@@ -37,16 +38,16 @@ fn would_merge_settles_receipt_to_integration() {
     let (f, base) = receipt_base();
     let zone = f.commit(&base, &[("check.receipt", b"zone\n")], "zone receipt\n");
     raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
-    let squash = check(f.command(&f.git.repo, &["--json", "--actor", "receipt-test", "squash", "core"]).output().unwrap(),
+    let squash = check(f.command(f.git.repo(), &["--json", "--actor", "receipt-test", "squash", "core"]).output().unwrap(),
         "squash", 0, "squashed");
     let integration = f.commit(&base, &[("check.receipt", b"integration\n")], "integration receipt\n");
     raw(&f.git, &["update-ref", "refs/heads/integration", integration.as_str()]);
 
     let words = ["--json", "--actor", "receipt-test", "would-merge", squash.text("commit")];
-    let output = f.command(&f.git.repo, &words).output().unwrap();
+    let output = f.command(f.git.repo(), &words).output().unwrap();
     let report = check(output, "would-merge", 0, "merges");
     assert_eq!(report.strings("settled"), &["check.receipt"]);
-    let output = f.command(&f.git.repo, &["--actor", "receipt-test", "would-merge", squash.text("commit")]).output().unwrap();
+    let output = f.command(f.git.repo(), &["--actor", "receipt-test", "would-merge", squash.text("commit")]).output().unwrap();
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(String::from_utf8(output.stdout).unwrap().lines().any(|line| line == "settled 1 receipt paths to integration"));
 }
@@ -58,11 +59,11 @@ fn rule(f: &Fixture, receipts: bool) {
     // receipt_base stored a receipts list, and an init repeated without a receipts flag keeps it (SPEC-cli 01).
     let flags: &[&str] =
         if receipts { &["--require-none", "--receipts", "check.receipt"] } else { &["--require-none", "--receipts-none"] };
-    write_fixture_rule(&f.git.repo, &config, flags).unwrap();
+    write_fixture_rule(f.git.repo(), &config, flags).unwrap();
 }
 
 fn run(f: &Fixture, args: &[&str]) -> std::process::Output {
-    f.command(&f.git.repo, args).output().unwrap()
+    f.command(f.git.repo(), args).output().unwrap()
 }
 
 fn would_merge_with_case(receipts: bool) {

@@ -8,7 +8,7 @@
 use std::path::PathBuf;
 
 use super::save_sentence;
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 fn words(list: &[&str]) -> Vec<String> {
     list.iter().map(|word| word.to_string()).collect()

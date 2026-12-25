@@ -3,7 +3,7 @@
 //! (SPEC-oplog "The rename's move", When).
 
 use super::moves_store;
-use crate::args::{find_verb, VerbKind};
+use verbs::args::{find_verb, VerbKind};
 
 #[test]
 fn moves_store_by_kind_and_by_verb() {

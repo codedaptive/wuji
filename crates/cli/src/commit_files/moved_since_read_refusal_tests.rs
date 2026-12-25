@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use wuji_types::Oid;
 
 use super::moved_since_read_refusal;
-use crate::report::{fill_next_words, shell_word_for, ExitCode, Report};
+use crate::report::shell_word_for;
+use verbs::report::{fill_next_words,ExitCode, Report};
 
 const TIP: &str = "3333333333333333333333333333333333333333";
 

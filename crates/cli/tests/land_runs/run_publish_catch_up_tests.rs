@@ -3,6 +3,7 @@
 use std::{fs, path::PathBuf};
 
 use gitio::Git;
+use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_types::Oid;
 use crate::{json::{check, Report}, support::{raw, set_identity, write, Fixture, ZONE}};
 
@@ -35,14 +36,14 @@ impl Landing {
         let zone = f.commit(&expected, &[("src/file", b"zone work\n")], "zone work\n");
         raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
         let squash = check(
-            f.command(&f.git.repo, &["--json", "--actor", "test", "squash", "core"]).output().unwrap(),
+            f.command(f.git.repo(), &["--json", "--actor", "test", "squash", "core"]).output().unwrap(),
             "squash",
             0,
             "squashed",
         );
         let landed = Oid::parse(squash.text("commit")).unwrap();
         check(
-            f.command(&f.git.repo, &["--json", "--actor", "test", "land", landed.as_str()]).output().unwrap(),
+            f.command(f.git.repo(), &["--json", "--actor", "test", "land", landed.as_str()]).output().unwrap(),
             "land",
             0,
             "landed",
@@ -53,7 +54,7 @@ impl Landing {
     }
 
     fn publish(&self, catch_up: bool, exit: i32, outcome: &str) -> Report {
-        let mut command = self.f.command(&self.f.git.repo, &["--json", "--actor", "test", "publish"]);
+        let mut command = self.f.command(self.f.git.repo(), &["--json", "--actor", "test", "publish"]);
         if catch_up { command.arg("--catch-up"); }
         check(command.output().unwrap(), "publish", exit, outcome)
     }
@@ -75,7 +76,7 @@ impl Landing {
 
     fn diverge(&self) -> Oid {
         let other: PathBuf = self.f.tmp.0.join("other");
-        raw(&self.f.git, &["clone", "-q", self.bare.repo.to_str().unwrap(), other.to_str().unwrap()]);
+        raw(&self.f.git, &["clone", "-q", self.bare.repo().to_str().unwrap(), other.to_str().unwrap()]);
         set_identity(&other);
         let git = Git::new(&other);
         write(&other, "remote.txt", b"remote work\n");

@@ -6,9 +6,10 @@
 
 use std::path::Path;
 
-use crate::args::{no_arguments_report, usage_report, UsageError};
+use crate::args::no_arguments_report;
+use verbs::args::{usage_report, UsageError};
 use crate::home::home_dir;
-use crate::report::Report;
+use verbs::report::Report;
 use crate::shell::ShellContext;
 
 use super::{home_unset_refusal, uninstall_in};

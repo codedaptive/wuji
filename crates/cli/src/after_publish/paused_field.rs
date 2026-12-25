@@ -1,7 +1,7 @@
 //! paused_field: after-publish's JSON member `paused` (SPEC-cli 06).
 
 use super::ZonePauseOutcome;
-use crate::report::OutValue;
+use verbs::report::OutValue;
 
 /// A list, in the order of `pauses`, of one object {zone, folder, commit} for each zone Found already paused or
 /// Paused by this run; the other outcomes are left out.

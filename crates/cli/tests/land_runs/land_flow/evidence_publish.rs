@@ -6,6 +6,7 @@
 use super::fixture::Landing;
 use crate::json::{check, Report};
 use gitio::Git;
+use wuji_api::GitRefs;
 use wuji_types::Oid;
 
 const MAIN: &str = "refs/heads/main";

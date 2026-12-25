@@ -1,11 +1,10 @@
 use std::path::Path;
 
-use folders::plan::attempt_path;
-use folders::FolderError;
+use wuji_types::{attempt_path, FolderError};
 
 use super::folder_error_text;
-use crate::lock::{folder_lock_fault_after, folder_lock_fault_line};
-use crate::report::Report;
+use verbs::lock::{folder_lock_fault_after, folder_lock_fault_line};
+use verbs::report::Report;
 
 pub(crate) fn with_checkout_lines(
     mut report: Report,

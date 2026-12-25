@@ -3,11 +3,11 @@
 
 use std::path::Path;
 
-use folders::{FolderKind, FolderRecord};
+use wuji_types::{FolderKind, FolderRecord};
 
-use super::folder_kind_text;
+use verbs::folder::folder_kind_text;
 use crate::join::attempt_next;
-use crate::report::{next_word, ExitCode, Report};
+use verbs::report::{next_word, ExitCode, Report};
 
 /// None for a Zone record. A Request or Attempt record is exit 3 "refused": a line naming `path` and what the folder
 /// is (folder_kind_text) and that ccwuji folder refresh runs on a zone folder, then "nothing changed"; owner "the

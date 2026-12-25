@@ -1,5 +1,5 @@
 use super::{uninit_steps_lines, UninitRemoval};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 pub fn uninit_removed_report(removal: &UninitRemoval) -> Report {
     let mut lines = uninit_steps_lines(removal, ", and Wuji's state");

@@ -4,11 +4,11 @@
 //! through the binary: a present request whose branch is gone refused with missing_branch_report, and saved read
 //! against the branch tip (a request whose files equal only its last snapshot refused as unsaved).
 
-use folders::FolderKind;
 use gitio::Git;
-use wuji_types::Oid;
+use wuji_api::GitObjects;
+use wuji_types::{FolderKind, Oid};
 
-use crate::report::{failure_report, Report};
+use verbs::report::{failure_report, Report};
 use crate::status::{branchless_request_line, progress_branch, ref_tip};
 
 /// The tree of refs/heads/<progress_branch(zone, request, kind)>: the request branch, or attempt k's try branch.

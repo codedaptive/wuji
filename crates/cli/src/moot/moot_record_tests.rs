@@ -5,7 +5,8 @@
 use std::path::PathBuf;
 
 use super::{moot_record, MootFacts, MootKind, RecordParts};
-use crate::report::{next_word, render_json, ExitCode, Report};
+use crate::report::render_json;
+use verbs::report::{next_word, ExitCode, Report};
 
 fn parts() -> RecordParts {
     RecordParts {
@@ -92,9 +93,29 @@ fn fifty_paths_and_one_left_out() {
 
 #[test]
 fn marked_next_words_are_raw_as_in_json() {
-    let answer = Report { next: format!("ccwuji log --key {}", next_word("a b\"c")), ..report() };
-    let record = moot_record(&parts(), &answer);
-    let member = ",\"next\":\"ccwuji log --key a b\\\"c\",";
-    assert!(record.contains(member), "{record}");
-    assert!(render_json(&answer).contains(member), "--json writes the same next");
+    let rows = [
+        (
+            "next",
+            Report { next: format!("ccwuji log --key {}", next_word("a b\"c")), ..report() },
+            ",\"next\":\"ccwuji log --key a b\\\"c\",",
+            true,
+        ),
+        (
+            "why",
+            Report { lines: vec![format!("refused: zone {} is paused", next_word("my zone"))], ..report() },
+            ",\"why\":\"refused: zone my zone is paused\",",
+            false,
+        ),
+    ];
+    let mut failures = Vec::new();
+    for (name, answer, member, in_json) in rows {
+        let record = moot_record(&parts(), &answer);
+        if !record.contains(member) {
+            failures.push(format!("{name}: {record}"));
+        }
+        if in_json && !render_json(&answer).contains(member) {
+            failures.push(format!("{name}: --json writes a different member"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

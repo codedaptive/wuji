@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use wuji_types::Oid;
 
 use super::commit_files_report;
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const OLD: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";

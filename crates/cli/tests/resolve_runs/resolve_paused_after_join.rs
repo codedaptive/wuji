@@ -1,6 +1,7 @@
 // codechi:test zit
 use crate::support::{raw, Fixture, REQUEST, ZONE};
 use std::fs;
+use wuji_api::{GitFolder, GitObjects};
 
 #[test]
 fn resolve_finishes_a_conflict_after_an_earlier_join_rebase_moved_the_folder() {

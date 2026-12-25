@@ -4,8 +4,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use land::{Probe, ProbeOutcome};
-use wuji_types::Oid;
+use wuji_types::{Oid, Probe, ProbeOutcome};
 
 use super::probe_line;
 

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use wuji_types::Oid;
 
-use crate::report::{next_word, ExitCode, OutValue, Report};
+use verbs::report::{next_word, ExitCode, OutValue, Report};
 
 /// Exit 3 "refused", owner "zone <zone>", fields zone and tip: a line naming the commit the paths were staged on
 /// and the tip the branch has moved to, then that nothing was written. Next puts the paths back in the index as

@@ -3,6 +3,7 @@
 use std::{fs, path::Path};
 use crate::{json::{check, Report}, support::{raw, write, write_hook, Fixture, ZONE}};
 use gitio::Git;
+use wuji_api::{GitFolder, GitObjects, GitRefs};
 
 #[test]
 fn commit_files_hook_refusals_leave_zone_unmoved() {

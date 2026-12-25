@@ -4,6 +4,7 @@ use gitio::Git;
 use land::guard_uninstall;
 use std::{fs, path::PathBuf};
 use testkit::{test_child, TestRepo};
+use wuji_api::GitRepo;
 use wuji_system::System;
 use wuji_types::ConfigScope;
 

@@ -4,13 +4,11 @@
 
 use std::path::PathBuf;
 
-use ::join::{AsZone, BaseJoinAnswer, JoinAnswer};
-use snapshot::SaveOutcome;
-use wuji_types::Oid;
+use wuji_types::{AsZone, BaseJoinAnswer, JoinAnswer, Oid, SaveOutcome};
 
 use super::{join_report, JoinOutcome};
-use crate::report::{ExitCode, OutValue, Report};
-use crate::zone_folder_move::{FolderRefusal, FollowedFolder, ZoneFolderOutcome};
+use verbs::report::{ExitCode, OutValue, Report};
+use verbs::zone_folder_move::{FolderRefusal, FollowedFolder, ZoneFolderOutcome};
 
 const REQUEST: &str = "refs/heads/req/core/fix-1";
 const ZONE: &str = "refs/heads/zone/core";
