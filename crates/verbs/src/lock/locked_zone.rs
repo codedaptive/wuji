@@ -18,7 +18,13 @@ pub fn locked_zone<L: LogOps>(
     let name = LockName::Join(zone.to_owned());
     let mut recovered = Vec::new();
     let result = log.with_lock_notifying(&name, key, wait, waiting(&name, notice), || {
-        recovered = log.recover().map_err(|error| oplog_report(VERB, &error))?;
+        match log.recover() {
+            Ok(records) => recovered = records,
+            Err(stop) => {
+                recovered = stop.closed;
+                return Err(oplog_report(VERB, &stop.error));
+            }
+        }
         act()
     });
     let answer = match result {

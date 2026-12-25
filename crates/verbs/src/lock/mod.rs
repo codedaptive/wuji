@@ -32,6 +32,8 @@ mod lock_report_ran_tests;
 #[cfg(test)]
 mod locked_act_waiting_tests;
 #[cfg(test)]
+mod locked_zone_tests;
+#[cfg(test)]
 mod oplog_report_tests;
 #[cfg(test)]
 mod scoped_lock_report_tests;
