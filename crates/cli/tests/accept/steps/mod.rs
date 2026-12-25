@@ -25,6 +25,8 @@ mod empty_log_tests;
 #[cfg(test)]
 mod run_step_tests;
 #[cfg(test)]
+mod shell_tests;
+#[cfg(test)]
 mod step_verdict_tests;
 
 pub use agent::AGENT;

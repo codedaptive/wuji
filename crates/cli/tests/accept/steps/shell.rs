@@ -19,7 +19,7 @@ const INIT: &[&str] = &[
     "a=src/a", "--zone", "b=src/b", "--root-file", "Cargo.toml", "--json",
 ];
 
-const UPDATE_REF: &str = "git -C \"$0\" update-ref refs/heads/accept-kill HEAD; exit $?";
+pub(super) const UPDATE_REF: &str = "git -C \"$0\" update-ref refs/heads/accept-kill HEAD; exit $?";
 
 fn check_shell(world: &World, checks: &mut Checks) {
     check_repositories(world, checks);
@@ -37,12 +37,13 @@ fn check_shell(world: &World, checks: &mut Checks) {
 }
 
 fn check_repositories(world: &World, checks: &mut Checks) {
-    let origin = world.origin.to_string_lossy();
+    let origin = world.origin();
+    let origin = origin.to_string_lossy();
     let seen = [
         ("main", rev(world, &world.work, &["rev-parse", "main"])),
         ("origin main", rev(world, &world.root, &["--git-dir", &origin, "rev-parse", "main"])),
         ("integration", rev(world, &world.work, &["rev-parse", "integration"])),
-        ("other HEAD", rev(world, &world.other, &["rev-parse", "HEAD"])),
+        ("other HEAD", rev(world, &world.other(), &["rev-parse", "HEAD"])),
     ];
     let ok = seen.iter().all(|(_, value)| *value == world.base);
     let saw: Vec<String> = seen.iter().map(|(name, value)| format!("{name} {value}")).collect();

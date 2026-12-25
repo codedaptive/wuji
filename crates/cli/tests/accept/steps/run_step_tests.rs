@@ -72,10 +72,12 @@ fn fixture_line(checks: &mut Checks) {
     checks.check("fixture line", false, "not made");
 }
 
+type Row = (&'static str, Option<fn(&mut Checks)>, Vec<Line>);
+
 #[test]
 fn a_world_that_cannot_be_made_fails_with_the_fixture_lines_after_it() {
     let made = line(false, "made the throwaway repositories", "no world");
-    let rows: [(&str, Option<fn(&mut Checks)>, Vec<Line>); 2] = [
+    let rows: [Row; 2] = [
         ("no fixture_failed", None, vec![made.clone()]),
         ("a fixture_failed", Some(fixture_line), vec![made, line(false, "fixture line", "not made")]),
     ];
