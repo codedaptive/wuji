@@ -2,13 +2,13 @@
 use super::guard_world::{no_signing, refs, GuardWorld};
 use super::support::{commit, tree};
 use crate::support::with_land_log;
-use land::{read_guard_evidence, read_guard_packs, record_evidence};
+use land::{read_guard_packs, record_evidence};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use testkit::{raw_git, RawGitOpts};
 use wuji_api::GitRefs;
 use wuji_system::System;
-use wuji_types::{guard_decide_with_packs, EvidenceRule, GuardHook, GuardVerdict};
+use wuji_types::{guard_decide_with_packs, GuardHook, GuardVerdict};
 
 const ZERO: &str = "0000000000000000000000000000000000000000";
 
@@ -58,12 +58,10 @@ fn pack_refs_transactions_and_non_pack_moves() {
 
     let hook = GuardHook::ReferenceTransaction { state: "prepared".into() };
     let refs = refs();
-    let rule = EvidenceRule { land: vec![], publish: vec!["ccjin-proven".into()] };
     let mut failures = Vec::new();
     let mut check = |name: &str, input: &str, allow: bool| {
         let packs = read_guard_packs(git, &System, &hook, input, &refs, &[]).unwrap();
-        let evidence = read_guard_evidence(git, &hook, input, &refs).unwrap();
-        let got = guard_decide_with_packs(&hook, input, &refs, &[], None, Some(&rule), None, &evidence, &packs);
+        let got = guard_decide_with_packs(&hook, input, &refs, &[], None, &packs);
         let correct = matches!((&got, allow), (GuardVerdict::Allow, true) | (GuardVerdict::Refuse { .. }, false));
         if !correct {
             failures.push(format!("{name}: got {got:?}, expected {}", if allow { "Allow" } else { "Refuse" }));

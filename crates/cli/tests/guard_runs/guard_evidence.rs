@@ -1,10 +1,6 @@
 // codechi:test rit
-//! The installed guard and evidence (SPEC-land 10 "Where it is checked", SPEC-land 06): `ccwuji evidence add` creates
-//! a record through the hooks, and a plain git move or deletion of it is refused; a forward move of the origin branch
-//! under an open intent is refused when the new commit lacks the rule's publish evidence, and with no rule at all;
-//! bad config refuses an origin move but does not prevent an unguarded ref from moving.
-use crate::{guard_fixture::Guard, json::check, support::write_fixture_rule};
-use wuji_api::{GitRefs, GitRepo};
+use crate::{guard_fixture::Guard, json::check};
+use wuji_api::GitRefs;
 use wuji_types::{Oid, Op, RefMove, WUJI_OP_ENV};
 
 const MAIN: &str = "refs/heads/main";
@@ -25,30 +21,16 @@ fn open_intent(g: &Guard, op_id: &str, new: &Oid) {
 }
 
 #[test]
-fn guard_evidence_bad_config_refuses_origin_but_allows_an_unguarded_ref() {
-    for (refname, guarded) in [(MAIN, true), ("refs/heads/feature", false)] {
-        let g = Guard::new();
-        if guarded {
-            open_intent(&g, "guard-zit-bad-config", &g.new);
-        } else {
-            let setup = g.output(&["update-ref", refname, g.f.base.as_str()]);
-            assert!(setup.status.success(), "{setup:?}");
-        }
-        std::fs::write(g.f.common.join("wuji/config.json"), b"not json").unwrap();
-        let mut command = g.command(&["update-ref", refname, g.new.as_str(), g.f.base.as_str()]);
-        if guarded { command.env(WUJI_OP_ENV, "guard-zit-bad-config"); }
-        let output = command.output().unwrap();
-        if guarded {
-            assert!(!output.status.success(), "{refname}: {output:?}");
-            let (stdout, stderr) = (String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-            let text = format!("{stdout}{stderr}");
-            assert!(text.contains("config.json"), "{refname}: {output:?}");
-            assert_eq!(g.f.git.read_ref(refname).unwrap(), Some(g.f.base.clone()));
-        } else {
-            assert_eq!(output.status.code(), Some(0), "{refname}: {output:?}");
-            assert_eq!(g.f.git.read_ref(refname).unwrap(), Some(g.new.clone()));
-        }
-    }
+fn guard_allows_an_origin_move_under_an_open_intent_whatever_config_or_evidence() {
+    let g = Guard::new();
+    std::fs::write(g.f.common.join("wuji/config.json"), b"not json").unwrap();
+    open_intent(&g, "guard-zit-forward", &g.new);
+    let output = g.command(&["update-ref", MAIN, g.new.as_str(), g.f.base.as_str()])
+        .env(WUJI_OP_ENV, "guard-zit-forward").output().unwrap();
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert!(output.stdout.is_empty(), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    assert_eq!(g.f.git.read_ref(MAIN).unwrap(), Some(g.new.clone()));
 }
 
 #[test]
@@ -61,30 +43,4 @@ fn guard_refuses_moving_or_deleting_an_evidence_record_that_evidence_add_created
     g.no_move(&before, g.output(&["update-ref", &refname, g.new.as_str(), held.as_str()]), &refused);
     g.no_move(&before, g.output(&["update-ref", "-d", &refname, held.as_str()]), &refused);
     assert_eq!(g.f.git.read_ref(&refname).unwrap(), Some(held));
-}
-
-#[test]
-fn guard_refuses_an_origin_move_under_an_open_intent_without_the_publish_evidence() {
-    // Rows: the rule's flags, and whether a move to a commit carrying `ccjin-proven` passes.
-    let rows: [(&[&str], bool); 2] = [(&["--require-publish", "ccjin-proven"], true), (&[], false)];
-    for (rule, proven_passes) in rows {
-        let g = Guard::new();
-        let proven = g.f.commit(&g.f.base, &[("src/file", b"proven work\n")], "proven work\n");
-        record(&g, "ccjin-proven", &proven);
-        write_fixture_rule(g.f.git.repo(), &g.f.init_args, rule).unwrap();
-        open_intent(&g, "guard-zit-unproven", &g.new);
-        open_intent(&g, "guard-zit-proven", &proven);
-        let before = g.branches();
-        let mut unproven = g.command(&["update-ref", MAIN, g.new.as_str(), g.f.base.as_str()]);
-        g.no_move(&before, unproven.env(WUJI_OP_ENV, "guard-zit-unproven").output().unwrap(),
-            &format!("cannot move to {}", g.new));
-        let mut moved = g.command(&["update-ref", MAIN, proven.as_str(), g.f.base.as_str()]);
-        let output = moved.env(WUJI_OP_ENV, "guard-zit-proven").output().unwrap();
-        if proven_passes {
-            assert!(output.status.success(), "{rule:?}: {output:?}");
-            assert_eq!(g.f.git.read_ref(MAIN).unwrap(), Some(proven));
-        } else {
-            g.no_move(&before, output, &format!("cannot move to {proven}"));
-        }
-    }
 }
