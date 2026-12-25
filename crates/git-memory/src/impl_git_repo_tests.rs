@@ -27,6 +27,12 @@ fn hooks_path() {
     for handle in [git.at(Path::new(OTHER)), git] {
         assert_eq!(handle.hooks_path().unwrap(), Path::new(expected), "{:?}", handle.repo());
     }
+    let git = GitMemory::new(TOP);
+    git.make_bare();
+    let expected = if cfg!(windows) { r"C:\repo\hooks" } else { "/repo/hooks" };
+    for handle in [git.at(Path::new(OTHER)), git] {
+        assert_eq!(handle.hooks_path().unwrap(), Path::new(expected), "{:?}", handle.repo());
+    }
 }
 
 #[test]

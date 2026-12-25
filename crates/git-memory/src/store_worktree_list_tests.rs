@@ -52,6 +52,7 @@ fn worktree_list_bare() {
     let mut expected = git.worktree_list().unwrap();
     assert_eq!(expected.iter().map(|entry| entry.bare).collect::<Vec<_>>(), [false, false]);
     expected[0].bare = true;
+    expected[1].admin_dir = Some(git.repo().join("worktrees/linked"));
     git.make_bare();
     assert_eq!(git.worktree_list().unwrap(), expected);
 }

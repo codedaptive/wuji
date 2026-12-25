@@ -9,7 +9,7 @@ impl Store {
         files: impl FnOnce() -> Result<&'f (dyn FileSystem + Send + Sync), GitError>,
     ) -> Result<PathBuf, GitError> {
         if let Some(root) = self.folder_root(folder) {
-            return Ok(self.admin_dir(top, root).unwrap_or_else(|| top.join(".git")));
+            return Ok(self.admin_dir(top, root).unwrap_or_else(|| self.common_dir(top)));
         }
         let entry = files()?.entry(folder).map_err(io_refusal(folder))?;
         if entry.is_some_and(|facts| facts.kind == FsEntryKind::Folder) {

@@ -21,7 +21,8 @@ fn make_bare() {
     assert_eq!(git.toplevel(), Ok(top.to_owned()), "top, not bare");
     git.make_bare();
     assert_eq!(git.toplevel(), Err(refusal), "top, bare");
-    assert_eq!(linked_git.toplevel(), Ok(linked), "linked, bare");
-    assert_eq!(git.git_dir(top), Ok(top.join(".git")), "git_dir, bare");
-    assert_eq!(git.common_dir(), Ok(top.join(".git")), "common_dir, bare");
+    assert_eq!(linked_git.toplevel(), Ok(linked.clone()), "linked, bare");
+    assert_eq!(git.git_dir(top), Ok(top.to_owned()), "git_dir, bare");
+    assert_eq!(git.common_dir(), Ok(top.to_owned()), "common_dir, bare");
+    assert_eq!(git.git_dir(&linked), Ok(top.join("worktrees/linked")), "git_dir linked, bare");
 }

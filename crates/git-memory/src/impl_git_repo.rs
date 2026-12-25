@@ -13,8 +13,7 @@ impl GitRepo for GitMemory {
     }
 
     fn common_dir(&self) -> Result<PathBuf, GitError> {
-        drop(self.begin("common_dir")?);
-        Ok(self.top.join(".git"))
+        Ok(self.begin("common_dir")?.common_dir(&self.top))
     }
 
     fn git_dir(&self, folder: &Path) -> Result<PathBuf, GitError> {
@@ -27,8 +26,7 @@ impl GitRepo for GitMemory {
     }
 
     fn hooks_path(&self) -> Result<PathBuf, GitError> {
-        drop(self.begin("hooks_path")?);
-        Ok(self.top.join(".git").join("hooks"))
+        Ok(self.begin("hooks_path")?.common_dir(&self.top).join("hooks"))
     }
 
     fn hooks_path_setting(&self) -> Result<Option<ConfigSetting>, GitError> {
