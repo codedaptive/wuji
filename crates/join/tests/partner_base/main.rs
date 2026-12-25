@@ -1,5 +1,6 @@
 // codechi:test zit
 mod support;
+mod nothing_to_join;
 mod commit_tree;
 mod author_name;
 mod author_email;
