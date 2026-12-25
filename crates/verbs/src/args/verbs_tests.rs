@@ -33,6 +33,7 @@ fn built_verbs_are_listed_alphabetically() {
             "promote",
             "publish",
             "publish-hotfix",
+            "push",
             "rereview",
             "resolve",
             "restore",
@@ -156,6 +157,18 @@ fn publish_hotfix_is_a_harness_verb_under_the_land_lock_that_needs_the_config() 
     assert_eq!(
         publish_hotfix.usage,
         "ccwuji publish-hotfix <commit> [--no-push] [--catch-up] --actor <name> [--key <operation key>] [--json]"
+    );
+}
+
+#[test]
+fn push_is_a_harness_verb_under_the_branch_lock_that_needs_the_config() {
+    let push = verb("push");
+    assert_eq!(push.kind, VerbKind::Harness);
+    assert_eq!(push.lock, LockNeed::Branch);
+    assert!(push.needs_config);
+    assert_eq!(
+        push.usage,
+        "ccwuji push <branch> [--remote <name>] --actor <name> [--key <operation key>] [--json]"
     );
 }
 

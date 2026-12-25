@@ -6,4 +6,5 @@ pub enum LockNeed {
     Folders,
     FromRefs,
     FromFolder,
+    Branch,
 }

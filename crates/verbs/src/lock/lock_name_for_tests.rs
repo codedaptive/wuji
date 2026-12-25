@@ -16,6 +16,11 @@ fn join_takes_the_zones_join_lock() {
 }
 
 #[test]
+fn branch_takes_the_join_lock_named_after_the_branch() {
+    assert_eq!(lock_name_for(LockNeed::Branch, "main"), Some(LockName::Join("main".to_string())));
+}
+
+#[test]
 fn land_and_folders_take_their_own_locks_whatever_the_zone() {
     assert_eq!(lock_name_for(LockNeed::Land, "a"), Some(LockName::Land));
     assert_eq!(lock_name_for(LockNeed::Folders, "a"), Some(LockName::Folders));

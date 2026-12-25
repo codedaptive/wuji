@@ -90,3 +90,12 @@
 
 - Answer the record of a zone, request or attempt folder — src/context/folder_record_of_tests.rs::a_folder_answers_its_record_and_a_checkout_is_refused_naming_its_path[zone, request, attempt]
 - Refuse a checkout as CheckoutFolder naming the folder's top — src/context/folder_record_of_tests.rs::a_folder_answers_its_record_and_a_checkout_is_refused_naming_its_path[checkout]
+
+## lock_name_for
+
+- Answer the join lock named after the branch for a verb that locks a branch — src/lock/lock_name_for_tests.rs::branch_takes_the_join_lock_named_after_the_branch
+
+## PUSH_SPEC
+
+- List push after publish-hotfix and before rereview — src/args/verbs_tests.rs::built_verbs_are_listed_alphabetically
+- Make push a harness verb under the branch lock that needs the config — src/args/verbs_tests.rs::push_is_a_harness_verb_under_the_branch_lock_that_needs_the_config
