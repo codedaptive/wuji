@@ -143,7 +143,8 @@ accepts no parent its verbs then refuse. It has run oplog recover. join reads th
   parent`.
 - **Parent moved:** the checkout's own commits are replayed onto the parent's tip by WO-join-2's rule (the range from
   the later of the record's base and merge_base(parent tip, checkout tip); no commit the parent already holds; no
-  origin clip, since a checkout has none). Clean: one op moves the checkout's branch, the folder moves with it
+  origin clip, since a checkout has none). A record's base that is not an ancestor of the checkout's tip (a branch
+  moved by hand) falls back to merge_base alone, as SPEC-join's replay range says (ADR 0060). Clean: one op moves the checkout's branch, the folder moves with it
   (move_folder_with_receipts), the record's base becomes the parent tip, and join stops: Rebased, `rebased: <branch>
   moved from <old> to <new>, replayed onto <parent> at <parent tip>`, next `ccwuji join`. The parent is not moved.
 - **Conflict:** nothing moves; the conflict state is written; the files are listed; next `ccwuji resolve`, as WO-join-3.
