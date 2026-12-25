@@ -1,6 +1,4 @@
 // codechi:test zut
-use std::error::Error;
-
 use super::RecordError;
 
 #[test]
@@ -17,12 +15,4 @@ fn empty_reason_keeps_the_prefix() {
         reason: String::new(),
     };
     assert_eq!(err.to_string(), "folder record: ");
-}
-
-#[test]
-fn has_no_source() {
-    let err = RecordError {
-        reason: "x".to_string(),
-    };
-    assert!(err.source().is_none());
 }

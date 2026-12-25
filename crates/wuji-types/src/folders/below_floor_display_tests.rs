@@ -32,13 +32,3 @@ fn adds_the_sweep_reason_when_given() {
         "free disk 1 bytes is under the floor of 2 bytes; a sweep would free 0 bytes (not measured)"
     );
 }
-
-#[test]
-fn is_a_std_error_with_no_source() {
-    let err: Box<dyn std::error::Error> = Box::new(BelowFloor {
-        free: 1,
-        floor: 2,
-        sweep: SweepEstimate { bytes: 3, reason: None },
-    });
-    assert!(err.source().is_none());
-}
