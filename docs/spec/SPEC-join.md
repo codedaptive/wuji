@@ -68,6 +68,19 @@ still come through the caller. Join stops after a rebase.
 - Empty commits, one rule for native replay, the fallback and resolve's continued replay (WO-join-8): a
   commit that becomes empty (its merged tree equals the running tip's, its own tree differs from its parent's) is
   dropped; a commit already empty at its source is kept; a range wholly dropped is Clean(onto).
+- **A bridge merge is re-made, every other merge refused** (ADR 0153). A merge commit whose tree equals its first
+  parent's tree adds no content of its own. Such a commit is kept for a partner's ancestry. It is a commit already
+  empty at its source, so it is kept, not refused. The fallback re-makes it on the running tip with commit_tree:
+  - its tree is the running tip's tree;
+  - its first parent is the running tip, and its other parents are the original's, unchanged and in order;
+  - its message, author (date unchanged) and trailers are kept.
+
+  It merges nothing, so it never conflicts and settles no receipt. replay_mapped maps it like any commit. Every
+  other merge commit, and a root commit, is refused before anything is written, as before. gitio's native replay
+  refuses every merge (SPEC-api git-memory "Merges"), so a range that holds a bridge merge replays by the
+  fallback. The rule holds wherever join's replay runs: join, resolve's continued replay, and land's zone replay
+  after a publish with its continue. A zone replay paused before this rule continues across its bridge merges,
+  and the resolutions it already staged are kept (SPEC-land 05).
 - Native replay is used only where it keeps that rule (ADR 0015). git 2.46.0's replay keeps a commit the replay made
   empty; git 2.56's drops it. So after a clean native replay, join counts the empty commits (tree equal to its
   first parent's, as the fallback's `--merge-base=<parent>` reads it) in what replay made and in the source range. More in the result means replay kept one it made empty:

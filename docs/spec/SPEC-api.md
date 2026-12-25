@@ -105,8 +105,8 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     join does today. Its error is the caller's own. join's replay and git-memory's replay both call it, and
     neither keeps a copy.
     - Which commits git-memory's replay gives to it: single-parent and root commits, after refusing any merge
-      commit, as git 2.54.0 does (git-memory, "Merges", below). join's refusal of root and merge commits is
-      unchanged here.
+      commit, as git 2.54.0 does (git-memory, "Merges", below). join's refusal of root commits and of every
+      merge commit but a bridge merge, which its replay re-makes (SPEC-join WO-join-1, ADR 0153), is unchanged here.
     - Its zut moves with it: the four tree cases, and `parent_tree` not called when the merged tree differs.
   - oplog's own code imports what moved from wuji-types; its re-exports serve callers outside it.
   - The sibling tests of what moves leave oplog with it and are written as wuji-types zuts by their conditions, in
