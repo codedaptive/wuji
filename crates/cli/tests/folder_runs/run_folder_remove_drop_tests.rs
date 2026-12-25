@@ -1,7 +1,7 @@
 // codechi:test rit
 use std::fs;
 use std::process::{Command, Stdio};
-use crate::support::CHILD_ENV;
+use crate::support::{with_store, CHILD_ENV};
 use super::set_aside_support::{git, stdout, Fixture};
 use crate::json::{self, Value};
 use wuji_api::{GitFolder, GitRefs, GitRepo};
@@ -70,7 +70,9 @@ fn remove_drop_set_aside_lock_held_ends_nothing_set_aside() {
         start: None,
         since: 456,
     };
-    let held = oplog::acquire_lock_in(oplog_files::Files::at(&f.common).store(), &wuji_types::LockName::Folders, &holder).unwrap();
+    let held = with_store(&f.common, |store| {
+        oplog::acquire_lock_in(store, &wuji_types::LockName::Folders, &holder)
+    }).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command
         .current_dir(&f.repo.path)
@@ -132,12 +134,9 @@ fn remove_drop_folder_id_lock_held_ends_nothing_set_aside() {
         start: None,
         since: 456,
     };
-    let held = oplog::acquire_lock_in(
-        oplog_files::Files::at(&f.common).store(),
-        &wuji_types::LockName::Folder(id.to_owned()),
-        &holder,
-    )
-    .unwrap();
+    let held = with_store(&f.common, |store| {
+        oplog::acquire_lock_in(store, &wuji_types::LockName::Folder(id.to_owned()), &holder)
+    }).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command
         .current_dir(&f.repo.path)
