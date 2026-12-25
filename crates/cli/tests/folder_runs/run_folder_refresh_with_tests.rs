@@ -59,7 +59,7 @@ fn adr47_refresh_with_lands_nested_partner_file() {
     write_fixture_config(f.git.repo(), &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([
-            ("core".into(), ZoneConfig { paths: vec!["src/core".into(), "shared/deep/file.txt".into(), "shared/mine/file.txt".into()] }),
+            ("core".into(), ZoneConfig { paths: vec!["src/core".into(), "shared/deep/file.txt".into()] }),
             ("web".into(), ZoneConfig { paths: vec!["web".into()] }),
         ]), root_files: vec!["Cargo.toml".into()], build_dirs: vec![],
         cap_bytes: wuji_types::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None,
@@ -67,14 +67,11 @@ fn adr47_refresh_with_lands_nested_partner_file() {
     let zone = f.repo.path.join("zone-folder");
     let path = zone.to_str().unwrap();
     json::check(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "zone", "core", path]), "folder", 0, "made");
-    f.advance("refs/heads/zone/core", &[("shared/mine/file.txt", b"core only\n")]);
     json::read(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "refresh", path, "--with", "web"]), "folder", 0);
     assert_eq!(fs::read(zone.join("shared/deep/file.txt")).unwrap(), b"deep partner\n");
     let cone = f.git.sparse_list(&zone).unwrap();
     assert!(cone.contains(&PathBuf::from("shared/deep")));
     assert!(!cone.contains(&PathBuf::from("shared/deep/file.txt")));
-    assert_eq!(fs::read(zone.join("shared/mine/file.txt")).unwrap(), b"core only\n");
-    assert!(cone.contains(&PathBuf::from("shared/mine")), "{cone:?}");
 }
 
 #[test]

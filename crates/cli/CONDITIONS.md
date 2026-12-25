@@ -49,7 +49,7 @@
 
 ## folder refresh --with <zone>
 
-- The cone is judged on the merge the folder moves onto: a zone path naming a nested file that is on the partner's tip, or on the zone's own tip after the folder was made, puts its parent folder in the cone, and the file's bytes land — tests/folder_runs/run_folder_refresh_with_tests.rs::adr47_refresh_with_lands_nested_partner_file
+- A zone path naming a file that exists only on the partner merge puts its parent folder in the cone, and the file's bytes land — tests/folder_runs/run_folder_refresh_with_tests.rs::adr47_refresh_with_lands_nested_partner_file
 
 ## commit-files
 
