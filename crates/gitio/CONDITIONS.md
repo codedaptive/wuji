@@ -599,6 +599,7 @@
 
 - Return the clean tree ID — src/merge_tree_outcome_from_merge_tests.rs::converts_merge_outcomes
 - Keep the conflicted tree and path order — src/merge_tree_outcome_from_merge_tests.rs::converts_merge_outcomes
+- Refuse a conflict that names no path as a Git failure with the merge's args, code 1 and its fixed stderr — src/merge_tree_outcome_from_merge_tests.rs::converts_merge_outcomes
 
 ## nested_pins_from_vcs
 
