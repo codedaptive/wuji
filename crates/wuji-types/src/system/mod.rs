@@ -8,6 +8,7 @@ mod entry_facts;
 mod fs_entry_kind;
 mod link_target_path;
 mod measure_entry;
+mod measure_entry_error;
 mod tree_size;
 
 #[cfg(test)]
@@ -20,6 +21,8 @@ mod build_dir_outcome_tests;
 mod link_target_path_tests;
 #[cfg(test)]
 mod measure_entry_tests;
+#[cfg(test)]
+mod measure_entry_error_tests;
 
 pub use ancestor_link_why::ancestor_link_why;
 pub use ancestor_refusal::ancestor_refusal;
@@ -31,4 +34,5 @@ pub use entry_facts::EntryFacts;
 pub use fs_entry_kind::FsEntryKind;
 pub use link_target_path::link_target_path;
 pub use measure_entry::measure_entry;
+pub use measure_entry_error::measure_entry_error;
 pub use tree_size::TreeSize;
