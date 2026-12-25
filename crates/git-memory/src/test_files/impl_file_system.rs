@@ -129,7 +129,7 @@ impl FileSystem for TestFiles {
     }
 
     fn measure_tree(&self, path: &Path, skip: &[&str]) -> io::Result<TreeSize> {
-        Ok(self.lock().tree_size(path, skip))
+        self.lock().tree_size(path, skip)
     }
 
     fn free_bytes(&self, path: &Path) -> io::Result<u64> {

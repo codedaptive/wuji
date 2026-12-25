@@ -11,6 +11,7 @@ macro_rules! contract_cases_file_system {
             list_is_sorted, entry_tells_a_file_a_folder_and_a_link_apart,
             clone_tree_target_holds_the_source_files, measure_tree_counts_what_was_written,
             measure_tree_counts_a_link_as_its_target_text, measure_tree_newest_is_the_newest_entry,
+            measure_tree_names_an_unreadable_entry,
             realpath_forgiving_follows_a_link_and_keeps_a_missing_tail,
             set_mtime_through_a_link_stamps_the_target,
             free_bytes_rejects_a_nul_path,

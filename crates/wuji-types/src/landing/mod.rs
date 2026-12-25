@@ -34,6 +34,7 @@ mod squash;
 mod squash_part;
 mod withdraw;
 mod would_merge_with_answer;
+mod write_checked_out;
 
 pub use batch_back_out_answer::BatchBackOutAnswer;
 pub use batch_land_answer::BatchLandAnswer;

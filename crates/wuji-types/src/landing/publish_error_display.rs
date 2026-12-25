@@ -1,3 +1,4 @@
+use super::write_checked_out::write_checked_out;
 use crate::{HotfixRefusal, OpPhase, PublishError, PushRefusal};
 use std::fmt;
 
@@ -18,6 +19,7 @@ impl fmt::Display for PublishError {
                     HotfixRefusal::Guard(text) => text.clone(),
                 }
             ),
+            PublishError::CheckedOut { branch, paths } => write_checked_out(f, branch, paths),
             PublishError::RemoteMissing { remote, refname } => write!(
                 f,
                 "remote {remote} has no {refname} to publish onto; nothing was published"

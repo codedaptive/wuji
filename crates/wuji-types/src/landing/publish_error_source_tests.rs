@@ -65,6 +65,7 @@ fn refusals_publish_makes_itself_have_no_source() {
         PublishError::PushRefused { refname: "refs/heads/main".to_string(), refusal: HotfixRefusal::Push(PushRefusal::StaleLease) },
         PublishError::RemoteMissing { remote: "origin".to_string(), refname: "refs/heads/main".to_string() },
         PublishError::PushIntent { op_id: "op-7".to_string(), phase: OpPhase::Done },
+        PublishError::CheckedOut { branch: "main".into(), paths: vec![PathBuf::from("/work/main")] },
     ];
     for refusal in &refusals {
         assert!(refusal.source().is_none(), "{refusal:?}");

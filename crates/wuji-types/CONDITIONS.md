@@ -400,6 +400,14 @@
 - Give none for BadMove — src/oplog_error_source_tests.rs::bad_move_has_no_source
 - Give none for the protect, undo, restore and step refusals — src/oplog_error_source_tests.rs::protect_undo_restore_and_step_refusals_have_no_source
 
+## recover_fold
+
+- Answer every record in order when all settled and the hold succeeded — src/recover_fold_tests.rs::all_ok_answers_every_record
+- Answer no records when nothing settled and the hold succeeded — src/recover_fold_tests.rs::empty_with_held_ok_answers_empty
+- Stop with the hold's error and no closed records when nothing settled — src/recover_fold_tests.rs::empty_with_held_err_answers_the_held_error
+- Stop with the first settled error and keep every closed record in order, those after it included — src/recover_fold_tests.rs::first_err_wins_and_every_ok_is_kept_in_order
+- Prefer a settled error over the hold's error — src/recover_fold_tests.rs::settled_err_wins_over_the_held_err
+
 ## Display for RecoverStopped
 
 - Show the error's text and nothing of the closed records — src/recover_stopped_display_tests.rs::recover_stopped_display_shows_the_error
@@ -688,6 +696,11 @@
 - Keep the newest time when the entry's mtime is unknown — src/system/measure_entry_tests.rs::measure_entry [unknown mtime]
 - Keep the newest time when the entry is older — src/system/measure_entry_tests.rs::measure_entry [older mtime]
 - Record the first known mtime even when it is zero — src/system/measure_entry_tests.rs::measure_entry [first mtime]
+
+## measure_entry_error
+
+- Keep the error's kind — src/system/measure_entry_error_tests.rs::measure_entry_error
+- Set the text to `<path>: <the io error's own text>` — src/system/measure_entry_error_tests.rs::measure_entry_error
 
 ## ancestor_link_why
 
@@ -1560,6 +1573,7 @@
 - Name the refused ref and each push or guard reason, and say nothing was published — src/landing/publish_error_display_tests.rs::push_refused_names_the_ref_and_each_reason
 - Name the remote and the ref it lacks — src/landing/publish_error_display_tests.rs::remote_missing_names_the_remote_and_the_ref
 - Name the push intent and say what to do next, whether it is open or done — src/landing/publish_error_display_tests.rs::push_intent_names_the_record_and_says_what_to_do_whether_open_or_done
+- Name the branch and each checked-out path in order, then say nothing was pushed or moved — src/landing/publish_error_display_tests.rs::checked_out_names_each_path_in_order_then_says_nothing_was_pushed_or_moved
 - Prefix a land error with publish — src/landing/publish_error_display_tests.rs::land_is_prefixed_with_publish
 - Prefix a landing state error with publish — src/landing/publish_error_display_tests.rs::state_is_prefixed_with_publish
 - Expose the inner squash error as the source — src/landing/publish_error_source_tests.rs::squash_source_is_the_inner_squash_error
@@ -1617,6 +1631,7 @@
 ## PromoteError
 
 - Name the branch, commits, ref, refusal or op at issue in each refusal — src/landing/promote/promote_error_display_tests.rs::refusals_name_the_values_at_issue
+- Name the branch and each checked-out path in order, then say nothing was pushed or moved — src/landing/promote/promote_error_display_tests.rs::checked_out_names_each_path_in_order_then_says_nothing_was_pushed_or_moved
 - Expose a wrapped Git or oplog error as the source and report none for a refusal — src/landing/promote/promote_error_source_tests.rs::only_wrapped_errors_have_sources
 
 ## RereviewError
