@@ -20,7 +20,13 @@ pub fn locked_act_waiting<L: LogOps, T>(
     let mut recovered = Vec::new();
     let answer = log
         .with_lock_notifying(name, key, wait, waiting(name, notice), || {
-            recovered = log.recover().map_err(|error| oplog_report(verb, &error))?;
+            match log.recover() {
+                Ok(records) => recovered = records,
+                Err(stop) => {
+                    recovered = stop.closed;
+                    return Err(oplog_report(verb, &stop.error));
+                }
+            }
             act()
         })
         .map_err(|error| match error {
