@@ -1,4 +1,7 @@
-use wuji_types::{ChangeIdError, LockError, LockName, LockRecord, MarkedRecord, OplogError};
+use std::{collections::BTreeMap, path::PathBuf};
+use wuji_types::{
+    ChangeIdError, LockError, LockName, LockRecord, MarkedRecord, OplogError, PidState,
+};
 
 #[derive(Default)]
 pub(crate) struct LogState {
@@ -10,4 +13,6 @@ pub(crate) struct LogState {
     pub counter: u128,
     pub host: String,
     pub change_id_fault: Option<ChangeIdError>,
+    pub old_folder: Option<PathBuf>,
+    pub pids: BTreeMap<u32, PidState>,
 }

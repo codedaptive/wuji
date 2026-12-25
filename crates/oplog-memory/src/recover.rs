@@ -3,12 +3,13 @@ use wuji_api::{GitHistory, GitRefs};
 use wuji_types::{decide_recovery, MarkedRecord, OpRecord, OplogError};
 
 pub(crate) fn recover<G: ?Sized + GitRefs + GitHistory>(
-    log: &LogMemory<'_, G>,
+    log: &LogMemory<'_, G>, kind: Option<&str>,
 ) -> Result<Vec<OpRecord>, OplogError> {
     log.check_failure("recover")?;
     held_oplog(log, "recover", || {
         let open: Vec<MarkedRecord> = wuji_types::open_unremoted_intents(&log.lock().records)
-            .into_iter().cloned().collect();
+            .into_iter().filter(|entry| kind.is_none_or(|k| entry.record.kind == k))
+            .cloned().collect();
         let settled: Vec<_> = open.into_iter().map(|entry| settle(log, entry)).collect();
         settled.into_iter().collect()
     })

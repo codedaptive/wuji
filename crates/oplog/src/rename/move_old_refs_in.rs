@@ -2,7 +2,7 @@ use wuji_api::OplogStore;
 
 use wuji_types::{GitError, Oid, RenameError, OplogError};
 
-use super::{rename_ref_moves, rename_refs_op, OLD_BACKUP_REFS, OLD_REFS, RENAME_REFS_KIND};
+use wuji_types::{rename_ref_moves, rename_refs_op, OLD_BACKUP_REFS, OLD_REFS, RENAME_REFS_KIND};
 use wuji_types::{ApplyOutcome, HeldLockError, LockName};
 use crate::apply::{apply_in, new_op_id_in, with_lock_in};
 use crate::recover::recover_kind;
@@ -12,13 +12,12 @@ pub fn move_old_refs_in<G: ?Sized + wuji_api::GitRefs>(
     git: &G,
     store: OplogStore<'_>,
     actor: &str,
-    old_folder_left: Option<std::path::PathBuf>,
 ) -> Result<Option<ApplyOutcome>, RenameError> {
     if list_old_refs(git).map_err(|e| RenameError::Oplog(OplogError::Git(e)))?.is_empty() {
         return Ok(None);
     }
-    if let Some(old) = old_folder_left {
-        return Err(RenameError::FolderNotMoved { old });
+    if let Some(old) = store.old_folder_left {
+        return Err(RenameError::FolderNotMoved { old: old.to_path_buf() });
     }
     with_lock_in(git, store, &LockName::Rename, "rename-refs", || {
         recover_kind(git, store, RENAME_REFS_KIND)?;

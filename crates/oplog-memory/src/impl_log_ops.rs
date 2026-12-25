@@ -1,14 +1,15 @@
 use crate::{
-    apply_core::apply_core, close_intent::close_intent, live_pids::LivePids,
-    lock_notifying::lock_notifying, open_remote_intent::open_remote_intent, recover::recover,
-    LogMemory,
+    apply_core::apply_core, clear_dead_locks::clear_dead_locks, close_intent::close_intent,
+    lock_notifying::lock_notifying, move_old_refs::move_old_refs, new_change_id::new_change_id,
+    open_intent::open_intent, open_remote_intent::open_remote_intent, read_op_log::read_op_log,
+    read_valued_log::read_valued_log, recover::recover, restore::restore, undo::undo, LogMemory,
 };
-use std::time::Duration;
+use std::{path::PathBuf, time::Duration};
 use wuji_api::{GitHistory, GitRefs, LogOps, PidProbe};
 use wuji_types::{
-    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, IntentClose, LockError, LockName,
-    LockRecord, MarkedLog, MarkedRecord, Op, OpLog, OpPhase, OpRecord, OplogError, ProtectedRef,
-    RefMove, RemoteIntentOutcome, ValuedLog, ValuedOutcome, ValuedRecord,
+    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, IntentClose, LockError, LockName, LockRecord,
+    MarkedLog, MarkedRecord, Oid, Op, OpCaller, OpLog, OpRecord, OplogError, ProtectedRef, RefMove,
+    RemoteIntentOutcome, RenameError, ValuedLog, ValuedOutcome,
 };
 
 impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
@@ -42,7 +43,7 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
     }
 
     fn recover(&self) -> Result<Vec<OpRecord>, OplogError> {
-        recover(self)
+        recover(self, None)
     }
 
     fn with_lock_waiting<T, E, W>(
@@ -60,28 +61,15 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
     }
 
     fn open_intent(&self, op_id: &str) -> Result<Option<Vec<RefMove>>, OplogError> {
-        self.check_failure("open_intent")?;
-        Ok(self.lock().records.iter().rev().find(|entry| entry.record.op_id == op_id)
-            .filter(|entry| entry.record.phase == OpPhase::Intent)
-            .map(|entry| entry.record.moves.clone()))
+        open_intent(self, op_id)
     }
 
     fn read_op_log(&self) -> Result<OpLog, OplogError> {
-        self.check_failure("read_op_log")?;
-        Ok(OpLog {
-            records: self.lock().records.iter().map(|entry| entry.record.clone()).collect(),
-            torn_lines: vec![],
-        })
+        read_op_log(self)
     }
 
     fn read_valued_log(&self) -> Result<ValuedLog, OplogError> {
-        self.check_failure("read_valued_log")?;
-        Ok(ValuedLog {
-            records: self.lock().records.iter().map(|entry| ValuedRecord {
-                record: entry.record.clone(), values: entry.values.clone(),
-            }).collect(),
-            torn_lines: vec![],
-        })
+        read_valued_log(self)
     }
 
     fn new_op_id(&self) -> String {
@@ -91,12 +79,7 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
     }
 
     fn new_change_id(&self) -> Result<ChangeId, ChangeIdError> {
-        let mut state = self.lock();
-        if let Some(error) = state.change_id_fault.take() {
-            return Err(error);
-        }
-        state.counter += 1;
-        Ok(ChangeId::from_bytes(state.counter.to_be_bytes()))
+        new_change_id(self)
     }
 
     fn unix_now(&self) -> u64 {
@@ -104,7 +87,7 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
     }
 
     fn pids(&self) -> &dyn PidProbe {
-        &LivePids
+        self
     }
 
     fn with_lock<T, E, W>(&self, name: &LockName, key: &str, work: W) -> Result<T, HeldLockError<E>>
@@ -127,5 +110,37 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
 
     fn host_name(&self) -> Result<String, LockError> {
         Ok(self.lock().host.clone())
+    }
+
+    fn undo(
+        &self, scope: &[String], caller: &OpCaller, protected: &[ProtectedRef],
+    ) -> Result<ApplyOutcome, OplogError> {
+        undo(self, scope, caller, protected)
+    }
+
+    fn restore(
+        &self, op_id: &str, refs: &[String], caller: &OpCaller, protected: &[ProtectedRef],
+    ) -> Result<ApplyOutcome, OplogError> {
+        restore(self, op_id, refs, caller, protected)
+    }
+
+    fn check_restore_ref_names(&self, refs: &[String]) -> Result<(), OplogError> {
+        wuji_api::check_restore_ref_names(self.git, refs)
+    }
+
+    fn read_ref_value(&self, refname: &str) -> Result<Option<Oid>, OplogError> {
+        wuji_api::read_ref_value(self.git, refname)
+    }
+
+    fn move_old_refs(&self, actor: &str) -> Result<Option<ApplyOutcome>, RenameError> {
+        move_old_refs(self, actor)
+    }
+
+    fn lock_path(&self, name: &LockName) -> Result<PathBuf, LockError> {
+        Ok(PathBuf::from(wuji_types::lock_file_name(name)?))
+    }
+
+    fn clear_dead_locks(&self, held: &[LockName]) -> Result<Vec<String>, LockError> {
+        clear_dead_locks(self, held)
     }
 }

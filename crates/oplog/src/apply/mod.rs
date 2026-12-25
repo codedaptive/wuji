@@ -8,12 +8,10 @@ mod apply_held;
 mod apply_with_values;
 mod apply_with_values_in;
 mod close_after_update;
-mod find_done_record;
 mod folders_wait_default;
 mod guard_removal_op;
 mod guard_removal_ops;
 mod hold_oplog;
-mod join_wait_default;
 mod lock_request;
 mod log_moveless_op;
 mod new_op_id;
@@ -32,10 +30,6 @@ mod with_lock_waiting;
 mod with_lock_waiting_in;
 
 #[cfg(test)]
-mod find_done_record_tests;
-#[cfg(test)]
-mod find_local_done_tests;
-#[cfg(test)]
 mod takeover_op_tests;
 
 pub use append_op_record::append_op_record;
@@ -46,7 +40,6 @@ pub use apply::apply;
 pub use apply_in::apply_in;
 pub use apply_with_values::apply_with_values;
 pub use apply_with_values_in::apply_with_values_in;
-pub use find_done_record::find_done_record;
 pub use lock_request::LockRequest;
 pub use new_op_id::new_op_id;
 pub use new_op_id_in::new_op_id_in;
@@ -59,7 +52,6 @@ pub use with_lock_notifying::with_lock_notifying;
 pub use with_lock_notifying_in::with_lock_notifying_in;
 pub use with_lock_waiting::with_lock_waiting;
 pub use with_lock_waiting_in::with_lock_waiting_in;
-pub use join_wait_default::JOIN_WAIT_DEFAULT;
 
 pub(crate) use close_after_update::close_after_update;
 pub(crate) use guard_removal_op::guard_removal_op;

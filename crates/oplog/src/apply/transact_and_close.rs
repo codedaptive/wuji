@@ -1,10 +1,10 @@
-use wuji_api::OplogStore;
+use wuji_api::{read_ref_value, OplogStore};
 
 use wuji_types::{UpdateRefsOutcome};
 
 use wuji_types::{op_label, ApplyOutcome, Op, OpRecord, OplogError};
 use super::{close_after_update, ref_updates};
-use crate::store::{append_marked_record, read_ref_value, unix_seconds};
+use crate::store::{append_marked_record, unix_seconds};
 
 pub(crate) fn transact_and_close<G: ?Sized + wuji_api::GitRefs>(
     git: &G,

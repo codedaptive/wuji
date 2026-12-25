@@ -39,12 +39,6 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 
 - Copy the operation fields and moves, set Intent with no result, and retain the input values — src/intent_tests.rs::intent
 
-## LivePids::pid_alive
-
-- Report zero alive — src/live_pids_tests.rs::pid_alive[zero]
-- Report one alive — src/live_pids_tests.rs::pid_alive[one]
-- Report the maximum pid alive — src/live_pids_tests.rs::pid_alive[max]
-
 ## LogMemory::check_failure
 
 - Succeed twice when no failures are queued — src/log_memory_check_failure_tests.rs::check_failure[none_queued]
@@ -150,6 +144,36 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 ## LogOps::pids (LogMemory)
 
 - Report any pid alive without a start time — src/log_memory_new_tests.rs::new
+
+## LogOps::undo, restore, lock_path (LogMemory)
+
+- Undo and restore run the twins' steps over records without a remote mark — tests/contract.rs::log_ops::undo_puts_the_moved_ref_back, tests/contract.rs::log_ops::restore_puts_refs_back_to_an_ops_values
+- lock_path answers lock_file_name's relative path — tests/contract.rs::log_ops::lock_path_names_the_lock_file
+
+## LogOps::move_old_refs (LogMemory)
+
+- Under the rename lock it first settles open rename-refs intents only, other intents left open — tests/move_old_refs.rs::move_old_refs[open rename-refs intent settled first]
+- None with no old refs, folder set or not; no record, refs unchanged — tests/move_old_refs.rs::move_old_refs[no old refs], [no old refs, old folder left]
+- FolderNotMoved naming the set folder when old refs exist; refs and log unchanged — tests/move_old_refs.rs::move_old_refs[old refs, old folder left]
+- Lock(Held) naming the holder when another holds rename — tests/move_old_refs.rs::move_old_refs[old refs, rename lock held]
+- One Done rename-refs op by the actor, key rename-refs: and each old name=oid; refs under refs/wuji/ and refs/wuji-backup/, old names gone; a repeat answers None — tests/move_old_refs.rs::move_old_refs[old refs]
+
+## LogOps::clear_dead_locks (LogMemory)
+
+- No locks clear to an empty list — tests/clear_dead_locks.rs::clear_dead_locks[no locks]
+- A holder on this host whose pid is Dead, Zombie or alive with another start is cleared, its file name answered — tests/clear_dead_locks.rs::clear_dead_locks[dead], [zombie], [pid used again]
+- A live holder, or one on another host, refuses Held naming it — tests/clear_dead_locks.rs::clear_dead_locks[alive], [other host]
+- Dead locks answer sorted by file name — tests/clear_dead_locks.rs::clear_dead_locks[two dead]
+- One live lock refuses Held and removes nothing — tests/clear_dead_locks.rs::clear_dead_locks[one dead, one alive]
+- A lock the caller holds is untouched — tests/clear_dead_locks.rs::clear_dead_locks[dead but held by the caller]
+
+## LogOps::check_restore_ref_names, read_ref_value (LogMemory)
+
+- Answer as wuji_api's functions over its git — tests/contract.rs::log_ops::restore_ref_names_must_be_full, tests/contract.rs::log_ops::ref_value_is_its_id_or_none
+
+## LogMemory::set_pid_state
+
+- Sets the state the probe and clear_dead_locks read; unset pids are Alive(None) — tests/clear_dead_locks.rs::clear_dead_locks
 
 ## Memory::new
 

@@ -3,6 +3,7 @@
 ## Files::at
 
 - Use common as the root of the log and locks paths — tests/store.rs::at
+- Fill the store's old_folder_left with the old store folder while it exists and the new one does not, else None — tests/rename_layout.rs::old_folder_left
 
 ## Files::store
 
@@ -11,6 +12,7 @@
 ## Files::of_lock
 
 - Root the locks folder at the lock file's own folder, the same store as at with the same log and lock paths, so a lock published at its path through at reads and removes through of_lock — tests/store.rs::of_lock
+- Give old_folder_left None — tests/rename_layout.rs::old_folder_left
 
 ## OpLogFile::path
 

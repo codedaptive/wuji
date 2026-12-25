@@ -1,6 +1,6 @@
 // codechi:test zut
-use oplog::{encode_marked_record, OpCaller};
-use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove};
+use oplog::OpCaller;
+use wuji_types::{encode_marked_record, Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 pub(super) fn movement(name: &str, old: Option<&Oid>, new: &Oid) -> RefMove {
     RefMove { refname: name.into(), old: old.cloned(), new: new.clone() }

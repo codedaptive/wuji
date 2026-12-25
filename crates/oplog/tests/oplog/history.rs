@@ -1,5 +1,5 @@
 // codechi:test zut
-use oplog::HistoryFilter::{Actor, Key, Ref};
+use wuji_types::HistoryFilter::{Actor, Key, Ref};
 use wuji_types::OplogError;
 use oplog_memory::Memory;
 use std::path::Path;

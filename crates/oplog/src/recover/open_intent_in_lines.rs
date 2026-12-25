@@ -1,5 +1,4 @@
-use wuji_types::{OpPhase, OplogError, RefMove};
-use crate::store::{decode_marked_segment, LineError};
+use wuji_types::{decode_marked_segment, LineError, OpPhase, OplogError, RefMove};
 
 pub(crate) fn open_intent_in_lines(
     read_back: impl FnOnce(&mut dyn FnMut(&[u8]) -> bool) -> Result<(), OplogError>,
