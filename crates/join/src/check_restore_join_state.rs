@@ -2,7 +2,7 @@ use wuji_api::{FileSystem, GitRepo};
 use crate::join_state_path::join_state_path;
 use crate::read_join_state::read_join_state;
 use crate::recorded_join_state::recorded_join_state;
-use crate::resolution_pairs_of::resolution_pairs_of;
+use crate::resolution::resolution_pairs_of::resolution_pairs_of;
 use crate::restore_refusal::restore_refusal;
 use crate::restore_state_step::restore_state_step;
 use wuji_types::{JoinRunError, ValuedRecord};

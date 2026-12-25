@@ -2,8 +2,8 @@ use wuji_api::{FileSystem, GitRepo};
 use crate::decide_put_back::decide_put_back;
 use crate::put_back_step::PutBackStep;
 use crate::read_resolution::read_resolution;
-use crate::resolution_pairs_of::resolution_pairs_of;
-use crate::resolution_path::resolution_path;
+use crate::resolution::resolution_pairs_of::resolution_pairs_of;
+use crate::resolution::resolution_path::resolution_path;
 use crate::write_resolution::write_resolution;
 use wuji_types::{ResolutionsPutBack, JoinRunError, ValuedRecord};
 

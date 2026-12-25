@@ -1,7 +1,7 @@
 // codechi:test rit
 
-use crate::resolution_pair::ResolutionPair;
-use crate::resolution_pairs_of::resolution_pairs_of;
+use crate::resolution::resolution_pair::ResolutionPair;
+use crate::resolution::resolution_pairs_of::resolution_pairs_of;
 use wuji_types::{JoinRunError, Oid, OpPhase, OpRecord, OpResult, ValuedRecord};
 
 fn oid(digit: char) -> Oid {

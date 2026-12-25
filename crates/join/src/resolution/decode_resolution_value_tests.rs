@@ -1,8 +1,8 @@
 // codechi:test rit
 
-use crate::decode_resolution_value::decode_resolution_value;
-use crate::encode_resolution_value::encode_resolution_value;
-use crate::resolution_pair::ResolutionPair;
+use crate::resolution::decode_resolution_value::decode_resolution_value;
+use crate::resolution::encode_resolution_value::encode_resolution_value;
+use crate::resolution::resolution_pair::ResolutionPair;
 use wuji_types::Oid;
 
 const ONE: &str = "1111111111111111111111111111111111111111";

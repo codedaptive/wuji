@@ -1,5 +1,5 @@
 use wuji_api::FileSystem;
-use crate::encode_join_state::encode_join_state;
+use crate::state_codec::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
 use crate::write_join_state::write_join_state;
 use wuji_types::JoinRunError;

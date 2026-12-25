@@ -28,19 +28,19 @@ mod decide_put_back_tests;
 mod decide_resolve_tests;
 #[path = "decide_restore_tests.rs"]
 mod decide_restore_tests;
-#[path = "decode_join_state_tests.rs"]
+#[path = "state_codec/decode_join_state_tests.rs"]
 mod decode_join_state_tests;
-#[path = "decode_resolution_tests.rs"]
+#[path = "resolution/decode_resolution_tests.rs"]
 mod decode_resolution_tests;
-#[path = "decode_resolution_value_tests.rs"]
+#[path = "resolution/decode_resolution_value_tests.rs"]
 mod decode_resolution_value_tests;
-#[path = "encode_join_state_tests.rs"]
+#[path = "state_codec/encode_join_state_tests.rs"]
 mod encode_join_state_tests;
 #[path = "encode_request_base_tests.rs"]
 mod encode_request_base_tests;
-#[path = "encode_resolution_tests.rs"]
+#[path = "resolution/encode_resolution_tests.rs"]
 mod encode_resolution_tests;
-#[path = "encode_resolution_value_tests.rs"]
+#[path = "resolution/encode_resolution_value_tests.rs"]
 mod encode_resolution_value_tests;
 #[path = "fast_forward_op_tests.rs"]
 mod fast_forward_op_tests;
@@ -118,13 +118,13 @@ mod replay_settling_tests;
 mod replay_start_past_origin_tests;
 #[path = "replay_start_tests.rs"]
 mod replay_start_tests;
-#[path = "resolution_key_at_tests.rs"]
+#[path = "resolution/resolution_key_at_tests.rs"]
 mod resolution_key_at_tests;
-#[path = "resolution_name_tests.rs"]
+#[path = "resolution/resolution_name_tests.rs"]
 mod resolution_name_tests;
-#[path = "resolution_pairs_of_tests.rs"]
+#[path = "resolution/resolution_pairs_of_tests.rs"]
 mod resolution_pairs_of_tests;
-#[path = "resolution_path_tests.rs"]
+#[path = "resolution/resolution_path_tests.rs"]
 mod resolution_path_tests;
 #[path = "resolve_on_base_settling_tests.rs"]
 mod resolve_on_base_settling_tests;

@@ -1,5 +1,5 @@
 use crate::put_back_step::PutBackStep;
-use crate::resolution_pair::ResolutionPair;
+use crate::resolution::resolution_pair::ResolutionPair;
 use wuji_types::Oid;
 
 /// `now` is the blob the store entry for `pair.key` holds (None: no readable entry). Back when it holds the pair's

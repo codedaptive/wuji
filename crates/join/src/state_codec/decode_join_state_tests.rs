@@ -1,10 +1,10 @@
 // codechi:test rit
 
-use crate::decode_join_state::decode_join_state;
-use crate::encode_join_state::encode_join_state;
+use crate::state_codec::decode_join_state::decode_join_state;
+use crate::state_codec::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
 use wuji_types::{Partner, RequestBase, Oid};
-use crate::resolution_pair::ResolutionPair;
+use crate::resolution::resolution_pair::ResolutionPair;
 use std::path::PathBuf;
 
 fn oid(hex: &str) -> Oid {

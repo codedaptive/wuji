@@ -1,8 +1,8 @@
 // codechi:test zut
 use super::cut_partner_side_tests::set_ref;
 use super::replay_commit_tests::{commit, tree};
-use crate::decode_join_state::decode_join_state;
-use crate::encode_join_state::encode_join_state;
+use crate::state_codec::decode_join_state::decode_join_state;
+use crate::state_codec::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
 use wuji_types::{JoinAnswer, Partner, PartnerMerge, OpBase, RequestBase, ResolvedBase, JoinRunError, OpPhase, Receipts};
 use crate::{make_partner_merge_settling, resolve_on_base_settling};

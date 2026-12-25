@@ -2,7 +2,7 @@ use wuji_api::{FileSystem, GitRepo, GitObjects};
 use crate::add_resolution_pair::add_resolution_pair;
 use crate::join_state::JoinState;
 use crate::read_resolution::read_resolution;
-use crate::resolution_key_at::resolution_key_at;
+use crate::resolution::resolution_key_at::resolution_key_at;
 use crate::save_join_state::save_join_state;
 use crate::write_resolution::write_resolution;
 use wuji_types::{GitError, JoinError, JoinRunError, Oid, TreeEntryError};

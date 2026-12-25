@@ -1,6 +1,6 @@
 use wuji_api::{FileSystem, LogOps};
 use crate::base_values::base_values;
-use crate::encode_resolution_value::encode_resolution_value;
+use crate::resolution::encode_resolution_value::encode_resolution_value;
 use crate::folder_tree_values::folder_tree_values;
 use crate::join_state::JoinState;
 use crate::join_state_value::join_state_value;
