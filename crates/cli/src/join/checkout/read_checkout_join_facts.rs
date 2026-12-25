@@ -36,7 +36,7 @@ pub(crate) fn read_checkout_join_facts(
         branch_tree: git.commit_info(&branch_tip).map_err(fail)?.tree,
         base_tree: git.commit_info(base).map_err(fail)?.tree,
         parent_in_branch: git.is_ancestor(&parent_tip, &branch_tip).map_err(fail)?,
-        base: base.clone(),
+        commits_since_base: !git.rev_list(base, &branch_tip).map_err(fail)?.is_empty(),
         parent_tip,
         branch_tip,
     })
