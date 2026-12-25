@@ -45,6 +45,7 @@ mod vanish_before_read;
 mod vanish_before_remove;
 mod volume;
 mod volume_of;
+mod write_link;
 mod write_replaced;
 mod write_whole;
 mod write_whole_executable;
@@ -121,6 +122,8 @@ mod vanish_before_read_tests;
 mod vanish_before_remove_tests;
 #[cfg(test)]
 mod volume_of_tests;
+#[cfg(test)]
+mod write_link_tests;
 #[cfg(test)]
 mod write_whole_executable_tests;
 #[cfg(test)]

@@ -66,6 +66,10 @@ impl wuji_api::FileSystem for System {
         crate::write_whole_executable::write_whole_executable(path, bytes)
     }
 
+    fn write_link(&self, path: &Path, target: &[u8]) -> io::Result<()> {
+        crate::write_link::write_link(path, target)
+    }
+
     fn runnable(&self, path: &Path) -> bool {
         crate::runnable::runnable(path)
     }

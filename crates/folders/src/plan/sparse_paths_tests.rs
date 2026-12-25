@@ -1,5 +1,4 @@
 // codechi:test zut
-//! The cone set: union, trailing '/' removed, sorted, deduplicated; and each refusal, naming its path where there is one.
 
 use super::sparse_paths;
 
@@ -77,12 +76,32 @@ fn a_refusal_in_the_needed_list_names_its_path() {
 }
 
 #[test]
+fn refuses_a_git_pattern() {
+    let rows = [
+        ("a*", "sparse path \"a*\" is a git pattern"),
+        ("a?", "sparse path \"a?\" is a git pattern"),
+        ("a[b]", "sparse path \"a[b]\" is a git pattern"),
+        ("a]", "sparse path \"a]\" is a git pattern"),
+        ("*", "sparse path \"*\" is a git pattern"),
+        ("!a", "sparse path \"!a\" is a git pattern"),
+        ("a*/", "sparse path \"a*/\" is a git pattern"),
+        ("crates/*/src", "sparse path \"crates/*/src\" is a git pattern"),
+    ];
+    for (path, reason) in rows {
+        assert_eq!(refused(&[path]), reason, "{path:?}");
+    }
+}
+
+#[test]
+fn keeps_a_bang_inside_a_name() {
+    assert_eq!(sparse_paths(&list(&["a!b"]), &[]).unwrap(), list(&["a!b"]));
+}
+
+#[test]
 fn dots_inside_a_name_are_kept() {
     assert_eq!(sparse_paths(&list(&[".github", "a..b/c.d"]), &[]).unwrap(), list(&[".github", "a..b/c.d"]));
 }
 
-// make_request_folder_waiting and make_zone_folder_waiting call sparse_paths before they take the folders lock or write
-// anything, so this refusal is make refusing a line break before any write.
 #[test]
 fn refuses_a_line_break_in_either_list() {
     assert_eq!(refused(&["ok", "a\nb"]), "sparse path \"a\\nb\" holds a line break");
@@ -100,7 +119,6 @@ fn keeps_a_carriage_return() {
     assert_eq!(sparse_paths(&list(&["a/b\rc"]), &[]).unwrap(), list(&["a/b\rc"]));
 }
 
-// SPEC-folders, "`.` is the whole tree": a lone "." or "./" is the entry ".", kept beside other paths.
 #[test]
 fn takes_a_lone_dot_as_the_whole_tree() {
     let rows: [(&[&str], &[&str]); 4] = [

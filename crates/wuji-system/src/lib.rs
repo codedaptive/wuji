@@ -1,5 +1,6 @@
 mod append_line;
 mod build_output;
+mod create_beside;
 mod entry;
 mod has_exec_bit;
 mod impl_file_system;
@@ -15,6 +16,7 @@ mod runnable;
 mod set_exec_bits;
 mod space;
 mod system;
+mod write_link;
 mod write_replaced;
 mod write_whole;
 mod write_whole_executable;

@@ -107,6 +107,32 @@ fn existing_zone_uses_current_tip_ignores_start_and_request_is_cut_from_newest_z
 }
 
 #[test]
+fn pattern_path_refuses_both_make_variants_before_any_write() {
+    for request in [false, true] {
+        let f = Fixture::new();
+        if request {
+            set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+        }
+        let path = f.top.join("not-made");
+        let s = setup(&f, &path);
+        let paths = ["a*".into()];
+        let result = if request {
+            make_request_folder_waiting(&s, folder_log!(f), "red", "one", &paths, FOLDERS_WAIT)
+        } else {
+            make_zone_folder_waiting(&s, folder_log!(f), "red", &paths, Some(&f.head), FOLDERS_WAIT)
+        };
+        assert!(matches!(result, Err(FolderError::Plan(plan)) if plan.reason == "sparse path \"a*\" is a git pattern"), "request={request}");
+        assert!(f.files.entry(&path).unwrap().is_none(), "request={request}");
+        assert_eq!(f.git.read_ref("refs/heads/zone/red").unwrap(), if request { Some(f.head.clone()) } else { None }, "request={request}");
+        assert_eq!(f.git.read_ref("refs/heads/req/red/one").unwrap(), None, "request={request}");
+        assert_eq!(f.git.worktree_list().unwrap().len(), 1, "request={request}");
+        assert_eq!(read_folder_record(&*f.files, &f.git.git_dir(&f.top).unwrap()).unwrap(), None, "request={request}");
+        assert!(records(&f).is_empty(), "request={request}");
+        assert_unlocked(&f);
+    }
+}
+
+#[test]
 fn missing_zone_without_start_refuses_both_make_variants_without_branches_or_worktrees() {
     let f = Fixture::new();
     let path = f.top.join("not-made");
