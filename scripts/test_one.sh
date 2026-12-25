@@ -103,10 +103,9 @@ case "$rest" in
     "") "run_$group" ;;
     /src/*)
         [ "$group" = unit ] || { echo "test-one: a source module runs its unit tests only; use DIR=$root GROUP=$group"; exit 2; }
-        # The unit run skips every test whose path holds `integration::`, and every test this module filter selects
-        # has a segment ending in integration in its path, so the run would skip them all: refuse it.
-        case "$rest/" in */*integration/*) echo "test-one: a module path with a segment ending in integration has no unit tests here; use DIR=$root GROUP=integration"; exit 2 ;; esac
-        m=$(echo "${rest#/src/}" | sed 's|/|::|g')
+        mod=${rest%.rs}
+        case "$mod/" in */*integration/*) echo "test-one: a module path with a segment ending in integration has no unit tests here; use DIR=$root GROUP=integration"; exit 2 ;; esac
+        m=$(echo "${mod#/src/}" | sed 's|/|::|g')
         case "$args" in
             ""|-*) $cargo test -p "$p" --lib "$m::" $args $sep --skip integration:: ;;
             *) $cargo test -p "$p" --lib $args $sep --skip integration:: ;;
