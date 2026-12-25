@@ -241,8 +241,10 @@ under `refs/tags/`, sorted by version newest first, and the first that is_ancest
 ## The answer
 - **The plan, always given:** the version; each role's branch name and full start id; the policy commit. One
   answer has none: a run with no `--from` and no unfinished plan that cannot read a store before it settles any
-  start id answers `RemoteUnreachable` with no plan, since none was settled, and its next is the command as it was
-  given, to run again once the store answers.
+  start id answers `RemoteUnreachable` with no plan, since none was settled, and with no next: a pinned next needs
+  the settled ids, and land does not hold the words the person typed. Its next, the command as it was given, to
+  run again once the store answers, is printed by the cli, which holds them (SPEC-cli 10 "Text"; Coord-land
+  #23036).
 - **Each branch, per store:** `absent`, `created` (this run's write made it, or the remote answered it pushed),
   `present` (read present and only guarded, or read at the sent id after this run's push failed), `stale`,
   `divergent`, or `unknown` (a dry run only).
