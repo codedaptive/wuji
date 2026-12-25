@@ -41,6 +41,7 @@ fn rebased_names_the_request_ref_ids_tests_and_next_join() {
         from: oid(FROM),
         to: oid(TO),
         folder_tree: None,
+        not_replayed: vec![],
     };
     let text = answer.to_string();
     assert!(
@@ -62,6 +63,7 @@ fn rebased_says_nothing_about_the_zone_moving() {
         from: oid(FROM),
         to: oid(TO),
         folder_tree: None,
+        not_replayed: vec![],
     };
     let text = answer.to_string();
     assert!(!text.contains("zone/"), "{text}");
@@ -76,6 +78,7 @@ fn rebased_from_a_plain_join_is_the_whole_text_with_no_folder_tree() {
         from: oid(FROM),
         to: oid(TO),
         folder_tree: None,
+        not_replayed: vec![],
     };
     assert_eq!(
         answer.to_string(),
@@ -92,6 +95,7 @@ fn rebased_from_a_resolve_names_the_folder_tree_to_move_from() {
         from: oid(FROM),
         to: oid(TO),
         folder_tree: Some(oid("3333333333333333333333333333333333333333")),
+        not_replayed: vec![oid("4444444444444444444444444444444444444444")],
     };
     assert_eq!(
         answer.to_string(),
@@ -108,8 +112,10 @@ fn conflicted_names_commit_state_each_file_on_its_own_line_and_resolve() {
         commit: oid("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
         files: vec![PathBuf::from("src/a.rs"), PathBuf::from("b.txt")],
         state: PathBuf::from("/repo/.git/wuji-join.json"),
+        not_replayed: vec![oid("4444444444444444444444444444444444444444")],
     };
     let text = answer.to_string();
+    assert!(!text.contains("4444444444444444444444444444444444444444"), "{text}");
     assert!(text.contains("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "{text}");
     assert!(text.contains("/repo/.git/wuji-join.json"), "{text}");
     let lines: Vec<&str> = text.lines().collect();

@@ -28,6 +28,8 @@ mod zone_pause_error_source_tests;
 mod zone_resolve_error_display_tests;
 #[cfg(test)]
 mod zone_resolve_error_source_tests;
+#[cfg(test)]
+mod zone_resolved_tests;
 
 pub use after_publish_error::AfterPublishError;
 pub use decode_zone_replay_state::decode_zone_replay_state;

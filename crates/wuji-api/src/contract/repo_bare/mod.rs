@@ -1,2 +1,4 @@
+mod bare_linked_toplevel_is_its_own_folder;
 mod bare_toplevel_refuses;
+pub use bare_linked_toplevel_is_its_own_folder::bare_linked_toplevel_is_its_own_folder;
 pub use bare_toplevel_refuses::bare_toplevel_refuses;

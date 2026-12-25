@@ -48,7 +48,9 @@
 ## GitMemory::make_bare
 
 - Make toplevel refuse at the store top, while a linked folder still answers its own top — src/git_memory_make_bare_tests.rs::make_bare
-- Keep git_dir at the store top equal to common_dir — src/git_memory_make_bare_tests.rs::make_bare
+- Make common_dir and git_dir at the store top answer the store folder itself — src/git_memory_make_bare_tests.rs::make_bare, src/store_common_dir_tests.rs::common_dir, src/store_git_dir_tests.rs::git_dir_bare
+- Place a linked folder's admin directory at <store>/worktrees/<name>, in git_dir and worktree_list alike — src/git_memory_make_bare_tests.rs::make_bare, src/store_git_dir_tests.rs::git_dir_bare, src/store_admin_dir_tests.rs::admin_dir_bare, src/store_worktree_list_tests.rs::worktree_list_bare
+- Make hooks_path answer <store>/hooks from either folder — src/impl_git_repo_tests.rs::hooks_path
 
 ## GitMemory::labels
 
@@ -295,7 +297,7 @@
 - Locate each linked admin directory under the top worktree's .git/worktrees by its admin name: the base name, or the base name plus a number when that name is taken, recorded at worktree_add — src/store_worktree_list_tests.rs::worktree_list
 - Two linked folders with one base name get Git's numbered admin names — src/store_admin_dir_tests.rs::admin_dir
 - Mark neither the top nor linked worktrees as bare in a store not made bare — src/store_worktree_list_tests.rs::worktree_list
-- In a bare store mark only the first entry bare and leave every other field unchanged — src/store_worktree_list_tests.rs::worktree_list_bare
+- In a bare store mark only the first entry bare, place linked admin directories under <store>/worktrees and leave every other field unchanged — src/store_worktree_list_tests.rs::worktree_list_bare
 - Answer each record with prunable false when no file system is attached — src/store_worktree_list_tests.rs::worktree_list_without_files
 - Mark a worktree prunable when the file system answers an error for its folder — src/store_worktree_list_tests.rs::worktree_list
 

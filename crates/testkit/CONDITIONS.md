@@ -10,7 +10,8 @@
 
 ## TestRepo::new_bare
 
-- Create a bare SHA-1 repository on main at a canonical temporary path, removed on drop — crates/gitio/tests/contract.rs::repo_bare::bare_toplevel_refuses
+- Create a bare SHA-1 repository on main in a folder `store` inside a canonical temporary folder, so siblings of the store are removed with it on drop — crates/gitio/tests/contract.rs::repo_bare::bare_toplevel_refuses
+- Configure the local test name and email, so a commit can be made in the store — crates/gitio/tests/contract.rs::repo_bare::bare_linked_toplevel_is_its_own_folder
 
 ## TestRepo::close
 

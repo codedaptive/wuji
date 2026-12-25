@@ -46,7 +46,8 @@
 
 - At the top of a bare store, toplevel fails with exit code 128 and Git's work-tree refusal — src/contract/repo_bare/bare_toplevel_refuses.rs::bare_toplevel_refuses
 - The first worktree entry is bare — src/contract/repo_bare/bare_toplevel_refuses.rs::bare_toplevel_refuses
-- The git_dir of the store top equals the common dir — src/contract/repo_bare/bare_toplevel_refuses.rs::bare_toplevel_refuses
+- git_dir of the store top and common_dir both answer the store folder itself — src/contract/repo_bare/bare_toplevel_refuses.rs::bare_toplevel_refuses
+- A linked folder of a bare store answers its own folder as toplevel while the store top still refuses — src/contract/repo_bare/bare_linked_toplevel_is_its_own_folder.rs::bare_linked_toplevel_is_its_own_folder
 
 ## GitRefs::read_ref
 
@@ -799,6 +800,10 @@
 ## JoinOps::resolved_commit_of
 
 - No case: real only, never a case (SPEC-api, join_ops); join — src/resolved_commit_of_tests.rs::commit_read_and_write_failures_are_git_errors
+
+## JoinOps::continue_line
+
+- No case: answered from the test set (SPEC-api, join_ops); join's continue_line tests
 
 ## JoinOps::replay_range_start_with_origin
 
