@@ -20,18 +20,18 @@ pub(crate) fn join_recording<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHis
     log: &L,
     fs: &dyn FileSystem,
     folder: &Path,
-    zone: &str,
+    target_ref: &str,
     request_ref: &str,
     actor: &str,
+    start_base: Option<&Oid>,
     before: Option<&RequestBase>,
     origin: Option<&Oid>,
     receipts: &Receipts,
 ) -> Result<Settled<JoinAnswer>, JoinRunError> {
-    let zone_ref = format!("refs/heads/zone/{zone}");
     let zone_tip = git
-        .read_ref(&zone_ref)
+        .read_ref(target_ref)
         .map_err(JoinRunError::Git)?
-        .ok_or_else(|| JoinRunError::ZoneMissing(zone_ref.clone()))?;
+        .ok_or_else(|| JoinRunError::ZoneMissing(target_ref.to_string()))?;
     let request_tip = git
         .read_ref(request_ref)
         .map_err(JoinRunError::Git)?
@@ -40,18 +40,18 @@ pub(crate) fn join_recording<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHis
     let read = JoinRead { zone_tip, request_tip, fork };
     match decide_join(&read) {
         JoinDecision::Joined => {
-            Ok(Settled { answer: JoinAnswer::Joined { zone_ref, request_tip: read.request_tip }, settled: Vec::new() })
+            let answer = JoinAnswer::Joined { zone_ref: target_ref.to_string(), request_tip: read.request_tip };
+            Ok(Settled { answer, settled: Vec::new() })
         }
         JoinDecision::FastForward { from, to } => {
-            let op = fast_forward_op(&zone_ref, &from, &to, log.new_op_id(), actor, log.unix_now());
-            let protected = [ProtectedRef { refname: zone_ref.clone(), by: "join".to_string() }];
+            let op = fast_forward_op(target_ref, &from, &to, log.new_op_id(), actor, log.unix_now());
+            let protected = [ProtectedRef { refname: target_ref.to_string(), by: "join".to_string() }];
             op_applied(log.apply_protected(&op, &protected))?;
-            Ok(Settled { answer: JoinAnswer::FastForwarded { zone_ref, from, to }, settled: Vec::new() })
+            let answer = JoinAnswer::FastForwarded { zone_ref: target_ref.to_string(), from, to };
+            Ok(Settled { answer, settled: Vec::new() })
         }
         JoinDecision::Replay { base, onto } => {
-            let start = replay_range_start_with_origin(
-                git, &read.zone_tip, origin, &read.request_tip, before.map(|b| &b.base),
-            )
+            let start = replay_range_start_with_origin(git, &read.zone_tip, origin, &read.request_tip, start_base)
                 .map_err(JoinRunError::Git)?
                 .unwrap_or(base);
             let replayed =
@@ -74,6 +74,9 @@ pub(crate) fn join_recording<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHis
             };
             Ok(Settled { answer, settled: replayed.settled })
         }
-        JoinDecision::Unrelated => Err(JoinRunError::Unrelated { zone_ref, request_ref: request_ref.to_string() }),
+        JoinDecision::Unrelated => Err(JoinRunError::Unrelated {
+            zone_ref: target_ref.to_string(),
+            request_ref: request_ref.to_string(),
+        }),
     }
 }
