@@ -539,6 +539,7 @@
 - Do not request resolution keys with remembering disabled — src/replay_commit_tests.rs::conflicted_with_remembering_off_asks_no_key
 - Map both clean commits ending at the returned tip — tests/replay_mapped/main.rs::clean_range_of_two_maps_each_commit_to_its_replayed_commit_and_the_last_to_the_tip
 - Map a re-made bridge merge with its partner still a parent — tests/replay_mapped/main.rs::bridge_mapping_keeps_the_partner_as_a_parent
+- Map only the first-parent line when a bridge partner is inside the range — tests/replay_mapped/main.rs::bridge_partner_inside_range_is_not_mapped_or_replayed
 - Map the first emptied commit to onto and parent its successor there — tests/replay_mapped/main.rs::emptied_first_commit_maps_to_onto_and_the_next_commit_sits_on_onto
 - Map an emptied middle commit to its predecessor — tests/replay_mapped/main.rs::emptied_middle_commit_maps_to_the_previous_replayed_commit
 - Map the last emptied commit to the preceding tip — tests/replay_mapped/main.rs::emptied_last_commit_maps_to_the_previous_replayed_commit_which_is_the_tip
@@ -596,6 +597,7 @@
 - An empty fallback range ends at onto — src/replay_fallback_tests.rs::empty_range_is_clean_at_onto
 - Chain clean fallback commits onto successive results — src/replay_fallback_tests.rs::three_clean_commits_chain_each_onto_the_last_new_commit
 - Chain fallback commits through a re-made bridge merge — src/replay_fallback_tests.rs::clean_commits_chain_through_a_bridge_merge
+- Replay only the first-parent line when a bridge partner is inside the range — src/replay_fallback_tests.rs::bridge_partner_inside_range_is_not_replayed
 - At a second-commit conflict do not visit the third commit — src/replay_fallback_tests.rs::conflict_on_the_second_stops_with_the_state_and_never_touches_the_third
 - Merge from the source parent and keep message and author — src/replay_commit_tests.rs::clean_merges_from_the_parent_and_commits_keeping_message_and_author
 - Do not write a commit emptied by replay — src/replay_commit_tests.rs::a_commit_whose_merge_equals_the_running_tree_is_dropped_and_writes_no_commit

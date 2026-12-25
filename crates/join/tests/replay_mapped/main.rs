@@ -30,6 +30,31 @@ fn bridge_mapping_keeps_the_partner_as_a_parent() {
 }
 
 #[test]
+fn bridge_partner_inside_range_is_not_mapped_or_replayed() {
+    let f = Fixture::new();
+    let who = author("Author", "1700000000 +0000");
+    let base = f.commit(&[], &[], "base\n", &who);
+    let partner = f.commit(&[("p", b"1")], &[&base], "partner\n", &who);
+    let onto = f.commit(&[("z", b"keep")], &[&base], "onto\n", &who);
+    let first = f.commit(&[("x", b"new")], &[&base], "first\n", &who);
+    let bridge = f.commit(&[("x", b"new")], &[&first, &partner], "bridge\n", &who);
+    f.anchor(&onto, &bridge);
+    let out = mapped(&f, &base, &onto).unwrap();
+    let tip = clean(&out.result);
+    let entries = pairs(&out);
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].0, first);
+    assert_eq!(entries[1], (bridge, tip.clone()));
+    assert!(entries.iter().all(|(_, replayed)| f.git.commit_info(replayed).unwrap().message != "partner\n"));
+    let first_info = f.git.commit_info(&entries[0].1).unwrap();
+    assert_eq!(first_info.parents, vec![onto]);
+    assert_eq!(first_info.tree, f.tree(&[("x", b"new"), ("z", b"keep")]));
+    let bridge_info = f.git.commit_info(&tip).unwrap();
+    assert_eq!(bridge_info.parents, vec![entries[0].1.clone(), partner]);
+    assert_eq!(bridge_info.tree, f.tree(&[("x", b"new"), ("z", b"keep")]));
+}
+
+#[test]
 fn clean_range_of_two_maps_each_commit_to_its_replayed_commit_and_the_last_to_the_tip() {
     let f = Fixture::new();
     let base = f.commit(&[("file", b"base\n")], &[], "base\n", &author("Base", "1700000000 +0000"));

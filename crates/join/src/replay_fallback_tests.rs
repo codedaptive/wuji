@@ -69,6 +69,33 @@ fn clean_commits_chain_through_a_bridge_merge() {
 }
 
 #[test]
+fn bridge_partner_inside_range_is_not_replayed() {
+    let git = GitMemory::new("repo");
+    let base = commit(&git, &[], "base", &[]);
+    let partner = commit(&git, &[&base], "partner", &[("p", "1")]);
+    let onto = commit(&git, &[&base], "onto", &[("z", "keep")]);
+    let a = commit(&git, &[&base], "a", &[("x", "1")]);
+    let b = commit(&git, &[&a, &partner], "bridge", &[("x", "1")]);
+    let c = commit(&git, &[&b], "c", &[("x", "2")]);
+    let result = replay(&git, &base, &c, &onto);
+    assert_eq!(result.mapped.iter().map(|entry| &entry.source).collect::<Vec<_>>(), vec![&a, &b, &c]);
+    assert!(result.mapped.iter().all(|entry| git.commit_info(&entry.replayed).unwrap().message != "partner"));
+    let ReplayResult::Clean(tip) = result.result else { panic!() };
+    let first = &result.mapped[0].replayed;
+    let bridge = &result.mapped[1].replayed;
+    assert_eq!(result.mapped[2].replayed, tip);
+    let first_info = git.commit_info(first).unwrap();
+    assert_eq!(first_info.parents, vec![onto]);
+    assert_eq!(first_info.tree, tree(&git, &[("x", "1"), ("z", "keep")]));
+    let bridge_info = git.commit_info(bridge).unwrap();
+    assert_eq!(bridge_info.parents, vec![first.clone(), partner]);
+    assert_eq!(bridge_info.tree, tree(&git, &[("x", "1"), ("z", "keep")]));
+    let last_info = git.commit_info(&tip).unwrap();
+    assert_eq!(last_info.parents, vec![bridge.clone()]);
+    assert_eq!(last_info.tree, tree(&git, &[("x", "2"), ("z", "keep")]));
+}
+
+#[test]
 fn conflict_on_the_second_stops_with_the_state_and_never_touches_the_third() {
     let git = GitMemory::new("repo");
     let base = commit(&git, &[], "base", &[]);
