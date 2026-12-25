@@ -22,7 +22,9 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
 ## wuji-types (data)
 
 - **What moves in.** Every type gitio's public surface exports, with the pure methods each has:
-  - `Oid`, with parse, as_str, Display and is_zero (true only for an id of all zeros);
+  - `Oid`, with parse, as_str, Display, is_zero (true only for an id of all zeros) and short_id (the first 12 hex
+    digits, the `<short id>` and `<id>` of every answer line, SPEC-cli 02; it replaces cli's absorb short_id,
+    house rule 1);
   - `GitError`, with display, is_killed_by_signal, is_unavailable, is_identity_unknown (ADR 0108), is_unreachable
     and is_pre_push_refusal (ADR 0128, SPEC-gitio "Reading a remote's failure"), refusal and signing_failed. is_identity_unknown is true when git's stderr holds any of `Author identity unknown`,
     `Committer identity unknown`, `unable to auto-detect email address` or `empty ident name`;
