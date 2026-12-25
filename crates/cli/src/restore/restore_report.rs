@@ -1,5 +1,3 @@
-//! The report of a `ccwuji restore` that oplog::restore answered.
-
 use std::path::PathBuf;
 
 use wuji_types::{ApplyOutcome, Oid, OpResult, RefMove};
@@ -7,20 +5,6 @@ use wuji_types::{ApplyOutcome, Oid, OpResult, RefMove};
 use verbs::report::{next_word, ExitCode, OutValue, Report};
 use verbs::zone_folder_move::{followed_folder_note, FollowedFolder, ZoneFolderOutcome};
 
-/// Done is exit 0 "restored"; Repeated (the same key ran before) exit 0 "already-done"; both name next
-/// "ccwuji log --key <key>". Failed is exit 3 "not-moved": a ref was not where it was read, or the op's step refused
-/// it, and nothing moved; next "ccwuji log --ref <that ref>" (the first move's ref when the record names none). Lines:
-/// each move of the record, "<ref> <old|absent> -> <new|deleted>" (or "every ref already holds its value as of op
-/// <op_id>" when there is none; for Failed, the ref that stood in the way instead, or "refused by its step: <why>");
-/// each folder `moved`; each folder already `in_place`; each folder `left_alone` because its ref has moved
-/// on since the record's op (a repeat never reapplies its move after a later mover), "the folder <path>
-/// stays: its ref has moved on since op <record op id>"; each zone folder followed (followed_zone_lines): Moved
-/// "moved the zone folder <path> to its ref's restored value", AtTip "the zone folder <path> already stands at its
-/// ref's restored value", any other followed_folder_note's line (a folder not moved, one left on its partner merge,
-/// no worktree list, or a zone ref git could not read). The first note with a next makes the owner "the zone's
-/// coordinator" and next that note's next; exit and outcome stay restore's. The key and the ref in restore's own
-/// next go in as fill-in words (report::next_word): the printed next shows each as one shell word, --json raw.
-/// Fields: op_id, key, moves, folders_moved, folders_left and zone_folders (the paths of the followed zone folders).
 pub fn restore_report(
     outcome: &ApplyOutcome,
     op_id: &str,
@@ -120,8 +104,6 @@ fn move_line(m: &RefMove) -> String {
     format!("{} {old} -> {new}", m.refname)
 }
 
-/// The first ref the failed record names as not where it was read; the first move's ref when it names none (a step
-/// refusal names no ref).
 fn stale_ref<'a>(result: Option<&'a OpResult>, moves: &'a [RefMove]) -> &'a str {
     let named = match result {
         Some(OpResult::Stale { refname, .. }) => Some(refname),
@@ -131,13 +113,11 @@ fn stale_ref<'a>(result: Option<&'a OpResult>, moves: &'a [RefMove]) -> &'a str 
     named.or_else(|| moves.first().map(|m| &m.refname)).map_or("", String::as_str)
 }
 
-/// The failed record's line: the ref that stood in the way and what it held, or why the op's step refused it.
 fn stale_line(result: Option<&OpResult>, moves: &[RefMove]) -> String {
     let held = match result {
-        Some(OpResult::StepRefused { why }) => return format!("refused by its step: {why}"),
         Some(OpResult::Stale { actual, .. }) => actual.as_ref(),
         Some(OpResult::NotMoved { refs }) => refs.first().and_then(|(_, actual)| actual.as_ref()),
-        Some(OpResult::Moved) | None => None,
+        Some(OpResult::StepRefused { .. }) | Some(OpResult::Moved) | None => None,
     };
     let refname = stale_ref(result, moves);
     let held = held.map_or("nothing", Oid::as_str);

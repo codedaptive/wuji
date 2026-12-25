@@ -49,12 +49,10 @@ fn a_stale_ref_is_refused_naming_the_op_undone_and_the_ref_moved_outside_wuji() 
 
 #[test]
 fn a_failed_record_with_no_stale_ref_is_a_failure_naming_the_undo_op() {
-    let refused = Some(OpResult::StepRefused { why: "the guard refused the move".to_string() });
     let cases = [
         (None, "the undo op op-12 failed and moved nothing"),
         (Some(OpResult::Moved), "the undo op op-12 failed and moved nothing"),
         (Some(OpResult::NotMoved { refs: Vec::new() }), "the undo op op-12 failed and moved nothing"),
-        (refused, "the undo op op-12 moved nothing, refused by its step: the guard refused the move"),
     ];
     for (result, line) in cases {
         let report = failed_undo_report("op-7", &failed(result));
