@@ -16,18 +16,5 @@ pub(crate) fn recover_fold<G: ?Sized + wuji_api::GitRefs>(
         settled.extend(intents.iter().map(|intent| settle_intent(git, store, intent)));
         Ok(())
     });
-    let mut closed = Vec::new();
-    let mut first_error = None;
-    for result in settled {
-        match result {
-            Ok(record) => closed.push(record),
-            Err(error) => {
-                first_error.get_or_insert(error);
-            }
-        }
-    }
-    match first_error.or(held.err()) {
-        None => Ok(closed),
-        Some(error) => Err(RecoverStopped { closed, error }),
-    }
+    wuji_types::recover_fold(settled, held)
 }
