@@ -2,18 +2,18 @@ use wuji_api::{GitFolder, GitHistory, GitObjects, GitRepo, LogOps};
 use crate::committed_paths::committed_paths;
 use crate::hooked_save_commit::hooked_save_commit;
 use wuji_types::refused_paths;
-use crate::save_change_id::save_change_id;
+use crate::save_change_id_for::save_change_id_for;
 use crate::save_from_apply::save_from_apply;
 use crate::save_op::save_op;
 use crate::save_trailers::save_trailers;
 use crate::save_unchanged::save_unchanged;
 use crate::saved_paths::saved_paths;
 use crate::saved_with_snapshot_from::saved_with_snapshot_from;
+use crate::target_actor::target_actor;
 use wuji_types::{
     SaveError, SaveRule, SavedChange, SavedPath, SavedWithSnapshot, SnapshotError, SnapshotOutcome, SnapshotTarget,
 };
 use wuji_types::{GitError, Oid};
-use wuji_types::{pick_wuji_trailers, WujiTrailerError};
 use std::path::PathBuf;
 
 pub(crate) fn save_snapshot_onto<G, L>(
@@ -48,22 +48,15 @@ where
             .map_err(|error| SnapshotError::IndexNotSet { commit: built_on.clone(), error })?;
         return Ok(saved_with_snapshot_from(snap, built_on, false, None, vec![]));
     }
-    let trailers = git.trailers(&info.message)
-        .map_err(WujiTrailerError::Git)
-        .and_then(|pairs| pick_wuji_trailers(&pairs).map_err(WujiTrailerError::ChangeId))
-        .map_err(SnapshotError::Trailers)?;
-    let change_id = match save_change_id(&built_on, &trailers, target)? {
-        Some(id) => id,
-        None => log.new_change_id().map_err(SnapshotError::ChangeId)?,
-    };
-    let pairs = save_trailers(&change_id, target);
+    let change_id = save_change_id_for(git, log, target, &built_on, &info.message)?;
+    let pairs = save_trailers(change_id.as_ref(), target);
     let message = git.with_trailers(subject, &pairs).map_err(SnapshotError::Git)?;
     let commit = hooked_save_commit(git, &tree, &built_on, message, &pairs)?;
-    let op = save_op(&branch, &built_on, &commit, &target.actor, log.new_op_id(), log.unix_now());
+    let op = save_op(&branch, &built_on, &commit, target_actor(target), log.new_op_id(), log.unix_now());
     save_from_apply(log.apply(&op).map_err(SnapshotError::Oplog)?)?;
     git.set_index(folder, &tree)
         .map_err(|error| SnapshotError::IndexNotSet { commit: commit.clone(), error })?;
-    Ok(saved_with_snapshot_from(snap, commit, true, Some(change_id), saved))
+    Ok(saved_with_snapshot_from(snap, commit, true, change_id, saved))
 }
 
 fn named_tree<G: GitObjects + ?Sized>(git: &G, base: &Oid, snap_tree: &Oid, saved: &[SavedPath]) -> Result<Oid, GitError> {

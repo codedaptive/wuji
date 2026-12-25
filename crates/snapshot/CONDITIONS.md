@@ -8,6 +8,9 @@
 - Use HEAD alone for the first parent list — src/snapshot_parents_tests.rs::first_snapshot_has_head_alone
 - Put HEAD before the previous snapshot on later writes — src/snapshot_parents_tests.rs::later_snapshot_has_head_then_previous
 - Order Wuji-Request before Wuji-Zone — src/snapshot_trailers_tests.rs::request_then_zone
+- Give a checkout's snapshot no trailers — src/snapshot_trailers_tests.rs::checkout_has_no_trailers
+- Attribute the op to a request target's actor — src/target_actor_tests.rs::target_actor_is_the_actor_of_either_variant[request]
+- Attribute the op to a checkout target's actor — src/target_actor_tests.rs::target_actor_is_the_actor_of_either_variant[checkout]
 - Expect an absent ref on creation and key the snapshot op by ref and op ID — src/snapshot_op_tests.rs::first_snapshot_moves_a_ref_that_must_not_exist
 - Expect the previous commit when updating the snapshot ref — src/snapshot_op_tests.rs::later_snapshot_moves_the_ref_from_the_previous_commit
 - Return the written commit, tree and refused files on Done — src/snapshot_from_apply_tests.rs::done_is_the_commit_and_tree_written_with_the_refused_files
@@ -192,7 +195,12 @@
 - Do not reuse a different request ID within the zone — src/save_change_id_tests.rs::another_request_in_the_same_zone_draws_a_new_id
 - Do not borrow an ID when both fields differ — src/save_change_id_tests.rs::another_requests_commit_does_not_lend_its_change_id
 - Allow another request to lack an ID — src/save_change_id_tests.rs::another_requests_commit_without_change_id_is_not_an_error
+- Read no trailers and draw no ID for a checkout — src/save_change_id_for_tests.rs::save_change_id_for_reuses_or_draws_for_a_request_and_answers_none_for_a_checkout[checkout reads no trailers and draws no id]
+- Reuse the ID in the message of the request's own commit — src/save_change_id_for_tests.rs::save_change_id_for_reuses_or_draws_for_a_request_and_answers_none_for_a_checkout[request reuses its id]
+- Draw the ID from the log when the message has no Wuji trailers — src/save_change_id_for_tests.rs::save_change_id_for_reuses_or_draws_for_a_request_and_answers_none_for_a_checkout[request draws an id]
+- Name HEAD when the request's own message lacks its ID — src/save_change_id_for_tests.rs::save_change_id_for_reuses_or_draws_for_a_request_and_answers_none_for_a_checkout[request without its id]
 - Order Wuji-Change-Id, Wuji-Request and Wuji-Zone — src/save_trailers_tests.rs::change_id_then_request_then_zone
+- Give a checkout's save no trailers — src/save_trailers_tests.rs::checkout_has_no_trailers
 - Key the attributed save op by branch and op ID and move from HEAD to the save commit — src/save_op_tests.rs::moves_the_branch_from_head_to_the_save_commit
 - Accept a completed branch move — src/save_from_apply_tests.rs::done_is_ok
 - Return OpRepeated carrying the earlier done record — src/save_from_apply_tests.rs::repeated_is_op_repeated_with_the_earlier_done_record
@@ -207,6 +215,7 @@
 - Detect a substituted ID — src/keeps_save_trailers_tests.rs::keeps_save_trailers_is_true_only_for_exactly_the_wanted_pairs_in_order[Wuji-Change-Id with another value]
 - Detect duplicate trailer sets — src/keeps_save_trailers_tests.rs::keeps_save_trailers_is_true_only_for_exactly_the_wanted_pairs_in_order[the set repeated twice]
 - Detect reordered trailers — src/keeps_save_trailers_tests.rs::keeps_save_trailers_is_true_only_for_exactly_the_wanted_pairs_in_order[order swapped]
+- Accept any message when no trailers are wanted — src/keeps_save_trailers_tests.rs::keeps_save_trailers_with_nothing_wanted_is_true
 - Keep all changes with no names — src/committed_paths_tests.rs::committed_paths_keeps_only_named_entries_in_saved_order[(&[("src/b", Modified), ("src/a", Added), ("gone", Deleted)], &[], &[("src/b", Modified), ("src/a", Added), ("gone", Deleted)])]
 - Select only whole-component descendants — src/committed_paths_tests.rs::committed_paths_keeps_only_named_entries_in_saved_order[(&[("src/a", Added), ("src/b", Modified), ("srcx/f", Deleted)], &["src"], &[("src/a", Added), ("src/b", Modified)])]
 - Select an exact file — src/committed_paths_tests.rs::committed_paths_keeps_only_named_entries_in_saved_order[(&[("src/a", Added), ("src/b", Modified), ("other", Deleted)], &["src/b"], &[("src/b", Modified)])]
