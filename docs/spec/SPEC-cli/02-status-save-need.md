@@ -194,7 +194,8 @@ are the ones Dan's ADR 0196 section 32 binds to.
     failure example below, the two are the same. For push-failed, the error's text as push_checkpoint's Failed
     carries it. For push-refused, the remote's why, or the hook's output. Otherwise null.
   When save-push stops before the push (the save step's own answer, or a refusal above), `remote_commit` and
-  `kept` are null, and `remote` and `ref` are given when known.
+  `kept` are null, and `remote` and `ref` are given when known. The attempt-folder refusal and `no-remote` run
+  nothing, so their `saved` is [] and their `commit` is null: no tip was read.
   Examples (ids shortened here only; the verb prints them in full):
   - Success: `{"verb":"save-push","ok":true,"outcome":"pushed","next":"ccwuji join","finished_move_from":null,
     "finished_move_to":null,"written":true,"change_id":"nsrr…","refused":[],"cap":null,

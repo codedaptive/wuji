@@ -2,7 +2,11 @@
 
 ## ccwuji join
 1. Unsaved work is never a refusal: the cli first runs save with the
-   subject `<request>: work saved at join` when the folder is not saved. Files the cap refused are listed.
+   subject `<request>: work saved at join` when the folder is not saved. Files the cap refused are listed. Its
+   snapshot is taken on every join, as save takes it (02), so a folder with no snapshot ref yet, or one that differs
+   from its files, has the ref written even when there is nothing to commit. Whatever item 1 moved (the request
+   branch, the snapshot ref, or both) is named in every answer below, refusals included: `<refs> moved as the work
+   was saved first`.
 2. join::join under `join-<zone>`, given the folder record's base, so the replay takes only the request's own
    commits (SPEC-join WO-join-2 "The replay range", ADR 0060):
    - The origin clip: join passes the tip of the local `origin_branch` (01) as the commit the replay never takes.
@@ -43,8 +47,10 @@
      NothingToJoin (ADR 0151), on any join, with partners or without: the request has commits of its own since its
      base, but its tip's tree equals the base's tree (M's for a set member, else the zone commit its record names),
      so they change nothing beyond its partners or the zone. Refused before any merge or replay: exit 3, outcome
-     `nothing-to-join`, nothing moved. The zone, the partners, the request branch, the folder, its record and every
-     snapshot ref stay as they are. The lines are `<zone>/<request> changes nothing beyond its partners <p>, <p>`
+     `nothing-to-join`, nothing moved by the join. The zone, the partners, the request branch, the folder, its record
+     and every snapshot ref stay as item 1 left them: item 1 runs first here too, since its save can change the tree
+     compared, and when it moved a ref the refusal's first line names it (item 1). The lines are then
+     `<zone>/<request> changes nothing beyond its partners <p>, <p>`
      (or `beyond zone <zone> at <short id>` with no partners), each `<p>` the partner as its record holds it,
      `<zone>/<request>` for a request partner and `<zone>` for a zone partner, as resolve's `partner
      <zone>[/<request>] kept` names it, then `nothing was joined; its commits and snapshots
