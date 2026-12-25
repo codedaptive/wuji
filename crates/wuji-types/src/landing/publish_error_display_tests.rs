@@ -55,6 +55,19 @@ fn push_intent_names_the_record_and_says_what_to_do_whether_open_or_done() {
 }
 
 #[test]
+fn checked_out_names_each_path_in_order_then_says_nothing_was_pushed_or_moved() {
+    let rows = [
+        (vec![PathBuf::from("/work/main")], "main is checked out at /work/main, so moving it would leave that checkout's files behind the branch\nnothing was pushed or moved"),
+        (vec![PathBuf::from("/work/a"), PathBuf::from("/work/b")], "main is checked out at /work/a, so moving it would leave that checkout's files behind the branch\nmain is checked out at /work/b, so moving it would leave that checkout's files behind the branch\nnothing was pushed or moved"),
+    ];
+    let failures: Vec<_> = rows.into_iter().filter_map(|(paths, text)| {
+        let actual = PublishError::CheckedOut { branch: "main".into(), paths: paths.clone() }.to_string();
+        (actual != text).then(|| format!("{paths:?}: expected {text:?}, got {actual:?}"))
+    }).collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
 fn land_is_prefixed_with_publish() {
     assert_eq!(PublishError::Land(LandError::NoZone { commit: a() }).to_string(), "publish: squash commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa carries no Wuji-Zone trailer, so its landing cannot name the zone; nothing was moved");
 }
