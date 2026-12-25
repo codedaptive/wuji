@@ -1,5 +1,5 @@
 use super::{no_remote_report, PushFacts};
-use crate::report::{ExitCode, OutValue};
+use verbs::report::{ExitCode, OutValue};
 
 #[test]
 fn no_remote_report_refuses_before_anything_runs() {

@@ -1,6 +1,6 @@
 use super::{push_fields, PushAnswer, PushFacts, PushRun};
 use crate::join::finished_move_part;
-use crate::report::Report;
+use verbs::report::Report;
 use crate::save::save_report;
 
 const SAVE_FIELDS: [&str; 6] = ["finished_move_from", "finished_move_to", "written", "change_id", "refused", "cap"];

@@ -1,8 +1,8 @@
-use gitio::Oid;
+use wuji_types::Oid;
 use land::Checkpoint;
 
 use super::push_answer_for;
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 #[test]
 fn checkpoint_answers_follow_the_save_push_contract() {

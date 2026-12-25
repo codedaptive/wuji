@@ -1,10 +1,11 @@
 use std::path::PathBuf;
 
+use verbs::report::{failure_report, Report};
 use gitio::Git;
+use wuji_api::GitFolder;
 
 use super::{unsaved_paths, PushRun};
 use crate::join::{finish_pending_move, RequestRun};
-use crate::report::{failure_report, Report};
 use crate::save::{save_local, save_rule_for, save_step_failure};
 use crate::status::ref_tip;
 

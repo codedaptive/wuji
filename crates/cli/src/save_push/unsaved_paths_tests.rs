@@ -1,4 +1,4 @@
-use gitio::StatusPaths;
+use wuji_types::StatusPaths;
 use super::unsaved_paths;
 
 #[test]

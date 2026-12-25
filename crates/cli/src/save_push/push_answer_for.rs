@@ -1,8 +1,8 @@
-use gitio::Oid;
+use wuji_types::Oid;
 use land::Checkpoint;
 
 use super::PushAnswer;
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 const SAVED: &str = "the commit is saved here";
 const AGAIN: &str = "ccwuji save-push";

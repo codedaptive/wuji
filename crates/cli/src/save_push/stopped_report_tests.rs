@@ -1,5 +1,5 @@
 use super::{stopped_report, PushFacts};
-use crate::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 #[test]
 fn stopped_report_preserves_the_save_answer_and_appends_push_fields() {

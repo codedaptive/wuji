@@ -1,6 +1,6 @@
-use gitio::Oid;
+use wuji_types::Oid;
 
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PushAnswer {

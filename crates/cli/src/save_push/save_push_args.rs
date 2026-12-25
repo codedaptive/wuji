@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use crate::args::{usage_report, UsageError};
-use crate::report::{ExitCode, Report};
+use verbs::args::{usage_report, UsageError};
+use verbs::report::{ExitCode, Report};
 use crate::save::save_sentence;
 
 pub fn save_push_args(rest: &[String], json: bool) -> Result<Option<(&str, Vec<PathBuf>)>, Report> {

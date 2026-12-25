@@ -1,5 +1,5 @@
 use super::{push_fields, PushFacts};
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 pub fn save_push_attempt_refusal(facts: &PushFacts) -> Report {
     Report {

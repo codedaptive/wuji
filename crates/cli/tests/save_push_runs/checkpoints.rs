@@ -1,4 +1,5 @@
 use gitio::Git;
+use wuji_api::{GitRefs, GitRepo};
 use crate::{json, support::{raw, Fixture, REQUEST}};
 
 fn configured() -> (Fixture, Git) {
@@ -6,7 +7,7 @@ fn configured() -> (Fixture, Git) {
     let bare = f.root.join("cloud.git");
     raw(&f.git, &["init", "-q", "--bare", "--initial-branch=main", bare.to_str().unwrap()]);
     raw(&f.git, &["remote", "add", "cloud", bare.to_str().unwrap()]);
-    json::read(f.command(&f.git.repo, &["--json", "--actor", "test", "init", "--", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "core=src,sub", "--root-file", "root.txt", "--checkpoint-remote", "cloud", "--replace"]).output().unwrap(), "init", 0);
+    json::read(f.command(f.git.repo(), &["--json", "--actor", "test", "init", "--", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "core=src,sub", "--root-file", "root.txt", "--checkpoint-remote", "cloud", "--replace"]).output().unwrap(), "init", 0);
     (f, Git::new(bare))
 }
 
@@ -21,12 +22,12 @@ fn save_push_hook_and_verification_outcomes() {
                 let other = f.commit(&before, &[("src/other", b"other\n")], "other\n");
                 raw(&f.git, &["push", "cloud", &format!("{}:refs/heads/other", other.as_str())]);
                 let hook = format!("#!/bin/sh\ngit update-ref {REQUEST} {}\n", other.as_str());
-                crate::support::write_hook(&bare.repo, "post-receive", hook.as_bytes());
+                crate::support::write_hook(bare.repo(), "post-receive", hook.as_bytes());
                 let answer = f.report(&["--json", "save-push"], "save-push", 5, "check-mismatch");
                 assert_eq!(answer.text("remote_commit"), other.as_str());
                 assert_eq!(bare.read_ref(REQUEST).unwrap(), Some(other));
             } else {
-                let common = if case == "remote-hook" { &bare.repo } else { &f.common };
+                let common = if case == "remote-hook" { bare.repo() } else { f.common.as_path() };
                 let name = if case == "remote-hook" { "pre-receive" } else { "pre-push" };
                 crate::support::write_hook(common, name, b"#!/bin/sh\necho denied >&2\nexit 1\n");
                 f.report(&["--json", "save-push"], "save-push", 3, "push-refused");
@@ -63,7 +64,7 @@ fn save_push_checkpoints_and_retries() {
                 let files = oplog::Files::at(&f.common);
                 let log = oplog::Log::new(&f.git, files.store());
                 folders::make_attempts_waiting(&crate::support::setup(&f.git, &attempts), &log, "core", "task", &["src".into(), "sub".into()], 1,
-                    folders::LockWait { bound: std::time::Duration::ZERO, notify: &|_, _| {} }).unwrap();
+                    wuji_types::LockWait { bound: std::time::Duration::ZERO, notify: &|_, _| {} }).unwrap();
                 let path = attempts.join("try-1");
                 crate::support::write(&path, "src/file", b"attempt work\n");
                 let tip = f.git.read_ref("refs/heads/try/core/task/1").unwrap();
@@ -83,7 +84,7 @@ fn save_push_checkpoints_and_retries() {
                 let saved = f.head();
                 assert_ne!(saved, before);
                 assert_eq!(failed.text("commit"), saved.as_str());
-                raw(&f.git, &["remote", "set-url", "cloud", bare.repo.to_str().unwrap()]);
+                raw(&f.git, &["remote", "set-url", "cloud", bare.repo().to_str().unwrap()]);
                 let retried = f.report(&["--json", "save-push"], "save-push", 0, "pushed");
                 assert_eq!(retried.text("commit"), saved.as_str());
                 assert_eq!(f.head(), saved);
@@ -135,7 +136,7 @@ fn save_push_checkpoints_and_retries() {
             if case == "unsaved" { assert_eq!(first.strings("unsaved"), ["src/file"]); }
             if case == "diverged" {
                 let clone = f.root.join("other-clone");
-                raw(&f.git, &["clone", "-q", "--no-checkout", bare.repo.to_str().unwrap(), clone.to_str().unwrap()]);
+                raw(&f.git, &["clone", "-q", "--no-checkout", bare.repo().to_str().unwrap(), clone.to_str().unwrap()]);
                 crate::support::set_identity(&clone);
                 let other_git = Git::new(clone.clone());
                 raw(&other_git, &["checkout", "-q", "-b", "foreign", before.as_str()]);
