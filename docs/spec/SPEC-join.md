@@ -80,7 +80,10 @@ still come through the caller. Join stops after a rebase.
   It merges nothing, so it never conflicts and settles no receipt. replay_mapped maps it like any commit. Every
   other merge commit, and a root commit, on the line the replay walks (below) is refused before any ref moves, as
   before. A merge reached only through a bridge's other parents is never walked, so it is never refused
-  (ADR 0155). The fallback may already
+  (ADR 0155). So no merge is ever a paused commit: a replay pauses only on a conflict, a bridge never conflicts,
+  and every other merge is refused before it is merged. A continued replay handed a merge as its paused commit
+  (only a hand-edited state can hand it one) refuses it as MergeCommit, as it refuses a root commit as RootCommit,
+  and re-makes nothing; no test is owed for that unreachable case. The fallback may already
   have made objects for the commits ahead of it, and those are left unreachable, as git leaves them (ADR 0154).
   gitio's native replay refuses every merge (SPEC-api git-memory "Merges"), so a range that holds a bridge merge
   replays by the fallback.
