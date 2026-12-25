@@ -47,7 +47,7 @@
 
 ## GitMemory::make_bare
 
-- Make toplevel refuse at the store top and leave a linked folder's toplevel answer unchanged — src/git_memory_make_bare_tests.rs::make_bare
+- Make toplevel refuse at the store top, while a linked folder still answers its own top — src/git_memory_make_bare_tests.rs::make_bare
 - Keep git_dir at the store top equal to common_dir — src/git_memory_make_bare_tests.rs::make_bare
 
 ## GitMemory::labels
@@ -457,6 +457,9 @@
 ## GitRepo::toplevel
 
 - Return the absolute repository root — wuji-api contract::repo::toplevel_is_the_repository_folder
+- Answer the top of the handle's own worktree; a linked folder answers itself — src/store_toplevel_tests.rs::toplevel, wuji-api contract::folder::linked_toplevel_is_its_own_folder
+- A subfolder answers its nearest worktree's top, and a linked folder named through a symlinked parent answers its real path — src/store_toplevel_tests.rs::toplevel
+- Refuse a folder outside every worktree with `rev-parse --show-toplevel`, code 128 and “fatal: not a git repository” — src/store_toplevel_tests.rs::toplevel
 - At the top of a bare store refuse with git's `rev-parse --show-toplevel`, status 128 and “fatal: this operation must be run in a work tree” — src/git_memory_make_bare_tests.rs::make_bare
 
 ## GitRepo::git_dir

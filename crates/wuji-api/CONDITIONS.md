@@ -11,6 +11,7 @@
 ## GitRepo::toplevel
 
 - Return the absolute repository root — wuji-api contract::repo::toplevel_is_the_repository_folder
+- A handle on a linked worktree answers that worktree's own folder, and the main handle still answers the repository root — src/contract/folder/linked_toplevel_is_its_own_folder.rs::linked_toplevel_is_its_own_folder
 
 ## GitRepo::git_dir
 

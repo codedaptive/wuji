@@ -349,6 +349,7 @@
 ## Git::toplevel
 
 - Return the absolute repository root — wuji-api contract::repo::toplevel_is_the_repository_folder
+- A handle on a linked worktree answers that worktree's own folder — wuji-api contract::folder::linked_toplevel_is_its_own_folder
 
 ## Git::trailers
 

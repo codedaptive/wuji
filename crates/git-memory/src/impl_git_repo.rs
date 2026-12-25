@@ -22,14 +22,8 @@ impl GitRepo for GitMemory {
     }
 
     fn toplevel(&self) -> Result<PathBuf, GitError> {
-        if self.begin("toplevel")?.bare && self.folder == self.top {
-            return Err(GitError {
-                args: ["rev-parse", "--show-toplevel"].map(String::from).into(),
-                code: Some(128),
-                stderr: "fatal: this operation must be run in a work tree".into(),
-            });
-        }
-        Ok(self.top.clone())
+        let store = self.begin("toplevel")?;
+        store.toplevel(&self.top, &self.folder_key(&store, &self.folder))
     }
 
     fn hooks_path(&self) -> Result<PathBuf, GitError> {
