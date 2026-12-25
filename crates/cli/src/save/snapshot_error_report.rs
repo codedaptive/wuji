@@ -1,7 +1,3 @@
-//! snapshot_error_report: the report of a `ccwuji snapshot` that did not happen, one arm per SnapshotError, in the
-//! cli's own words: no arm prints an inner git, op log, trailer, change ID or io error's Display, except that
-//! commit_signing_report prints a signing failure's signer output and lock_report prints an op log lock error it has no words for (any other lock error) through its own.
-
 use wuji_types::{OpResult, OplogError, SnapshotError, WUJI_CHANGE_ID_KEY};
 
 use verbs::lock::lock_report;
@@ -9,15 +5,6 @@ use verbs::report::{commit_signing_report, failure_report, repeat_head_refusal, 
 
 const VERB: &str = "snapshot";
 
-/// Refused (exit 3): an unborn HEAD and a refused path that is not UTF-8 (both reached through the snapshot forms),
-/// and a detached HEAD (save's arm: only save_head refuses one; refused all the same). Busy (exit 4): the snapshot
-/// ref moved, so nothing moved; named when the failed record's result is Stale, worded the same without a ref when it
-/// is moved, not moved or none, and when the op's step refused it, that the ref did not move and why; the op log's
-/// own lock not taken (Oplog with a Lock), through lock_report, naming its holder when it is held. Done (exit 0):
-/// the op was already done. Failure (exit 5): every other arm, naming what happened; BadSentence, ChangeIdMissing,
-/// Trailers, ChangeId, BranchMoved and IndexNotSet are save's arms, which snapshot_folder and
-/// snapshot_folder_formatted do not return, worded all the same. A Git error that is a signing failure is
-/// commit_signing_report's.
 pub fn snapshot_error_report(error: &SnapshotError) -> Report {
     match error {
         SnapshotError::UnbornHead { .. } | SnapshotError::DetachedHead { .. } => {
@@ -36,10 +23,10 @@ pub fn snapshot_error_report(error: &SnapshotError) -> Report {
                 Some(OpResult::Stale { refname, .. }) => {
                     format!("the snapshot ref {refname} moved while snapshot ran; nothing moved")
                 }
-                Some(OpResult::StepRefused { why }) => {
-                    format!("the snapshot ref did not move, refused by its step: {why}; nothing moved")
-                }
-                None | Some(OpResult::Moved) | Some(OpResult::NotMoved { .. }) => {
+                None
+                | Some(OpResult::Moved)
+                | Some(OpResult::NotMoved { .. })
+                | Some(OpResult::StepRefused { .. }) => {
                     "the snapshot ref moved while snapshot ran; nothing moved".to_string()
                 }
             };

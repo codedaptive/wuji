@@ -289,10 +289,11 @@ fn disk_names_an_unreadable_folder_with_its_readable_step() {
     let w = World::new();
     let folder = made_request(&w, "disk-unreadable", &w.s.f.root);
     let denied = DeniedAccess::new(&folder);
-    let why = match fs::read_dir(&folder) {
+    let io = match fs::read_dir(&folder) {
         Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => e.to_string(),
         _ => panic!("this test needs a non-root user: read_dir on the folder did not answer PermissionDenied"),
     };
+    let why = format!("{}: {io}", folder.display());
     let path = folder.display();
     let step = format!("make {path} readable by this user, then repeat ccwuji disk --actor <name>");
     let line = format!("{path} was not measured: it cannot be read: {why}; next: {step}");

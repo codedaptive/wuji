@@ -6,7 +6,7 @@ use wuji_types::{HeldFolder, SetAsideSwept, SweepBuildOutcome, SweptRefs, Unreac
 use super::sweep_report;
 use verbs::report::{ExitCode, OutValue, Report};
 
-const DENIED: &str = "Permission denied (os error 13)";
+const DENIED: &str = "/w/locked: Permission denied (os error 13)";
 const VOLUME: &str = "/v is on volume 9, the record names 7";
 const WORK: &str = "its last snapshot holds work its branch lacks";
 
@@ -80,7 +80,7 @@ fn sweep_report_unreadable_cases() {
                     "swept",
                     &[
                         "removed build dir /w/fix-1/target",
-                        "left unreadable folder /w/locked: Permission denied (os error 13)",
+                        "left unreadable folder /w/locked: /w/locked: Permission denied (os error 13)",
                         "freed 2048 bytes of build dirs",
                     ],
                     "make each readable by this user, then sweep again",
@@ -99,7 +99,7 @@ fn sweep_report_unreadable_cases() {
                 (
                     "nothing-to-sweep",
                     &[
-                        "left unreadable folder /w/locked: Permission denied (os error 13)",
+                        "left unreadable folder /w/locked: /w/locked: Permission denied (os error 13)",
                         "nothing to sweep",
                         "freed 0 bytes of build dirs",
                     ],
@@ -120,7 +120,7 @@ fn sweep_report_unreadable_cases() {
                     "nothing-to-sweep",
                     &[
                         "left unreachable folder /v/fix: /v is on volume 9, the record names 7",
-                        "left unreadable folder /w/locked: Permission denied (os error 13)",
+                        "left unreadable folder /w/locked: /w/locked: Permission denied (os error 13)",
                         "nothing to sweep",
                         "freed 0 bytes of build dirs",
                     ],
@@ -141,7 +141,7 @@ fn sweep_report_unreadable_cases() {
                     "nothing-to-sweep",
                     &[
                         "left gone folder /w/held: its last snapshot holds work its branch lacks",
-                        "left unreadable folder /w/locked: Permission denied (os error 13)",
+                        "left unreadable folder /w/locked: /w/locked: Permission denied (os error 13)",
                         "nothing to sweep",
                         "freed 0 bytes of build dirs",
                     ],

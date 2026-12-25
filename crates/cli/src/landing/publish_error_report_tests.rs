@@ -169,6 +169,31 @@ fn push_refusals_report_why_and_the_landing_state() {
 }
 
 #[test]
+fn a_checked_out_branch_is_refused_with_pushed_false_last() {
+    let error = PublishError::CheckedOut { branch: "main".to_string(), paths: vec![PathBuf::from("/work/main")] };
+    assert_eq!(
+        publish_error_report(&error, &refs()),
+        Report {
+            verb: "publish".to_string(),
+            exit: ExitCode::Refused,
+            outcome: "checked-out".to_string(),
+            lines: vec![
+                "main is checked out at /work/main, so moving it would leave that checkout's files behind the branch"
+                    .to_string(),
+                "nothing was pushed or moved".to_string(),
+            ],
+            owner: Some("whoever works in /work/main".to_string()),
+            next: "git -C /work/main switch --detach, then repeat the same command".to_string(),
+            fields: vec![
+                ("branch".to_string(), OutValue::Text("main".to_string())),
+                ("checked_out".to_string(), OutValue::Texts(vec!["/work/main".to_string()])),
+                ("pushed".to_string(), OutValue::Bool(false)),
+            ],
+        }
+    );
+}
+
+#[test]
 fn a_missing_remote_branch_is_refused_naming_remote_and_branch() {
     let error = PublishError::RemoteMissing { remote: "upstream".to_string(), refname: "refs/heads/main".to_string() };
     assert_eq!(

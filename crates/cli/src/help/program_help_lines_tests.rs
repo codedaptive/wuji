@@ -4,6 +4,8 @@ use crate::savings::savings_help_lines;
 
 const STATUS_ROW: &str = "  status                                                                              where you are, what you changed, \
                           whether your zone moved, anything conflicted, and the next step";
+const SAVE_PUSH_ROW: &str = "  save-push [\"<sentence>\"]                                                            push your request's branch to the checkpoint remote and check it is there; \
+                             with a sentence, save first";
 const INSTALL_ROW: &str = "  install, uninstall                                                                  place ccwuji and offer skill \
                            wiring; remove what install placed";
 const FOLDER_ROW: &str = "  folder zone|restart|request|remove|attempts|keep|drop|refresh|release|widen|narrow  make, refresh and remove zone, request and attempt folders; release a request from its partners; widen a folder for one run, then narrow it";
@@ -33,8 +35,11 @@ fn the_headings_follow_an_empty_line_in_order() {
 }
 
 #[test]
-fn the_status_row_is_padded_to_the_longest_term() {
-    assert_eq!(program_help_lines()[3], STATUS_ROW);
+fn the_agent_rows_are_padded_to_the_longest_term() {
+    let lines = program_help_lines();
+    for (index, row) in [(3, STATUS_ROW), (5, SAVE_PUSH_ROW)] {
+        assert_eq!(lines[index], row, "row {index}");
+    }
 }
 
 #[test]

@@ -1,8 +1,8 @@
 use wuji_types::{LandError, LandRefs, OpPhase, OplogError, PublishError};
 
 use super::{
-    git_failure_line, hotfix_refusal_words, land_error_report, landing_refusal, landing_state_error_report,
-    oplog_failure_report, squash_error_report, PUBLISH_AGAIN,
+    checked_out_report, git_failure_line, hotfix_refusal_words, land_error_report, landing_refusal,
+    landing_state_error_report, oplog_failure_report, squash_error_report, PUBLISH_AGAIN,
 };
 use verbs::lock::busy_lock_report;
 use verbs::report::{failure_report, OutValue, Report};
@@ -24,6 +24,11 @@ pub fn publish_error_report(error: &PublishError, refs: &LandRefs) -> Report {
         PublishError::Oplog(OplogError::Lock(lock)) => busy_lock_report(VERB, lock, EARLIER_STEP),
         PublishError::Oplog(error @ OplogError::Git(_)) => oplog_failure_report(VERB, error),
         PublishError::Oplog(_) => failure_report(VERB, "the op log could not be written"),
+        PublishError::CheckedOut { branch, paths } => {
+            let mut report = checked_out_report(VERB, branch, paths);
+            report.fields.push(("pushed".to_string(), OutValue::Bool(false)));
+            report
+        }
         PublishError::PushRefused { refname, refusal } => {
             let words = hotfix_refusal_words(refusal);
             let mut report = landing_refusal(

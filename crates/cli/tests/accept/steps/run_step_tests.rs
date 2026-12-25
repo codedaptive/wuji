@@ -9,7 +9,15 @@ fn unset(_: &str) -> Option<OsString> {
 }
 
 fn spec(body: StepBody) -> StepSpec {
-    StepSpec { number: 9, title: "a test step", order: "ACCEPT-0", gate: Gate::Always, body: Some(body) }
+    StepSpec {
+        number: 9,
+        title: "a test step",
+        order: "ACCEPT-0",
+        gate: Gate::Always,
+        body: Some(body),
+        world: World::new,
+        fixture_failed: None,
+    }
 }
 
 fn line(ok: bool, did: &str, saw: &str) -> Line {
@@ -54,4 +62,26 @@ fn a_body_with_one_failed_check_fails() {
         block.lines,
         vec![line(false, "one check", "did not hold"), line(true, "removed the throwaway repositories", "removed")]
     );
+}
+
+fn no_world() -> std::io::Result<World> {
+    Err(std::io::Error::other("no world"))
+}
+
+fn fixture_line(checks: &mut Checks) {
+    checks.check("fixture line", false, "not made");
+}
+
+#[test]
+fn a_world_that_cannot_be_made_fails_with_the_fixture_lines_after_it() {
+    let made = line(false, "made the throwaway repositories", "no world");
+    let rows: [(&str, Option<fn(&mut Checks)>, Vec<Line>); 2] = [
+        ("no fixture_failed", None, vec![made.clone()]),
+        ("a fixture_failed", Some(fixture_line), vec![made, line(false, "fixture line", "not made")]),
+    ];
+    for (row, fixture_failed, lines) in rows {
+        let block = run_step(&StepSpec { world: no_world, fixture_failed, ..spec(one_ok) }, &unset);
+        assert_eq!(block.verdict, Verdict::Fail, "{row}");
+        assert_eq!(block.lines, lines, "{row}");
+    }
 }
