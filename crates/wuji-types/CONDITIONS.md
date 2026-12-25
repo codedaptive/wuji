@@ -971,7 +971,7 @@
 
 - Name the joined request tip and zone and say nothing moved — src/join/join_answer_display_tests.rs::joined_names_the_tip_and_zone_and_says_nothing_moved
 - Show the fast-forwarded zone ref and both tips — src/join/join_answer_display_tests.rs::fast_forwarded_names_the_zone_ref_and_both_ids
-- Show the rebased request ref and tips, name `ccwuji join` as the next step and give no test advice — src/join/join_answer_display_tests.rs::rebased_names_the_request_ref_ids_and_next_join
+- Show the rebased request ref and tips as the move only, with no next step and no test advice — src/join/join_answer_display_tests.rs::rebased_names_the_request_ref_ids_and_the_move
 - Do not imply the zone moved on rebase — src/join/join_answer_display_tests.rs::rebased_says_nothing_about_the_zone_moving
 - Omit the folder tree on a plain rebase — src/join/join_answer_display_tests.rs::rebased_from_a_plain_join_is_the_whole_text_with_no_folder_tree
 - Show the tree to move from after resolve — src/join/join_answer_display_tests.rs::rebased_from_a_resolve_names_the_folder_tree_to_move_from
