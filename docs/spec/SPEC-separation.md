@@ -7,7 +7,8 @@ Bob's scope (creator #26310) makes Wuji a version-control tool: sparse checkouts
 immediate-parent merges and remote publication, reporting VCS facts only. Workflow, queues, work-order scope and
 when to advance are Dan's, and test selection is Jin's. This file says how Wuji gets there without breaking the
 callers that run on it today: Dan, Dan 2.x and codeteam's `codeteam-land`. It changes no verb by itself. Each
-contract it names (SPEC-checkouts, C1; SPEC-land 06, C2; the C3 to C5 contracts to come) carries its own spec text.
+contract it names (SPEC-checkouts, C1; SPEC-land 06, C2; SPEC-land 08 and SPEC-checkouts "Publishing a branch",
+C3; the C4 and C5 contracts to come) carries its own spec text.
 
 ## Three events, kept apart
 1. **Standalone delivery.** The checkout model (SPEC-checkouts), the guard's VCS protections (SPEC-land 06, ADR
@@ -32,10 +33,12 @@ These reach a caller as soon as it runs a binary built after them, before any cu
   check their evidence rule, so a caller's landing flow is unchanged.
 - join in a checkout refuses a parent checked out outside Wuji, or in a Wuji checkout with unsaved changes (ADR
   0161). Zone and request joins are unchanged.
+- save-push calls push_branch in place of push_checkpoint (ADR 0162). Its request answers, lines, JSON and kept refs
+  are unchanged. `ccwuji push` is new.
 
 ## What stays
-The verbs of the scope, in a checkout and, until removal, in today's folders too: status, save, save-push (made a
-branch publication by C3), join, resolve, need, undo, absorb, snapshot; init, with origin, integration and remote
+The verbs of the scope, in a checkout and, until removal, in today's folders too: status, save, save-push, push
+(C3), join, resolve, need, undo, absorb, snapshot; init, with origin, integration and remote
 optional; `folder new` and the folder upkeep verbs C4 keeps for a checkout; disk, sweep, log, restore; guard
 install and status, guard-hook; backup and restore-backup; install, uninstall, uninit, help, `--version`.
 The op log, snapshot refs, folder records of kind `checkout`, and the guard's protections stay.
@@ -53,7 +56,7 @@ own workflow is the caller's to build, with git or its own tools.
 | zone replay and after-publish | no recursive advancement | each checkout's own next join rebases it onto its parent |
 | `overlap <zone>` | overlap is a later one-shot read-only query, not current work | none until that query is specified |
 | integration as a branch Wuji names; squash, withdraw, would-merge, rereview, land (with `--resolution`), commit-files, back-out; the landing state; `refs/wuji/squash/`, `refs/wuji/request-squash/` | landing, batches and review are workflow | the caller's flow; a checkout whose parent is the caller's integration branch joins it |
-| publish, publish-hotfix, promote | publication without batches or evidence is C3's | C3's publication of a branch to a remote, with a lease and a read-back |
+| publish, publish-hotfix, promote | publication without batches or evidence is C3's | `ccwuji push <branch>`: a leased, fast-forward-only push read back (ADR 0162) |
 | evidence add and list, the evidence rule (config `evidence`, `hotfix`), `refs/wuji/evidence/` written by Wuji, `refs/wuji/fetched/`, `refs/wuji/incoming/` | evidence is external policy (ADR 0160) | the caller's records |
 | bisect | judging a landing by a command's result is test work, Jin's | the caller's |
 | add-release, releases | release lines from a policy file are policy | the caller's (held for Bob: see ADR 0161) |

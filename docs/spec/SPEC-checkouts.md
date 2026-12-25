@@ -102,6 +102,42 @@ anything moves, never a move followed by a warning.
   0160): join's op lists the parent's move, so it passes, and no evidence rule is asked of it. Evidence stays a check
   of land, publish and publish-hotfix alone.
 
+## Publishing a branch (contract C3, ADR 0162)
+A branch reaches a remote by one leased push and a read-back, land's push_branch (SPEC-land 08). Publication carries
+no evidence, judges no rule and knows no batch: what is ready to publish is the caller's call.
+- **A checkout's own branch:** `ccwuji save-push` in the checkout (SPEC-cli 02). Its branch is rewritten by each
+  rebase, so the remote's earlier copy is kept at `refs/wuji/kept/<branch name>/<old id>` on the remote when it is the
+  branch's last verified push.
+- **Any local branch, fast-forward only:** `ccwuji push <branch> [--remote <name>] --actor <name>`, run anywhere in
+  the repository, a checkout or none. Its usual use is a parent after joins have moved it.
+  - **The remote** is `--remote`, else the config's `remote`. Neither: exit 2, outcome `bad-config`, `no remote is
+    named, so push has nowhere to push; nothing ran`, next `ccwuji push <branch> --remote <name>, or ccwuji init
+    --remote <name> --replace`.
+  - **The tip.** Under lock `join-<branch>` (the lock name rule, SPEC-oplog), after recover, the branch's tip is read;
+    the lock is released before the push, as save-push's is. `<branch>` not a local branch: exit 3, `<branch> does
+    not exist`, nothing ran.
+  - **The push** is push_branch with {kind `push`, `refs/heads/<branch>`, the tip, kept None}. The branch keeps its
+    name on the remote.
+  - **Answers.** `ref` below is `refs/heads/<branch>`.
+    - Pushed: exit 0, outcome `pushed`, `pushed <ref> to <remote>; <remote> holds <id>`, next `nothing to do`.
+    - AlreadyThere: exit 0, outcome `already-pushed`, `<ref> on <remote> is already at <id>`, next `nothing to do`.
+    - RemoteAhead: exit 0, outcome `remote-ahead`, `<remote> holds <ref> at <remote id>, which already contains
+      <id>; nothing was pushed`, next `nothing to do`. Wuji takes nothing in from the remote.
+    - Diverged: exit 3, outcome `remote-diverged`, `<remote> holds <ref> at <remote id>, which <branch> does not
+      contain; nothing was pushed, and the remote keeps its commits`, owner `whoever else pushed <ref> to <remote>`,
+      next `decide which line stands; Wuji pushes a branch only forward`. With no remote id (deleted while this ran):
+      `<ref> was deleted from <remote> while this ran; nothing was pushed`, next `ccwuji push <branch>`.
+    - NotVerified, RemoteRefused, LocalHookRefused, Unreachable and Failed: save-push's lines, outcomes, exits and
+      owners (SPEC-cli 02) without the `the commit is saved here; ` opening, each next `ccwuji push <branch>` after
+      its own fix.
+  - **JSON.** {verb: `push`, ok, outcome, next, branch, commit (the tip pushed), remote, ref, remote_commit (what
+    the remote holds at the end, null when not read), reason (as save-push's)}.
+  - **What it never does.** It never moves a local ref, never pushes a branch backward, never pushes without a lease,
+    and pushes no ref but the branch. A remote that guards the branch itself (a guarded origin on this machine
+    included) judges the push with its own hooks; its refusal is RemoteRefused.
+  - undo passes over a push's record, as over save-push's (marked with the remote, SPEC-oplog WO-oplog-2); the
+    remote is not moved back.
+
 ## Configuration
 - A checkout needs no zone and no landing configuration. `ccwuji init --actor <name>` alone writes a config: `--origin`,
   `--integration` and `--remote` become optional. A verb that needs one of them (the landing verbs, save-push's
@@ -116,6 +152,8 @@ anything moves, never a move followed by a warning.
   by someone else meanwhile is refused (exit 4), never overwritten.
 - A worktree that is not a Wuji folder is never written to. A move that would leave any folder's files behind its
   branch, Wuji's or not, is refused before it is made (above).
+- On a remote Wuji writes only the branch a push or save-push names, leased, and a save-push's kept ref, created
+  where it was absent. It never deletes or moves back a remote ref.
 
 ## No outside program
 No checkout verb starts or reads Dan, Ting, Jin or any program but git, with one exception: save runs the formatter
@@ -128,7 +166,9 @@ save starts none. A team setting such as `CODETEAM_SESSION` changes no answer of
 | WO-folders-checkout | the `checkout` record kind and make_checkout_folder (branch and start given) | nothing |
 | WO-join-checkout | join and resolve on a parent ref in place of a zone name; no partners, no origin clip | nothing |
 | WO-cli-checkout | `folder new`, the agent verbs in a checkout, the attached-parent refusal, init's optional keys | the two above |
-| ACCEPT-6 | the standalone drive (ACCEPT 06) | WO-cli-checkout |
+| WO-land-push-branch | push_checkpoint becomes push_branch (SPEC-land 08, ADR 0162), with its LandOps row; save-push's request answers unchanged | nothing |
+| WO-cli-push | `ccwuji push`, and save-push in a checkout | WO-land-push-branch, WO-cli-checkout |
+| ACCEPT-6 | the standalone drive (ACCEPT 06) | WO-cli-checkout, WO-cli-push |
 
 ## Tests
 - ZUT: the record's encode and decode for a checkout; the refusals of `folder new` as data; the join decision (parent
@@ -137,4 +177,7 @@ save starts none. A team setting such as `CODETEAM_SESSION` changes no answer of
   join cases on a throwaway repository, with a grandparent branch left unmoved in each; a parent checked out in a
   Wuji checkout with an unsaved change is refused with nothing moved, and after a save there the join moves the
   parent and that folder follows; save in a folder left behind its branch refuses until the move is finished.
+- push (cli, ZIT, a throwaway bare remote): each answer of "Publishing a branch" with its exit and JSON; no remote
+  named is bad-config with nothing run; a branch moved by a join and then pushed is on the remote at its tip, read
+  back.
 - End to end: ACCEPT 06.

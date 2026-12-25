@@ -106,7 +106,7 @@ Rules for every order:
 | WO-land-6 the guard | 06-guard.md | WO-oplog-9 (WUJI_OP), WO-gitio-13 (hooks path) |
 | WO-land-7 bisect | 07-bisect.md | WO-gitio-13 (first_parent_list); a gitio fill of the probe worktree; snapshot's exported runner (WO-snapshot-5) |
 | WO-land-8 backup to the remote | 08-backup.md | WO-gitio-13 |
-| WO-land-8c push_checkpoint, for ccwuji save-push (ADR 0128) | 08-backup.md | WO-gitio-push-unreachable (GitError is_unreachable, is_pre_push_refusal); gitio ls_remote, push_labelled, is_ancestor and oplog's remote intents and history are built |
+| WO-land-8c push_checkpoint, for ccwuji save-push (ADR 0128); WO-land-push-branch makes it push_branch (ADR 0162, SPEC-checkouts) | 08-backup.md | WO-gitio-push-unreachable (GitError is_unreachable, is_pre_push_refusal); gitio ls_remote, push_labelled, is_ancestor and oplog's remote intents and history are built |
 | WO-gitio-13, WO-oplog-9 | 09-below.md | - |
 | WO-land-10 evidence: the record, the rule, the checks in land, publish and the guard (ADR 0031) | 10-evidence.md | WO-land-3, WO-land-4, WO-land-6 |
 | WO-land-11 a hotfix publish, and the zones after it (ADR 0048) | 11-hotfix.md | WO-land-4, WO-land-5, WO-land-6, WO-land-10 |

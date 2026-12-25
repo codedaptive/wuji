@@ -773,6 +773,7 @@ open_intent, recover, with_lock, with_lock_notifying, new_op_id and apply_protec
 | `culprit_resolution(commit) -> Result<Option<Oid>, BisectError>` | culprit_resolution |
 | `backup(refs, actor) -> Result<Backup, BackupError>` | backup |
 | `restore_backup(refs, host, actor) -> Result<Vec<Restored>, BackupError>` | restore_backup |
+| `push_branch(remote, plan: PushPlan) -> BranchPush` (ADR 0162) | push_branch |
 | `promote(refs, protected, branch, commit, actor) -> Result<Promoted, PromoteError>` | promote |
 | `answer_rereview(reviewed, new) -> Result<RereviewAnswer, RereviewError>` | answer_rereview |
 | `withdraw(refs, zone, actor) -> Result<WithdrawAnswer, WithdrawError>` | withdraw |
