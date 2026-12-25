@@ -66,6 +66,16 @@ fn mixed_call_adds_and_logs_only_the_path_not_yet_needed() {
     assert_eq!(log.records.iter().map(|r| r.path.as_str()).collect::<Vec<_>>(), ["needed", "other"]);
 }
 
+#[test]
+fn a_batch_is_checked_out_by_one_sparse_add() {
+    let (f, path) = folder();
+    f.git.fail_once_after("sparse_add", 1, GitError::refusal(vec!["sparse_add".into()], "second call"));
+    need_waiting(f.git, folder_log!(f), &*f.files, &path, &["other".into(), "needed".into(), "kit/dependency".into()], "bilby", FOLDERS_WAIT).unwrap();
+    assert_eq!(f.git.sparse_list(&path).unwrap(), ["kit/dependency", "kit/zone", "needed", "other"].map(PathBuf::from));
+    let next = need_waiting(f.git, folder_log!(f), &*f.files, &path, &["kit/zone".into()], "bilby", FOLDERS_WAIT);
+    assert!(matches!(next, Err(FolderError::Git(_))), "the batch made no sparse_add, or the fault was not armed: {next:?}");
+}
+
 macro_rules! refusal_case {
     ($name:ident, $paths:expr, $refused:expr) => {
         #[test]

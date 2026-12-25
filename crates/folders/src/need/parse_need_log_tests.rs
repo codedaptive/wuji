@@ -19,6 +19,12 @@ fn parse_need_log_cases() {
         ("missing", r#"{"time":1,"zone":"red","request":"one","path":"needed","gap":true}"#),
         ("extra", r#"{"time":1,"zone":"red","request":"one","path":"needed","gap":true,"actor":"bilby","extra":1}"#),
         ("repeated", r#"{"time":1,"zone":"red","request":"one","path":"needed","gap":true,"actor":"bilby","zone":"red"}"#),
+        ("repeated, one missing", r#"{"time":1,"zone":"red","request":"one","path":"needed","gap":true,"zone":"red"}"#),
+        ("not an object", r#"["time","zone","request","path","gap","actor"]"#),
+        ("request type", r#"{"time":1,"zone":"red","request":1,"path":"needed","gap":true,"actor":"bilby"}"#),
+        ("zone type", r#"{"time":1,"zone":null,"request":"one","path":"needed","gap":true,"actor":"bilby"}"#),
+        ("path type", r#"{"time":1,"zone":"red","request":"one","path":["needed"],"gap":true,"actor":"bilby"}"#),
+        ("actor type", r#"{"time":1,"zone":"red","request":"one","path":"needed","gap":true,"actor":true}"#),
     ];
     for (name, line) in bad {
         let text = format!("{first}\n{line}\n{second}\n");
@@ -27,6 +33,7 @@ fn parse_need_log_cases() {
     for (name, text, expected) in [
         ("empty", String::new(), NeedLog::default()),
         ("good and blank", format!("\n  \t\n{first}\n{second}\n\n"), NeedLog { records: records.clone(), unreadable: 0 }),
+        ("whole tail", format!("{first}\n{second}"), NeedLog { records: records.clone(), unreadable: 0 }),
         ("torn tail", format!("{first}\n{{\"time\":2"), NeedLog { records: vec![records[0].clone()], unreadable: 1 }),
     ] {
         assert_eq!(parse_need_log(&text), expected, "{name}");
