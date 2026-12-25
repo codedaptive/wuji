@@ -15,7 +15,7 @@ fn move_old_refs() {
     assert!(git.list_refs("refs/mortar/").unwrap().is_empty());
     log.set_old_folder(Some(PathBuf::from("mortar")));
     assert!(matches!(log.move_old_refs("ccwuji"),
-        Err(RenameError::FolderNotMoved { old }) if old == PathBuf::from("mortar")));
+        Err(RenameError::FolderNotMoved { old }) if old == std::path::Path::new("mortar")));
     log.set_old_folder(None);
     assert_eq!(log.move_old_refs("ccwuji").unwrap(), None);
     assert!(log.read_op_log().unwrap().records.is_empty());
