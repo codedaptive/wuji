@@ -931,6 +931,10 @@
 - List submodules with checkout instructions — src/join/join_answer_display_tests.rs::files_written_lists_the_submodules_with_their_step
 - List skipped paths before submodules — src/join/join_answer_display_tests.rs::files_written_lists_the_skipped_paths_then_the_submodules
 
+## JOIN_STATE
+
+- Name the recorded pause join_state — src/join/join_state_name_tests.rs::the_name_is_join_state
+
 ## DEFAULT_SIZE_CAP
 
 - Is 5,242,880 bytes — src/snapshot/default_size_cap_tests.rs::default_size_cap_is_5_242_880_bytes
@@ -1217,8 +1221,8 @@
 - Refuse a dot component inside a longer path — src/folders/sparse_paths_tests.rs::refuses_dot_dotdot_and_empty_components["a/./b"]
 - Refuse an empty interior component — src/folders/sparse_paths_tests.rs::refuses_dot_dotdot_and_empty_components["a//b"]
 - Name an invalid needed path even when the work-order paths are valid — src/folders/sparse_paths_tests.rs::a_refusal_in_the_needed_list_names_its_path
-- Refuse a path that starts with '!' or holds any of * ? [ ], naming the path, as a git pattern — src/folders/sparse_paths_tests.rs::a_refusal_in_the_needed_list_names_its_path
-- Keep a '!' that does not lead the path — src/folders/sparse_paths_tests.rs::either_list_alone_is_enough
+- Refuse a path that starts with '!' or holds any of * ? [ ] in either list, naming the path, as a git pattern — src/folders/sparse_paths_tests.rs::refuses_a_git_pattern
+- Keep a '!' that does not lead the path — src/folders/sparse_paths_tests.rs::keeps_a_bang_inside_a_name
 
 ## zone_branch
 

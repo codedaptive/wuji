@@ -22,7 +22,6 @@ fn unions_sorts_and_dedupes() {
 fn either_list_alone_is_enough() {
     assert_eq!(sparse_paths(&[], &list(&["docs/"])).unwrap(), list(&["docs"]));
     assert_eq!(sparse_paths(&list(&["src"]), &[]).unwrap(), list(&["src"]));
-    assert_eq!(sparse_paths(&list(&["a!b"]), &[]).unwrap(), list(&["a!b"]));
 }
 
 #[test]
@@ -73,7 +72,10 @@ fn refuses_dot_dotdot_and_empty_components() {
 fn a_refusal_in_the_needed_list_names_its_path() {
     let err = sparse_paths(&list(&["ok"]), &list(&["../up"])).unwrap_err();
     assert_eq!(err.reason, "sparse path \"../up\" has a \".\", \"..\" or empty component");
+}
 
+#[test]
+fn refuses_a_git_pattern() {
     let rows = [
         ("a*", "sparse path \"a*\" is a git pattern"),
         ("a?", "sparse path \"a?\" is a git pattern"),
@@ -86,9 +88,15 @@ fn a_refusal_in_the_needed_list_names_its_path() {
         ("crates/*/src", "sparse path \"crates/*/src\" is a git pattern"),
     ];
     for (path, reason) in rows {
+        assert_eq!(refused(&[path]), reason, "{path:?} work-order");
         let err = sparse_paths(&list(&["ok"]), &list(&[path])).unwrap_err();
-        assert_eq!(err.reason, reason, "{path:?}");
+        assert_eq!(err.reason, reason, "{path:?} needed");
     }
+}
+
+#[test]
+fn keeps_a_bang_inside_a_name() {
+    assert_eq!(sparse_paths(&list(&["a!b"]), &[]).unwrap(), list(&["a!b"]));
 }
 
 #[test]

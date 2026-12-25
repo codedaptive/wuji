@@ -96,6 +96,8 @@ mod join_run_error_display_restore_tests;
 #[cfg(test)]
 mod join_run_error_display_tests;
 #[cfg(test)]
+mod join_state_name_tests;
+#[cfg(test)]
 mod onto_found_tests;
 #[cfg(test)]
 mod recorded_base_tests;
