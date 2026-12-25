@@ -3,8 +3,8 @@ use wuji_api::OplogStore;
 use super::read_lock_file::read_lock_file;
 use super::take_over_stale_lock::take_over_stale_lock;
 use super::write_new_lock_file::write_new_lock_file;
-use wuji_types::{LockName, LockError, LockRecord};
-use super::{decide_lock_staleness, lock_path_in, AcquiredLock, LockStaleness};
+use wuji_types::{decide_lock_staleness, LockError, LockName, LockRecord, LockStaleness};
+use super::{lock_path_in, AcquiredLock};
 
 const ATTEMPTS: usize = 3;
 

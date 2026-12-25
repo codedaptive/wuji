@@ -7,7 +7,6 @@ mod classify_lock_file;
 mod clear_dead_locks;
 mod clear_dead_locks_in;
 mod current_lock_record;
-mod decide_lock_staleness;
 mod decide_lock_wait;
 mod decode_lock_record;
 mod encode_lock_record;
@@ -19,7 +18,6 @@ mod lock_file_kind;
 mod lock_member_kind;
 mod lock_path;
 mod lock_path_in;
-mod lock_staleness;
 mod lock_wait;
 mod next_ticket_order;
 mod order;
@@ -81,10 +79,8 @@ pub use release_lock_in::release_lock_in;
 
 pub(crate) use acquire_waiting::acquire_waiting;
 pub(crate) use current_lock_record::current_lock_record;
-pub(crate) use decide_lock_staleness::decide_lock_staleness;
 pub(crate) use decide_lock_wait::decide_lock_wait;
 pub(crate) use encode_lock_record::encode_lock_record;
-pub(crate) use lock_staleness::LockStaleness;
 pub(crate) use lock_wait::LockWait;
 pub(crate) use takeover_guard_path::takeover_guard_path;
 
