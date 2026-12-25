@@ -49,7 +49,7 @@ minutes; moot-sized runs only when Bob says.
 | ACCEPT-3 nothing lost, nothing twice | 03-kill.md | ACCEPT-1's verbs; `ccwuji log` (built) |
 | ACCEPT-4 the agent test | 04-agent.md | WO-cli-4 undo; the agent verbs |
 | ACCEPT-5 disk | 05-disk.md | `ccwuji disk`, `ccwuji snapshot` (WO-cli-5); Bob's word |
-| ACCEPT-6 standalone Wuji: sparse checkouts sharing dependencies, either order, immediate parent only, no Dan or Ting | 06-standalone.md | WO-cli-checkout (SPEC-checkouts) |
+| ACCEPT-6 standalone Wuji: sparse checkouts sharing dependencies, either order, immediate parent only, no Dan or Ting | 06-standalone.md | WO-cli-checkout, WO-cli-config-optional and WO-cli-push (SPEC-checkouts "Orders"; case 6 needs push) |
 
 Every verb the Done list needs is on main (WO-cli-4, -5 and -6 published by 2026-11-17); Steps 0-4 pass on main
 eabaf943. Step 5's drive is WO-cli-accept-5.
