@@ -72,18 +72,35 @@ the lock name rule as a zone's join lock is (SPEC-oplog), and has run oplog reco
   checkout's own next join.
 
 ## Who else sees the parent move
-- **A Wuji checkout on the parent branch** (the parent is itself a checkout's branch) follows the move, as a zone
-  folder follows its zone branch today (SPEC-cli 06 "Zone folders follow their branch", ADR 0057): the folder moves
-  from the old tip to the new one under its own lock. A move refused for local changes in the way leaves the ref
-  move standing and adds one line, `checkout <path> not moved: <why>`, with the refusal's next.
+One rule covers every folder that has the parent checked out (ADR 0161): a join never leaves a folder's files behind
+its branch, and never writes into a folder that is not Wuji's. A folder that would be left behind is a refusal before
+anything moves, never a move followed by a warning.
+- **A Wuji checkout on the parent branch** (the parent is itself a checkout's branch) follows the move when nothing
+  in it is unsaved. Before any move, join takes that folder's own lock (after `join-<parent>`) and reads its status.
+  - **Unsaved changes in its cone:** refused before anything moves, outcome `checked-out`, the line `<parent> is
+    checked out in checkout <path>, which has unsaved changes, so moving it would leave them behind the branch`, next
+    `cd <path> && ccwuji save, then repeat the same command` (the next reaches that folder by cd, ADR 0085). Nothing
+    moves.
+  - **Clean:** the parent moves, then the folder moves from the old tip to the new one under the lock it still holds,
+    by the zone folder's move (SPEC-cli 06 "Zone folders follow their branch", ADR 0057).
+  - **That folder's move still fails** (an edit written between the status read and the move, or a git failure):
+    the ref move stands, since moving it back is a backward move, and join adds the line `checkout <path> not moved:
+    <why>`. The folder is then behind its branch, and its own agent verbs finish the move first, as a keep's
+    unfinished move is finished (ADR 0073), by the integration folder's rule (SPEC-cli 06: the folder's index tree
+    equals the tree of the old value of the last op that moved its branch). Until it is finished, save in that
+    folder refuses, exit 3, naming the files in the way, so no commit there can undo the move.
 - **Any other worktree attached to the parent** (a worktree that is not a Wuji folder, such as the repository's
   main folder with `main` checked out): join refuses before anything moves, as ADR 0157 refuses publish: outcome
   `checked-out`, one line per path, `<parent> is checked out at <path>, so moving it would leave that checkout's
   files behind the branch`, next `git -C <path> switch --detach, then repeat the same command`. The check is SPEC-land
   04's attached_checkouts, here for the parent.
+  This keeps creator's disposition for attached checkouts (refuse, no automatic sync of a folder Wuji does not own).
+  The repository's main folder is the common case: with the parent checked out there, every join into that parent
+  is refused until the folder is detached or moved to another branch. Wuji does not detach it.
 - **The guard.** When the guard is installed and holds the parent (the origin, integration or a protected branch),
-  join's move goes through the guard as every Wuji op does, and its refusal stands. Which of the guard's rules are
-  VCS protections and which are policy is the next contract's.
+  join's move goes through the guard as every Wuji op does. The guard holds VCS protections only (SPEC-land 06, ADR
+  0160): join's op lists the parent's move, so it passes, and no evidence rule is asked of it. Evidence stays a check
+  of land, publish and publish-hotfix alone.
 
 ## Configuration
 - A checkout needs no zone and no landing configuration. `ccwuji init --actor <name>` alone writes a config: `--origin`,
@@ -97,12 +114,13 @@ the lock name rule as a zone's join lock is (SPEC-oplog), and has run oplog reco
   moves a branch it did not make, except a parent moved forward by a join.
 - Nothing is moved backward and nothing is forced. Every move is an op with its old value checked, so a branch moved
   by someone else meanwhile is refused (exit 4), never overwritten.
-- A worktree that is not a Wuji folder is never written to; when a move would leave one stale, the move is refused
-  (above).
+- A worktree that is not a Wuji folder is never written to. A move that would leave any folder's files behind its
+  branch, Wuji's or not, is refused before it is made (above).
 
 ## No outside program
-No checkout verb starts or reads Dan, Ting, Jin or any program but git. A team setting such as `CODETEAM_SESSION`
-changes no answer of a checkout verb.
+No checkout verb starts or reads Dan, Ting, Jin or any program but git, with one exception: save runs the formatter
+the repository's own config names (the save rules above), as save does in every folder. With no formatter configured,
+save starts none. A team setting such as `CODETEAM_SESSION` changes no answer of a checkout verb.
 
 ## Orders
 | Order | What | Needs first |
@@ -116,5 +134,7 @@ changes no answer of a checkout verb.
 - ZUT: the record's encode and decode for a checkout; the refusals of `folder new` as data; the join decision (parent
   at base, moved, conflict, repeat) from the tips as data.
 - ZIT: folders, a checkout made on a throwaway repository is sparse to its paths and on its branch; join, the four
-  join cases on a throwaway repository, with a grandparent branch left unmoved in each.
+  join cases on a throwaway repository, with a grandparent branch left unmoved in each; a parent checked out in a
+  Wuji checkout with an unsaved change is refused with nothing moved, and after a save there the join moves the
+  parent and that folder follows; save in a folder left behind its branch refuses until the move is finished.
 - End to end: ACCEPT 06.

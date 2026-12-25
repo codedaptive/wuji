@@ -25,7 +25,10 @@ asserted, never timing. Every check reads state with plain git. The step always 
    equal to case 2's.
 4. **Immediate parent only.** A checkout `../c` cut from `work-a` (`--parent work-a`) saves and joins: `work-a` moves,
    and `main` and `grand` do not. In every case, every ref outside the checkout's branch and its parent is read before
-   and after each command and is unchanged (`grand` always; `main` in this case).
+   and after each command and is unchanged (`grand` always; `main` in this case). `../a`, which has `work-a` checked
+   out, follows the join: its HEAD and files are at `work-a`'s new tip and its status is clean. Before that join, a
+   run with an unsaved change in `../a` answers exit 3, `checked-out`, naming `../a`, and no ref moves; after
+   `ccwuji save` in `../a`, the join in `../c` goes through (Rebased onto `work-a`, then Joined).
 5. **An attached parent is refused.** The main folder is switched to `main`; a join that would move `main` answers exit
    3, `checked-out`, naming the main folder, and no ref moves. After `git switch --detach` there, the same join goes
    through.

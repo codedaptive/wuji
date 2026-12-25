@@ -1,0 +1,72 @@
+---
+version: v0.1
+---
+# SPEC separation: standalone Wuji, its callers' cutover, and what leaves (ADR 0161)
+
+Bob's scope (creator #26310) makes Wuji a version-control tool: sparse checkouts, ancestry, saves, conflicts,
+immediate-parent merges and remote publication, reporting VCS facts only. Workflow, queues, work-order scope and
+when to advance are Dan's, and test selection is Jin's. This file says how Wuji gets there without breaking the
+callers that run on it today: Dan, Dan 2.x and codeteam's `codeteam-land`. It changes no verb by itself. Each
+contract it names (SPEC-checkouts, C1; SPEC-land 06, C2; the C3 to C5 contracts to come) carries its own spec text.
+
+## Three events, kept apart
+1. **Standalone delivery.** The checkout model (SPEC-checkouts), the guard's VCS protections (SPEC-land 06, ADR
+   0160), remote publication of a branch (C3) and the commands, help and docs for them (C4) are specified and built,
+   and ACCEPT 06 passes. They are additions: one binary holds the checkout verbs beside every verb a caller uses
+   today, and nothing in "What leaves" below is removed. It ships as the next 1.x.0 only when a release is asked for.
+2. **Each caller's cutover.** Each caller moves its own calls from the rows below to their replacements, on its own
+   branch, proves them on existing work with the new binary beside its pinned one, and then moves its pin. Until it
+   does, its pinned binary (1.3.1 today) runs it unchanged. Callers cut over one at a time and in any order; Wuji
+   waits on none of them.
+3. **Removal.** One later contract (C5) takes out every row of "What leaves" in one set, with no alias, bridge or
+   fallback kept for a caller (ADR 0141). It is cut only after every caller above has cut over, and its date is
+   Bob's.
+
+## What standalone delivery changes for a caller still on today's verbs
+These reach a caller as soon as it runs a binary built after them, before any cutover:
+- No line or next advises running, waiting for or judging tests (ADR 0156). A JoinError's Display drops its trailing
+  `; run ccwuji join`; the advice comes as the next line.
+- publish, publish-hotfix and a moving promote refuse a branch checked out in a worktree outside Wuji: exit 3,
+  outcome `checked-out`, next `git -C <path> switch --detach, then repeat the same command` (ADR 0157).
+- The guard judges no evidence rule and reads no `config.json` (ADR 0160). land, publish and publish-hotfix still
+  check their evidence rule, so a caller's landing flow is unchanged.
+- join in a checkout refuses a parent checked out outside Wuji, or in a Wuji checkout with unsaved changes (ADR
+  0161). Zone and request joins are unchanged.
+
+## What stays
+The verbs of the scope, in a checkout and, until removal, in today's folders too: status, save, save-push (made a
+branch publication by C3), join, resolve, need, undo, absorb, snapshot; init, with origin, integration and remote
+optional; `folder new` and the folder upkeep verbs C4 keeps for a checkout; disk, sweep, log, restore; guard
+install and status, guard-hook; backup and restore-backup; install, uninstall, uninit, help, `--version`.
+The op log, snapshot refs, folder records of kind `checkout`, and the guard's protections stay.
+
+## What leaves, and what replaces it for a caller
+Each row leaves at removal (event 3). "The caller" is Dan, Dan 2.x or codeteam-land: a replacement in the caller's
+own workflow is the caller's to build, with git or its own tools.
+
+| Leaves | Why (Bob's scope) | Replacement |
+|---|---|---|
+| `zone/<zone>` branches as a level Wuji names; `zone set`; `folder zone`, `folder restart` | Wuji knows one relation, a checkout's parent; levels are workflow | a branch the caller names, and a checkout with `--parent` that branch (SPEC-checkouts) |
+| request folders: `folder request`, `req/<zone>/<order>` branches, the request record kind | work orders are Dan's | `ccwuji folder new <path> --parent <branch> --branch <name> --paths ...` |
+| attempt folders: `folder attempts`, their branches and record kind | queue and retry policy is Dan's | checkouts the caller makes and removes |
+| partners: `--with`, `folder release`, partner sets | independent edits sharing dependencies land in either order (ACCEPT 06) | none needed: each checkout joins its parent on its own |
+| zone replay and after-publish | no recursive advancement | each checkout's own next join rebases it onto its parent |
+| `overlap <zone>` | overlap is a later one-shot read-only query, not current work | none until that query is specified |
+| integration as a branch Wuji names; squash, withdraw, would-merge, rereview, land (with `--resolution`), commit-files, back-out; the landing state; `refs/wuji/squash/`, `refs/wuji/request-squash/` | landing, batches and review are workflow | the caller's flow; a checkout whose parent is the caller's integration branch joins it |
+| publish, publish-hotfix, promote | publication without batches or evidence is C3's | C3's publication of a branch to a remote, with a lease and a read-back |
+| evidence add and list, the evidence rule (config `evidence`, `hotfix`), `refs/wuji/evidence/` written by Wuji, `refs/wuji/fetched/`, `refs/wuji/incoming/` | evidence is external policy (ADR 0160) | the caller's records |
+| bisect | judging a landing by a command's result is test work, Jin's | the caller's |
+| add-release, releases | release lines from a policy file are policy | the caller's (held for Bob: see ADR 0161) |
+| config keys `zones` and `integration` | levels and landing are workflow | none; `remote` stays for publication |
+
+## Data at removal
+Removal deletes and rewrites nothing an earlier Wuji wrote (ADR 0141: no data deletion is authorized):
+- `zone/*` and `req/*` branches, and the refs under `refs/wuji/` that the removed verbs wrote, stay as plain git refs.
+  No verb reads or moves them. The guard still refuses any move of a ref under `refs/wuji/evidence/`, so a record
+  stands as written. `uninit` still clears what Wuji made, as SPEC-cli 09 says.
+- A folder whose record is of a removed kind (zone, request, attempt) keeps its files, its branch and its commits.
+  C5 says how the verbs answer it, adding no reader of the old kinds beyond that answer (ADR 0141).
+
+## Who answers callers
+Orc-Wuji takes each caller's inventory and cutover questions and answers them from this file and the contracts it
+names. A row a caller needs that this file does not cover is a question for the designer, with the caller's call site.

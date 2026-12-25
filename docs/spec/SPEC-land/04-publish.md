@@ -129,7 +129,9 @@ that checkout's files.
 - **Publish, both forms.** Every run, a repeat included, makes the check for the origin branch after the evidence
   check and before its first write (step 1's intent, or with push off step 2). Any path: `CheckedOut {branch,
   paths}`, a PublishError beside PushRefused. Nothing is pushed, no intent is opened, nothing moves, and the
-  landing stays in flight. A publish that answers NothingToPublish moves nothing and makes no check.
+  landing stays in flight. A publish that answers NothingToPublish moves nothing and makes no check. A repeat with
+  push on first settles an earlier run's open push intent (it reads the remote and closes the intent, moving no
+  branch; "Kill between step 1 and 2" above), then makes the evidence and attached checks, as 14 says for promote.
 - **Into a guarded origin on this machine** (step 1 above), the origin's branch moves in the origin's own
   repository, so publish also makes the check there, on the origin's worktree list, under the origin's `land` and
   before the incoming push. Its refusal is the same `CheckedOut`, its paths in the origin's repository.
