@@ -872,6 +872,9 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
     as it leaves out an Exclude, as gitio takes only the files git does not ignore (SPEC-gitio
     snapshot_tree_excluding). folder_move_with_receipts overwrites it when it is in the way, as git does (Folder
     moves, below). StatusPaths carries no ignored list.
+  - It can be made bare (ADR 0150): worktree_list's first entry is then bare, git_dir in the store answers its
+    common dir, and toplevel there fails as git's does in a bare store, a GitError with exit code 128 and git's
+    `fatal: this operation must be run in a work tree`. A linked folder added to it answers its own top as before.
   - It can set a folder's HEAD to the all-zero id. It then answers as gitio does: worktree_list gives that folder's
     `head` as None, as gitio reads git's null id (SPEC-gitio worktree_list), and `head(folder)` fails as git does,
     a GitError with exit code 128 and git's `fatal: bad object HEAD`.

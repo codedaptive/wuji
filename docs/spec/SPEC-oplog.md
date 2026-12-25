@@ -155,7 +155,7 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   From wave 5 (ADR 0149) a recover that refuses answers `RecoverStopped { closed, error }`: the records it appended
   for the intents it did close, in log order, and the first error, so a caller can report what closed beside the
   refusal (SPEC-cli 01 "The MOOT-aware mode", `recovery`). recover_kind, which shares the fold, answers the same
-  way. land's callers, which report only the error, take `error`. Before the intent, apply refuses a ref name that
+  way, and so does the path form recover(common) while it stands, being one call of its twin ("The path forms"). land's callers, which report only the error, take `error`. Before the intent, apply refuses a ref name that
   fails `check-ref-format` or is not under `refs/` (`heads/main` passes the check, and update-ref would write it
   to `.git/heads/main`, where read_ref cannot see it); refs are read by full name.
 - Remote intents (WO-oplog-13): a separate entry point opens an intent for a move on a remote
