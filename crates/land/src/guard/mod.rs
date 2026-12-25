@@ -1,3 +1,4 @@
+mod chain_dir;
 mod chain_hook_names;
 mod chain_hooks;
 mod check_chain;
@@ -34,7 +35,13 @@ mod rewrite_old_guard_hooks;
 mod rewrite_old_hooks_in;
 
 #[cfg(test)]
+mod chain_dir_tests;
+#[cfg(test)]
 mod chain_hook_names_tests;
+#[cfg(test)]
+mod chain_hooks_tests;
+#[cfg(test)]
+mod check_chain_tests;
 #[cfg(test)]
 mod classify_hook_tests;
 #[cfg(test)]
