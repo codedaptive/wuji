@@ -4,7 +4,27 @@ use crate::FOLDERS_WAIT;
 use folders::{make_checkout_folder_waiting, need_checkout_waiting, read_checkout_record};
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitRepo};
-use wuji_types::CheckoutRecord;
+use wuji_types::{CheckoutRecord, FolderError, GitError};
+
+#[test]
+fn repeated_checkout_need_finishes_interrupted_sparse_add() {
+    let f = Fixture::new();
+    set_ref(f.git, "refs/heads/topic", None, &f.head);
+    let path = f.top.join("checkout");
+    make_checkout_folder_waiting(
+        &setup(&f, &path), folder_log!(f), "refs/heads/topic", "refs/heads/fix-a", &["kit/zone".into()], &f.head,
+        FOLDERS_WAIT,
+    ).unwrap();
+    f.git.fail_once("sparse_add", GitError::refusal(vec!["sparse_add".into()], "interrupted"));
+    let result = need_checkout_waiting(f.git, folder_log!(f), &*f.files, &path, &["needed".into()], FOLDERS_WAIT);
+    assert!(matches!(result, Err(FolderError::Git(_))), "{result:?}");
+    let git_dir = f.git.git_dir(&path).unwrap();
+    assert_eq!(read_checkout_record(&*f.files, &git_dir).unwrap().unwrap().paths, ["kit/zone", "needed"]);
+    assert!(f.files.entry(&path.join("needed/file")).unwrap().is_none());
+    need_checkout_waiting(f.git, folder_log!(f), &*f.files, &path, &["needed".into()], FOLDERS_WAIT).unwrap();
+    assert!(f.files.entry(&path.join("needed/file")).unwrap().is_some());
+    assert!(f.files.entry(&path.join("other/file")).unwrap().is_none());
+}
 
 #[test]
 fn need_checkout_answers_the_record_with_the_added_paths_and_widens_the_cone() {

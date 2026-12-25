@@ -4,18 +4,35 @@ use crate::support::{folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::{
     drop_attempts_set_aside, keep_set_aside, make_checkout_folder_waiting,
-    make_request_folder_waiting, need_waiting, restart_zone_waiting, rewrite_request_base, set_zone_merge,
+    make_request_folder_waiting, need_waiting, remake_orphans, restart_zone_waiting, rewrite_request_base, set_zone_merge,
     set_zone_paths_waiting,
 };
 use std::path::Path;
-use wuji_api::GitRepo;
-use wuji_types::{FolderError, RecordedBase, RestartZone};
+use wuji_api::{GitObjects, GitRefs, GitRepo};
+use wuji_types::{FolderError, Oid, RecordedBase, RestartZone};
 
 const TOPIC: &str = "refs/heads/fix-a";
 const TRY: &str = "refs/heads/try/red/one/1";
 const ZONE: &str = "refs/heads/zone/red";
 
 type Call = fn(&Fixture, &Path) -> Option<FolderError>;
+
+#[test]
+fn remake_orphans_refuses_a_checkout_on_an_orphaned_attempt_branch() {
+    let f = Fixture::new();
+    let path = f.top.join("checkout");
+    make_checkout_folder_waiting(
+        &setup(&f, &path), folder_log!(f), "refs/heads/main", TRY, &["kit/zone".into()], &f.head, FOLDERS_WAIT,
+    ).unwrap();
+    let tree = f.git.tree_of(&f.head).unwrap();
+    let snap = f.git.commit_tree(&tree, &[f.head.clone()], "snapshot", None, None).unwrap();
+    set_ref(f.git, "refs/wuji/trysnap/red/one/1", None, &snap);
+    let tip = f.git.read_ref(TRY).unwrap().unwrap();
+    set_ref(f.git, TRY, Some(&tip), &Oid::parse(&"0".repeat(40)).unwrap());
+    let stopped = remake_orphans(f.git, folder_log!(f), &*f.files, "red", "one", ACTOR, FOLDERS_WAIT).unwrap_err();
+    assert!(stopped.remade.is_empty());
+    assert!(matches!(stopped.error, FolderError::CheckoutFolder { path: named } if named == path));
+}
 
 #[test]
 fn zone_request_and_attempt_functions_refuse_a_checkout_by_its_kind_and_change_nothing() {

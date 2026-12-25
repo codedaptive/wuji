@@ -21,7 +21,7 @@ pub fn need_checkout_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(
     let clean = paths_in_order(paths).map_err(FolderError::Plan)?;
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let key = format!("folders:need:{}", git_dir.display());
-    let (record, added) = with_folders_lock(log, &key, wait, || {
+    let record = with_folders_lock(log, &key, wait, || {
         let read = read_checkout_read(fs, &git_dir)?
             .ok_or_else(|| not_a_folder(folder, "a worktree with no Wuji checkout record"))?;
         let (record, added) = add_checkout_paths(&read.record, &clean);
@@ -29,17 +29,17 @@ pub fn need_checkout_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(
         if !added.is_empty() {
             write_checkout_record(fs, &git_dir, &updated)?;
         }
-        Ok((updated.record, added))
+        Ok(updated.record)
     })?;
     let key = format!("folder:need:{}", git_dir.display());
     with_folder_lock(log, &folder_id(&git_dir)?, &key, wait, || {
-        if added.is_empty() || !git.is_sparse(folder).map_err(FolderError::Git)? {
+        if !git.is_sparse(folder).map_err(FolderError::Git)? {
             return Ok(());
         }
-        if is_whole(&added) {
+        if is_whole(&record.paths) {
             return git.sparse_off(folder).map_err(FolderError::Git);
         }
-        let cone = git_cone(git, folder, &record.base, &added)?;
+        let cone = git_cone(git, folder, &record.base, &record.paths)?;
         if cone.is_empty() {
             return Ok(());
         }

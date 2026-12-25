@@ -140,6 +140,7 @@
 
 ## remake_orphans
 
+- Refuse a checkout on an orphaned attempt branch as CheckoutFolder naming its path — tests/folders/checkout_refusals.rs::remake_orphans_refuses_a_checkout_on_an_orphaned_attempt_branch
 - Identify a folder with a missing try branch by number and path — src/attempts/orphan_attempts_tests.rs::a_folder_whose_branch_is_gone_is_listed_with_its_k
 - Process orphan folders in numeric order regardless of worktree order — src/attempts/orphan_attempts_tests.rs::orphans_are_listed_in_k_order_whatever_the_input_order
 - Skip folders with live branches — src/attempts/orphan_attempts_tests.rs::a_folder_whose_branch_is_present_is_not_listed
@@ -1151,6 +1152,7 @@
 - Skip a path the checkout record already holds — src/need/add_checkout_paths_tests.rs::add_checkout_paths_appends_new_paths_and_skips_held_ones
 - Answer the checkout's record with the new path appended, as stored, and widen the cone by it — tests/folders/checkout_need.rs::need_checkout_answers_the_record_with_the_added_paths_and_widens_the_cone["new path"]
 - A repeat answers the same record and leaves the cone as it was — tests/folders/checkout_need.rs::need_checkout_answers_the_record_with_the_added_paths_and_widens_the_cone["repeat"]
+- A repeat after an interruption between the record write and the sparse add finishes the cone from the record's paths — tests/folders/checkout_need.rs::repeated_checkout_need_finishes_interrupted_sparse_add
 - Record a top-level file without changing the cone — tests/folders/checkout_need.rs::need_checkout_answers_the_record_with_the_added_paths_and_widens_the_cone["top-level file"]
 - Record dot and turn the checkout whole — tests/folders/checkout_need.rs::need_checkout_answers_the_record_with_the_added_paths_and_widens_the_cone["whole tree"]
 - Write no need log line — tests/folders/checkout_need.rs::need_checkout_answers_the_record_with_the_added_paths_and_widens_the_cone
@@ -1400,7 +1402,6 @@
 - make_attempts_waiting: Return Git on failure to add or attach the attempt worktree: spec silent; a git failure passed up as Git
 - make_attempts_waiting: Return Io on failure to read the volume or write the attempt record: spec silent; an io failure passed up as Io
 - make_attempts_waiting: Return Record for an invalid existing attempt record: spec silent; a decode failure passed up as Record
-- remake_orphans: Refuse a checkout on an orphaned attempt branch as CheckoutFolder: no checkout case; the same refusal is tested through need_waiting
 - remake_orphans: Return Plan for an invalid zone or request: spec silent; a name guard
 - remake_orphans: Return Git if locating the common directory or listing refs or worktrees fails: spec silent; a git failure passed up as Git (the function no longer reads the common directory itself)
 - remake_orphans: Return Git if reading a trysnap, its commit or its parent fails: spec silent; a git failure passed up as Git
