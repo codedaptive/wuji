@@ -194,7 +194,7 @@ Setter and reader names: set_answer, calls.
 
 ## FoldersOps::set_zone_paths_waiting (FoldersMemory)
 
-- Record the call with its arguments — src/calls_tests.rs::calls [set_zone_paths_waiting]
+- Record the call with its arguments, target included — src/calls_tests.rs::calls [set_zone_paths_waiting]
 - Answer the answer set for set_zone_paths_waiting — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [set_zone_paths_waiting]
 - Panic naming set_zone_paths_waiting when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [set_zone_paths_waiting]
 
