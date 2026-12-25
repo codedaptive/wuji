@@ -89,6 +89,9 @@ mod push_outcome;
 mod push_ref;
 mod push_refusal;
 mod realpath_forgiving;
+mod recover_stopped;
+mod recover_stopped_display;
+mod recover_stopped_source;
 mod ref_move;
 mod ref_update;
 mod rename_error;
@@ -155,6 +158,7 @@ pub use push_outcome::PushOutcome;
 pub use push_ref::PushRef;
 pub use push_refusal::PushRefusal;
 pub use realpath_forgiving::realpath_forgiving;
+pub use recover_stopped::RecoverStopped;
 pub use ref_move::RefMove;
 pub use ref_update::RefUpdate;
 pub use rename_error::RenameError;
@@ -254,6 +258,10 @@ mod path_kind_tests;
 mod path_text_tests;
 #[cfg(test)]
 mod realpath_forgiving_tests;
+#[cfg(test)]
+mod recover_stopped_display_tests;
+#[cfg(test)]
+mod recover_stopped_source_tests;
 #[cfg(test)]
 mod rename_error_display_tests;
 #[cfg(test)]
