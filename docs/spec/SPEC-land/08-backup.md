@@ -20,14 +20,15 @@
   with nothing to push opens no intent.
 - Never touches the remote's origin or integration branch; the guard's pre-push allows the backup namespace.
 
-## push_branch(git, log, remote, plan: PushPlan) -> BranchPush (ADR 0128, ADR 0162)
+## push_branch(git, log, remote, plan: PushPlan, actor) -> BranchPush (ADR 0128, ADR 0162)
 Wuji's one way to publish a branch on a remote: a leased push, then a read-back. It carries no evidence ref, judges
 no evidence rule and knows no batch. `ccwuji save-push` (SPEC-cli 02, a request's or a checkout's own branch) and
 `ccwuji push` (SPEC-checkouts "Publishing a branch") call it. It replaces push_checkpoint: save-push's answers, lines
 and JSON for a request are unchanged.
 - `log` is the op log the intent records and the last verified push are read from (00 "Argument order"). `remote`
-  is the git remote's name the caller gives. The function takes no lock: the leases below guard the remote, and
-  oplog takes its own lock for the intent records.
+  is the git remote's name the caller gives. `actor` is the intent record's actor, as push_checkpoint wrote it; it
+  comes last, as backup's does. The function takes no lock: the leases below guard the remote, and oplog takes its
+  own lock for the intent records.
 - `PushPlan {kind, refname, tip, kept}`, all from the caller:
   - `kind`: the remote intent's kind, `save-push` or `push`.
   - `refname`: the branch's full name, `refs/heads/<name>`; it keeps the same name on the remote. A name that is not
@@ -36,7 +37,8 @@ and JSON for a request are unchanged.
   - `kept`: `Some(prefix)` when a rewritten branch may move on the remote with its old commit kept under `prefix`
     (save-push: `refs/wuji/checkpoints/<zone>/<request>/` for a request, `refs/wuji/kept/<branch name>/` for a
     checkout); `None` for a fast-forward only (push).
-- `BranchPush` is push_checkpoint's Checkpoint renamed, with one more answer, RemoteAhead{remote_id}: AlreadyThere,
+- `BranchPush` is push_checkpoint's Checkpoint renamed, with one more answer, RemoteAhead{remote_id: Oid} (never
+  absent: it is answered only for a remote id read): AlreadyThere,
   Pushed{id, kept}, NotVerified{remote_id}, RemoteAhead{remote_id}, Diverged{remote_id, missing_here},
   RemoteRefused{why}, LocalHookRefused{output}, Unreachable{reason}, Failed{reason}.
 - **Settle first.** On every run, any intent of `kind` left open on `remote` that names `refname` is closed from
