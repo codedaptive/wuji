@@ -50,6 +50,11 @@ Setter and reader names: set_answer, calls.
 - Answer the next answer set for resolved_commit_of — src/impl_join_ops_tests.rs::answered_only_from_what_the_test_set
 - Panic naming resolved_commit_of when none is left — src/impl_join_ops_tests.rs::no_answer_left_panics_naming_the_method["resolved_commit_of"]
 
+## JoinOps::continue_line (JoinMemory)
+
+- Record the call with its commit, remaining and tip, and answer the next answer set for continue_line — src/impl_join_ops_tests.rs::continue_line
+- Panic naming continue_line when none is left — src/impl_join_ops_tests.rs::no_answer_left_panics_naming_the_method["continue_line"]
+
 ## JoinOps::replay_range_start_with_origin (JoinMemory)
 
 - Answer the next answer set for replay_range_start_with_origin — src/impl_join_ops_tests.rs::answered_only_from_what_the_test_set

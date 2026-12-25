@@ -3,13 +3,14 @@ use crate::test_git::{none::none, oid::oid, test_git};
 use crate::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use std::path::{Path, PathBuf};
 use wuji_api::JoinOps;
-use wuji_types::{MergeTreeOutcome, Receipts};
+use wuji_types::{ContinueLine, MergeTreeOutcome, Receipts};
 
 #[test]
 fn calls() {
     let git = test_git();
     let join = JoinMemory::new(&git);
     let receipts = Receipts(&none);
+    join.set_answer(JoinMemoryAnswer::ContinueLine(Ok(ContinueLine { replay: vec![], not_replayed: vec![] })));
     join.set_answer(JoinMemoryAnswer::ResolvedCommitOf(Ok(oid("f"))));
     join.set_answer(JoinMemoryAnswer::ReplayRangeStartWithOrigin(Ok(None)));
     join.set_answer(JoinMemoryAnswer::ReadMarkedFiles(Ok(Vec::new())));
@@ -18,6 +19,7 @@ fn calls() {
     let _ = join.replay_mapped_by_id(&oid("1"), &oid("3"), &oid("2"), &receipts);
     let _ = join.replay_mapped_continued(&oid("2"), &oid("4"), &oid("5"), &oid("6"), &[oid("7"), oid("8")], &receipts);
     let _ = join.resolved_commit_of(&oid("4"), &oid("6"), &oid("9"));
+    let _ = join.continue_line(&oid("4"), &[oid("7"), oid("8")], &oid("9"));
     let _ = join.replay_range_start_with_origin(&oid("a"), Some(&oid("b")), &oid("c"), None);
     let _ = join.settle_receipts(&oid("2"), MergeTreeOutcome::Clean(oid("d")), &receipts);
     let _ = join.read_marked_files(Path::new("folder"), &[PathBuf::from("x.txt")]);
@@ -29,6 +31,7 @@ fn calls() {
             onto: oid("2"), commit: oid("4"), resolved: oid("5"), replayed_tip: oid("6"), remaining: vec![oid("7"), oid("8")],
         }),
         ("resolved_commit_of", JoinCall::ResolvedCommitOf { commit: oid("4"), replayed_tip: oid("6"), resolved_tree: oid("9") }),
+        ("continue_line", JoinCall::ContinueLine { commit: oid("4"), remaining: vec![oid("7"), oid("8")], tip: oid("9") }),
         ("replay_range_start_with_origin", JoinCall::ReplayRangeStartWithOrigin {
             zone_tip: oid("a"), origin_tip: Some(oid("b")), request_tip: oid("c"), base: None,
         }),
