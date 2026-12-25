@@ -490,6 +490,18 @@
 - Keep the branch under refs/wuji/dropped/<zone>/<request>/<op-id>/branch — src/plan/dropped_ref_tests.rs::dropped_ref_names_or_refuses[("folders", "rf5", Ok("refs/wuji/dropped/folders/rf5/op-7/branch"))]
 - Refuse a dropped ref with an invalid zone naming it — src/plan/dropped_ref_tests.rs::dropped_ref_names_or_refuses[(".z", "r1", Err("zone name \".z\" starts with '.' or '-'"))]
 - Refuse a dropped ref with an invalid request naming it — src/plan/dropped_ref_tests.rs::dropped_ref_names_or_refuses[("folders", "a..b", Err("request name \"a..b\" holds \"..\""))]
+- Refuse a present request with cap-refused files as NotRemovedUnsaved naming the files and cap — tests/folders/drop.rs::drop_refusals_name_their_reason_and_change_nothing
+- Refuse a present unsaved request without a snapshot as NotRemovedUnsaved before teardown — tests/folders/drop.rs::drop_refusals_name_their_reason_and_change_nothing
+- Refuse an attempt folder as AttemptFolder naming its number — tests/folders/drop.rs::drop_refuses_an_attempt_folder_and_a_request_with_attempts_left
+- Refuse a request with attempts remaining as AttemptsRemain before dropping it — tests/folders/drop.rs::drop_refuses_an_attempt_folder_and_a_request_with_attempts_left
+- Refuse an unreachable folder as FolderUnreachable with its path and reason — tests/folders/drop.rs::drop_refusals_name_their_reason_and_change_nothing
+- Refuse an unlisted path or a worktree without a Wuji record as NotAFolder — tests/folders/drop.rs::drop_refusals_name_their_reason_and_change_nothing
+- Refuse a detached HEAD or a branch without a commit as NotAFolder — tests/folders/drop.rs::drop_refusals_name_their_reason_and_change_nothing
+- Refuse HEAD on another branch as NotAFolder before checking saved state — tests/folders/drop.rs::drop_refusals_name_their_reason_and_change_nothing
+- Refuse a missing zone branch as ZoneBranchMissing — tests/folders/drop.rs::drop_refusals_name_their_reason_and_change_nothing
+- Report all partner holders together and ignore records for a different zone or request — tests/folders/drop.rs::drop_names_every_partner_holder_and_no_folder_with_another_partner
+- A folder lock held past the wait bound refuses before anything is set aside — tests/folders/drop.rs::drop_is_refused_on_a_held_folder_lock_with_nothing_set_aside
+- Return RemovedRefsLeft when a source ref moves after teardown — tests/folders/drop.rs::drop_with_a_snapshot_ref_moved_in_teardown_is_removed_refs_left_and_keeps_the_files_for_sweep
 
 ## force_remove_set_aside
 
@@ -514,6 +526,13 @@
 - With a forty-zero HEAD keep the branch tip under refs/wuji/dropped/<zone>/<request>/<op>/branch — tests/folders/force_remove_zero_head.rs::force_remove_zero_head[saved=true, branch_present=true]
 - With a forty-zero HEAD keep the branch tip under refs/wuji/dropped/<zone>/<request>/<op>/branch — tests/folders/force_remove_zero_head.rs::force_remove_zero_head[saved=false, branch_present=true]
 - With a forty-zero HEAD keep the snapshot under refs/wuji/dropped/<zone>/<request>/<op>/snapshot — tests/folders/force_remove_zero_head.rs::force_remove_zero_head[saved=false, branch_present=false]
+- Resolve an attempt number to its try branch and trysnap ref for teardown — tests/folders/force_remove.rs::force_on_an_attempt_keeps_its_try_branch_and_trysnap_and_leaves_the_request
+- Return Nothing and tear down a folder with no refs — tests/folders/force_remove.rs::ff_fs_force_without_branch_or_snapshot
+- Return Kept with no branch name when only the snapshot survives — tests/folders/force_remove.rs::ff_fs_force_present_snapshot_without_branch
+- Refuse an unreachable folder as FolderUnreachable before reading its refs — tests/folders/force_remove.rs::force_refuses_an_unreachable_folder_before_reading_any_ref
+- Refuse an unlisted path or missing Wuji record as NotAFolder — tests/folders/force_remove.rs::force_refuses_an_unlisted_path_and_a_worktree_without_a_record
+- A folder lock held past the wait bound refuses before anything is set aside — tests/folders/force_remove.rs::force_is_refused_on_a_held_folder_lock_with_nothing_set_aside
+- Report a ref race after teardown as RemovedRefsLeft — tests/folders/force_remove.rs::force_with_the_branch_moved_in_teardown_is_removed_refs_left_and_keeps_the_files
 
 ## remove_every_folder
 
@@ -531,6 +550,8 @@
 - A status failure returns Git and leaves the folder in place — tests/folders/set_aside_status_error.rs::set_aside_status_error_returns_git_and_leaves_the_folder
 - MoveRefused names the request and its untracked file and leaves it and all later folders in place — tests/folders/remove_every.rs::remove_every_refusal_names_request_and_keeps_later_folders
 - Earlier attempts stay removed with their set-aside records intact and all refs unchanged — tests/folders/remove_every.rs::remove_every_refusal_names_request_and_keeps_later_folders
+- Ignore listed worktrees without Wuji records and return empty lists when none qualify — tests/folders/remove_every.rs::remove_every_leaves_worktrees_without_a_folder_record
+- A folder lock held past the wait bound stops that folder before its teardown — tests/folders/remove_every.rs::remove_every_is_refused_at_a_held_folder_lock_and_keeps_that_folder_and_later_ones
 
 ## remove_set_aside
 
@@ -662,6 +683,16 @@
 - A failed lock restoration leaves the entry unlocked, preserves refs and logs the failed step — tests/folders/removal.rs::remove_reports_lock_writeback_failure_after_git_refuses
 - A Git failure after worktree removal leaves both refs intact — tests/folders/removal.rs::post_worktree_removal_git_error_is_typed_without_deleting_either_ref
 - Preserve the Git exit code and stderr in Oplog after a post-removal error — tests/folders/removal.rs::post_worktree_removal_git_error_is_typed_without_deleting_either_ref
+- Use the recorded base when it is an ancestor of the request but not of the merge base — tests/folders/removal.rs::own_commits_start_at_the_recorded_base_only_when_the_request_holds_it
+- Fall back to the merge base when the recorded base is not an ancestor of the request — tests/folders/removal.rs::own_commits_start_at_the_recorded_base_only_when_the_request_holds_it
+- Without a common ancestor neither content nor merge establishes a join — tests/folders/removal.rs::unrelated_split_or_folder_content_refuses_as_not_joined_without_changes
+- A directory on either side or a target gitlink cannot satisfy a changed-blob comparison — tests/folders/removal.rs::unrelated_split_or_folder_content_refuses_as_not_joined_without_changes
+- Do not combine partial patch matches from zone and origin — tests/folders/removal.rs::unrelated_split_or_folder_content_refuses_as_not_joined_without_changes
+- Refuse conflicted status paths as MoveRefused alongside changed and untracked paths — tests/folders/set_aside.rs::remove_refuses_conflicted_changed_and_untracked_paths_together
+- Delete the record and remove in place if renaming to the sibling fails — tests/folders/set_aside.rs::remove_in_place_when_the_folder_cannot_be_renamed_leaves_no_record
+- On refusal after rename restore the folder and remove its set-aside record — tests/folders/set_aside.rs::git_refusal_after_the_rename_puts_the_folder_back_with_nothing_set_aside
+- Leave the sibling and record for sweeping when the ref transaction fails after the step — tests/folders/set_aside.rs::remove_whose_refs_moved_after_the_step_leaves_the_files_for_the_sweep
+- Recover a completed repeat with no kept ref when the contained branch disappears — tests/folders/removal.rs::repeat_whose_contained_branch_goes_meanwhile_answers_from_the_record_with_nothing_kept
 
 ## uninit_folder_checks
 
@@ -672,6 +703,7 @@
 - Ignore a gone attempt snapshot whose tree matches its branch — tests/folders/uninit_checks.rs::uninit_checks_report_only_unreachable_or_gone_snapshots_with_work["same-tree"]
 - Ignore a gone request without a snapshot and all present folders — tests/folders/uninit_checks.rs::uninit_checks_report_only_unreachable_or_gone_snapshots_with_work["no-snapshot"]
 - Name an unreachable folder and reason without changing state — tests/folders/uninit_checks.rs::uninit_checks_report_only_unreachable_or_gone_snapshots_with_work["unreachable"]
+- Collect multiple findings in worktree list order — tests/folders/uninit_checks.rs::uninit_checks_report_every_finding_in_worktree_list_order
 
 ## finish_set_aside
 
@@ -682,6 +714,11 @@
 - Delete the chosen and discarded attempt siblings and records together — tests/folders/set_aside.rs::keep_sets_aside_dropped_attempts
 - Finish all present folders after bulk removal without leaving hidden siblings or records — tests/folders/remove_every.rs::remove_every_orders_folders_preserves_refs_and_finishes_set_aside
 - An empty set-aside list leaves nothing to report — tests/folders/removal_receipts.rs::rewritten_zone_with_replaced_receipt_removes_present_or_gone_request[true]
+- Remove a non-directory entry itself without following a symlink to its target — tests/folders/set_aside.rs::finish_deletes_links_unfollowed_and_counts_a_missing_path_as_deleted
+- Never follow links out of a directory during recursive deletion — tests/folders/set_aside.rs::finish_deletes_links_unfollowed_and_counts_a_missing_path_as_deleted
+- If the path is already gone remove its record without reporting a failure — tests/folders/set_aside.rs::finish_deletes_links_unfollowed_and_counts_a_missing_path_as_deleted
+- A path deletion failure leaves its record and reports the path and reason — tests/folders/set_aside.rs::finish_goes_on_past_failures_and_names_each_with_its_record_kept
+- Continue after failures and return only failures in input order — tests/folders/set_aside.rs::finish_goes_on_past_failures_and_names_each_with_its_record_kept
 
 ## sweep_build
 
@@ -703,6 +740,8 @@
 - Never count a future timestamp as idle — src/sweep/idle_folders_tests.rs::a_time_after_now_is_not_idle
 - Saturate the idle threshold rather than wrap for u64::MAX days — src/sweep/idle_folders_tests.rs::a_huge_day_count_saturates_instead_of_overflowing
 - Leave the need log intact across a build sweep — tests/folders/need.rs::need_logs_widenings_and_repeats[(false, "needed/", "needed", true)]
+- Report Io at the build path if inspecting it fails for a reason other than absence — tests/folders/removal.rs::sweep_build_stops_with_io_naming_a_build_dir_it_cannot_inspect_or_remove
+- Stop on a failed directory removal with Io naming the build path — tests/folders/removal.rs::sweep_build_stops_with_io_naming_a_build_dir_it_cannot_inspect_or_remove
 
 ## sweep_refs
 
@@ -798,6 +837,18 @@
 - Stop in worktree order at the first lock removal failure with Io naming the lock and later folders untouched — tests/folders/sweeps.rs::sweep_stops_at_the_first_refusing_folder_and_the_next_sweep_finishes
 - Close the failed intent with StepRefused and leave all refs in place despite earlier teardowns — tests/folders/sweeps.rs::sweep_stops_at_the_first_refusing_folder_and_the_next_sweep_finishes
 - A retry removes remaining entries and sweeps even the refs of folders already torn down — tests/folders/sweeps.rs::sweep_stops_at_the_first_refusing_folder_and_the_next_sweep_finishes
+- Associate no snapshot ref with a non-request branch — src/sweep/snapshot_of_tests.rs::a_non_request_branch_has_no_snapshot_ref
+- Produce no ref moves for an empty selection — src/sweep/sweep_refs_op_tests.rs::an_empty_list_gives_no_moves
+- Keep a bare worktree's branch out of the leftovers — tests/folders/sweeps.rs::sweep_keeps_branches_of_bare_and_missing_non_wuji_worktrees
+- Keep a listed non-Wuji worktree's request branch even when its directory is gone — tests/folders/sweeps.rs::sweep_keeps_branches_of_bare_and_missing_non_wuji_worktrees
+- Tear down a gone joined request without a snapshot without reading its tip tree — tests/folders/sweeps.rs::sweep_removes_gone_joined_request_without_snapshot_or_with_same_tree_commit
+- Compare trees rather than commit ids when the snapshot and tip are different commits with identical trees — tests/folders/sweeps.rs::sweep_removes_gone_joined_request_without_snapshot_or_with_same_tree_commit
+- Hold a gone joined folder with the git error when its branch tip tree cannot be read — tests/folders/sweeps.rs::sweep_holds_an_unreadable_tip_and_removes_other_eligible_folders
+- Continue sweeping eligible folders alongside held or unreachable ones — tests/folders/sweeps.rs::sweep_holds_an_unreadable_tip_and_removes_other_eligible_folders
+- Refuse a protected automatic pick through protected apply before tearing down folders or deleting refs — tests/folders/sweeps.rs::sweep_refuses_a_protected_automatic_pick_without_moving_refs
+- Propagate unreadable or invalid folder records rather than treating them as missing — tests/folders/sweeps.rs::sweep_rejects_unreadable_and_invalid_folder_records
+- Refuse a gone folder's busy lock at the wait bound before teardown — tests/folders/sweeps.rs::sweep_refuses_a_busy_gone_folder_lock_before_teardown
+- A git worktree removal refusal returns Git naming the folder and moves no refs — tests/folders/sweeps.rs::sweep_names_the_folder_git_refuses_to_remove_and_moves_no_refs
 
 ## sweep_set_aside
 
@@ -819,6 +870,15 @@
 - Delete earlier set-aside attempts after a bulk refusal without disturbing the remaining worktrees — tests/folders/remove_every.rs::remove_every_refusal_names_request_and_keeps_later_folders
 - Clear the interrupted worker's leftover files after recovery closes its intent — tests/folders/remove_every.rs::remove_every_recovers_an_open_folder_remove_intent
 - If the common directory cannot be read return Git and read or delete nothing — tests/folders/set_aside.rs::sweep_leaves_set_aside_untouched_when_common_dir_fails
+- If listing fails report the directory and error in left — tests/folders/set_aside.rs::sweep_names_each_failure_in_left_and_keeps_the_record
+- Process records in filename order and continue past a bad record — tests/folders/set_aside.rs::sweep_goes_on_past_unreadable_records
+- Report an unreadable record file in left with its path and error — tests/folders/set_aside.rs::ff_fs_sweep_invalid_utf8
+- Distinguish repeated operations sharing a key by checking the record's op id — tests/folders/set_aside.rs::sweep_deletes_a_closed_ops_folder_while_another_op_with_its_key_is_open
+- Leave the record and report its path and reason when the open-intent lookup fails — tests/folders/set_aside.rs::sweep_names_each_failure_in_left_and_keeps_the_record
+- For an already absent set-aside path remove only the record and report no deletion — tests/folders/set_aside.rs::sweep_drops_the_record_of_a_missing_path_and_deletes_a_link_unfollowed
+- Delete a nondirectory set-aside path as a file without following symlinks — tests/folders/set_aside.rs::sweep_drops_the_record_of_a_missing_path_and_deletes_a_link_unfollowed
+- If deletion fails keep the record and report the set-aside path and reason in left — tests/folders/set_aside.rs::sweep_names_each_failure_in_left_and_keeps_the_record
+- If record cleanup fails report the set-aside path and name the record in the reason — tests/folders/set_aside.rs::sweep_names_each_failure_in_left_and_keeps_the_record
 
 ## HeldFolder::reason
 
@@ -856,6 +916,18 @@
 - Saturate the sum of idle build bytes at u64::MAX — src/disk/sweep_figure_tests.rs::the_build_sum_saturates
 - Saturate the combined build and object estimate at u64::MAX — src/disk/sweep_figure_tests.rs::build_plus_refs_bytes_saturates
 - Count in the sweep figure's refs exactly those sweep_refs deletes, including a gone or unmounted joined folder's branch and snapshot ref — tests/folders/disk_unreadable_folder.rs::disk_sweep_figure_counts_refs_of_gone_and_unmounted_joined_folders
+- Count nothing for an idle path with no measured folder — src/disk/sweep_figure_tests.rs::an_idle_path_with_no_folder_counts_nothing
+- Report retained dropped refs under refs/wuji/dropped — tests/folders/disk_cases.rs::disk_lists_retained_drops_and_estimates_only_the_joined_request_snapshot_and_extra
+- Count a regular file at target as build bytes — tests/folders/disk_cases.rs::disk_counts_a_target_file_and_the_time_but_not_bytes_of_a_child_directory
+- Include child directory times but not directory lengths in folder measurements — tests/folders/disk_cases.rs::disk_counts_a_target_file_and_the_time_but_not_bytes_of_a_child_directory
+- Count a missing objects directory as zero store bytes — tests/folders/disk_cases.rs::disk_counts_a_target_file_and_the_time_but_not_bytes_of_a_child_directory
+- Include joined unchecked-out requests, their snapshots and accepted extras in the ref-only byte estimate — tests/folders/disk_cases.rs::disk_lists_retained_drops_and_estimates_only_the_joined_request_snapshot_and_extra
+- Refuse a forbidden or protected extra with ExtraRefRefused instead of returning an estimate — tests/folders/disk_cases.rs::disk_refuses_forbidden_and_protected_extras_instead_of_estimating
+- Propagate a folder record read failure — tests/folders/disk_unreadable_folder.rs::disk_returns_io_for_an_unreadable_record_instead_of_skipping_the_folder
+- Return Git when listing worktrees fails — tests/folders/disk_unreadable_folder.rs::disk_returns_git_instead_of_a_partial_report_when_listing_or_estimation_fails
+- Return Git when finding the common directory or listing refs fails — tests/folders/disk_unreadable_folder.rs::disk_returns_git_instead_of_a_partial_report_when_listing_or_estimation_fails
+- Return Git when the merge-base query for a leftover fails — tests/folders/disk_unreadable_folder.rs::disk_returns_git_instead_of_a_partial_report_when_listing_or_estimation_fails
+- Return Git when measuring objects reachable only from selected refs fails — tests/folders/disk_unreadable_folder.rs::disk_returns_git_instead_of_a_partial_report_when_listing_or_estimation_fails
 
 ## folder_unsaved
 
@@ -953,6 +1025,9 @@
 - Return Plan naming a bad zone path — src/cone/narrow_cone_tests.rs::each_kind_of_folder_narrows_to_its_own_cone_or_is_refused["zone with a bad path"]
 - Return DifferentFolder with the attempt path and existing record — src/cone/narrow_cone_tests.rs::each_kind_of_folder_narrows_to_its_own_cone_or_is_refused["attempt"]
 - Leave the attempt cone, record, files and index unchanged on refusal — tests/folders/widen_narrow.rs::attempt_refuses_widen_and_narrow_without_changes[narrow_waiting]
+- Turn sparse checkout off and report the whole tree as changed when narrowing a sparse zone to dot — tests/folders/whole.rs::narrow_sparse_zone_to_dot_turns_it_whole_and_keeps_edits_and_record
+- Return NotAFolder if the worktree lacks a record — tests/folders/widen_narrow.rs::widen_and_narrow_refuse_a_worktree_with_no_record_as_not_a_folder
+- Return Lock if the folder lock stays held past the wait bound — tests/folders/widen_narrow.rs::widen_and_narrow_under_a_held_folder_lock_are_refused_naming_the_holder_with_the_cone_unchanged
 
 ## widen_waiting
 
@@ -971,6 +1046,9 @@
 - An empty converted cone adds nothing — src/cone/unlisted_cone_tests.rs::only_folders_neither_listed_nor_under_a_listed_folder_are_left["empty cone"]
 - Return Plan naming a missing path before changing any file, index entry, cone or record — tests/folders/widen_narrow.rs::widen_refuses_missing_path_before_adding_any_path
 - Refuse an attempt with DifferentFolder and leave its files, cone, index and record unchanged — tests/folders/widen_narrow.rs::attempt_refuses_widen_and_narrow_without_changes[widen_waiting]
+- Check a missing path even in a whole folder before reporting unchanged — tests/folders/whole.rs::widen_of_a_whole_folder_refuses_a_path_not_in_the_repository
+- Return NotAFolder for a worktree without a record — tests/folders/widen_narrow.rs::widen_and_narrow_refuse_a_worktree_with_no_record_as_not_a_folder
+- Return Lock if the folder lock stays held past the wait bound — tests/folders/widen_narrow.rs::widen_and_narrow_under_a_held_folder_lock_are_refused_naming_the_holder_with_the_cone_unchanged
 
 ## move_folder_with_receipts
 
@@ -1013,6 +1091,11 @@
 - Preserve the exact unstaged edit bytes on MoveRefused — tests/folders/moves.rs::local_obstructions_refuse_with_a_failed_step_op_and_leave_folder_and_branch_unchanged["unstaged"]
 - Preserve the exact staged edit bytes on MoveRefused — tests/folders/moves.rs::local_obstructions_refuse_with_a_failed_step_op_and_leave_folder_and_branch_unchanged["staged"]
 - A conflicting edit leaves the index at the supplied tree and the refs and record unchanged — tests/folders/index_tree_moves.rs::a_local_edit_is_step_refused_with_the_index_at_t_and_the_branch_unmoved
+- Move files without needing oplog when the branch is at new and oplog is held — tests/folders/moves.rs::branch_already_at_new_moves_its_files_while_the_oplog_is_held
+- Remove a matching receipt tracked at old but absent from both the index and new — tests/folders/move_receipts.rs::a_matched_receipt_tracked_at_old_and_absent_from_the_index_and_new_is_deleted
+- Retry a repeated operation key with a fresh id if the branch is back at old — tests/folders/moves.rs::a_branch_put_back_at_old_moves_again_under_a_new_operation
+- Return BranchElsewhere with the current ref if applying the move fails to move it — tests/folders/moves.rs::a_branch_moved_during_the_files_move_is_refused_naming_where_it_now_is
+- Return Git on a failed HEAD lookup, index reset or file move rather than retrying a Git error — tests/folders/moves.rs::a_git_failure_in_the_move_is_returned_as_git_with_nothing_moved
 
 ## restart_zone_waiting
 
@@ -1056,6 +1139,10 @@
 - Return Plan naming the configured origin when it does not contain the start — src/moves/restart_zone_waiting_tests.rs::a_commit_outside_the_configured_origin_refuses_the_restart
 - restart_zone_waiting passes over a remote-marked Done when it looks for a repeat, and answers with the newest local Done's key — src/moves/restart_repeat_guard_tests.rs::restart_repeat_guard_reads_the_log_only_for_a_possible_repeat["remote done newer"]
 - restart_repeat_key answers with the newest local Done that moves the zone ref, and gives none when only a remote-marked Done moves it — src/moves/restart_repeat_key_tests.rs::restart_repeat_key_uses_the_last_completed_zone_move[(vec![remote], None)]
+- Clear a standing zone merge when writing the restarted record — tests/folders/restart.rs::restart_clears_the_zone_merge_the_folder_stood_on
+- Set the cone against the new tree even when a path changes kind — tests/folders/restart.rs::restart_sets_the_cone_by_the_start_tree_when_a_file_became_a_folder
+- Disable sparse checkout for a whole-tree restart — tests/folders/restart.rs::restart_with_dot_turns_the_folder_whole_and_with_no_paths_leaves_the_top_level_files
+- Use the empty cone for a restart with no paths — tests/folders/restart.rs::restart_with_dot_turns_the_folder_whole_and_with_no_paths_leaves_the_top_level_files
 
 ## gaps
 
@@ -1286,14 +1373,11 @@
 - src/attempts/plan_attempts_tests.rs::plans_one_attempt_with_an_empty_cone: The public make rejects an empty path list before reaching the attempt planner
 - src/attempts/remake_plan_tests.rs::no_orphans_plan_nothing: Preparation returns early when there are no orphans before invoking the remake planner
 - src/attempts/unsaved_attempts_tests.rs::no_attempts_leave_nothing: Neither public drop nor keep reaches the saved check with no attempts
-- src/disk/sweep_figure_tests.rs::an_idle_path_with_no_folder_counts_nothing: disk derives every idle path from the same measured folders it passes to sweep_figure
 - src/make/attempts_remain_text_tests.rs::names_the_folder_every_attempt_and_the_next_step: Identical inputs and full output already checked through FolderError::fmt by attempts_remain_names_the_folder_every_attempt_and_the_next_step
 - src/make/orphan_error_text_tests.rs::orphan_attempt_names_every_folder_and_the_repeat_by_the_harness: Identical paths and full output already checked through FolderError::fmt for OrphanAttempt
 - src/make/orphan_error_text_tests.rs::orphan_without_snapshot_names_every_folder_and_removal_by_hand: Identical paths and full output already checked through FolderError::fmt for OrphanWithoutSnapshot
 - src/plan/below_floor_display_tests.rs::is_a_std_error_with_no_source: Checks only the default Error::source on BelowFloor, not its formatting or any listed public function
 - src/record/record_error_display_tests.rs::has_no_source: Checks Error::source, which uses the trait default and is not a formatting condition
-- src/sweep/snapshot_of_tests.rs::a_non_request_branch_has_no_snapshot_ref: Both callers look up snapshots only for joined leftovers already restricted to refs/heads/req/ by leftover_branches
-- src/sweep/sweep_refs_op_tests.rs::an_empty_list_gives_no_moves: sweep_refs constructs an op only when the selection has a first ref
 
 ## Conditions that no test checks
 
@@ -1425,175 +1509,88 @@
 - set_zone_paths_waiting: A failed status read returns Git before any record change
 - set_zone_paths_waiting: A failed cone change returns Git with the updated record available for repeat
 - set_zone_paths_waiting: A lock operation log failure returns Oplog
-- drop_request_set_aside: Refuse a present request with cap-refused files as NotRemovedUnsaved naming the files and cap
-- drop_request_set_aside: Refuse a present unsaved request without a snapshot as NotRemovedUnsaved before teardown
-- drop_request_set_aside: Refuse an attempt folder as AttemptFolder naming its number
-- drop_request_set_aside: Refuse a request with attempts remaining as AttemptsRemain before dropping it
-- drop_request_set_aside: Refuse an unreachable folder as FolderUnreachable with its path and reason
-- drop_request_set_aside: Refuse an unlisted path or a worktree without a Wuji record as NotAFolder
-- drop_request_set_aside: Refuse a detached HEAD or a branch without a commit as NotAFolder
-- drop_request_set_aside: Refuse HEAD on another branch as NotAFolder before checking saved state
-- drop_request_set_aside: Refuse a missing zone branch as ZoneBranchMissing
-- drop_request_set_aside: Report all partner holders together and ignore records for a different zone or request
-- drop_request_set_aside: Propagate a malformed partner record instead of overlooking a possible holder
-- drop_request_set_aside: A folder lock held past the wait bound refuses before anything is set aside
-- drop_request_set_aside: Return RemovedRefsLeft when a source ref moves after teardown
-- drop_request_set_aside: Return RefMoved with the current branch value for a repeated drop op
-- drop_request_set_aside: Return Git on a failed worktree, ref or tree read
-- drop_request_set_aside: Return Oplog when applying the drop fails outside its teardown step
-- force_remove_set_aside: Resolve an attempt number to its try branch and trysnap ref for teardown
-- force_remove_set_aside: Use the recorded branch even when HEAD is detached or points elsewhere
-- force_remove_set_aside: Do not block forced removal on attempts or partner holders
-- force_remove_set_aside: Return Nothing and tear down a folder with no refs
-- force_remove_set_aside: Return Kept with no branch name when only the snapshot survives
-- force_remove_set_aside: Refuse an unreachable folder as FolderUnreachable before reading its refs
-- force_remove_set_aside: Refuse an unlisted path or missing Wuji record as NotAFolder
-- force_remove_set_aside: Report a malformed folder record rather than deleting its folder
-- force_remove_set_aside: Report Git when worktree, ref or tree reads fail
-- force_remove_set_aside: A folder lock held past the wait bound refuses before anything is set aside
-- force_remove_set_aside: Report a ref race after teardown as RemovedRefsLeft
-- force_remove_set_aside: Report a repeated force op as RefMoved with the current branch value
-- force_remove_set_aside: Propagate Oplog when applying the force op fails outside teardown
-- remove_every_folder: Ignore listed worktrees without Wuji records and return empty lists when none qualify
-- remove_every_folder: Abort preflight on a malformed Wuji record before removing any folder
-- remove_every_folder: Return Git if the common directory or worktree list cannot be read
-- remove_every_folder: A folder lock held past the wait bound stops that folder before its teardown
-- remove_every_folder: Return StepRefused naming the folder when a failed op has no specific refusal
-- remove_every_folder: Return StepRefused naming the folder and key when an op repeats without running its step
-- remove_every_folder: Propagate an oplog failure rather than returning partial success
-- remove_every_folder: Reach worktree removal inside the worker before the operation can return
-- remove_every_folder: A kill after worktree removal leaves an open folder-remove intent with no ref moves
-- remove_set_aside: Use the recorded base when it is an ancestor of the request but not of the merge base
-- remove_set_aside: Fall back to the merge base when the recorded base is not an ancestor of the request
-- remove_set_aside: Without a common ancestor neither content nor merge establishes a join
-- remove_set_aside: A directory on either side or a target gitlink cannot satisfy a changed-blob comparison
-- remove_set_aside: Do not combine partial patch matches from zone and origin
-- remove_set_aside: Refuse conflicted status paths as MoveRefused alongside changed and untracked paths
-- remove_set_aside: Return Git for a failed status, merge, tree or ref read rather than treating it as NotJoined
-- remove_set_aside: Run Git removal in place when nested pins exist
-- remove_set_aside: Fall back to in-place removal when the record cannot be encoded
-- remove_set_aside: Report Io naming the directory or record when set-aside record creation fails
-- remove_set_aside: Delete the record and remove in place if renaming to the sibling fails
-- remove_set_aside: Return Io naming the Git lock file if reading or deleting it fails
-- remove_set_aside: On refusal after rename restore the folder and remove its set-aside record
-- remove_set_aside: If restoring the folder fails remove the record and return Io naming the sibling
-- remove_set_aside: Leave the sibling and record for sweeping when the ref transaction fails after the step
-- remove_set_aside: Return RefMoved with the actual tip if a repeat finds the branch at a different commit
-- remove_set_aside: Return RefMoved if even the op-id-qualified retry is repeated
-- remove_set_aside: Recover a completed repeat with no kept ref when the contained branch disappears
-- uninit_folder_checks: Ignore a gone zone because it has no request or attempt snapshot
-- uninit_folder_checks: Collect multiple findings in worktree list order
-- uninit_folder_checks: Return Git if listing worktrees or reading a snapshot ref or tree fails
-- uninit_folder_checks: Propagate a malformed Wuji record rather than silently skipping it
-- finish_set_aside: Remove a non-directory entry itself without following a symlink to its target
-- finish_set_aside: Never follow links out of a directory during recursive deletion
-- finish_set_aside: If the path is already gone remove its record without reporting a failure
-- finish_set_aside: A missing record after successful deletion counts as success
-- finish_set_aside: A path deletion failure leaves its record and reports the path and reason
-- finish_set_aside: A record deletion failure reports the set-aside path and names the record in the reason
-- finish_set_aside: Continue after failures and return only failures in input order
-- sweep_build: Skip bare and prunable worktrees before measuring folders
-- sweep_build: Leave a regular file named target untouched
-- sweep_build: Sum bytes across removed directories saturating at u64::MAX
-- sweep_build: Return Git if listing worktrees or finding a worktree's git directory fails
-- sweep_build: Stop before deleting anything if a folder record cannot be read or decoded
-- sweep_build: Report Io at the build path if inspecting it fails for a reason other than absence
-- sweep_build: Stop on a failed directory removal with Io naming the build path
-- sweep_refs: Pick a closed trysnap with a nonempty nonnumeric final component
-- sweep_refs: Keep a bare worktree's branch out of the leftovers
-- sweep_refs: Keep a listed non-Wuji worktree's request branch even when its directory is gone
-- sweep_refs: Tear down a gone joined request without a snapshot without reading its tip tree
-- sweep_refs: Compare trees rather than commit ids when the snapshot and tip are different commits with identical trees
-- sweep_refs: Hold a gone joined folder with the git error when its branch tip tree cannot be read
-- sweep_refs: Continue sweeping eligible folders alongside held or unreachable ones
-- sweep_refs: Refuse a protected automatic pick through protected apply before tearing down folders or deleting refs
-- sweep_refs: Return Git on a ref or worktree listing failure
-- sweep_refs: Propagate unreadable or invalid folder records rather than treating them as missing
-- sweep_refs: Return Git when the merge-base query fails rather than treating it as no common base
-- sweep_refs: Return Git when the common directory cannot be found for a nonempty sweep
-- sweep_refs: Refuse a gone folder's busy lock at the wait bound before teardown
-- sweep_refs: Return Oplog for a protected apply error outside the teardown step
-- sweep_refs: A git worktree removal refusal returns Git naming the folder and moves no refs
-- sweep_refs: For a failed op with neither a stale nor a refused step result return RefMoved with the first pick's current value
-- sweep_refs: Return Git if reading the first pick after an unclassified failed op fails
-- sweep_refs: Return Git on maintenance failure after a successful or empty sweep
-- sweep_set_aside: A missing set-aside directory yields empty deleted and left lists
-- sweep_set_aside: If listing fails report the directory and error in left
-- sweep_set_aside: Process records in filename order and continue past a bad record
-- sweep_set_aside: Report an unreadable record file in left with its path and error
-- sweep_set_aside: Reject a set-aside path inconsistent with the folder and record filename without deleting it
-- sweep_set_aside: Distinguish repeated operations sharing a key by checking the record's op id
-- sweep_set_aside: Leave the record and report its path and reason when the open-intent lookup fails
-- sweep_set_aside: For an already absent set-aside path remove only the record and report no deletion
-- sweep_set_aside: Delete a nondirectory set-aside path as a file without following symlinks
-- sweep_set_aside: If deletion fails keep the record and report the set-aside path and reason in left
-- sweep_set_aside: If record cleanup fails report the set-aside path and name the record in the reason
-- disk: Skip bare worktrees
-- disk: Report retained dropped refs under refs/wuji/dropped
-- disk: Count a regular file at target as build bytes
-- disk: Include child directory times but not directory lengths in folder measurements
-- disk: Ignore unavailable or pre-epoch modification times when finding the newest entry
-- disk: Saturate each measured tree's byte count at u64::MAX
-- disk: Count a missing objects directory as zero store bytes
-- disk: Exclude all listed branches, including gone worktrees, from the leftover estimate
-- disk: Include joined unchecked-out requests, their snapshots and accepted extras in the ref-only byte estimate
-- disk: Refuse a forbidden or protected extra with ExtraRefRefused instead of returning an estimate
-- disk: Propagate a folder record read failure
-- disk: Return Git when listing worktrees or finding a worktree's git directory fails
-- disk: Return Git when finding the common directory or listing refs fails
-- disk: Return Git when the merge-base query for a leftover fails
-- disk: Return Git when measuring objects reachable only from selected refs fails
-- narrow_waiting: Refuse an unmerged index as NotSaved before Git runs
-- narrow_waiting: Turn sparse checkout off and report the whole tree as changed when narrowing a sparse zone to dot
-- narrow_waiting: Refuse a request record whose combined path list is empty or invalid with Plan
-- narrow_waiting: Return NotAFolder if the worktree lacks a record
-- narrow_waiting: Return Record for malformed folder data
-- narrow_waiting: Return Io for a record read failure
-- narrow_waiting: Return Lock if the folder lock stays held past the wait bound
-- narrow_waiting: Return Oplog on a lock recovery failure
-- narrow_waiting: Return Git if inspecting the tree or reading or changing sparse checkout fails
-- widen_waiting: Refuse an empty input list with Plan
-- widen_waiting: Return Plan for a malformed sparse path before looking up the worktree
-- widen_waiting: Use the record base to check paths when HEAD has no commit
-- widen_waiting: Check a missing path even in a whole folder before reporting unchanged
-- widen_waiting: Return NotAFolder for a worktree without a record
-- widen_waiting: Return Record for a malformed record
-- widen_waiting: Return Io for a record read failure
-- widen_waiting: Return Lock if the folder lock stays held past the wait bound
-- widen_waiting: Return Oplog on a lock recovery failure
-- widen_waiting: Return Git if reading HEAD, checking a path or reading or adding to the sparse cone fails
-- move_folder_with_receipts: Return NotAFolder for detached HEAD
-- move_folder_with_receipts: Move files without needing oplog when the branch is at new and oplog is held
-- move_folder_with_receipts: Remove a matching receipt tracked at old but absent from both the index and new
-- move_folder_with_receipts: Retry a repeated operation key with a fresh id if the branch is back at old
-- move_folder_with_receipts: Return BranchElsewhere with the current ref if applying the move fails to move it
-- move_folder_with_receipts: Return Git on a failed HEAD lookup, index reset or file move rather than retrying a Git error
-- restart_zone_waiting: Ask the log for the operation id and time only after the plan passes its refusal checks
-- restart_zone_waiting: Generate a distinct operation key from the zone branch and operation id for a fresh keyless restart
-- restart_zone_waiting: Clear a standing zone merge when writing the restarted record
-- restart_zone_waiting: Pass the caller's receipt matcher through the restart checkout
-- restart_zone_waiting: Set the cone against the new tree even when a path changes kind
-- restart_zone_waiting: Disable sparse checkout for a whole-tree restart
-- restart_zone_waiting: Use the empty cone for a restart with no paths
-- restart_zone_waiting: Release folders before taking the zone folder lock for checkout
-- restart_zone_waiting: Return Plan for an invalid zone name
-- restart_zone_waiting: Return Plan when no standing zone folder exists
-- restart_zone_waiting: Return Plan for multiple standing folders in the same zone
-- restart_zone_waiting: Return Plan for a detached or incorrectly named branch
-- restart_zone_waiting: Return ZoneBranchMissing if the listed zone branch has no tip
-- restart_zone_waiting: Return Plan if the configured origin branch is absent
-- restart_zone_waiting: Refuse invalid zone paths before moving refs
-- restart_zone_waiting: Refuse a changed or missing record between listing and restart
-- restart_zone_waiting: Refuse a reused key when the branch matches but the record base has moved on
-- restart_zone_waiting: Return Lock when folders stays held past the wait bound
-- restart_zone_waiting: Return Lock when the zone folder lock stays held past the wait bound
-- restart_zone_waiting: Return Oplog if the operation cannot be applied under the oplog lock
-- restart_zone_waiting: Honor protected refs and return RefMoved for a stale guarded ref
-- restart_zone_waiting: Report StepRefused when a failed restart has no more specific refusal
-- restart_zone_waiting: Return MoveRefused naming checkout obstructions
-- restart_zone_waiting: Return Git for a failed repository, origin, checkout or backup lookup
-- restart_zone_waiting: Return Io for a failed record read or write
-- restart_zone_waiting: Return Record for a malformed folder record
+- drop_request_set_aside: Propagate a malformed partner record instead of overlooking a possible holder: error path; the spec names no Record error for the partner read
+- drop_request_set_aside: Return RefMoved with the current branch value for a repeated drop op: guard; each drop's key carries its own new op id, so it never repeats
+- drop_request_set_aside: Return Git on a failed worktree, ref or tree read: error path
+- drop_request_set_aside: Return Oplog when applying the drop fails outside its teardown step: error path
+- force_remove_set_aside: Use the recorded branch even when HEAD is detached or points elsewhere: spec silent
+- force_remove_set_aside: Do not block forced removal on attempts or partner holders: spec silent; the function has no such check
+- force_remove_set_aside: Report a malformed folder record rather than deleting its folder: error path; Record passed through from folder_presence
+- force_remove_set_aside: Report Git when worktree, ref or tree reads fail: error path
+- force_remove_set_aside: Report a repeated force op as RefMoved with the current branch value: guard; the key carries a new op id, so it never repeats
+- force_remove_set_aside: Propagate Oplog when applying the force op fails outside teardown: error path
+- remove_every_folder: Abort preflight on a malformed Wuji record before removing any folder: error path
+- remove_every_folder: Return Git if the common directory or worktree list cannot be read: error path
+- remove_every_folder: Return StepRefused naming the folder when a failed op has no specific refusal: default arm
+- remove_every_folder: Return StepRefused naming the folder and key when an op repeats without running its step: guard; the op id in the key means it never repeats
+- remove_every_folder: Propagate an oplog failure rather than returning partial success: error path
+- remove_every_folder: A kill after worktree removal leaves an open folder-remove intent with no ref moves: a kill cannot be produced on the stand-ins; recovery is proven by remove_every_recovers_an_open_folder_remove_intent
+- remove_set_aside: Return Git for a failed status, merge, tree or ref read rather than treating it as NotJoined: error path
+- remove_set_aside: Run Git removal in place when nested pins exist: spec-named, but git-memory's nested_pins always answers none, so no folders test can reach it
+- remove_set_aside: Fall back to in-place removal when the record cannot be encoded: spec silent, guard
+- remove_set_aside: Report Io naming the directory or record when set-aside record creation fails: error path
+- remove_set_aside: Return Io naming the Git lock file if reading or deleting it fails: error path; the spec names Io only for the lock file's write-back
+- remove_set_aside: If restoring the folder fails remove the record and return Io naming the sibling: spec-named, but system-memory can fail only the next rename, and this needs the second to fail
+- remove_set_aside: Return RefMoved with the actual tip if a repeat finds the branch at a different commit: spec silent on the RefMoved answer
+- remove_set_aside: Return RefMoved if even the op-id-qualified retry is repeated: guard, spec silent
+- uninit_folder_checks: Ignore a gone zone because it has no request or attempt snapshot: default arm
+- uninit_folder_checks: Return Git if listing worktrees or reading a snapshot ref or tree fails: error path
+- uninit_folder_checks: Propagate a malformed Wuji record rather than silently skipping it: error path
+- finish_set_aside: A missing record after successful deletion counts as success: spec silent
+- finish_set_aside: A record deletion failure reports the set-aside path and names the record in the reason: error path; spec silent on a record that cannot be removed
+- sweep_build: Skip bare and prunable worktrees before measuring folders: guard, spec silent on bare worktrees
+- sweep_build: Leave a regular file named target untouched: guard, spec silent
+- sweep_build: Sum bytes across removed directories saturating at u64::MAX: saturation
+- sweep_build: Return Git if listing worktrees or finding a worktree's git directory fails: error path
+- sweep_build: Stop before deleting anything if a folder record cannot be read or decoded: error path; spec silent for sweep_build
+- sweep_refs: Pick a closed trysnap with a nonempty nonnumeric final component: spec silent on nonnumeric attempt suffixes
+- sweep_refs: Return Git on a ref or worktree listing failure: error path
+- sweep_refs: Return Git when the merge-base query fails rather than treating it as no common base: error path
+- sweep_refs: Return Git when the common directory cannot be found for a nonempty sweep: error path
+- sweep_refs: Return Oplog for a protected apply error outside the teardown step: error path
+- sweep_refs: For a failed op with neither a stale nor a refused step result return RefMoved with the first pick's current value: default arm, spec silent
+- sweep_refs: Return Git if reading the first pick after an unclassified failed op fails: error path in the default arm
+- sweep_refs: Return Git on maintenance failure after a successful or empty sweep: spec silent on a maintenance failure
+- sweep_set_aside: A missing set-aside directory yields empty deleted and left lists: default arm, spec silent
+- sweep_set_aside: Reject a set-aside path inconsistent with the folder and record filename without deleting it: guard, spec silent
+- disk: Skip bare worktrees: guard, spec silent on bare worktrees
+- disk: Ignore unavailable or pre-epoch modification times when finding the newest entry: spec silent
+- disk: Saturate each measured tree's byte count at u64::MAX: saturation, FileSystem's measure contract
+- narrow_waiting: Refuse a request record whose combined path list is empty or invalid with Plan: guard on a bad record; spec silent for narrow
+- narrow_waiting: Return Record for malformed folder data: error path
+- narrow_waiting: Return Io for a record read failure: error path
+- narrow_waiting: Return Oplog on a lock recovery failure: error path
+- narrow_waiting: Return Git if inspecting the tree or reading or changing sparse checkout fails: error path
+- widen_waiting: Refuse an empty input list with Plan: guard; spec silent for widen
+- widen_waiting: Return Plan for a malformed sparse path before looking up the worktree: guard; spec silent
+- widen_waiting: Use the record base to check paths when HEAD has no commit: default arm; spec silent
+- widen_waiting: Return Record for a malformed record: error path
+- widen_waiting: Return Io for a record read failure: error path
+- widen_waiting: Return Oplog on a lock recovery failure: error path
+- widen_waiting: Return Git if reading HEAD, checking a path or reading or adding to the sparse cone fails: error path
+- move_folder_with_receipts: Return NotAFolder for detached HEAD: guard; spec silent for a move
+- restart_zone_waiting: Ask the log for the operation id and time only after the plan passes its refusal checks: spec silent
+- restart_zone_waiting: Generate a distinct operation key from the zone branch and operation id for a fresh keyless restart: spec silent
+- restart_zone_waiting: Pass the caller's receipt matcher through the restart checkout: spec silent for restart
+- restart_zone_waiting: Release folders before taking the zone folder lock for checkout: held: pktlmnvt#2 lock order, Bob to rule
+- restart_zone_waiting: Return Plan for an invalid zone name: guard; spec silent
+- restart_zone_waiting: Return Plan when no standing zone folder exists: guard; spec silent
+- restart_zone_waiting: Return Plan for multiple standing folders in the same zone: guard; spec silent
+- restart_zone_waiting: Return Plan for a detached or incorrectly named branch: guard; spec silent
+- restart_zone_waiting: Return ZoneBranchMissing if the listed zone branch has no tip: guard; spec silent
+- restart_zone_waiting: Return Plan if the configured origin branch is absent: default arm; spec silent
+- restart_zone_waiting: Refuse invalid zone paths before moving refs: guard; spec silent for restart
+- restart_zone_waiting: Refuse a changed or missing record between listing and restart: guard; spec silent
+- restart_zone_waiting: Refuse a reused key when the branch matches but the record base has moved on: guard; spec silent
+- restart_zone_waiting: Return Lock when folders stays held past the wait bound: held: pktlmnvt#2 lock order, Bob to rule
+- restart_zone_waiting: Return Lock when the zone folder lock stays held past the wait bound: held: pktlmnvt#2 lock order, Bob to rule
+- restart_zone_waiting: Return Oplog if the operation cannot be applied under the oplog lock: error path
+- restart_zone_waiting: Honor protected refs and return RefMoved for a stale guarded ref: spec silent for restart
+- restart_zone_waiting: Report StepRefused when a failed restart has no more specific refusal: default arm
+- restart_zone_waiting: Return MoveRefused naming checkout obstructions: error path; spec silent for restart
+- restart_zone_waiting: Return Git for a failed repository, origin, checkout or backup lookup: error path
+- restart_zone_waiting: Return Io for a failed record read or write: held: pktlmnvt#2 lock order, Bob to rule
+- restart_zone_waiting: Return Record for a malformed folder record: error path
 - check_need_paths: Keep different refused spellings distinct even when they clean to the same path
 - gaps: Compare whole paths, not directory prefixes, for a needed child of a listed folder
 - need_records: Return Git if the common directory cannot be resolved
