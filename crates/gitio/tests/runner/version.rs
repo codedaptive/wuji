@@ -1,6 +1,7 @@
 // codechi:test rit
 //! Git::version through a PATH shim in a fresh process and through the installed git.
 
+use wuji_api::GitRepo as _;
 use crate::support::{raw_opts, GitRepo};
 use testkit::raw_git;
 // Unix only: a git shim script.
@@ -55,7 +56,7 @@ fn release_token(stdout: &str) -> String {
 }
 
 fn installed_version_stdout(repo: &GitRepo) -> String {
-    String::from_utf8(raw_git(&repo.git.repo, &["version"], &raw_opts()).stdout).unwrap()
+    String::from_utf8(raw_git(&repo.git.repo(), &["version"], &raw_opts()).stdout).unwrap()
 }
 
 // Unix only: a git shim script.

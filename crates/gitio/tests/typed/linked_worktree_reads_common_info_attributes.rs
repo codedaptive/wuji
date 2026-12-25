@@ -1,4 +1,5 @@
 // codechi:test zit
+use wuji_api::{GitFolder, GitHistory, GitObjects, GitRepo};
 use crate::fixture::{commit, repo, tree};
 use gitio::Git;
 use std::{fs, path::{Path, PathBuf}};

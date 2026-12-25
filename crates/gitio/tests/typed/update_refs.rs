@@ -1,4 +1,5 @@
 // codechi:test zit
+use wuji_api::GitRefs;
 use crate::fixture::{commit, repo, set_ref, tree};
 use wuji_types::{Oid, RefUpdate, UpdateRefsOutcome};
 

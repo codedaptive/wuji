@@ -1,17 +1,9 @@
-//! Git::sparse_set: set a folder's sparse paths and fill them. It asks ccvcslib's question 66 (`choose_paths`) in
-//! the folder.
-
 use crate::in_folder::in_folder;
 use crate::Git;
 use ccvcslib::{GitVcs, Vcs};
 use std::path::Path;
 use wuji_types::GitError;
 
-impl Git {
-    /// Makes `folder` (a worktree of this repository) hold only `paths` (cone mode: whole folders, plus the files at
-    /// the top), then writes what that set covers. A path that is empty, holds a line break (`\n` or `\r`) or a NUL,
-    /// or starts with `-` is an error before git runs.
-    pub fn sparse_set(&self, folder: &Path, paths: &[String]) -> Result<(), GitError> {
-        in_folder(folder, || GitVcs::default().choose_paths(folder, paths))
-    }
+pub(crate) fn git_sparse_set(git: &Git, folder: &Path, paths: &[String]) -> Result<(), GitError> {
+    in_folder(folder, || GitVcs::default().choose_paths(folder, paths))
 }

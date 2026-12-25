@@ -1,4 +1,5 @@
 // codechi:test zit
+use wuji_api::GitRepo;
 use crate::fixture::{commit, repo, tree};
 use wuji_types::BaselineQuery;
 

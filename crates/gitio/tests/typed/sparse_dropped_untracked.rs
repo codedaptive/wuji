@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::GitFolder;
 use crate::fixture::{commit, repo, set_ref, tree};
 use std::{fs, path::PathBuf};
 

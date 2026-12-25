@@ -1,4 +1,5 @@
 // codechi:test zit
+use wuji_api::GitFolder;
 use crate::fixture::{repo, special_tree};
 use std::path::Path;
 use wuji_types::PathKind;

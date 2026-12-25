@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::{GitFolder, GitRefs, GitRepo};
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
 use std::fs;
@@ -40,7 +41,7 @@ fn put_on_branch_passes_the_label_to_the_reference_transaction_hook() {
     let base = commit(&r.git, &tree(&r.git, &[]), &[], "base\n");
     set_ref(&r.git, "refs/heads/feature", &base);
     let folder = r.path.join("linked");
-    raw_git(&r.git.repo, &["worktree", "add", "--detach", folder.to_str().unwrap(), base.as_str()], &raw_opts());
+    raw_git(&r.git.repo(), &["worktree", "add", "--detach", folder.to_str().unwrap(), base.as_str()], &raw_opts());
     install_hook(&r.path);
     let label = OperationLabel { name: "WUJI_OP".into(), value: "op-123".into() };
     r.git.put_on_branch(&folder, "refs/heads/feature", Some(&label)).unwrap();

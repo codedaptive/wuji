@@ -1,4 +1,5 @@
 // codechi:test zit
+use wuji_api::GitObjects;
 use crate::fixture::{commit, repo, special_tree};
 use std::{panic::catch_unwind, path::Path};
 use wuji_types::TreeEntryKind;

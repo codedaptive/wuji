@@ -1,8 +1,7 @@
+use crate::git_config_setting::git_config_setting;
 use crate::Git;
 use wuji_types::{ConfigSetting, GitError};
 
-impl Git {
-    pub fn hooks_path_setting(&self) -> Result<Option<ConfigSetting>, GitError> {
-        self.config_setting("core.hooksPath")
-    }
+pub(crate) fn git_hooks_path_setting(git: &Git) -> Result<Option<ConfigSetting>, GitError> {
+    git_config_setting(git, "core.hooksPath")
 }

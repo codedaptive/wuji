@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::{GitObjects, GitRepo};
 use crate::fixture::{commit, repo, special_tree};
 use crate::support::raw_opts;
 use std::{fs, panic::catch_unwind, path::Path};
@@ -14,16 +15,16 @@ fn tree_with_blobs_preserves_kinds_and_other_entries() {
             let r = repo();
             let base = special_tree(&r.git);
             let base_commit = commit(&r.git, &base, &[], "base\n");
-            let new = raw_git(&r.git.repo, &["hash-object", "-w", "--stdin"], &RawGitOpts {
+            let new = raw_git(&r.git.repo(), &["hash-object", "-w", "--stdin"], &RawGitOpts {
                 stdin: Some(b"replacement\n".to_vec()), ..raw_opts()
             });
             let new = Oid::parse(String::from_utf8(new.stdout).unwrap().trim()).unwrap();
-            fs::create_dir_all(r.git.repo.join("dir")).unwrap();
-            fs::write(r.git.repo.join("file"), b"working file\n").unwrap();
-            fs::write(r.git.repo.join("dir/keep"), b"working nested file\n").unwrap();
-            let index = r.git.repo.join(".git/index");
+            fs::create_dir_all(r.git.repo().join("dir")).unwrap();
+            fs::write(r.git.repo().join("file"), b"working file\n").unwrap();
+            fs::write(r.git.repo().join("dir/keep"), b"working nested file\n").unwrap();
+            let index = r.git.repo().join(".git/index");
             let before = fs::read(&index).unwrap();
-            let objects = raw_git(&r.git.repo, &["count-objects", "-v"], &raw_opts()).stdout;
+            let objects = raw_git(&r.git.repo(), &["count-objects", "-v"], &raw_opts()).stdout;
             let paths: Vec<(&str, Oid)> = match name {
                 "file" => vec![("file", new.clone())],
                 "exec" => vec![("exec", new.clone())],
@@ -46,7 +47,7 @@ fn tree_with_blobs_preserves_kinds_and_other_entries() {
                         assert_eq!(r.git.tree_entry_kind(&written, Path::new(path)).unwrap(), Some(kind), "{name}: {path}");
                         assert_eq!(r.git.tree_entry(&written, Path::new(path)).unwrap(), Some(new.clone()), "{name}: {path}");
                     }
-                    let diff = raw_git(&r.git.repo, &["diff-tree", "--no-commit-id", "--name-only", "-r", base.as_str(), written.as_str()], &raw_opts());
+                    let diff = raw_git(&r.git.repo(), &["diff-tree", "--no-commit-id", "--name-only", "-r", base.as_str(), written.as_str()], &raw_opts());
                     let expected = match name { "file" => "file\n", "exec" => "exec\n", "nested" => "dir/keep\n", _ => "exec\nfile\n" };
                     assert_eq!(String::from_utf8(diff.stdout).unwrap(), expected, "{name}: other entries changed");
                 }
@@ -55,12 +56,12 @@ fn tree_with_blobs_preserves_kinds_and_other_entries() {
                 _ => {
                     let path = if name == "duplicate" { "file" } else { name };
                     assert!(matches!(&answer, Err(error) if error.stderr.contains(path)), "{name}: {answer:?}");
-                    assert_eq!(raw_git(&r.git.repo, &["count-objects", "-v"], &raw_opts()).stdout, objects, "{name}: wrote an object");
+                    assert_eq!(raw_git(&r.git.repo(), &["count-objects", "-v"], &raw_opts()).stdout, objects, "{name}: wrote an object");
                 }
             }
             assert_eq!(fs::read(&index).unwrap(), before, "{name}: index changed");
-            assert_eq!(fs::read(r.git.repo.join("file")).unwrap(), b"working file\n", "{name}");
-            assert_eq!(fs::read(r.git.repo.join("dir/keep")).unwrap(), b"working nested file\n", "{name}");
+            assert_eq!(fs::read(r.git.repo().join("file")).unwrap(), b"working file\n", "{name}");
+            assert_eq!(fs::read(r.git.repo().join("dir/keep")).unwrap(), b"working nested file\n", "{name}");
         });
         if result.is_err() { failed.push(name); }
         else { eprintln!("PASS row: {name}"); }

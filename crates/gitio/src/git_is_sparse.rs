@@ -4,8 +4,6 @@ use ccvcslib::{GitVcs, Vcs};
 use std::path::Path;
 use wuji_types::GitError;
 
-impl Git {
-    pub fn is_sparse(&self, folder: &Path) -> Result<bool, GitError> {
-        in_folder(folder, || GitVcs::default().is_sparse(folder))
-    }
+pub(crate) fn git_is_sparse(git: &Git, folder: &Path) -> Result<bool, GitError> {
+    in_folder(folder, || GitVcs::default().is_sparse(folder))
 }

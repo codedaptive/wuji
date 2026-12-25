@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::GitRepo;
 use crate::fixture::repo;
 use crate::support::raw_opts;
 use std::{fs, panic::catch_unwind, path::PathBuf};
@@ -48,16 +49,16 @@ fn worker() {
     let expected = match name.as_str() {
         "unset" => None,
         "local" | "local-over-global" => {
-            raw_git(&r.git.repo, &["config", "--local", "core.hooksPath", "local-hooks"], &raw_opts());
+            raw_git(&r.git.repo(), &["config", "--local", "core.hooksPath", "local-hooks"], &raw_opts());
             Some(("local-hooks", ConfigScope::Local, local))
         }
         "empty" => {
-            raw_git(&r.git.repo, &["config", "--local", "core.hooksPath", ""], &raw_opts());
+            raw_git(&r.git.repo(), &["config", "--local", "core.hooksPath", ""], &raw_opts());
             Some(("", ConfigScope::Local, local))
         }
         "worktree" => {
-            raw_git(&r.git.repo, &["config", "--local", "extensions.worktreeConfig", "true"], &raw_opts());
-            raw_git(&r.git.repo, &["config", "--worktree", "core.hooksPath", "worktree-hooks"], &raw_opts());
+            raw_git(&r.git.repo(), &["config", "--local", "extensions.worktreeConfig", "true"], &raw_opts());
+            raw_git(&r.git.repo(), &["config", "--worktree", "core.hooksPath", "worktree-hooks"], &raw_opts());
             Some(("worktree-hooks", ConfigScope::Worktree, worktree))
         }
         "system" => Some(("external-hooks", ConfigScope::System, external)),

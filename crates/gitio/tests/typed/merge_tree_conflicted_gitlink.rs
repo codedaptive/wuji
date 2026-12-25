@@ -1,4 +1,5 @@
 // codechi:test zit
+use wuji_api::{GitHistory, GitRepo};
 use crate::fixture::{commit, repo, tree};
 use crate::support::raw_opts;
 use gitio::Git;
@@ -8,15 +9,15 @@ use wuji_types::{MergeTreeOutcome, Oid};
 
 fn gitlink_tree(git: &Git, id: &Oid) -> Oid {
     let mut opts = raw_opts();
-    opts.env.push(("GIT_INDEX_FILE".into(), git.repo.join(".git/gitlink-fixture-index").into_os_string()));
-    raw_git(&git.repo, &["read-tree", "--empty"], &opts);
-    let blob = raw_git(&git.repo, &["hash-object", "-w", "--stdin"], &RawGitOpts {
+    opts.env.push(("GIT_INDEX_FILE".into(), git.repo().join(".git/gitlink-fixture-index").into_os_string()));
+    raw_git(&git.repo(), &["read-tree", "--empty"], &opts);
+    let blob = raw_git(&git.repo(), &["hash-object", "-w", "--stdin"], &RawGitOpts {
         stdin: Some(b"same\n".to_vec()), ..raw_opts()
     });
     let blob = String::from_utf8(blob.stdout).unwrap();
-    raw_git(&git.repo, &["update-index", "--add", "--cacheinfo", "100644", blob.trim_end(), "a"], &opts);
-    raw_git(&git.repo, &["update-index", "--add", "--cacheinfo", "160000", id.as_str(), "module"], &opts);
-    let result = raw_git(&git.repo, &["write-tree"], &opts);
+    raw_git(&git.repo(), &["update-index", "--add", "--cacheinfo", "100644", blob.trim_end(), "a"], &opts);
+    raw_git(&git.repo(), &["update-index", "--add", "--cacheinfo", "160000", id.as_str(), "module"], &opts);
+    let result = raw_git(&git.repo(), &["write-tree"], &opts);
     Oid::parse(String::from_utf8(result.stdout).unwrap().trim_end()).unwrap()
 }
 

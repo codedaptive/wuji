@@ -1,4 +1,5 @@
 // codechi:test zit
+use wuji_api::GitRemote;
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
 use testkit::raw_git;

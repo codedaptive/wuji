@@ -1,4 +1,5 @@
 // codechi:test zit
+use wuji_api::{GitHistory, GitObjects};
 use crate::fixture::{commit, repo, tree};
 use std::path::Path;
 use wuji_types::MergeTreeOutcome;

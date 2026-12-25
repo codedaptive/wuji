@@ -1,4 +1,5 @@
 //! Throwaway repositories and objects built with raw git, never with a method under test.
+use wuji_api::GitRepo as _;
 use crate::support::{raw_opts, GitRepo};
 use gitio::Git;
 use testkit::{raw_git, RawGitOpts};
@@ -15,14 +16,13 @@ pub fn blob(git: &Git, bytes: &[u8]) -> Oid {
     oid(git, &["hash-object", "-w", "--stdin"], &RawGitOpts { stdin: Some(bytes.to_vec()), ..raw_opts() })
 }
 
-/// A tree of `(mode, path, object)` entries, built in a fixture-only index.
 pub fn tree(git: &Git, entries: &[(&str, &str, &Oid)]) -> Oid {
-    let index = git.repo.join(".git/typed-refusals-fixture-index");
+    let index = git.repo().join(".git/typed-refusals-fixture-index");
     let mut opts = raw_opts();
     opts.env.push(("GIT_INDEX_FILE".into(), index.into_os_string()));
-    raw_git(&git.repo, &["read-tree", "--empty"], &opts);
+    raw_git(&git.repo(), &["read-tree", "--empty"], &opts);
     for (mode, path, object) in entries {
-        raw_git(&git.repo, &["update-index", "--add", "--cacheinfo", mode, object.as_str(), path], &opts);
+        raw_git(&git.repo(), &["update-index", "--add", "--cacheinfo", mode, object.as_str(), path], &opts);
     }
     oid(git, &["write-tree"], &opts)
 }
@@ -35,5 +35,5 @@ pub fn files(git: &Git, files: &[(&str, &[u8])]) -> Oid {
 }
 
 fn oid(git: &Git, args: &[&str], opts: &RawGitOpts) -> Oid {
-    Oid::parse(String::from_utf8(raw_git(&git.repo, args, opts).stdout).unwrap().trim_end()).unwrap()
+    Oid::parse(String::from_utf8(raw_git(&git.repo(), args, opts).stdout).unwrap().trim_end()).unwrap()
 }

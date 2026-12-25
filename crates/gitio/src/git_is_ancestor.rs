@@ -1,19 +1,12 @@
-//! Git::is_ancestor: whether one commit is an ancestor of another. It asks ccvcslib's question 43 (`is_ancestor`) in
-//! the repository; the answer needs no conversion. No gitio test calls it.
-
 use crate::git_error_from_vcs_error::git_error_from_vcs_error;
 use crate::Git;
 use ccvcslib::{GitVcs, Revision, Vcs};
 use wuji_types::{GitError, Oid};
 
-impl Git {
-    /// True when `a` is reachable from `b` through any parents, including `a == b`; false when it is not. An unknown
-    /// commit is git's own error (exit 128), never false.
-    pub fn is_ancestor(&self, a: &Oid, b: &Oid) -> Result<bool, GitError> {
-        GitVcs::default().is_ancestor(
-            &self.repo,
-            &Revision(a.as_str().to_string()),
-            &Revision(b.as_str().to_string()),
-        ).map_err(git_error_from_vcs_error)
-    }
+pub(crate) fn git_is_ancestor(git: &Git, a: &Oid, b: &Oid) -> Result<bool, GitError> {
+    GitVcs::default().is_ancestor(
+        &git.repo,
+        &Revision(a.as_str().to_string()),
+        &Revision(b.as_str().to_string()),
+    ).map_err(git_error_from_vcs_error)
 }

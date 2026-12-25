@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::{GitObjects, GitRepo};
 use crate::fixture::{repo, tree};
 use crate::support::raw_opts;
 use std::{fs, panic::catch_unwind};
@@ -16,8 +17,8 @@ fn write_blob_stores_bytes_exactly() {
         let result = catch_unwind(|| {
             let r = repo();
             let checked_out = tree(&r.git, &[("file", b"x\n")]);
-            raw_git(&r.git.repo, &["read-tree", checked_out.as_str()], &raw_opts());
-            let index = r.git.repo.join(".git/index");
+            raw_git(&r.git.repo(), &["read-tree", checked_out.as_str()], &raw_opts());
+            let index = r.git.repo().join(".git/index");
             let before = fs::read(&index).unwrap();
             let id = r.git.write_blob(bytes).unwrap();
             assert_eq!(r.git.object_bytes(std::slice::from_ref(&id)).unwrap(), vec![bytes.to_vec()], "{name}");

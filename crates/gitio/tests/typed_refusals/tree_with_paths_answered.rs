@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::GitObjects;
 use crate::fixture::{files, repo};
 #[cfg(unix)]
 use gitio::Git;

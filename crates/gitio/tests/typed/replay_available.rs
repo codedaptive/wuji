@@ -1,4 +1,5 @@
 // codechi:test rit
+use wuji_api::GitHistory;
 use crate::fixture::repo;
 use gitio::Git;
 use std::path::PathBuf;
