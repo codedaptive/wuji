@@ -824,6 +824,15 @@
 - Give none for a local failed record — src/op/find_local_done_in_tests.rs::find_local_done_in_cases
 - Do not match a longer key that starts with the key — src/op/find_local_done_in_tests.rs::find_local_done_in_cases
 
+## find_local_done_moving_in
+
+- Give the newest done record with no remote mark that moves the ref, over an earlier one — src/op/find_local_done_moving_in_tests.rs::find_local_done_moving_in_cases
+- Give none for an empty log — src/op/find_local_done_moving_in_tests.rs::find_local_done_moving_in_cases
+- Give none for a done record moving the ref only on the remote — src/op/find_local_done_moving_in_tests.rs::find_local_done_moving_in_cases
+- Give none for a done record moving another ref — src/op/find_local_done_moving_in_tests.rs::find_local_done_moving_in_cases
+- Do not match a longer refname that starts with the ref — src/op/find_local_done_moving_in_tests.rs::find_local_done_moving_in_cases
+- Give none for a local intent or failed record moving the ref — src/op/find_local_done_moving_in_tests.rs::find_local_done_moving_in_cases
+
 ## open_intents_in
 
 - Give the intents with no later done or failed record for their id, in log order — src/op/open_intents_in_tests.rs::open_intents_in_cases
