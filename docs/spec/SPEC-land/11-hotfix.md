@@ -31,6 +31,11 @@ PublishRecordedError is publish's (04 "A push not recorded").
   - rule None, or hotfix_rule None: NoRule, before anything is read, as every checked entry answers (10). The
     config never gives a hotfix list without a rule, since `hotfix` sits inside `evidence`. The hotfix lacking a
     name of the hotfix rule: EvidenceMissing {commit, names}, nothing pushed, nothing moved, no push intent opened.
+  - **An attached checkout** of the origin branch (04 "An attached checkout of a branch that moves", ADR 0157):
+    after the evidence check and before the first write, on every run, a repeat included, the same check as
+    publish's, here and, into a guarded origin, in the origin under its `land`. Any path: `CheckedOut {branch,
+    paths}`, nothing pushed, no intent opened, nothing moved. Integration, which follows the hotfix, is not
+    checked: its folder follows it (SPEC-cli 06).
 - **Step 1, the remote** (push on): one atomic gitio push_labelled to `remote`, under a remote intent opened as
   publish's is (WO-oplog-13). The hotfix goes to `refs/heads/<origin_branch>` with lease O, then each evidence ref
   of the hotfix at its record, with lease absent. A kill between the steps is finished by the repeat as publish's
