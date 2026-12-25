@@ -67,9 +67,12 @@ and JSON for a request are unchanged.
   - `kept` is None and `tip` is an ancestor of `R`: RemoteAhead{remote_id: R}. The remote holds everything `tip`
     holds and more. Nothing is pushed.
   - Anything else, including an `R` that is not in this repository: Diverged{remote_id: Some(R), missing_here:
-    false}. Nothing is pushed and the remote is never overwritten.
+    false}. Nothing is pushed and the remote is never overwritten. With `kept` None the last-verified rule above
+    never applies, so `missing_here` is always false (Coord-land #26663).
 - **Push.** A remote intent of kind `kind`, opened through open_remote_intent with a new op id, names one
   RefMove per ref pushed: {refname, old: R or none, new: tip}, and {<kept>, old: none, new: R} when it is pushed.
+  Its key is `<kind>:<refname>:<op id>` and its reason `<kind> puts <refname> on the remote`, so save-push's
+  records read as before.
   Then `push_labelled(remote, refs, op_label, atomic)` runs with WUJI_OP set. `atomic` is true when two refs are
   pushed and false for one. Every push is leased, never a bare force. This repository's guard lets it pass: a ref
   it does not guard passes its pre-push, and a guarded branch passes because the intent lists that exact move (06,
