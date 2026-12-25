@@ -52,6 +52,39 @@ fn native(source: &[(&str, &str)], expected: &[(&str, &str)]) {
 }
 
 #[test]
+fn bridge_range_uses_fallback_instead_of_native_replay() {
+    let git = GitMemory::new("repo");
+    let partner = commit(&git, &[], "partner", &[]);
+    let base = commit(&git, &[&partner], "base", &[]);
+    let onto = commit(&git, &[&base], "onto", &[("z", "keep")]);
+    let first = commit(&git, &[&base], "first", &[("x", "new")]);
+    let bridge = commit(&git, &[&first, &partner], "bridge", &[("x", "new")]);
+    set_ref(&git, TIP, &bridge);
+    git.fail_once("replay", GitError::refusal(vec![], "unexpected native replay"));
+    let ReplayResult::Clean(tip) = replay(&git, &base, &onto).unwrap() else { panic!() };
+    let info = git.commit_info(&tip).unwrap();
+    let previous = info.parents[0].clone();
+    assert_eq!(info.parents, vec![previous.clone(), partner]);
+    assert_eq!(info.tree, tree(&git, &[("x", "new"), ("z", "keep")]));
+    let previous_info = git.commit_info(&previous).unwrap();
+    assert_eq!(previous_info.parents, vec![onto]);
+    assert_eq!(previous_info.tree, tree(&git, &[("x", "new"), ("z", "keep")]));
+}
+
+#[test]
+fn non_bridge_merge_range_is_refused_without_a_commit() {
+    let git = GitMemory::new("repo");
+    let partner = commit(&git, &[], "partner", &[]);
+    let base = commit(&git, &[&partner], "base", &[]);
+    let onto = commit(&git, &[&base], "onto", &[("z", "keep")]);
+    let merge = commit(&git, &[&base, &partner], "merge", &[("x", "changed")]);
+    set_ref(&git, TIP, &merge);
+    git.fail_once("replay", GitError::refusal(vec![], "unexpected native replay"));
+    git.fail_once("commit_tree", GitError::refusal(vec![], "unexpected write"));
+    assert_eq!(replay(&git, &base, &onto), Err(JoinError::MergeCommit(merge)));
+}
+
+#[test]
 fn clean_replay_no_empty_commits() {
     native(&[("a", "new")], &[("a", "new"), ("z", "keep")]);
 }
