@@ -93,6 +93,7 @@ mod label_for_vcs;
 mod listing_from_query;
 mod merge_rules_apply;
 mod merge_store;
+mod merge_tree_args;
 mod merge_tree_outcome_from_merge;
 mod nested_pins_from_vcs;
 mod no_nul;
@@ -160,6 +161,8 @@ mod into_git_error_tests;
 mod label_for_vcs_tests;
 #[cfg(test)]
 mod listing_from_query_tests;
+#[cfg(test)]
+mod merge_tree_args_tests;
 #[cfg(test)]
 mod merge_tree_outcome_from_merge_tests;
 #[cfg(test)]
