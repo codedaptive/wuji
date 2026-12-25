@@ -20,8 +20,12 @@ pub fn chain_base(
     if !worktree_list().is_ok_and(|list| list.first().is_some_and(|main| main.bare)) {
         return Err(no_toplevel);
     }
-    let dir = git_dir()?;
-    let common = common_dir()?;
+    let Ok(dir) = git_dir() else {
+        return Err(no_toplevel);
+    };
+    let Ok(common) = common_dir() else {
+        return Err(no_toplevel);
+    };
     if realpath(&dir) == realpath(&common) {
         Ok(Some(dir))
     } else {
