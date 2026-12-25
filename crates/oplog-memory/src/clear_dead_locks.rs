@@ -1,6 +1,6 @@
 use crate::LogMemory;
 use wuji_api::{GitHistory, GitRefs, PidProbe};
-use wuji_types::{lock_file_name, LockError, LockName, LockRecord, PidState};
+use wuji_types::{decide_lock_staleness, lock_file_name, LockError, LockName, LockStaleness};
 
 pub(crate) fn clear_dead_locks<G: ?Sized + GitRefs + GitHistory>(
     log: &LogMemory<'_, G>, held: &[LockName],
@@ -19,7 +19,7 @@ pub(crate) fn clear_dead_locks<G: ?Sized + GitRefs + GitHistory>(
     };
     unheld.sort_unstable_by(|a, b| a.0.cmp(&b.0));
     for (file, _, holder) in &unheld {
-        if !is_dead(holder, &host, log.pid_state(holder.pid)) {
+        if decide_lock_staleness(holder, &host, log.pid_state(holder.pid)) != LockStaleness::Stale {
             return Err(LockError::Held {
                 path: file.into(), holder: holder.clone(), removed_guards: vec![],
             });
@@ -36,23 +36,4 @@ pub(crate) fn clear_dead_locks<G: ?Sized + GitRefs + GitHistory>(
     }
     state.locks.retain(|(n, h)| !unheld.iter().any(|(_, dn, dh)| dn == n && dh == h));
     Ok(unheld.into_iter().map(|(file, _, _)| file).collect())
-}
-
-fn is_dead(holder: &LockRecord, this_host: &str, state: PidState) -> bool {
-    if !local_name(&holder.host).eq_ignore_ascii_case(local_name(this_host)) {
-        return false;
-    }
-    match state {
-        PidState::Dead | PidState::Zombie => true,
-        PidState::Alive(Some(start)) => holder.start.is_some_and(|old| old != start),
-        PidState::Alive(None) => false,
-    }
-}
-
-fn local_name(host: &str) -> &str {
-    let name = host.strip_suffix('.').unwrap_or(host);
-    match name.split_once('.') {
-        Some((label, suffix)) if !label.is_empty() && suffix.eq_ignore_ascii_case("local") => label,
-        _ => name,
-    }
 }
