@@ -47,7 +47,9 @@ asserted, never timing. Every check reads state with plain git. The step always 
      remote still holds that commit.
    No ref under `refs/wuji/evidence/` is on the remote, and no local ref moved in this case.
 7. **Facts only.** No answer in cases 1-6 has a line or a next that tells the caller to run, wait for or judge tests
-   (ADR 0156), and none names a zone, request or work order.
+   (ADR 0156), and none names a zone, request or work order. A usage refusal counts as an answer here, and it names
+   only its own verb's forms (SPEC-checkouts "The agent verbs in a checkout", ADR 0172). `ccwuji help` is not run
+   in cases 1-6: until removal it still lists the zone and landing verbs, in the group marked as leaving (ADR 0166).
 
 ## Report
 One block, PASS / FAIL, one line per case, as ACCEPT 00's report gives.
