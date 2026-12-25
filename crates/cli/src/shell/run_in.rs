@@ -18,7 +18,7 @@ use verbs::report::Report;
 
 pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool) {
     match parse_args(argv) {
-        Err(error) => (with_own_usage(usage_report(&error), cwd, io.read_folder), error.json),
+        Err(error) => (with_own_usage(usage_report(&error), argv, cwd, io.read_folder), error.json),
         Ok(args) => {
             let (json, verb) = (args.json, args.verb);
             let report = git_floor(verb.name, &floor_command(&args), io.read_version)
@@ -47,7 +47,7 @@ pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool
                         report
                     },
                 );
-            (fill_repeat(with_own_usage(report, cwd, io.read_folder), argv), json)
+            (fill_repeat(with_own_usage(report, argv, cwd, io.read_folder), argv), json)
         }
     }
 }

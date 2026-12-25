@@ -46,9 +46,39 @@ fn only_an_agent_verbs_usage_answer_in_a_checkout_loses_the_verb_list() {
                 Err(ContextError::NotAFolder { toplevel: path.to_path_buf() })
             }
         };
-        let answer = with_own_usage(report, Path::new("/w/a"), &read_folder);
+        let argv = std::slice::from_ref(&report.verb);
+        let answer = with_own_usage(report.clone(), argv, Path::new("/w/a"), &read_folder);
         assert_eq!(answer.lines.len(), lines, "{name}: {answer:?}");
         assert_eq!(answer.lines[0], "why", "{name}");
         assert_eq!(read.get(), reads, "{name}");
+        if !in_checkout {
+            assert_eq!(answer, report, "{name}");
+        }
+    }
+}
+
+#[test]
+fn folder_new_and_upkeep_show_only_their_own_forms_without_reading_a_checkout() {
+    let report = usage_report(&UsageError { verb: Some("folder".to_string()), reason: "why".to_string(), json: false });
+    let rows = [
+        ("folder new", Some("new <path> --parent <branch> --branch <branch> --paths <path>...")),
+        ("--json folder --json remove", Some("remove <path> [--drop | --force]")),
+        ("folder --actor new widen", Some("widen <folder path> <path>...")),
+        ("folder -- narrow", Some("narrow <folder path>")),
+        ("folder keep new", None),
+    ];
+    for (command, form) in rows {
+        let argv = command.split_whitespace().map(String::from).collect::<Vec<_>>();
+        let answer = with_own_usage(report.clone(), &argv, Path::new("/r"), &|_| panic!("{command}"));
+        let Some(form) = form else {
+            assert_eq!(answer, report, "{command}");
+            continue;
+        };
+        assert_eq!(answer.lines, ["why"], "{command}");
+        assert_eq!(
+            answer.next,
+            format!("ccwuji folder {form} --actor <name> [--key <operation key>] [--json]"),
+            "{command}"
+        );
     }
 }
