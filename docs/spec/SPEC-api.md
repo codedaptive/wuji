@@ -662,6 +662,7 @@ ends; run_attached passes its input through and gives the code, and on Unix a si
 | `absorb(zone, request_ref, base, tree, paths, actor) -> Result<AbsorbAnswer, JoinRunError>` | absorb |
 | `check_restore_join_state(folder, op) -> Result<(), JoinRunError>` | check_restore_join_state |
 | `join_on_base_with_origin(folder, zone, request_ref, base, origin_tip, names, actor, receipts) -> Result<Settled<BaseJoinWith>, JoinRunError>` | join_on_base_with_origin_settling |
+| `join_checkout(folder, parent_ref, branch_ref, base, actor, receipts) -> Result<Settled<BaseJoinAnswer>, JoinRunError>` (ADR 0165) | join_checkout_settling |
 | `make_partner_merge(zone_tip, partners, receipts) -> Result<Settled<PartnerMerge>, JoinError>` | make_partner_merge_settling |
 | `overlap(requests) -> Result<Vec<OverlapPair>, JoinError>` | overlap |
 | `overlap_for(requests, name) -> Result<Vec<OverlapPair>, JoinError>` | overlap_for |
@@ -714,6 +715,9 @@ open_intent, recover, with_lock, with_lock_notifying, new_op_id and apply_protec
 | `make_request_folder_on_waiting(path, floor_bytes, sweep, actor, zone, request, paths, base, wait) -> Result<FolderRecord, FolderError>` | make_request_folder_on_waiting |
 | `make_request_folder_waiting(path, floor_bytes, sweep, actor, zone, request, paths, wait) -> Result<FolderRecord, FolderError>` | make_request_folder_waiting |
 | `make_zone_folder_waiting(path, floor_bytes, sweep, actor, zone, paths, start, wait) -> Result<FolderRecord, FolderError>` | make_zone_folder_waiting |
+| `make_checkout_folder_waiting(path, floor_bytes, sweep, actor, parent, branch, paths, start, wait) -> Result<CheckoutRecord, FolderError>` (ADR 0165) | make_checkout_folder_waiting: make_request_folder_on_waiting's steps with the branch and start given (SPEC-checkouts) |
+| `read_checkout_record(git_dir) -> Result<Option<CheckoutRecord>, FolderError>` (ADR 0163) | read_checkout_record |
+| `rewrite_checkout_base(folder, base) -> Result<CheckoutRecord, FolderError>` (ADR 0165) | rewrite_checkout_base, as rewrite_request_base for a checkout |
 | `move_folder_with_receipts(folder, old, new, saved, actor, index_tree, receipts, wait) -> Result<(), FolderError>` | move_folder_with_receipts |
 | `narrow_waiting(folder, paths, wait) -> Result<ConeSet, FolderError>` | narrow_waiting |
 | `need_records() -> Result<NeedLog, FolderError>` | need_records |
