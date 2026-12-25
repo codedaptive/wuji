@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use gitio::Git;
 use verbs::args::{usage_report, UsageError};
-use verbs::config::read_config;
+use verbs::config::{add_merge_pairs, config_path, read_config};
 use verbs::lock::{lock_report, locked_uninit_act};
 use verbs::opkey::op_key;
 use verbs::report::Report;
@@ -16,7 +16,7 @@ use super::{
     failed, no_config_report, parse_uninit_args, read_anything_left, read_uninit_facts, remove_uninit,
     uninit_findings, uninit_left_report, uninit_refusal_report, uninit_removed_report, uninit_steps_lines,
 };
-use crate::config_toml::add_merge_toml;
+use crate::config_toml::read_merge_toml;
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
@@ -60,7 +60,8 @@ fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
         }
         return Ok(no_config_report(left));
     };
-    add_merge_toml(&mut config, &common).map_err(|error| failed(error.reason))?;
+    add_merge_pairs(&mut config, read_merge_toml(&common))
+        .map_err(|reason| failed(format!("{}: {reason}", config_path(&common).with_extension("toml").display())))?;
     let git = &git.clone().with_merge_rules(config.merge_rules());
     let zones: Vec<_> = config.zones.keys().cloned().collect();
     let removal = with_op_log(git, &common, |log| {

@@ -4,12 +4,11 @@ use gitio::Git;
 use wuji_api::GitRepo;
 use wuji_system::System;
 
-use super::{
-    dispatch, fill_repeat, floor_command, git_floor, left_old_lines, load_config, moves_store, ShellContext, ShellIo,
-};
+use super::{dispatch, fill_repeat, floor_command, git_floor, left_old_lines, moves_store, ShellContext, ShellIo};
 use crate::args::{parse_args, ParsedArgs};
+use crate::config_toml::read_merge_toml;
 use verbs::args::usage_report;
-use verbs::config::protected_refs;
+use verbs::config::{config_path, load_config, protected_refs};
 use verbs::context::{actor_for, context_report, repository_error, repository_report};
 use crate::moot::{facts_from_context, RUN_FACTS};
 use verbs::report::Report;
@@ -60,11 +59,23 @@ fn shell_context(args: ParsedArgs, cwd: &Path, io: &ShellIo) -> Result<ShellCont
     })?;
     let config = match (args.verb.needs_config, &folder) {
         (false, _) => None,
-        (true, Some(folder)) => Some(load_config(verb, &folder.common)?),
+        (true, Some(folder)) => Some(load_config(
+            &System,
+            verb,
+            &folder.common,
+            &config_path(&folder.common).with_extension("toml"),
+            read_merge_toml(&folder.common),
+        )?),
         (true, None) => {
             let common =
                 Git::new(cwd).common_dir().map_err(|error| repository_report(verb, &repository_error(cwd, error)))?;
-            Some(load_config(verb, &common)?)
+            Some(load_config(
+                &System,
+                verb,
+                &common,
+                &config_path(&common).with_extension("toml"),
+                read_merge_toml(&common),
+            )?)
         }
     };
     let protected = match &config {

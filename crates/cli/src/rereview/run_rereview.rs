@@ -1,20 +1,3 @@
-//! run_rereview: `ccwuji rereview <reviewed commit> <new commit>`, the re-review of two squashes of one change: its
-//! words read, then land's answer_rereview under the land lock after recover, as every landing verb runs, though
-//! rereview moves no ref and records no op. --key names the lock holder only, never passed to the op log.
-//! No sibling test: it takes a real lock and runs git and land; parse_rereview_args_tests,
-//! rereview_report_tests and rereview_error_report_tests cover its decisions. The integration test
-//! crates/cli/tests/land_runs/run_rereview_tests.rs covers it through the binary: two squashes of one change with
-//! a changed squash are "rereviewed", same_patch false, with both ids and only what changed; squashes of two
-//! changes are refused exit 3 "not-same-change"; one word, three words and a word that is not a full commit id are
-//! exit 2 with rereview's usage line as next.
-//! crates/cli/tests/land_runs/run_rereview_same_patch_tests.rs covers a remake on a moved origin and one commit
-//! given twice: "same-patch", same_patch true, its next not handing the diff to a reviewer.
-//! crates/cli/tests/land_runs/run_rereview_savings_tests.rs covers its savings: the baseline equal to git diff of
-//! the two commits, in the plain answer, --json and savings.jsonl (written for every answer).
-//! Integration tests to write (not written here): the land lock held by a live pid, exit
-//! 4 (oplog's locks); without a config, exit 2, next ccwuji init (the shell's load_config); RereviewError Git,
-//! Trailers and NoParent (a root commit) through the binary; the acceptance check of rereview.
-
 use std::path::Path;
 
 use gitio::Git;
