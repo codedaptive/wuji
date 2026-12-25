@@ -537,6 +537,7 @@
 - Return a step error immediately — src/map_steps_tests.rs::an_error_from_a_step_returns_at_once
 - Do not request resolution keys with remembering disabled — src/replay_commit_tests.rs::conflicted_with_remembering_off_asks_no_key
 - Map both clean commits ending at the returned tip — tests/replay_mapped/main.rs::clean_range_of_two_maps_each_commit_to_its_replayed_commit_and_the_last_to_the_tip
+- Map a re-made bridge merge with its partner still a parent — tests/replay_mapped/main.rs::bridge_mapping_keeps_the_partner_as_a_parent
 - Map the first emptied commit to onto and parent its successor there — tests/replay_mapped/main.rs::emptied_first_commit_maps_to_onto_and_the_next_commit_sits_on_onto
 - Map an emptied middle commit to its predecessor — tests/replay_mapped/main.rs::emptied_middle_commit_maps_to_the_previous_replayed_commit
 - Map the last emptied commit to the preceding tip — tests/replay_mapped/main.rs::emptied_last_commit_maps_to_the_previous_replayed_commit_which_is_the_tip
@@ -576,6 +577,8 @@
 - Accept a native result without empty commits — src/replay_in_tests.rs::clean_replay_no_empty_commits
 - Fall back if native replay adds empty commits — src/replay_in_tests.rs::clean_replay_extra_empty_falls_back
 - Accept a native result preserving an existing empty commit — src/replay_in_tests.rs::clean_replay_keeps_already_empty
+- Use fallback rather than native replay for a range containing a bridge merge — src/replay_in_tests.rs::bridge_range_uses_fallback_instead_of_native_replay
+- Refuse a non-bridge merge range without writing a commit — src/replay_in_tests.rs::non_bridge_merge_range_is_refused_without_a_commit
 - Use fallback conflict details when native replay conflicts — src/replay_in_tests.rs::available_and_conflicted_returns_the_fallbacks_conflict
 - Use the new ID from the tip update — src/read_git_replay_tests.rs::the_tip_update_gives_its_new_value
 - Find the tip after an unrelated update — src/read_git_replay_tests.rs::the_tip_update_is_found_when_it_is_second
@@ -591,6 +594,7 @@
 - Replaying no commits returns the start — src/replay_commits_tests.rs::an_empty_list_is_clean_at_start
 - An empty fallback range ends at onto — src/replay_fallback_tests.rs::empty_range_is_clean_at_onto
 - Chain clean fallback commits onto successive results — src/replay_fallback_tests.rs::three_clean_commits_chain_each_onto_the_last_new_commit
+- Chain fallback commits through a re-made bridge merge — src/replay_fallback_tests.rs::clean_commits_chain_through_a_bridge_merge
 - At a second-commit conflict do not visit the third commit — src/replay_fallback_tests.rs::conflict_on_the_second_stops_with_the_state_and_never_touches_the_third
 - Merge from the source parent and keep message and author — src/replay_commit_tests.rs::clean_merges_from_the_parent_and_commits_keeping_message_and_author
 - Do not write a commit emptied by replay — src/replay_commit_tests.rs::a_commit_whose_merge_equals_the_running_tree_is_dropped_and_writes_no_commit
@@ -598,7 +602,8 @@
 - Compare emptiness to the running tip rather than onto — src/replay_commit_tests.rs::emptiness_is_judged_against_the_running_tips_tree_not_ontos
 - Return conflict tree and paths without writing when no key matches — src/replay_commit_tests.rs::conflicted_with_no_remembered_key_gives_tree_and_files_and_writes_no_commit
 - Reject a root before merging — src/replay_commit_tests.rs::root_commit_is_refused_before_any_merge
-- Reject a merge commit before merging — src/replay_commit_tests.rs::merge_commit_is_refused_before_any_merge
+- Re-make a bridge merge with its ancestry and metadata, without merging or settling — src/replay_commit_tests.rs::bridge_merge_keeps_ancestry_and_metadata_without_merging_or_settling
+- Reject a non-bridge merge before merging or writing — src/replay_commit_tests.rs::merge_commit_is_refused_before_any_merge
 - Reject an empty author date before merge or commit — src/replay_commit_tests.rs::empty_author_date_is_refused_before_any_merge_and_writes_no_commit
 - Use the running receipt even with remembering off — src/replay_commit_tests.rs::receipt_paths_settle_to_the_running_tip_before_remembered_resolutions[Remembering::Off]
 - Settle receipts before looking up the remaining conflicts — src/replay_commit_tests.rs::receipt_paths_settle_to_the_running_tip_before_remembered_resolutions[Remembering::On]

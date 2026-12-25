@@ -8,6 +8,28 @@ use wuji_api::{FileSystem, GitHistory, GitObjects, GitRepo};
 use wuji_types::{GitError, JoinError, MergeTreeOutcome, Oid, ReplayResult};
 
 #[test]
+fn bridge_mapping_keeps_the_partner_as_a_parent() {
+    let f = Fixture::new();
+    let who = author("Author", "1700000000 +0000");
+    let partner = f.commit(&[], &[], "partner\n", &who);
+    let base = f.commit(&[], &[&partner], "base\n", &who);
+    let onto = f.commit(&[("z", b"keep")], &[&base], "onto\n", &who);
+    let first = f.commit(&[("x", b"new")], &[&base], "first\n", &who);
+    let bridge = f.commit(&[("x", b"new")], &[&first, &partner], "bridge\n", &who);
+    f.anchor(&onto, &bridge);
+    let out = mapped(&f, &base, &onto).unwrap();
+    let tip = clean(&out.result);
+    let entries = pairs(&out);
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].0, first);
+    assert_eq!(entries[1], (bridge, tip.clone()));
+    let info = f.git.commit_info(&tip).unwrap();
+    assert_eq!(info.parents, vec![entries[0].1.clone(), partner]);
+    assert_eq!(info.tree, f.tree(&[("x", b"new"), ("z", b"keep")]));
+    assert_eq!(f.git.commit_info(&entries[0].1).unwrap().parents, vec![onto]);
+}
+
+#[test]
 fn clean_range_of_two_maps_each_commit_to_its_replayed_commit_and_the_last_to_the_tip() {
     let f = Fixture::new();
     let base = f.commit(&[("file", b"base\n")], &[], "base\n", &author("Base", "1700000000 +0000"));
