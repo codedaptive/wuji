@@ -56,9 +56,12 @@ fn resolve_zone_replay_with_replay_mapped_continued_keeps_staged_resolution_and_
                 git, log, &join, &System, folder, &staged_tree, "continuation-rit", &receipts, &[],
             ).unwrap();
 
-            let ZoneResolved::Moved { zone_move: ZoneMove::Moved { zone, old, new, rebase }, folder_tree } = continued.answer else {
+            let ZoneResolved::Moved {
+                zone_move: ZoneMove::Moved { zone, old, new, rebase }, folder_tree, not_replayed,
+            } = continued.answer else {
                 panic!("real Join must finish the paused zone replay");
             };
+            assert!(not_replayed.is_empty());
             assert_eq!(zone, "core");
             assert_eq!(old, f.tip);
             assert!(rebase.is_empty());
