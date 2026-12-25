@@ -1,5 +1,19 @@
 // codechi:test zut
 use crate::{Oid, PromoteError, PushRefusal};
+use std::path::PathBuf;
+
+#[test]
+fn checked_out_names_each_path_in_order_then_says_nothing_was_pushed_or_moved() {
+    let rows = [
+        (vec![PathBuf::from("/work/main")], "candidate is checked out at /work/main, so moving it would leave that checkout's files behind the branch\nnothing was pushed or moved"),
+        (vec![PathBuf::from("/work/a"), PathBuf::from("/work/b")], "candidate is checked out at /work/a, so moving it would leave that checkout's files behind the branch\ncandidate is checked out at /work/b, so moving it would leave that checkout's files behind the branch\nnothing was pushed or moved"),
+    ];
+    let failures: Vec<_> = rows.into_iter().filter_map(|(paths, text)| {
+        let actual = PromoteError::CheckedOut { branch: "candidate".into(), paths: paths.clone() }.to_string();
+        (actual != text).then(|| format!("{paths:?}: expected {text:?}, got {actual:?}"))
+    }).collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
 
 #[test]
 fn refusals_name_the_values_at_issue() {
