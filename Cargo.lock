@@ -31,6 +31,7 @@ dependencies = [
  "join",
  "land",
  "oplog",
+ "oplog-files",
  "serde_json",
  "snapshot",
  "testkit",
