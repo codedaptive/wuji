@@ -1,12 +1,12 @@
 // codechi:test zit
 use git_memory::GitMemory;
 use join_memory::JoinMemory;
-use land::{land_batch_checked_settling, record_evidence, BatchLandAnswer, EvidenceChecked, EvidenceRule, LandRefs, RecordEvidenceAnswer, Squash};
+use land::{land_batch_checked_settling, record_evidence};
 use oplog_memory::LogMemory;
 use std::path::Path;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs, LogOps};
-use wuji_types::{ChangeId, Oid, Receipts, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{BatchLandAnswer, ChangeId, EvidenceChecked, EvidenceRule, LandRefs, Oid, Receipts, RecordEvidenceAnswer, RefUpdate, Squash, UpdateRefsOutcome};
 
 const ID: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
 

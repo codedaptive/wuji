@@ -1,8 +1,8 @@
 use crate::landing::read_landing_state;
-use crate::squash::{read_prior_squash, squash_ref, SquashError};
-use crate::squash_part::{read_fix_held, SquashPart, SquashPartAnswer, SquashPartError};
+use crate::squash::{read_prior_squash, squash_ref};
+use crate::squash_part::read_fix_held;
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRepo};
-use wuji_types::Oid;
+use wuji_types::{Oid, SquashError, SquashPart, SquashPartAnswer, SquashPartError};
 
 pub(crate) fn check_squash_out<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
     git: &G,

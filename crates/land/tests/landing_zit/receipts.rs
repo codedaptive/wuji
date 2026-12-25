@@ -2,11 +2,11 @@
 use crate::fixture::{refs, tree, Fixture, ACTOR, ID_A};
 use crate::require_none::REQUIRE_NONE;
 use join_memory::{JoinMemory, JoinMemoryAnswer};
-use land::{land_batch_checked_settling, BatchLandAnswer, EvidenceChecked};
+use land::land_batch_checked_settling;
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::GitObjects;
-use wuji_types::{MergeTreeOutcome, Receipts, Settled};
+use wuji_types::{BatchLandAnswer, EvidenceChecked, MergeTreeOutcome, Receipts, Settled};
 
 #[test]
 fn landing_settles_receipts_to_integration() {

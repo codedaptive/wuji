@@ -2,12 +2,12 @@
 use crate::fixture::{refs, Fixture, ACTOR, CHANGE, REQUEST_REF, SQUASH_REF, ZONE};
 use crate::tree_with_files::tree_with_files;
 use join_memory::JoinMemory;
-use land::{squash_with_commit_hooks_settling, withdraw, withdraw_request, SquashAnswer, WithdrawAnswer, WithdrawError};
+use land::{squash_with_commit_hooks_settling, withdraw, withdraw_request};
 use oplog_memory::LogMemory;
 use std::path::Path;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs, LogOps};
-use wuji_types::{OpPhase, Receipts};
+use wuji_types::{OpPhase, Receipts, SquashAnswer, WithdrawAnswer, WithdrawError};
 
 #[test]
 fn withdraw_cases() {

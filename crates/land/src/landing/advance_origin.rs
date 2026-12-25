@@ -1,7 +1,6 @@
-use crate::landing::{integration_op, landing_applied, LandingState, PublishError};
-use crate::squash::LandRefs;
+use crate::landing::{integration_op, landing_applied, LandingState};
 use wuji_api::LogOps;
-use wuji_types::ProtectedRef;
+use wuji_types::{LandRefs, ProtectedRef, PublishError};
 
 pub(crate) fn advance_origin<L: ?Sized + LogOps>(
     log: &L,

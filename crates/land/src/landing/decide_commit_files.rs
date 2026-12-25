@@ -1,5 +1,5 @@
-use crate::landing::{resolve_landing_state, CommitFilesError, LandingState};
-use wuji_types::Oid;
+use crate::landing::{resolve_landing_state, LandingState};
+use wuji_types::{CommitFilesError, Oid};
 
 pub(crate) fn decide_commit_files(
     state: Option<LandingState>,

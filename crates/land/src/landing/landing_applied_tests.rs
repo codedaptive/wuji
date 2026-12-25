@@ -1,8 +1,7 @@
 // codechi:test zut
 
-use super::{landing_applied, LandError};
-use wuji_types::Oid;
-use wuji_types::{ApplyOutcome, OpPhase, OpRecord, OpResult, OplogError, RefMove};
+use super::landing_applied;
+use wuji_types::{ApplyOutcome, LandError, Oid, OpPhase, OpRecord, OpResult, OplogError, RefMove};
 
 fn record(phase: OpPhase, result: OpResult) -> OpRecord {
     OpRecord {

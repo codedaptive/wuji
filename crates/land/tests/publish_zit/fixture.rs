@@ -1,10 +1,9 @@
 use git_memory::GitMemory;
-use land::{LandRefs, Squash};
 use oplog_memory::LogMemory;
 use std::path::PathBuf;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
-use wuji_types::{ChangeId, MarkedRecord, Oid, Op, OpPhase, OpResult, PushLease, PushOutcome, PushRef, RefMove, RefUpdate, RemoteIntentOutcome};
+use wuji_types::{ChangeId, LandRefs, MarkedRecord, Oid, Op, OpPhase, OpResult, PushLease, PushOutcome, PushRef, RefMove, RefUpdate, RemoteIntentOutcome, Squash};
 
 pub const PAST_SQUASH_FILES: [(&str, &str); 3] = [("a.txt", "base\n"), ("o.txt", "other\n"), ("s.txt", "squash\n")];
 pub const ID_A: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";

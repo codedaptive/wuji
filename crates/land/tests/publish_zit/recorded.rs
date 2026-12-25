@@ -1,10 +1,10 @@
 // codechi:test zit
 use crate::fixture::{refs, Fixture, ACTOR, NOT_GUARDED};
 use crate::require_none::REQUIRE_NONE;
-use land::{publish_with_push_judged_recorded, PublishRecordedError};
+use land::publish_with_push_judged_recorded;
 use oplog_memory::LogMemory;
 use wuji_api::LogOps;
-use wuji_types::{open_intents, GitError, OplogError};
+use wuji_types::{open_intents, GitError, OplogError, PublishRecordedError};
 
 fn push_not_recorded(refuse: bool) {
     let (fx, squash) = Fixture::landed();

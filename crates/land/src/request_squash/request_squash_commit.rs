@@ -1,9 +1,8 @@
 use crate::squash::{
-    commit_squash, commit_subject, request_squash_ref, HookedCommitSquashError, PriorSquash, SquashError,
-    SquashInputs, SquashRequest, SquashStep,
+    commit_squash, commit_subject, request_squash_ref, PriorSquash, SquashInputs, SquashRequest, SquashStep,
 };
 use wuji_api::{GitFolder, GitObjects, LogOps};
-use wuji_types::Oid;
+use wuji_types::{HookedCommitSquashError, Oid, SquashError};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn request_squash_commit<G: ?Sized + GitObjects + GitFolder, L: ?Sized + LogOps>(

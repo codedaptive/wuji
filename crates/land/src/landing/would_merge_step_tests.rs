@@ -1,8 +1,8 @@
 // codechi:test zut
 
-use super::{would_merge_step, WouldMergeWith};
+use super::would_merge_step;
 use crate::landing::LandingTarget;
-use wuji_types::Oid;
+use wuji_types::{Oid, WouldMergeWith};
 use std::ops::ControlFlow;
 use std::path::PathBuf;
 

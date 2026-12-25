@@ -1,7 +1,5 @@
-use crate::landing::PublishError;
-use crate::squash::LandRefs;
 use wuji_api::GitRemote;
-use wuji_types::Oid;
+use wuji_types::{LandRefs, Oid, PublishError};
 
 pub(crate) fn remote_origin<G: ?Sized + GitRemote>(git: &G, refs: &LandRefs) -> Result<Option<Oid>, PublishError> {
     let refname = format!("refs/heads/{}", refs.origin_branch);

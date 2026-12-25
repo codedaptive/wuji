@@ -1,11 +1,11 @@
 // codechi:test zit
 use crate::fixture::NOT_GUARDED;
 use git_memory::GitMemory;
-use land::{publish_with_push_judged_recorded, record_evidence, CheckedPublish, EvidenceRule, LandRefs, PublishAnswer, PublishJudged, PublishOutcome, RecordEvidenceAnswer};
+use land::{publish_with_push_judged_recorded, record_evidence};
 use oplog_memory::LogMemory;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs, GitRemote, GitRepo};
-use wuji_types::{PushLease, PushRef, RefUpdate};
+use wuji_types::{CheckedPublish, EvidenceRule, LandRefs, PublishAnswer, PublishJudged, PublishOutcome, PushLease, PushRef, RecordEvidenceAnswer, RefUpdate};
 
 fn publish_checks_the_rule_and_evidence(present: Option<&str>, expected_missing: Option<&[&str]>) {
         let git = GitMemory::new("/repo");

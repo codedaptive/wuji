@@ -1,11 +1,11 @@
 // codechi:test zit
 use crate::fixture::*;
 use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
-use land::{is_request_squash, squash_with_commit_hooks_settling, SquashAnswer, SquashRequestAnswer};
+use land::{is_request_squash, squash_with_commit_hooks_settling};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{MappedReplay, MergeTreeOutcome, Receipts, ReplayResult, Settled};
+use wuji_types::{MappedReplay, MergeTreeOutcome, Receipts, ReplayResult, Settled, SquashAnswer, SquashRequestAnswer};
 
 #[test]
 fn squash_request_selects_commits() {

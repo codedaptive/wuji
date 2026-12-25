@@ -1,10 +1,10 @@
 // codechi:test zit
 use crate::fixture::{refs, Fixture, ACTOR, ID_A, ORIGIN_FILES, SQUASH_FILES};
 use join_memory::JoinMemory;
-use land::{back_out, BackOutAnswer, BatchLandAnswer};
+use land::{back_out, BackOutAnswer};
 use oplog_memory::LogMemory;
 use wuji_api::LogOps;
-use wuji_types::{ChangeId, OpPhase, RefMove};
+use wuji_types::{BatchLandAnswer, ChangeId, OpPhase, RefMove};
 
 #[test]
 fn back_out_restores_integration_then_has_nothing_to_back_out() {

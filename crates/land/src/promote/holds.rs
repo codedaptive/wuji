@@ -1,6 +1,5 @@
-use super::PromoteError;
 use wuji_api::GitHistory;
-use wuji_types::Oid;
+use wuji_types::{Oid, PromoteError};
 
 pub(super) fn holds<G: ?Sized + GitHistory>(git: &G, tip: Option<&Oid>, to: &Oid) -> Result<bool, PromoteError> {
     let Some(tip) = tip else { return Ok(false) };

@@ -1,11 +1,11 @@
 // codechi:test zit
 use crate::fixture::{refs, Fixture, ACTOR, RECEIPT};
-use land::{commit_files_with_commit_hooks, CommitFilesError, HookedCommitFilesCommitError};
+use land::commit_files_with_commit_hooks;
 use oplog_memory::LogMemory;
 use snapshot_memory::SnapshotMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitFolder, LogOps};
-use wuji_types::{CommitPathsError, CommitPathsFailure};
+use wuji_types::{CommitFilesError, CommitPathsError, CommitPathsFailure, HookedCommitFilesCommitError};
 
 #[test]
 fn commit_files_refusals_leave_landing_unchanged() {

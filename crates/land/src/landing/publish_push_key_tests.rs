@@ -1,8 +1,7 @@
 // codechi:test zut
 
 use super::publish_push_key;
-use crate::squash::LandRefs;
-use wuji_types::Oid;
+use wuji_types::{LandRefs, Oid};
 
 type Row = (&'static str, &'static str, Option<&'static str>, &'static str, &'static str);
 

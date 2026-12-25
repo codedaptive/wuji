@@ -1,6 +1,6 @@
-use crate::landing::{back_out_batch, BackOutAnswer, BatchBackOutAnswer, LandError};
-use crate::squash::LandRefs;
+use crate::landing::{back_out_batch, BackOutAnswer};
 use wuji_api::{FileSystem, GitHistory, GitRefs, GitRepo, LogOps};
+use wuji_types::{BatchBackOutAnswer, LandError, LandRefs};
 
 pub fn back_out<G: ?Sized + GitRepo + GitRefs + GitHistory, L: ?Sized + LogOps>(
     git: &G,

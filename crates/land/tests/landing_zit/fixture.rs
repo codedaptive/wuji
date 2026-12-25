@@ -1,11 +1,11 @@
 use git_memory::GitMemory;
 use join_memory::JoinMemory;
-use land::{land_batch_checked_settling, BatchLandAnswer, EvidenceChecked, LandError, LandRefs, Squash};
+use land::land_batch_checked_settling;
 use oplog_memory::LogMemory;
 use std::path::Path;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs};
-use wuji_types::{ChangeId, Oid, Receipts, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{BatchLandAnswer, ChangeId, EvidenceChecked, LandError, LandRefs, Oid, Receipts, RefUpdate, Squash, UpdateRefsOutcome};
 
 pub const ID_A: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
 pub const ID_B: &str = "zyxwvutsrqponmlkzyxwvutsrqponmlk";

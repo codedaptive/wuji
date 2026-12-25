@@ -1,7 +1,7 @@
-use crate::landing::{landing_name, make_landing_target, squash_zone, LandError, LandingTarget};
-use crate::squash::{request_squash_name, Squash};
+use crate::landing::{landing_name, make_landing_target, squash_zone, LandingTarget};
+use crate::squash::request_squash_name;
 use wuji_api::{GitHistory, GitObjects, GitRefs, JoinOps};
-use wuji_types::{Oid, Receipts, Settled};
+use wuji_types::{LandError, Oid, Receipts, Settled, Squash};
 
 pub(crate) fn landing_target_for<G: ?Sized + GitRefs + GitObjects + GitHistory, J: ?Sized + JoinOps>(
     git: &G,

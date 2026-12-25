@@ -1,5 +1,4 @@
-use crate::evidence::EvidenceGap;
-use wuji_types::Oid;
+use wuji_types::{EvidenceGap, Oid};
 
 pub(crate) fn first_evidence_gap(gaps: Vec<EvidenceGap>) -> Option<(Oid, Vec<String>)> {
     let commit = gaps.first()?.commit.clone();

@@ -1,7 +1,5 @@
-use crate::request_squash::SquashRequestError;
-use crate::squash::SquashError;
 use wuji_api::{GitHistory, GitObjects, GitRefs, JoinOps};
-use wuji_types::{tip_found, Oid};
+use wuji_types::{tip_found, Oid, SquashError, SquashRequestError};
 
 pub(crate) fn read_request_own_commits<G: ?Sized + GitRefs + GitHistory + GitObjects, J: ?Sized + JoinOps>(
     git: &G,

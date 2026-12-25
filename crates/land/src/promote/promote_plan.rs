@@ -1,4 +1,4 @@
-use super::Promoted;
+use wuji_types::Promoted;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct PromotePlan {

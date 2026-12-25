@@ -1,11 +1,11 @@
 // codechi:test zit
 use crate::fixture::{refs, tree, Fixture, ACTOR, ID_A, ID_B};
 use join_memory::{JoinMemory, JoinMemoryAnswer};
-use land::{back_out_batch, read_landing_batch, BatchBackOutAnswer, BatchLandAnswer, BatchMember, Squash};
+use land::{back_out_batch, read_landing_batch};
 use oplog_memory::LogMemory;
 use std::path::PathBuf;
 use wuji_api::{GitObjects, LogOps};
-use wuji_types::{ChangeId, MergeTreeOutcome, Oid, OpPhase, Settled};
+use wuji_types::{BatchBackOutAnswer, BatchLandAnswer, BatchMember, ChangeId, MergeTreeOutcome, Oid, OpPhase, Settled, Squash};
 
 const ID_C: &str = "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk";
 
@@ -41,7 +41,7 @@ fn read_landing_batch_names_the_members_in_landing_order() {
 fn read_landing_batch_answers_git_when_the_common_dir_cannot_be_found() {
     let fx = Fixture::new();
     fx.git.fail_once("common_dir", wuji_types::GitError::refusal(vec![], "common dir unavailable"));
-    assert!(matches!(read_landing_batch(&fx.git, &fx.fs), Err(land::LandingStateError::Git { path, .. }) if path == PathBuf::from("/repo")));
+    assert!(matches!(read_landing_batch(&fx.git, &fx.fs), Err(wuji_types::LandingStateError::Git { path, .. }) if path == PathBuf::from("/repo")));
 }
 
 #[test]

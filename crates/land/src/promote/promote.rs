@@ -1,8 +1,7 @@
-use super::{decide_promote, fetch_branch, holds, promote_op, push_promote, PromoteError, Promoted};
+use super::{decide_promote, fetch_branch, holds, promote_op, push_promote};
 use crate::landing::push_intent_close;
-use crate::LandRefs;
 use wuji_api::{GitHistory, GitRefs, GitRemote, LogOps};
-use wuji_types::{open_intents, ApplyOutcome, Oid, ProtectedRef};
+use wuji_types::{open_intents, ApplyOutcome, LandRefs, Oid, PromoteError, Promoted, ProtectedRef};
 
 pub fn promote<G: ?Sized + GitRefs + GitRemote + GitHistory, L: ?Sized + LogOps>(
     git: &G,

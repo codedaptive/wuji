@@ -1,7 +1,8 @@
-use crate::landing::{read_landing_state, resolve_landing_state, LandingState, PublishError};
-use crate::squash::{read_tip, LandRefs};
+use crate::landing::{read_landing_state, resolve_landing_state, LandingState};
+use crate::squash::read_tip;
 use std::path::Path;
 use wuji_api::{FileSystem, GitRefs};
+use wuji_types::{LandRefs, PublishError};
 
 pub(crate) fn read_resolved_landing_state<G: ?Sized + GitRefs>(
     git: &G,

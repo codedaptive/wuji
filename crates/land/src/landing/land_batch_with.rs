@@ -1,8 +1,7 @@
-use crate::landing::{land_batch_with_target, BatchLandAnswer, LandError, LandingTarget};
-use crate::squash::{LandRefs, Squash};
+use crate::landing::{land_batch_with_target, LandingTarget};
 use std::ops::ControlFlow;
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRepo, JoinOps, LogOps};
-use wuji_types::{Oid, Receipts, Settled};
+use wuji_types::{BatchLandAnswer, LandError, LandRefs, Oid, Receipts, Settled, Squash};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn land_batch_with<

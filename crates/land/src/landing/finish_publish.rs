@@ -1,8 +1,8 @@
-use crate::landing::{integration_op, landing_applied, remove_landing_state, LandingState, PublishError};
+use crate::landing::{integration_op, landing_applied, remove_landing_state, LandingState};
 use crate::squash::{request_squash_ref, squash_ref};
 use std::path::Path;
 use wuji_api::{FileSystem, GitRefs, LogOps};
-use wuji_types::Oid;
+use wuji_types::{Oid, PublishError};
 
 pub(crate) fn finish_publish<G: ?Sized + GitRefs, L: ?Sized + LogOps>(
     git: &G,

@@ -1,13 +1,13 @@
 use crate::landing::{
     advance_origin, back_out_onto, decide_publish, fetch_origin, finish_publish, push_landing, read_judged_remote,
-    read_push_intent, read_resolved_landing_state, LandingState, PublishAnswer, PublishError, PublishGate,
-    PublishOutcome, PublishStep, PushIntentState, PushResult, PushStepError, RemoteStand,
+    read_push_intent, read_resolved_landing_state, LandingState, PublishGate, PublishStep, PushIntentState, PushResult,
+    PushStepError, RemoteStand,
 };
-use crate::squash::{read_tip, LandRefs};
+use crate::squash::read_tip;
 use std::ops::ControlFlow;
 use std::path::Path;
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
-use wuji_types::{Oid, OpPhase};
+use wuji_types::{LandRefs, Oid, OpPhase, PublishAnswer, PublishError, PublishOutcome};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn publish_with_gate<
