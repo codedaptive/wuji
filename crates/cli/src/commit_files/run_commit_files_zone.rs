@@ -70,8 +70,8 @@ fn commit_and_move<L: LogOps>(
     let (answer, remove_marker) = match commit_paths_step(written, zone, &tip, index_at_tip, paths) {
         Err(stop) => stop,
         Ok(commit) => {
-            let refname = format!("refs/heads/zone/{zone}");
-            let one = RefMove { refname, old: Some(tip.clone()), new: commit.clone() };
+            let one =
+                RefMove { refname: format!("refs/heads/zone/{zone}"), old: Some(tip.clone()), new: commit.clone() };
             let key = op_key(context.args.key.as_deref(), VERB, top, &[one]);
             let op = zone_commit_op(zone, &tip, &commit, &key, &context.actor, log.new_op_id(), log.unix_now());
             apply_zone_commit(log.apply_protected(&op, &context.protected), zone, top, &tip, &commit, paths)

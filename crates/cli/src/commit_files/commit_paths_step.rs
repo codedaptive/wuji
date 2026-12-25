@@ -15,20 +15,22 @@ pub(super) fn commit_paths_step(
     paths: &[PathBuf],
 ) -> Result<Oid, (Result<Report, Report>, bool)> {
     let zone_ref = format!("refs/heads/zone/{zone}");
-    Err(match written {
-        Ok(CommitPathsOutcome::Committed { commit, .. }) => return Ok(commit),
+    match written {
+        Ok(CommitPathsOutcome::Committed { commit, .. }) => Ok(commit),
         Ok(CommitPathsOutcome::Same) if index_at_tip => {
-            (Ok(commit_files_report(&zone_ref, tip, None, paths, squash_zone_next(zone))), true)
+            Err((Ok(commit_files_report(&zone_ref, tip, None, paths, squash_zone_next(zone))), true))
         }
-        Ok(CommitPathsOutcome::Same) => (Ok(same_staged_report(&zone_ref, tip, paths)), false),
+        Ok(CommitPathsOutcome::Same) => Err((Ok(same_staged_report(&zone_ref, tip, paths)), false)),
         Err(CommitPathsFailure::Paths(error)) => {
-            let remove_marker = !matches!(error, CommitPathsError::IndexNotSet { .. });
-            (Err(commit_paths_error_report(VERB, &error)), remove_marker)
+            Err((Err(commit_paths_error_report(VERB, &error)), !matches!(error, CommitPathsError::IndexNotSet { .. })))
         }
-        Err(CommitPathsFailure::HookRefused(refusal)) => {
-            let nothing_moved =
-                format!("no commit was written; {zone_ref} did not move and the folder's index is as it was");
-            (Err(hooked_commit_refusal_report(VERB, &refusal, &nothing_moved)), index_at_tip)
-        }
-    })
+        Err(CommitPathsFailure::HookRefused(refusal)) => Err((
+            Err(hooked_commit_refusal_report(
+                VERB,
+                &refusal,
+                &format!("no commit was written; {zone_ref} did not move and the folder's index is as it was"),
+            )),
+            index_at_tip,
+        )),
+    }
 }
