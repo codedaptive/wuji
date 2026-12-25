@@ -10,6 +10,7 @@ mod empty_names;
 mod partner_side;
 mod set_partners;
 mod resolve_keeps_partners;
+mod partner_first;
 mod release;
 mod partner_order;
 mod partner_remerge_order;
@@ -155,17 +156,19 @@ fn unchanged_base_resolve_conflicting_on_the_rebuilt_merge_leaves_the_partners()
     let zone = f.commit(&[("shared", b"base\n"), ("zone", b"zone\n")], Some(&root), "zone\n");
     let p1 = f.commit(&[("shared", b"base\n"), ("partner", b"partner\n")], Some(&root), "partner\n");
     f.update(P1_REF, &p1);
-    let base = f.merge(&zone, &[partner("p1", &p1)]);
-    let request = f.commit(&[("shared", b"base\n"), ("zone", b"zone\n"), ("partner", b"request edit\n")],
+    let base = f.merged_base(&f.tree(&[("shared", b"merged\n"), ("zone", b"zone\n")]),
+        &zone, &[partner("p1", &p1)]);
+    let request = f.commit(&[("shared", b"request\n"), ("zone", b"zone\n"), ("partner", b"resolved\n")],
         Some(&base.base), "own\n");
     f.place(&zone, &request);
     let refs = f.refs();
     assert!(matches!(f.join(&log, &base), BaseJoinAnswer::Plain(JoinAnswer::Conflicted { commit, files, .. })
-        if commit == request && files == vec![PathBuf::from("partner")]));
+        if commit == request && files == vec![PathBuf::from("shared")]));
     assert_eq!(f.refs(), refs);
-    let tree = f.tree(&[("shared", b"base\n"), ("zone", b"zone\n"), ("partner", b"resolved\n")]);
+    let tree = f.tree(&[("shared", b"resolved\n"), ("zone", b"zone\n"), ("partner", b"resolved\n")]);
     let first = f.resolve(&log, &tree);
     assert!(matches!(first, (JoinAnswer::FilesWritten { .. }, None)));
+    f.write_folder_file("shared", b"resolved\n");
     f.write_folder_file("partner", b"resolved\n");
     let (answer, answered_base) = f.resolve(&log, &tree);
     let JoinAnswer::Rebased { request_ref, from, to, .. } = answer else { panic!("expected resolved rebase") };
@@ -174,7 +177,7 @@ fn unchanged_base_resolve_conflicting_on_the_rebuilt_merge_leaves_the_partners()
     assert_eq!(f.git.read_ref(REQUEST_REF).unwrap(), Some(to.clone()));
     assert_eq!(f.git.commit_info(&to).unwrap().parents, vec![zone.clone()]);
     assert_eq!(f.git.commit_info(&to).unwrap().tree,
-        f.tree(&[("shared", b"base\n"), ("zone", b"zone\n"), ("partner", b"resolved\n")]));
+        f.tree(&[("shared", b"resolved\n"), ("zone", b"zone\n"), ("partner", b"resolved\n")]));
     assert_eq!(answered_base, Some(ResolvedBase {
         base: RequestBase { base: zone.clone(), partners: vec![] },
         left_partners: vec![LeftPartner { zone: "p1".into(), files: vec![PathBuf::from("partner")] }],
