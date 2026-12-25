@@ -839,3 +839,17 @@
 
 - Refuse a name that is empty, over 40 characters, or holds a character other than a lowercase ASCII letter, a digit or `-`, with BadName naming it, before reading the commit — wuji-api contract::land_ops::record_evidence_refuses_a_bad_name
 - Check the name before the detail — wuji-api contract::land_ops::record_evidence_checks_the_name_before_the_detail
+
+## read_ref_value
+
+- Answer the id of a held name — src/read_ref_value_tests.rs::read_ref_value["held name"]
+- Answer None for an absent name — src/read_ref_value_tests.rs::read_ref_value["absent name"]
+- Preserve a read error in OplogError::Git — src/read_ref_value_tests.rs::read_ref_value["read error"]
+
+## check_restore_ref_names
+
+- Accept a full name whose format check passes — src/check_restore_ref_names_tests.rs::check_restore_ref_names["full name"]
+- Report BadMove naming a short name before checking any formats — src/check_restore_ref_names_tests.rs::check_restore_ref_names["short name"]
+- Report BadMove for a name containing NUL before checking its format — src/check_restore_ref_names_tests.rs::check_restore_ref_names["NUL in name"]
+- Report BadMove when the format check returns false — src/check_restore_ref_names_tests.rs::check_restore_ref_names["format refused"]
+- Preserve a format check error in OplogError::Git — src/check_restore_ref_names_tests.rs::check_restore_ref_names["format error"]
