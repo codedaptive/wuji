@@ -3,7 +3,7 @@ use std::path::Path;
 use gitio::Git;
 use land::check_hooks_path;
 use verbs::args::{usage_report, UsageError};
-use verbs::config::{config_path, read_config, write_config};
+use verbs::config::{config_path, config_refusal, read_config, write_config};
 use verbs::context::{repository_error, repository_report};
 use verbs::report::{failure_report, Report};
 use wuji_api::GitRepo;
@@ -12,7 +12,6 @@ use wuji_types::{HooksPathError, SharedHooksPath};
 
 use super::{decide_init, init_report, parse_init_args, InitDecision};
 use crate::args::ParsedArgs;
-use crate::shell::config_refusal;
 
 const VERB: &str = "init";
 

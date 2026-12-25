@@ -1,18 +1,4 @@
 // codechi:test rit
-//! `ccwuji guard install`: a fresh repository gets guard.json and both hooks, executable, each the guard's one-line
-//! script; a repeat says already-installed and changes no byte; a foreign pre-push is refused (exit 3) with nothing
-//! written; no --actor, no sub-verb and an unknown sub-verb are usage errors (exit 2) with guard's usage line as next;
-//! from a linked worktree the hooks land in the main repository's hooks folder; a relative core.hooksPath is refused
-//! (exit 3) with nothing written.
-//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
-//! Tests to write (not written here):
-//! - the land lock held by a live pid: exit 4 (cli with oplog's locks);
-//! - without a config: exit 2, next ccwuji init (the shell's load_config);
-//! - GuardError::Git: the cli's own words, never gitio's Display text;
-//! - after `ccwuji guard install`, git update-ref, commit and push against integration and origin are refused
-//!   through the installed hook and Wuji's own moves pass (acceptance step 2's checks 1-9; land's
-//!   guard_decide_with_packs);
-//! - guard_fixture.rs to install through `ccwuji guard install` instead of land::guard_install_chained.
 
 use std::collections::BTreeMap;
 use std::fs;

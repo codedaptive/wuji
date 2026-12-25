@@ -1,17 +1,4 @@
 // codechi:test rit
-//! `ccwuji back-out`: after a fast-forward landing, integration goes back to main's tip, the integration worktree's
-//! files follow it and the squash ref stays; a repeat, and a repository where nothing landed, have nothing to back
-//! out; an extra word is a usage error (exit 2) with back-out's usage line as next and integration unmoved.
-//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
-//! The squash and the landing are made in setup through land::squash_with_commit_hooks_settling and
-//! land::land_batch_checked_settling (with no receipts, under the fixtures' require-nothing rule) under the land
-//! lock.
-//! Tests to write (not written here):
-//! - the land lock held by a live pid: exit 4 (cli with oplog's locks);
-//! - without a config: exit 2, next ccwuji init (the shell's load_config);
-//! - each LandError variant's text that needs git or the op log to fail;
-//! - acceptance step 1's checks 7, 9, 11 and 12 through these verbs on two zones;
-//! - back-out with --key: the key names the lock holder only.
 
 use std::collections::BTreeMap;
 use std::fs;

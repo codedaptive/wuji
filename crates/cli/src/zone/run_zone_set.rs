@@ -2,7 +2,7 @@ use std::path::Path;
 
 use gitio::Git;
 use verbs::args::{usage_report, UsageError};
-use verbs::config::{config_path, read_config, write_config};
+use verbs::config::{config_path, config_refusal, missing_config_report, read_config, write_config};
 use verbs::lock::locked_act_waiting;
 use verbs::opkey::op_key;
 use verbs::report::{failure_report, Report};
@@ -13,7 +13,7 @@ use wuji_types::LockName;
 use super::{decide_zone_set, parse_zone_set_args, zone_set_refusal, zone_set_report, ZoneSetDecision};
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
-use crate::shell::{config_refusal, missing_config_report, ShellContext};
+use crate::shell::ShellContext;
 use crate::with_op_log;
 
 const VERB: &str = "zone";
