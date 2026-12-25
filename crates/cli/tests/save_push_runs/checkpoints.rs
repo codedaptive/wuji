@@ -1,6 +1,6 @@
 use gitio::Git;
-use wuji_api::{GitRefs, GitRepo};
-use crate::{json, support::{raw, Fixture, REQUEST}};
+use wuji_api::{GitRefs, GitRepo, LogOps};
+use crate::{json, support::{raw, with_op_log, Fixture, REQUEST}};
 
 fn configured() -> (Fixture, Git) {
     let f = Fixture::new();
@@ -60,11 +60,11 @@ fn save_push_checkpoints_and_retries() {
             let before = f.head();
             if case == "attempt" {
                 let attempts = f.root.join("attempts");
-                oplog::recover(&f.git, &f.common).unwrap();
-                let files = oplog::Files::at(&f.common);
-                let log = oplog::Log::new(&f.git, files.store());
-                folders::make_attempts_waiting(&crate::support::setup(&f.git, &attempts), &log, "core", "task", &["src".into(), "sub".into()], 1,
-                    wuji_types::LockWait { bound: std::time::Duration::ZERO, notify: &|_, _| {} }).unwrap();
+                with_op_log(&f.git, &f.common, |log| {
+                    log.recover().unwrap();
+                    folders::make_attempts_waiting(&crate::support::setup(&f.git, &attempts), log, "core", "task", &["src".into(), "sub".into()], 1,
+                        wuji_types::LockWait { bound: std::time::Duration::ZERO, notify: &|_, _| {} }).unwrap();
+                });
                 let path = attempts.join("try-1");
                 crate::support::write(&path, "src/file", b"attempt work\n");
                 let tip = f.git.read_ref("refs/heads/try/core/task/1").unwrap();
