@@ -23,6 +23,11 @@
   - bisect is "find the first landing where the given command fails".
   - The operator flow uses `<label>` for the publish evidence and "a landing to take out" for back-out.
 - **ACCEPT 01.** The flow's expected lines follow.
+- **SPEC-cli 06 (landing verbs, Orc #26275).** land's 0 gives next `ccwuji publish --actor <name>, or ccwuji
+  back-out --actor <name>`, with no test step. The evidence nexts (EvidenceMissing, OriginUnevidenced, publish-hotfix's,
+  `evidence list`) drop "once it is proven" and "once it holds".
+- **SPEC-land 06 and 10.** The guard's missing-evidence refusal and OriginUnevidenced's next name the record step
+  only, without "once it is proven".
 
 ## Why
 Wuji is version control. Whether, when and what to test after a join, a rebase or a resolve belongs to the caller:
