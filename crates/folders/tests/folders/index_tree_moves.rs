@@ -21,7 +21,11 @@ fn assert_files_at_new(m: &TreeFixture, untracked: &[&str]) {
     assert_eq!(m.read(KEEP), LOCAL_EDIT);
     let status = m.status();
     assert_eq!(status.changed, [PathBuf::from(KEEP)]);
-    assert_eq!(status.untracked, untracked.iter().map(PathBuf::from).collect::<Vec<_>>(), "{status:?}");
+    assert_eq!(
+        status.untracked,
+        untracked.iter().map(PathBuf::from).collect::<Vec<_>>(),
+        "{status:?}"
+    );
 }
 
 #[test]
@@ -46,9 +50,26 @@ fn a_repeat_after_a_completed_move_finishes_with_no_refusal_and_changes_nothing(
     m.branch_at_new();
     let log = m.log();
     m.move_with_tree().unwrap();
-    let first = (m.index_tree(), m.read(ZONE), m.read(RESOLVED), m.read(ADDED), m.read(KEEP), m.log());
+    let first = (
+        m.index_tree(),
+        m.read(ZONE),
+        m.read(RESOLVED),
+        m.read(ADDED),
+        m.read(KEEP),
+        m.log(),
+    );
     m.move_with_tree().unwrap();
-    assert_eq!((m.index_tree(), m.read(ZONE), m.read(RESOLVED), m.read(ADDED), m.read(KEEP), m.log()), first);
+    assert_eq!(
+        (
+            m.index_tree(),
+            m.read(ZONE),
+            m.read(RESOLVED),
+            m.read(ADDED),
+            m.read(KEEP),
+            m.log()
+        ),
+        first
+    );
     assert_files_at_new(&m, &[]);
     assert_eq!(m.log(), log);
     assert_eq!(m.branch(), Some(m.new.clone()));
@@ -90,7 +111,9 @@ fn a_local_edit_is_step_refused_with_the_index_at_t_and_the_branch_unmoved() {
     let before = refs(m.f.git);
     let record_file = record_path(&m.f.git.git_dir(&m.folder).unwrap());
     let record = m.f.files.read(&record_file).unwrap();
-    let error = m.move_with_tree().expect_err("an edit on a path the zone changed must refuse");
+    let error = m
+        .move_with_tree()
+        .expect_err("an edit on a path the zone changed must refuse");
     let HeldLockError::Work(FolderError::MoveRefused { path, paths }) = error else {
         panic!("expected MoveRefused: {error:?}")
     };
@@ -99,8 +122,16 @@ fn a_local_edit_is_step_refused_with_the_index_at_t_and_the_branch_unmoved() {
     assert_eq!(m.index_tree(), m.tree);
     assert_eq!(refs(m.f.git), before);
     assert_eq!(m.f.files.read(&record_file).unwrap(), record);
-    assert_step_refused(&m.log()[start..], &m.old, &m.new,
-        &format!("{} was not moved: local changes are in the way at {}; nothing changed", m.folder.display(), ZONE));
+    assert_step_refused(
+        &m.log()[start..],
+        &m.old,
+        &m.new,
+        &format!(
+            "{} was not moved: local changes are in the way at {}; nothing changed",
+            m.folder.display(),
+            ZONE
+        ),
+    );
     assert_eq!(m.branch(), Some(m.old.clone()));
 }
 
@@ -109,12 +140,23 @@ fn a_receipt_in_the_way_on_the_index_tree_retry_is_taken_in_only_when_the_matche
     for matched in [true, false] {
         let m = TreeFixture::new();
         let empty = m.f.git.tree_of_files(&[]).unwrap();
-        let without_keep = m.f.git.tree_with_paths_answered(&m.tree, &empty, &[PathBuf::from(KEEP)]).unwrap();
+        let without_keep =
+            m.f.git
+                .tree_with_paths_answered(&m.tree, &empty, &[PathBuf::from(KEEP)])
+                .unwrap();
         write(&m.f, &m.folder, KEEP, b"receipt local bytes\n");
         let start = m.log().len();
         let answer = move_folder_with_receipts(
-            m.f.git, folder_log!(m.f), &m.folder, &m.old, &m.new, true, ACTOR, Some(&without_keep),
-            &|path: &Path| matched && path == Path::new(KEEP), FOLDERS_WAIT,
+            m.f.git,
+            folder_log!(m.f),
+            &m.folder,
+            &m.old,
+            &m.new,
+            true,
+            ACTOR,
+            Some(&without_keep),
+            &|path: &Path| matched && path == Path::new(KEEP),
+            FOLDERS_WAIT,
         );
         if matched {
             answer.unwrap();
@@ -130,8 +172,16 @@ fn a_receipt_in_the_way_on_the_index_tree_retry_is_taken_in_only_when_the_matche
             assert_eq!(paths, vec![PathBuf::from(KEEP)]);
             assert_eq!(m.read(KEEP), b"receipt local bytes\n");
             assert_eq!(m.branch(), Some(m.old.clone()));
-            assert_step_refused(&m.log()[start..], &m.old, &m.new,
-                &format!("{} was not moved: local changes are in the way at {}; nothing changed", m.folder.display(), KEEP));
+            assert_step_refused(
+                &m.log()[start..],
+                &m.old,
+                &m.new,
+                &format!(
+                    "{} was not moved: local changes are in the way at {}; nothing changed",
+                    m.folder.display(),
+                    KEEP
+                ),
+            );
         }
     }
 }

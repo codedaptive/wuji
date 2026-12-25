@@ -82,6 +82,7 @@ fn refuses_a_git_pattern() {
         ("a?", "sparse path \"a?\" is a git pattern"),
         ("a[b]", "sparse path \"a[b]\" is a git pattern"),
         ("a]", "sparse path \"a]\" is a git pattern"),
+        ("a[", "sparse path \"a[\" is a git pattern"),
         ("*", "sparse path \"*\" is a git pattern"),
         ("!a", "sparse path \"!a\" is a git pattern"),
         ("a*/", "sparse path \"a*/\" is a git pattern"),

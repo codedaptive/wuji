@@ -4,9 +4,10 @@ use crate::support::{folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
-use folders::{make_request_folder_waiting, make_zone_folder_waiting, narrow_waiting, need_waiting, widen_waiting, FolderError};
+use folders::{make_request_folder_waiting, make_zone_folder_waiting, narrow_waiting, need_waiting, widen_waiting, ConeSet, FolderError};
 use std::path::Path;
 use wuji_api::{FileSystem, GitFolder, GitRepo};
+use wuji_types::GitError;
 
 fn paths(given: &[&str]) -> Vec<String> { given.iter().map(|s| (*s).into()).collect() }
 
@@ -107,4 +108,20 @@ fn zone_narrow_uses_caller_cone_and_widen_round_trips() {
     assert_eq!(cone(&f, &path), again.paths);
     assert_eq!(f.files.read(&record_path(&dir)).unwrap(), record);
     assert!(f.files.entry(&f.common.join("wuji/needs.jsonl")).unwrap().is_none());
+}
+
+#[test]
+fn zone_narrow_repeated_with_a_nested_path_changes_nothing() {
+    let f = Fixture::new();
+    let path = f.top.join("zone");
+    make_zone_folder_waiting(&setup(&f, &path), folder_log!(f), "red", &paths(&["kit/zone", "other"]), Some(&f.head), FOLDERS_WAIT).unwrap();
+    let first = narrow_waiting(f.git, folder_log!(f), &*f.files, &path, &paths(&["kit", "kit/zone"]), FOLDERS_WAIT).unwrap();
+    assert_eq!(first, ConeSet { paths: paths(&["kit"]), changed: true });
+    assert_eq!(cone(&f, &path), paths(&["kit"]));
+    let index = f.git.index_tree(&path).unwrap();
+    f.git.fail_once("sparse_set", GitError::refusal(vec![], "sparse_set ran"));
+    let again = narrow_waiting(f.git, folder_log!(f), &*f.files, &path, &paths(&["kit", "kit/zone"]), FOLDERS_WAIT);
+    assert_eq!(again.ok(), Some(ConeSet { paths: paths(&["kit"]), changed: false }));
+    assert_eq!(f.git.index_tree(&path).unwrap(), index);
+    assert_eq!(cone(&f, &path), paths(&["kit"]));
 }

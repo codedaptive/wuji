@@ -8,7 +8,7 @@ pub(crate) fn write_link(memory: &Memory, path: &Path, target: &[u8]) -> io::Res
     #[cfg(unix)]
     let target = PathBuf::from(<std::ffi::OsStr as std::os::unix::ffi::OsStrExt>::from_bytes(target));
     #[cfg(not(unix))]
-    let target = PathBuf::from(std::str::from_utf8(target).map_err(|_| ErrorKind::InvalidData)?);
+    let target = PathBuf::from(std::str::from_utf8(target).map_err(|_| ErrorKind::InvalidData)?.replace('/', "\\"));
     let path = state.resolve(path, false)?;
     state.parents(&path)?;
     let mtime = match state.tree.get(&path) {

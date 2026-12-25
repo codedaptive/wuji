@@ -88,8 +88,14 @@ fn same_record_repeat_during_conflicted_rebase_preserves_unmerged_index_and_work
     write(&f, &path, "kit/zone/conflict", b"request side\n");
     f.git.mark_unmerged(&path, &["kit/zone/conflict"]).unwrap();
     let git_dir = f.git.git_dir(&path).unwrap();
-    let rebase_head = git_dir.join("rebase-merge/head-name");
-    f.files.write_whole(&rebase_head, b"refs/heads/req/red/one\n").unwrap();
+    let rebase = [
+        ("rebase-merge/head-name", "refs/heads/req/red/one\n"),
+        ("rebase-merge/onto", "1f7a7a472abf3dd9643fd615f6da379c4acb3e3a\n"),
+        ("rebase-merge/orig-head", "9c3e5b0d27a14f68b1d2c7e80f4a6935d8e1b7c2\n"),
+    ];
+    for (name, bytes) in rebase {
+        f.files.write_whole(&git_dir.join(name), bytes.as_bytes()).unwrap();
+    }
     let unmerged = Err(IndexTreeError::Unmerged { paths: vec!["kit/zone/conflict".into()] });
     let status = f.git.status_paths(&path).unwrap();
     assert_eq!(status.conflicted, [PathBuf::from("kit/zone/conflict")]);
@@ -101,7 +107,9 @@ fn same_record_repeat_during_conflicted_rebase_preserves_unmerged_index_and_work
     assert_eq!(f.git.status_paths(&path).unwrap(), status);
     assert_eq!(f.git.index_tree(&path), unmerged);
     assert_eq!(f.files.read(&path.join("kit/zone/conflict")).unwrap().unwrap(), conflict_before);
-    assert_eq!(f.files.read(&rebase_head).unwrap().unwrap(), b"refs/heads/req/red/one\n");
+    for (name, bytes) in rebase {
+        assert_eq!(f.files.read(&git_dir.join(name)).unwrap().unwrap(), bytes.as_bytes(), "{name}");
+    }
     assert_eq!(read_folder_record(&*f.files, &git_dir).unwrap(), Some(record.clone()));
     assert_eq!(records(&f), log_before);
     f.log.with_lock_waiting(&LockName::Folders, "check-release", Duration::ZERO, || Ok::<_, ()>(())).unwrap();

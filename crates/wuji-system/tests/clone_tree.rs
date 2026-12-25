@@ -1,7 +1,7 @@
 // codechi:test zit
 mod support;
 #[cfg(windows)]
-#[path = "support/junction.rs"]
+#[path = "support/make_junction.rs"]
 mod junction;
 
 use std::{fs, path::Path};

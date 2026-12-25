@@ -1,10 +1,16 @@
 // codechi:test zut
 use crate::{Memory, Node};
+use std::ffi::OsStr;
 use std::io::ErrorKind;
 use std::path::Path;
 use wuji_api::FileSystem;
 
 type Setup = fn(&Memory, &Path);
+
+#[cfg(unix)]
+const STORED: &str = "elsewhere/real";
+#[cfg(not(unix))]
+const STORED: &str = "elsewhere\\real";
 
 #[test]
 fn write_link_keeps_time_and_refuses_a_folder() {
@@ -45,5 +51,9 @@ fn write_link_keeps_time_and_refuses_a_folder() {
         let written = m.write_link(path, b"elsewhere/real").map_err(|error| error.kind());
         assert_eq!(written, outcome.map(|_| ()), "{name}");
         assert_eq!(m.tree(), expected, "{name}");
+        if outcome.is_ok() {
+            let Some(Node::Link(stored, _)) = m.tree().remove(path) else { panic!("{name}") };
+            assert_eq!(stored.as_os_str(), OsStr::new(STORED), "{name}");
+        }
     }
 }
