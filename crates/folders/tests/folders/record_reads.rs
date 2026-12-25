@@ -16,6 +16,13 @@ fn plain_worktree(f: &Fixture) -> (PathBuf, PathBuf) {
 }
 
 #[test]
+fn read_folder_record_is_none_without_a_record() {
+    let f = Fixture::new();
+    let (_, dir) = plain_worktree(&f);
+    assert_eq!(folders::make::read_folder_record(&*f.files, &dir).unwrap(), None);
+}
+
+#[test]
 fn read_recorded_base_is_none_without_a_record_and_an_error_for_one_that_does_not_decode() {
     let f = Fixture::new();
     let (_, dir) = plain_worktree(&f);
