@@ -1,8 +1,7 @@
 // codechi:test rit
 use wuji_system::System;
 use crate::{json::check, paused::Paused, support::*};
-use oplog::KillPidProbe;
-use wuji_api::{GitRefs, GitRepo};
+use wuji_api::{GitRefs, GitRepo, LogOps};
 use wuji_types::{LockName, LockRecord};
 use std::fs;
 use std::time::Duration;
@@ -10,9 +9,10 @@ use std::time::Duration;
 #[test]
 fn resolve_live_join_lock_is_exit_three_with_exact_holder_and_no_snapshot_or_state_changes() {
     let r = Paused::new(false); let f = &r.f; f.write("sub/keep", b"must not be snapshotted\n");
-    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "resolve-live-holder".into(), since: 321 };
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "resolve-live-holder".into(), since: 321 };
     crate::support::join_wait(&f.common, 0);
-    let held = oplog::acquire_lock(&f.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
+    let files = oplog_files::Files::at(&f.common);
+    let held = oplog::acquire_lock_in(files.store(), &LockName::Join("core".into()), &holder).unwrap();
     let bytes = fs::read(f.lock_path()).unwrap(); let before = f.observe(); let state = r.state_bytes();
     let report = f.report(&["--json", "resolve"], "resolve", 4, "busy");
     assert_eq!(report.number("holder_pid"), u64::from(holder.pid)); assert_eq!(report.text("holder_host"), holder.host);
@@ -20,7 +20,7 @@ fn resolve_live_join_lock_is_exit_three_with_exact_holder_and_no_snapshot_or_sta
     assert!(report.lines().contains("nothing ran")); assert_eq!(f.observe(), before); assert_eq!(r.state_bytes(), state);
     assert_eq!(fs::read(f.lock_path()).unwrap(), bytes);
     assert_eq!(fs::read(f.request.join("sub/keep")).unwrap(), b"must not be snapshotted\n");
-    oplog::release_lock(&held).unwrap(); r.assert_unmoved();
+    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap(); r.assert_unmoved();
 }
 
 #[test]
@@ -61,13 +61,13 @@ fn resolve_argument_is_exit_four_with_full_usage_and_no_lock_or_work() {
 #[test]
 fn real_attempt_folders_refuse_join_and_resolve_before_held_lock_recovery_or_snapshot() {
     let f = Fixture::new(); f.save_topic(); let attempts = f.root.join("attempts");
-    oplog::recover(&f.git, &f.common).unwrap();
-    let files = oplog::Files::at(&f.common);
+    let files = oplog_files::Files::at(&f.common);
     let log = oplog::Log::new(&f.git, files.store());
+    log.recover().unwrap();
     folders::make_attempts_waiting(&setup(&f.git, &attempts), &log, "core", "task", &["src".into(), "sub".into()], 2,
         wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
-    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "must-not-inspect-lock".into(), since: 456 };
-    let held = oplog::acquire_lock(&f.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "must-not-inspect-lock".into(), since: 456 };
+    let held = oplog::acquire_lock_in(files.store(), &LockName::Join("core".into()), &holder).unwrap();
     let lock = fs::read(f.lock_path()).unwrap();
     for k in [1, 2] {
         let path = attempts.join(format!("try-{k}")); write(&path, "src/file", b"unsaved attempt work\n");
@@ -89,6 +89,6 @@ fn real_attempt_folders_refuse_join_and_resolve_before_held_lock_recovery_or_sna
             assert!(f.git.read_ref(&format!("{}core/task/{k}", wuji_types::TRYSNAP_REF_PREFIX)).unwrap().is_none());
         }
     }
-    oplog::release_lock(&held).unwrap(); assert!(!f.lock_path().exists());
+    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap(); assert!(!f.lock_path().exists());
 }
 

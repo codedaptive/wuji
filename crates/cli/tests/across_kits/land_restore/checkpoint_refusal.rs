@@ -3,7 +3,7 @@ use super::support::{commit, git_oid, git_out};
 use crate::support::{with_land_log, write_hook};
 use gitio::Git;
 use land::{push_checkpoint, Checkpoint};
-use oplog::{read_marked_log, recover};
+use wuji_api::LogOps;
 use testkit::TestRepo;
 use wuji_api::{GitRemote, GitRepo};
 use wuji_types::{OpPhase, OpResult};
@@ -22,7 +22,7 @@ fn pre_receive_refusal_closes_the_intent_failed() {
     let tip = commit(at, &git_oid(at, &["mktree"], Some(b"")), &[], "first\n");
     git_out(at, &["update-ref", REFNAME, tip.as_str()], None);
     let common = git.common_dir().unwrap();
-    recover(&git, &common).unwrap();
+    crate::support::with_op_log(&git, &common, |log| log.recover()).unwrap();
     write_hook(&bare, "pre-receive", b"#!/bin/sh\nexit 1\n");
 
     assert_eq!(
@@ -31,7 +31,7 @@ fn pre_receive_refusal_closes_the_intent_failed() {
     );
 
     assert_eq!(git.ls_remote(remote, &[REFNAME.into()]).unwrap(), vec![]);
-    let log = read_marked_log(&common).unwrap().records;
+    let log = oplog::read_marked_log_in(oplog_files::Files::at(&common).store()).unwrap().records;
     let ours: Vec<_> = log.iter().filter(|r| r.record.kind == "save-push").collect();
     assert_eq!(ours.len(), 2);
     assert_eq!(ours[0].record.phase, OpPhase::Intent);

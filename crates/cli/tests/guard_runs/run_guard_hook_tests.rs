@@ -30,7 +30,7 @@ fn guard_hotfix_evidence_allows_origin_move() {
         actor: "test".into(), reason: "hotfix".into(), at: 1_700_000_000,
         moves: vec![wuji_types::RefMove { refname: "refs/heads/main".into(), old: Some(g.f.base.clone()), new: g.new.clone() }],
     };
-    oplog::append_op_record(&g.f.common, &oplog::intent_record(&op)).unwrap();
+    oplog::append_op_record_in(oplog_files::Files::at(&g.f.common).store(), &oplog::intent_record(&op)).unwrap();
     g.env.push((wuji_types::WUJI_OP_ENV.into(), "hotfix-guard-test".into()));
     let output = g.hook(&["--json", "guard-hook", "reference-transaction", "prepared"], &line(&g, "refs/heads/main"));
     assert_eq!(output.status.code(), Some(0), "{output:?}");
@@ -52,7 +52,7 @@ fn guard_invalid_utf8_input_refuses_without_moving_any_ref() {
 fn unreadable_log() -> Guard {
     let mut g = Guard::new();
     g.env.push((wuji_types::WUJI_OP_ENV.into(), "op-guard-zit".into()));
-    let log = oplog::oplog_path(&g.f.common);
+    let log = oplog_files::oplog_path(&g.f.common);
     if log.exists() { fs::remove_file(&log).unwrap(); }
     fs::create_dir_all(&log).unwrap();
     g
@@ -72,7 +72,7 @@ fn prepared_reads_the_log(refname: &str) {
     let g = unreadable_log(); let before = g.branches();
     let report = check(g.hook(&["--json", "guard-hook", "reference-transaction", "prepared"], &line(&g, refname)),
         "guard-hook", 5, "failed");
-    let tail = oplog::oplog_path(std::path::Path::new(""));
+    let tail = oplog_files::oplog_path(std::path::Path::new(""));
     assert!(report.lines().contains(tail.to_str().unwrap()), "{}", report.lines());
     assert_eq!(g.branches(), before);
 }

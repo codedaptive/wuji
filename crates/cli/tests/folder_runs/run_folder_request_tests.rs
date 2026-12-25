@@ -179,7 +179,7 @@ fn built_target(zone: &Path) {
 }
 
 fn ops(common: &Path) -> Vec<OpRecord> {
-    oplog::read_op_log(common).unwrap().records
+    oplog::read_op_log_in(oplog_files::Files::at(common).store()).unwrap().records
 }
 
 fn assert_ops_by_actor(records: &[OpRecord], out: &str) {

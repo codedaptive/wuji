@@ -116,7 +116,7 @@ impl World {
     }
 
     pub fn pushes(&self) -> Vec<MarkedRecord> {
-        oplog::read_marked_log(&self.common).unwrap().records.into_iter()
+        oplog::read_marked_log_in(oplog_files::Files::at(&self.common).store()).unwrap().records.into_iter()
             .filter(|entry| entry.record.kind == "publish-push").collect()
     }
 

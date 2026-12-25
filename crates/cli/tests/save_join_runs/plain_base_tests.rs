@@ -28,7 +28,7 @@ fn plain_base_fast_forward() {
 fn plain_base_recovers_killed_rebase() {
     let f = Fixture::new(); let old = f.save_topic(); let zone = f.advance_zone(false);
     let dir = f.common.join("plain-base-shim"); fs::create_dir(&dir).unwrap();
-    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&f.common),
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog_files::oplog_path(&f.common),
         r#""kind":"join-rebase".*"phase":"done""#, testkit::KillPoint::Before).unwrap();
     let mut cmd = f.command(&f.request, &["--json", "join"]);
     cmd.env("PATH", testkit::path_with_first(&dir));

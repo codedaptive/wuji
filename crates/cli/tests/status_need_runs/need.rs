@@ -8,8 +8,7 @@ fn path_item(report: &crate::json::Report, path: &str, added: bool, gap: bool) {
     assert!(item.contains(&("added".into(), Value::Bool(added))));
     assert!(item.contains(&("gap".into(), Value::Bool(gap))));
 }
-use oplog::{with_lock, KillPidProbe};
-use wuji_api::GitFolder;
+use wuji_api::{GitFolder, LogOps};
 use wuji_types::LockName;
 use std::{fs, path::PathBuf, time::Duration};
 
@@ -94,11 +93,14 @@ fn need_dot_is_refused_by_name_as_the_whole_tree() {
 
 #[test]
 fn need_live_join_lock_refuses_without_changing_the_record() {
-    let n = Need::new(); oplog::recover(&n.f.git, &n.f.common).unwrap();
+    let n = Need::new();
+    let files = oplog_files::Files::at(&n.f.common);
+    let log = oplog::Log::new(&n.f.git, files.store());
+    log.recover().unwrap();
     crate::support::join_wait(&n.f.common, 0);
     let old = before(&n.f, &n.folder);
-    let output = with_lock(&n.f.git, &n.f.common, &LockName::Join("core".into()), "held-for-need-validation",
-        &KillPidProbe, || Ok::<_, std::io::Error>(n.f.command(&n.folder, &["--json", "need", "sub"]).output().unwrap()))
+    let output = log.with_lock(&LockName::Join("core".into()), "held-for-need-validation",
+        || Ok::<_, std::io::Error>(n.f.command(&n.folder, &["--json", "need", "sub"]).output().unwrap()))
         .unwrap();
     let report = check(output, "need", 4, "busy");
     assert!(report.lines().contains("held-for-need-validation"));
@@ -157,9 +159,9 @@ fn need_unborn_head_is_refused_without_record_or_cone_changes() {
 #[test]
 fn need_attempt_folder_is_refused_without_mutation() {
     let f = Fixture::new(); let attempts = f.root.join("attempts");
-    oplog::recover(&f.git, &f.common).unwrap();
-    let files = oplog::Files::at(&f.common);
+    let files = oplog_files::Files::at(&f.common);
     let log = oplog::Log::new(&f.git, files.store());
+    log.recover().unwrap();
     folders::make_attempts_waiting(&setup(&f.git, &attempts), &log, "core", "task", &["src".into()], 1, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
         .unwrap();
     let folder = attempts.join("try-1"); let old = before(&f, &folder);

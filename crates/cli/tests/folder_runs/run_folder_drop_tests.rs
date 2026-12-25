@@ -17,9 +17,8 @@ use wuji_system::System;
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::FolderSetup;
 use gitio::Git;
-use wuji_api::{GitObjects, GitRefs, GitRepo};
+use wuji_api::{GitObjects, GitRefs, GitRepo, LogOps};
 use wuji_types::{Oid, OpRecord, SweepEstimate, TRYSNAP_REF_PREFIX};
-use oplog::KillPidProbe;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 use std::time::Duration;
 
@@ -60,9 +59,9 @@ impl Fixture {
             floor_bytes: 0, formatter: None,
         }).unwrap();
         let request = repo.path.join("request-folder");
-        oplog::recover(&git, &common).unwrap();
-        let files = oplog::Files::at(&common);
+        let files = oplog_files::Files::at(&common);
         let log = oplog::Log::new(&git, files.store());
+        log.recover().unwrap();
         folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths(), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         save(&repo.path, &tmp.0, &request, "Start the task");
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
@@ -71,9 +70,9 @@ impl Fixture {
     }
 
     fn saved_attempts(&self) -> Vec<Oid> {
-        oplog::recover(&self.git, &self.common).unwrap();
-        let files = oplog::Files::at(&self.common);
+        let files = oplog_files::Files::at(&self.common);
         let log = oplog::Log::new(&self.git, files.store());
+        log.recover().unwrap();
         folders::make_attempts_waiting(&setup(&self.git, &self.dir), &log, "core", "task", &paths(), 2, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
             .unwrap();
         (1..=2)
@@ -152,7 +151,7 @@ fn assert_harness_next(next: &str) {
 }
 
 fn ops(common: &Path) -> Vec<OpRecord> {
-    oplog::read_op_log(common).unwrap().records
+    oplog::read_op_log_in(oplog_files::Files::at(common).store()).unwrap().records
 }
 
 /// The dropped attempts' branches are gone by one folder-drop-attempts op, and every op since `before` names the
@@ -167,7 +166,7 @@ fn assert_dropped_by_the_actor(common: &Path, before: usize, out: &str) {
 }
 
 fn assert_folderless_drop_recorded(fx: &Fixture) {
-    let records = oplog::read_valued_log(&fx.common).unwrap().records;
+    let records = oplog::read_valued_log_in(oplog_files::Files::at(&fx.common).store()).unwrap().records;
     let done: Vec<_> = records.iter().filter(|r|
         r.record.kind == "folder-drop-attempts" && r.record.phase == wuji_types::OpPhase::Done).collect();
     assert_eq!(done.len(), 1);
@@ -212,11 +211,11 @@ fn drop_remake_busy_reports_remade_before_nothing_set_aside() {
     }
     let admin = fx.git.git_dir(&fx.dir.join("try-2")).unwrap();
     let id = admin.file_name().unwrap().to_str().unwrap();
-    let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "test-held".into(), since: 1 };
-    let lock = oplog::acquire_lock(&fx.common, &wuji_types::LockName::Folder(id.into()), &holder, &KillPidProbe).unwrap();
+    let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "test-held".into(), since: 1 };
+    let lock = oplog::acquire_lock_in(oplog_files::Files::at(&fx.common).store(), &wuji_types::LockName::Folder(id.into()), &holder).unwrap();
     let out = command(&fx.repo.path, &fx.tmp.0, &fx.request)
         .env("WUJI_FOLDERS_WAIT_SECS", "0").args(["--actor", ACTOR, "--json", "folder", "drop"]).output().unwrap();
-    oplog::release_lock(&lock).unwrap();
+    oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap();
     let report = crate::json::check(out, "folder", 4, "busy");
     let lines = report.strings("lines");
     assert_eq!(lines.first().unwrap(), &format!("re-made the orphan attempt folder {}", fx.dir.join("try-1").display()));

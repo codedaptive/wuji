@@ -3,7 +3,8 @@
 use super::caller::caller;
 use super::restore_support::{Scenario, ACTOR, REQUEST};
 use gitio::Git;
-use oplog::{KillPidProbe, PidProbe};
+use oplog_files::KillPidProbe;
+use wuji_api::PidProbe;
 use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
 use testkit::{
     path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint,
@@ -43,7 +44,7 @@ fn restore_after_killed_resolve_and_real_undo_overwrites_only_that_resolves_fini
     let text = std::str::from_utf8(&leftover).unwrap();
     assert!(text.contains(&format!("\"rebased_to\":\"{to}\"")));
     assert!(text.contains(&format!("\"folder_tree\":\"{}\"", r.folder_tree)));
-    let log = oplog::read_valued_log(&r.common()).unwrap();
+    let log = oplog::read_valued_log_in(oplog_files::Files::at(&r.common()).store()).unwrap();
     assert_eq!(
         log.records.len(),
         1,
@@ -74,7 +75,7 @@ fn restore_after_killed_resolve_and_real_undo_overwrites_only_that_resolves_fini
     );
     r.assert_git_committer(&again);
     r.assert_git_committer(&to);
-    let records = oplog::read_op_log(&r.common()).unwrap().records;
+    let records = oplog::read_op_log_in(oplog_files::Files::at(&r.common()).store()).unwrap().records;
     let phases: Vec<_> = records.iter().map(|v| (v.kind.as_str(), v.phase)).collect();
     assert_eq!(
         phases,

@@ -44,6 +44,9 @@ pub use stdin::stdin;
 mod with_land_log;
 #[allow(unused_imports)]
 pub use with_land_log::with_land_log;
+mod with_op_log;
+#[allow(unused_imports)]
+pub use with_op_log::with_op_log;
 mod write_fixture_config;
 mod write_fixture_rule;
 pub use fixture_config::FixtureConfig as Config;
@@ -57,9 +60,8 @@ pub use write_fixture_config::write_fixture_config;
 pub use write_fixture_rule::write_fixture_rule;
 use folders::FolderSetup;
 use gitio::Git;
-use wuji_api::{GitRefs, GitRepo};
+use wuji_api::{GitRefs, GitRepo, LogOps};
 use wuji_types::{HeldLockError, LockName, Oid, SweepEstimate};
-use oplog::{with_lock, KillPidProbe};
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, sync::atomic::{AtomicU64, Ordering}};
 use testkit::{raw_git, RawGitOpts};
 use std::time::Duration;
@@ -88,11 +90,11 @@ impl Fixture {
     pub(crate) fn fresh() -> Self {
         let (owned, git, base) = main_repo(); let root = owned.0.clone(); let common = git.common_dir().unwrap();
         let request = root.join("request"); let zone = root.join("zone"); let paths = zone_paths();
-        oplog::recover(&git, &common).unwrap();
-        let files = oplog::Files::at(&common);
+        let files = oplog_files::Files::at(&common);
         let log = oplog::Log::new(&git, files.store());
+        log.recover().unwrap();
         folders::make_zone_folder_waiting(&setup(&git, &zone), &log, "core", &paths, Some(&base), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
-        oplog::recover(&git, &common).unwrap();
+        log.recover().unwrap();
         folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let init_args = configure_main(&git);
         Self { root, git, common, request, zone, base, init_args, _owned: owned, tmp: OwnDir::new() }
@@ -110,16 +112,19 @@ impl Fixture {
     pub fn configure(&self, config: &Config) { write_fixture_config(self.git.repo(), config).unwrap(); }
     /// Read the binary's status; each caller pins the relevant public fields and keeps its raw-state oracle.
     pub fn status(&self) -> Report { crate::json::read(self.app(&["--json", "status"]), "status", 0) }
-    /// Audit the last real Done record moving this fixture's request, without cli's pending-move detector.
     pub fn last_move(&self) -> wuji_types::ValuedRecord {
-        oplog::read_valued_log(&self.common).unwrap().records.into_iter().rev().find(|r| {
+        let files = oplog_files::Files::at(&self.common);
+        oplog::read_valued_log_in(files.store()).unwrap().records.into_iter().rev().find(|r| {
             r.record.phase == wuji_types::OpPhase::Done && r.record.moves.iter().any(|m| m.refname == REQUEST)
         }).expect("a real request move in this fixture")
     }
     pub fn local(&self) -> Git { Git::new(self.request.clone()) }
     pub fn head(&self) -> Oid { self.git.read_ref(REQUEST).unwrap().unwrap() }
-    pub fn records(&self) -> Vec<wuji_types::OpRecord> { oplog::read_op_log(&self.common).unwrap().records }
-    pub fn log(&self) -> Option<Vec<u8>> { fs::read(oplog::oplog_path(&self.common)).ok() }
+    pub fn records(&self) -> Vec<wuji_types::OpRecord> {
+        let files = oplog_files::Files::at(&self.common);
+        oplog::read_op_log_in(files.store()).unwrap().records
+    }
+    pub fn log(&self) -> Option<Vec<u8>> { fs::read(oplog_files::oplog_path(&self.common)).ok() }
     pub fn lock_path(&self) -> PathBuf { self.common.join("wuji/locks/join-core.lock") }
     pub fn write(&self, path: &str, bytes: &[u8]) { write(&self.request, path, bytes); }
     pub fn blob(&self, object: &Oid, path: &str) -> Vec<u8> { raw(&self.git, &["show", &format!("{object}:{path}")]) }
@@ -144,13 +149,11 @@ impl Fixture {
     }
     pub fn pending_rebase(&self) -> (Oid, Oid, Oid) {
         let old = self.save_topic(); let zone = self.advance_zone(false);
-        let answer = with_lock(&self.git, &self.common, &LockName::Join("core".into()), "validation-setup-rebase", &KillPidProbe, || {
-            oplog::recover(&self.git, &self.common).map_err(wuji_types::JoinRunError::Oplog)?;
-            let files = oplog::Files::at(&self.common);
-            let log = oplog::Log::new(&self.git, files.store());
+        let answer = with_op_log(&self.git, &self.common, |log| log.with_lock(&LockName::Join("core".into()), "validation-setup-rebase", || {
+            log.recover().map_err(wuji_types::JoinRunError::Oplog)?;
             join::join_settling(
                 &self.git,
-                &log,
+                log,
                 &System,
                 &self.request,
                 "core",
@@ -159,7 +162,7 @@ impl Fixture {
                 &wuji_types::Receipts(&|_: &Path| false),
             )
             .map(|s| s.answer)
-        });
+        }));
         let answer = match answer { Ok(a) => a, Err(HeldLockError::Work(e)) => panic!("setup rebase: {e:?}"), Err(e) => panic!("setup lock: {e:?}") };
         let wuji_types::JoinAnswer::Rebased { from, to, folder_tree: None, .. } = answer else { panic!("expected plain rebase") };
         assert_eq!(from, old); assert!(!self.request.join("src/upstream").exists());

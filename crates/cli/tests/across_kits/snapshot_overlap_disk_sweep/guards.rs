@@ -2,7 +2,6 @@
 //! Shell/CLI upkeep and snapshot runners joined to real config, folder records and Oplog lock refusal.
 use super::fixture::*;
 use crate::{json::check, support::{raw, write}};
-use oplog::KillPidProbe;
 use wuji_api::GitRepo;
 use wuji_types::{LockName, LockRecord};
 use std::fs;
@@ -13,9 +12,9 @@ fn snapshot_and_sweep_respect_the_actual_join_and_folders_locks_with_exact_holde
         let w = World::new(); w.s.f.write("src/file", b"unsaved bytes\n");
         raw(&w.s.f.git, &["update-ref", "refs/t3/eligible", w.s.f.base.as_str()]);
         write(&w.s.f.request, "target/out", b"build not removed while locked");
-        let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: format!("snapshot-overlap-disk-sweep-held-{verb}"), since: 1700000000 };
+        let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: format!("snapshot-overlap-disk-sweep-held-{verb}"), since: 1700000000 };
         crate::support::join_wait(&w.s.f.common, 0);
-        let lock = oplog::acquire_lock(&w.s.f.common, &name, &holder, &KillPidProbe).unwrap(); let before = observe(&w);
+        let lock = oplog::acquire_lock_in(oplog_files::Files::at(&w.s.f.common).store(), &name, &holder).unwrap(); let before = observe(&w);
         let words = if verb == "snapshot" { vec![verb] } else { vec![verb, "--ref", "refs/t3/eligible", "--idle-days", "0"] };
         let output = w.s.f.command(&w.s.f.request, &["--json", "--actor", "snapshot-overlap-disk-sweep"])
             .args(&words).env("WUJI_FOLDERS_WAIT_SECS", "0").output().unwrap();
@@ -25,7 +24,7 @@ fn snapshot_and_sweep_respect_the_actual_join_and_folders_locks_with_exact_holde
         assert_eq!(r.text("owner"), format!("pid {} on {}", holder.pid, holder.host));
         assert_eq!(r.strings("lines"), &[format!("the lock {} is held by pid {} on {} for op {} since 1700000000 (unix seconds); nothing ran", lock.path.display(), holder.pid, holder.host, holder.key)]);
         assert_eq!(r.text("next"), "repeat the same command later"); assert_eq!(observe(&w), before);
-        assert!(lock.path.exists()); oplog::release_lock(&lock).unwrap();
+        assert!(lock.path.exists()); oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap();
         let done = run(&w, &w.s.f.request, &words, 0, outcome); assert!(!lock.path.exists());
         if verb == "snapshot" {
             let id = wuji_types::Oid::parse(done.text("commit")).unwrap(); assert_eq!(w.s.f.blob(&id, "src/file"), b"unsaved bytes\n");

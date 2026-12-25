@@ -18,10 +18,9 @@ use crate::support::{Config, ZoneConfig, write_fixture_config, set_identity, wit
 use gitio::Git;
 use crate::json::check;
 use crate::require_none_rule::require_none_rule;
-use oplog::KillPidProbe;
 use wuji_types::{BatchLandAnswer, EvidenceChecked, LandRefs, LockName, Squash, SquashAnswer, DEFAULT_SIZE_CAP};
 use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
-use wuji_api::GitRepo;
+use wuji_api::{GitRepo, LogOps};
 use wuji_system::System;
 
 const USAGE: &str = "ccwuji publish [--no-push] [--catch-up] --actor <name> [--key <operation key>] [--json]";
@@ -98,8 +97,8 @@ fn squash_and_land(root: &Path) -> Squash {
     let common = git.common_dir().unwrap();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     let none = &wuji_types::Receipts(&|_: &Path| false);
-    oplog::with_lock(&git, &common, &LockName::Land, "publish-setup", &KillPidProbe, || {
-        oplog::recover(&git, &common).unwrap();
+    crate::support::with_op_log(&git, &common, |log| log.with_lock(&LockName::Land, "publish-setup", || {
+        log.recover().unwrap();
         with_land_log(&git, |log| {
             let join = join::Join::new(&git, log, &System);
             let SquashAnswer::Made(squash) = land::squash_with_commit_hooks_settling(&git, log, &join, &refs, "a", "publish-setup", None, none).unwrap().answer else {
@@ -109,7 +108,7 @@ fn squash_and_land(root: &Path) -> Squash {
             assert_eq!(landed, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
             Ok::<_, std::io::Error>(squash)
         })
-    }).unwrap()
+    })).unwrap()
 }
 
 /// `ccwuji <args>` run in `root`, git's config isolated.

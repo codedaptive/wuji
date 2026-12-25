@@ -3,7 +3,6 @@ use super::publish_world::{publish, refs, World, ACTOR, INTEGRATION, MAIN};
 use super::support::{require_publish_done, REQUIRE_NONE};
 use crate::support::{raw, with_land_log, write, write_hook};
 use gitio::Git;
-use oplog::{oplog_path, read_op_log};
 use std::fs;
 use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_system::System;
@@ -33,7 +32,7 @@ fn commit_receipt(git: &Git) -> Result<CommitFilesAnswer, HookedCommitFilesCommi
 fn named_commit_is_published_without_the_unnamed_edit() {
     let (fx, squash, git) = with_receipt();
     write(git.repo(), "a.txt", b"uncommitted\n");
-    let before = read_op_log(&fx.common).unwrap().records;
+    let before = oplog::read_op_log_in(oplog_files::Files::at(&fx.common).store()).unwrap().records;
     let CommitFilesAnswer::Committed { commit } = commit_receipt(&git).unwrap() else {
         panic!("named receipt must be committed");
     };
@@ -44,7 +43,7 @@ fn named_commit_is_published_without_the_unnamed_edit() {
         assert_eq!(raw(&git, &["show", &format!("{commit}:{path}")]), content.as_bytes());
     }
     assert_eq!(fs::read(git.repo().join("a.txt")).unwrap(), b"uncommitted\n");
-    let after = read_op_log(&fx.common).unwrap().records;
+    let after = oplog::read_op_log_in(oplog_files::Files::at(&fx.common).store()).unwrap().records;
     assert_eq!(after.len(), before.len() + 2);
     let phases: Vec<_> = after.iter().filter(|r| r.kind == "land-commit-files").map(|r| r.phase).collect();
     assert_eq!(phases, [OpPhase::Intent, OpPhase::Done]);
@@ -62,7 +61,7 @@ fn assert_hook_refuses(hook: &str, script: &[u8], code: i32, output_ok: fn(&str)
     raw(&git, &["add", "a.txt"]);
     write_hook(&fx.common, hook, script);
     let state = fx.common.join("wuji/landing.json");
-    let log = oplog_path(&fx.common);
+    let log = oplog_files::oplog_path(&fx.common);
     let before = (fs::read(&state).unwrap(), fs::read(&log).unwrap());
     let index = raw(&git, &["ls-files", "--stage"]);
     let staged = raw(&git, &["diff", "--cached", "--name-only"]);

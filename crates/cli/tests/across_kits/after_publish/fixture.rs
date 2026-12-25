@@ -74,7 +74,7 @@ impl World {
     }
     pub fn after(&self, exit: i32, outcome: &str) -> Report {
         let r = self.s.app(&["after-publish", "core", "--move", "b"], exit, outcome);
-        assert!(!oplog::lock_path(&self.s.f.common, &wuji_types::LockName::Land).unwrap().exists()); r
+        assert!(!oplog::lock_path_in(oplog_files::Files::at(&self.s.f.common).store(), &wuji_types::LockName::Land).unwrap().exists()); r
     }
     pub fn kit_after(&self) {
         let zone = |name: &str| ZoneRequests { zone: name.into(), requests: vec![] };

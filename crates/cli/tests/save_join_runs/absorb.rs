@@ -106,7 +106,11 @@ fn absorb_folds_each_fix_into_its_commit_and_undo_puts_the_index_back() {
     assert_eq!(commits.len(), 2);
     for (commit, expected) in [(&commits[0], first_id), (&commits[1], second_id)] {
         let message = f.git.commit_info(commit).unwrap().message;
-        assert_eq!(oplog::read_wuji_trailers(&f.git, &message).unwrap().change_id.unwrap().as_str(), expected);
+        assert_eq!(
+            wuji_types::pick_wuji_trailers(&wuji_api::GitObjects::trailers(&f.git, &message).unwrap())
+                .unwrap().change_id.unwrap().as_str(),
+            expected,
+        );
     }
     assert_eq!(raw(&f.request, &["show", &format!("{}:src/a", commits[0])]), b"base a\nfixed a\n");
     assert_eq!(raw(&f.request, &["show", &format!("{}:src/b", commits[1])]), b"base b\nfixed b\n");
@@ -172,7 +176,8 @@ fn absorb_propagates_verification_git_failure_without_moving_or_logging() {
     let tip = f.head();
     f.write("src/a", b"base a\nfixed a\n");
     let common = f.git.common_dir().unwrap();
-    let logged = || oplog::read_valued_log(&common).unwrap().records.iter().map(|v| v.record.kind.clone()).collect::<Vec<String>>();
+    let files = oplog_files::Files::at(&common);
+    let logged = || oplog::read_valued_log_in(files.store()).unwrap().records.iter().map(|v| v.record.kind.clone()).collect::<Vec<String>>();
     let before = logged().len();
     let shim = f.tmp.0.join("verification-shim");
     fs::create_dir(&shim).unwrap();

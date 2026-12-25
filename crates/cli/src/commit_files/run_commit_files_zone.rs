@@ -9,6 +9,7 @@ use verbs::lock::locked_act_waiting;
 use verbs::opkey::op_key;
 use verbs::report::{failure_report, hooked_commit_refusal_report, Report};
 use verbs::zone_pause::refuse_if_paused;
+use wuji_api::LogOps;
 use wuji_types::{ApplyOutcome, CommitPathsError, CommitPathsFailure, CommitPathsOutcome, LockName, Oid, RefMove};
 
 use super::tip_for_commit::tip_for_commit;
@@ -49,15 +50,17 @@ pub(super) fn run_commit_files_zone(
             let nothing = format!("nothing was committed and zone/{zone} did not move");
             refuse_if_paused(&git, &folders, &System, VERB, zone, &nothing)?;
             let (tip, index_at_tip) = tip_for_commit(&git, folder, &folder.git_dir.join(MARKER), paths)?;
-            commit_and_move(context, &git, folder, &tip, index_at_tip, paths, message)
+            commit_and_move(context, &git, log, folder, &tip, index_at_tip, paths, message)
         }))
     })
     .unwrap_or_else(|report| report)
 }
 
-fn commit_and_move(
+#[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
+fn commit_and_move<L: LogOps>(
     context: &ShellContext,
     git: &Git,
+    log: &L,
     folder: &FolderContext,
     tip: &Oid,
     index_at_tip: bool,
@@ -95,8 +98,8 @@ fn commit_and_move(
     };
     let one = RefMove { refname: zone_ref.clone(), old: Some(tip.clone()), new: commit.clone() };
     let key = op_key(context.args.key.as_deref(), VERB, top, &[one]);
-    let op = zone_commit_op(zone, tip, &commit, &key, &context.actor, oplog::new_op_id(), oplog::unix_now());
-    match oplog::apply_protected(git, &folder.common, &op, &context.protected) {
+    let op = zone_commit_op(zone, tip, &commit, &key, &context.actor, log.new_op_id(), log.unix_now());
+    match log.apply_protected(&op, &context.protected) {
         Ok(ApplyOutcome::Done(record) | ApplyOutcome::Repeated(record)) => {
             let _ = fs::remove_file(marker);
             let moved = record.moves.iter().find(|one| one.refname == zone_ref).map_or(&commit, |one| &one.new);

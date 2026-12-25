@@ -10,7 +10,6 @@ use folders::make::read_folder_record;
 use gitio::Git;
 use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, GitRepo};
 use wuji_types::{FolderKind, FolderRecord, LockName, LockRecord, Oid, OpRecord};
-use oplog::KillPidProbe;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
@@ -130,7 +129,7 @@ fn files(dir: &Path) -> Vec<String> {
 }
 
 fn ops(common: &Path) -> Vec<OpRecord> {
-    oplog::read_op_log(common).unwrap().records
+    oplog::read_op_log_in(oplog_files::Files::at(common).store()).unwrap().records
 }
 
 fn assert_ops_by_actor(records: &[OpRecord], out: &str) {
@@ -405,9 +404,9 @@ fn restart_with_the_join_lock_held_by_a_live_pid_is_busy_and_changes_nothing() {
     let branch = "refs/heads/zone/core";
     let old = fx.git.read_ref(branch).unwrap();
     assert_ne!(old, fx.git.read_ref("refs/heads/main").unwrap());
-    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "restart-live-holder".into(), since: 456 };
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "restart-live-holder".into(), since: 456 };
     crate::support::join_wait(&fx.common, 0);
-    let held = oplog::acquire_lock(&fx.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
+    let held = oplog::acquire_lock_in(oplog_files::Files::at(&fx.common).store(), &LockName::Join("core".into()), &holder).unwrap();
     let record = fx.record();
     let before_files = files(&fx.path);
     let head = fx.git.head(&fx.path).unwrap();
@@ -424,5 +423,5 @@ fn restart_with_the_join_lock_held_by_a_live_pid_is_busy_and_changes_nothing() {
     assert_eq!(files(&fx.path), before_files);
     assert_eq!(fx.git.head(&fx.path).unwrap(), head);
     assert_eq!(ops(&fx.common), before_ops);
-    oplog::release_lock(&held).unwrap();
+    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
 }
