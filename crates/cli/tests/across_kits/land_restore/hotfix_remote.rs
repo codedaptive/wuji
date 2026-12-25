@@ -2,12 +2,12 @@
 #![cfg(unix)]
 use super::publish_world::{commit, record, refs, World, ACTOR, INTEGRATION, MAIN};
 use super::support::REQUIRE_NONE;
-use crate::support::{with_land_log, write_hook};
+use crate::support::{with_land_log, write, write_hook};
 use land::{publish_hotfix_recorded, HotfixJudged, HotfixRefusal, HotfixRule};
 use wuji_system::System;
 use wuji_types::{open_intents, OpPhase, PushRefusal};
 
-fn refused(fx: World, guarded: bool, expected: HotfixRefusal) {
+fn refused(fx: World, guarded: bool, expected: HotfixRefusal, phases: &[OpPhase]) {
     let hotfix = commit(&fx.git, Some(&fx.base), Some(("hotfix.txt", "fix\n")), "hotfix\n");
     record(&fx.git, "hotfix-proof", &hotfix);
     let rule = HotfixRule { names: vec!["hotfix-proof".into()] };
@@ -26,8 +26,10 @@ fn refused(fx: World, guarded: bool, expected: HotfixRefusal) {
     assert!(fx.remote.list_refs("refs/wuji/incoming/").unwrap().is_empty());
     let records = oplog::read_op_log(&fx.common).unwrap().records;
     let push: Vec<_> = records.iter().filter(|r| r.kind == "publish-push").collect();
-    assert_eq!(push.iter().map(|r| r.phase).collect::<Vec<_>>(), [OpPhase::Intent, OpPhase::Failed]);
-    assert_eq!(push[0].op_id, push[1].op_id);
+    assert_eq!(push.iter().map(|r| r.phase).collect::<Vec<_>>(), phases);
+    if let [intent, closed] = push.as_slice() {
+        assert_eq!(intent.op_id, closed.op_id);
+    }
     assert!(open_intents(&records).is_empty());
     assert!(records.iter().all(|r| r.kind != "publish-hotfix"));
 }
@@ -36,29 +38,31 @@ fn refused(fx: World, guarded: bool, expected: HotfixRefusal) {
 fn remote_hook_refuses_hotfix_push() {
     let fx = World::new();
     write_hook(&fx.remote.repo, "pre-receive", b"#!/bin/sh\nexit 1\n");
-    refused(fx, false, HotfixRefusal::Push(PushRefusal::Hook));
+    refused(fx, false, HotfixRefusal::Push(PushRefusal::Hook), &[OpPhase::Intent, OpPhase::Failed]);
 }
 
 #[test]
-fn guarded_origin_hook_refusal() {
+fn origin_rule_refuses_a_hotfix_lacking_the_origins_evidence() {
+    let fx = World::new();
+    fx.guard(r#"{"land":[],"publish":["publish-proof"],"hotfix":["other-proof"]}"#);
+    refused(fx, true, HotfixRefusal::Guard("the origin's rule lacks publish-proof".into()), &[]);
+}
+
+#[test]
+fn origin_hook_refusal_after_the_intent_is_carried_as_guard() {
     let fx = World::new();
     fx.guard(r#"{"land":[],"publish":["publish-proof"],"hotfix":["hotfix-proof"]}"#);
-    let hook = fx.remote.repo.join("hooks/reference-transaction");
-    std::fs::rename(&hook, hook.with_extension("guard")).unwrap();
-    write_hook(&fx.remote.repo, "reference-transaction", br#"#!/bin/sh
-updates=$(cat)
-printf '%s\n' "$updates" | "$0.guard" "$@" || exit $?
-if [ "$1" = prepared ]; then
-  while read -r old new ref; do
-    if [ "$ref" = refs/heads/main ]; then
-      echo 'origin guard refused main' >&2
-      exit 1
-    fi
-  done <<EOF
-$updates
-EOF
-fi
-exit 0
-"#);
-    refused(fx, true, HotfixRefusal::Guard("origin guard refused main".into()));
+    write_hook(
+        &fx.remote.repo.join("own"),
+        "reference-transaction",
+        b"#!/bin/sh\nif [ \"$1\" = prepared ] && grep -q ' refs/heads/main$'; then\n  echo \"origin's own hook keeps main\" >&2\n  exit 1\nfi\n",
+    );
+    write(
+        &fx.remote.repo,
+        "wuji/guard.json",
+        br#"{"origin_branch":"main","integration_branch":"integration","remote":"origin","chain":"own/hooks"}"#,
+    );
+    refused(
+        fx, true, HotfixRefusal::Guard("origin's own hook keeps main".into()), &[OpPhase::Intent, OpPhase::Failed],
+    );
 }

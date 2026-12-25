@@ -69,7 +69,7 @@ fn keep_under_lock<L: LogOps>(
     let kept_branch = format!("refs/heads/{}", attempt_branch(zone, request, k).map_err(plan_refused)?);
     if git.read_ref(&kept_branch).map_err(git_failed)?.is_none() {
         let records =
-            oplog::read_op_log(&folder.common).map_err(|error| failure_report(VERB, &error.to_string()))?.records;
+            crate::read_local_op_log(&folder.common).map_err(|error| failure_report(VERB, &error.to_string()))?;
         let branch_at = git.read_ref(&request_ref).map_err(git_failed)?;
         if let Some((old, new)) = pending_keep_move(&records, &request_ref, &kept_branch, branch_at.as_ref()) {
             snapshot_folder(git, log, &System, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;

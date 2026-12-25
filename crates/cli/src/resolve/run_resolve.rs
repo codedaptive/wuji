@@ -91,6 +91,10 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
         snapshot_written,
         snapshot_commit: taken.commit,
         answer,
+        kept_merge: base
+            .as_ref()
+            .filter(|resolved| resolved.left_partners.is_empty() && !resolved.base.partners.is_empty())
+            .map(|resolved| resolved.base.base.clone()),
     });
     let report = match &base {
         Some(resolved) => resolve_partners_report(report, resolved),

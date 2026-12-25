@@ -10,6 +10,8 @@ mod savings;
 mod savings_baseline;
 mod status;
 mod status_gone_listed_tests;
+#[cfg(unix)]
+mod status_vanished_listed_tests;
 mod status_partners_tests;
 mod need;
 mod need_multi_path;

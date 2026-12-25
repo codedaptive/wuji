@@ -96,7 +96,7 @@ impl Harness {
         vec![refs, index, log.unwrap_or_default(), bytes, self.remote_refs(), raw(&self.f.git, &["worktree", "list", "--porcelain"])]
     }
     pub fn assert_no_probes_left(&self) {
-        for entry in fs::read_dir(&self.f.root).unwrap() {
+        for entry in fs::read_dir(&self.f.tmp.0).unwrap() {
             let name = entry.unwrap().file_name(); assert!(!name.to_string_lossy().starts_with("wuji-bisect-"), "left a probe folder: {name:?}");
         }
         let common_entries: Vec<_> = fs::read_dir(&self.f.common).unwrap().map(|e| e.unwrap().file_name()).collect();

@@ -27,6 +27,8 @@ mod resolve_partners_report_tests;
 #[cfg(test)]
 mod resolve_refusal_report_tests;
 #[cfg(test)]
+mod resolve_report_kept_merge_tests;
+#[cfg(test)]
 mod resolve_report_tests;
 #[cfg(test)]
 mod run_resolve_tests;

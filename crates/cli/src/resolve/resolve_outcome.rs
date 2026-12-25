@@ -1,16 +1,8 @@
-//! What one `ccwuji resolve` did, as resolve_report reads it.
-//! A bare type; resolve_report_tests exercises it.
-
 use ::join::JoinAnswer;
 use wuji_types::Oid;
 
 use crate::join::PendingMove;
 
-/// `request_ref` is the full ref name; `finished_move` the pending folder move (the last rebase's, a joined partner request's, an
-/// undo's, an absorb's or a folder keep's), which
-/// this resolve finished or found already done (None when none was pending); `snapshot_ref` and `snapshot_commit` the
-/// snapshot of the folder taken before join resolve ran, and `snapshot_written` whether that snapshot or the finished
-/// move's wrote a commit and moved the snapshot ref; `answer` resolve_on_base_settling's.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolveOutcome {
     pub request_ref: String,
@@ -19,4 +11,5 @@ pub struct ResolveOutcome {
     pub snapshot_written: bool,
     pub snapshot_commit: Oid,
     pub answer: JoinAnswer,
+    pub kept_merge: Option<Oid>,
 }

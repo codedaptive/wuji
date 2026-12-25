@@ -4,7 +4,7 @@ use std::path::Path;
 use folders::read_zone_merge;
 use gitio::Git;
 use join::PartnerName;
-use oplog::{read_op_log, KillPidProbe};
+use oplog::KillPidProbe;
 use wuji_types::LockName;
 
 use super::{
@@ -58,7 +58,7 @@ pub fn run_folder_refresh(
     locked_act_waiting(&git, &common, &LockName::Join(zone.to_string()), &key, context.join_wait(), &KillPidProbe, VERB, None, || {
         let unchanged = format!("the zone folder {} is unchanged", folder.display());
         let unread = |what: String| failure_report(VERB, &format!("{what}; {unchanged}"));
-        let records = read_op_log(&common).map_err(|_| unread("the op log could not be read".to_string()))?.records;
+        let records = crate::read_local_op_log(&common).map_err(|_| unread("the op log could not be read".to_string()))?;
         let zone_ref = format!("refs/heads/zone/{zone}");
         let tip = match git.read_ref(&zone_ref) {
             Ok(Some(tip)) => tip,

@@ -35,6 +35,14 @@ pub(super) fn hook_mode(path: &Path) -> u32 {
     fs::metadata(path).unwrap().permissions().mode() & 0o7777
 }
 
+#[cfg(unix)]
+pub(super) fn put_ccwuji_on_path(hook: &Path) {
+    let installed = fs::read_to_string(hook).unwrap();
+    let bin = Path::new(env!("CARGO_BIN_EXE_ccwuji")).parent().unwrap();
+    let dir = bin.to_str().unwrap().replace('\'', "'\\''");
+    fs::write(hook, format!("#!/bin/sh\nexport PATH='{dir}':\"$PATH\"\n{installed}")).unwrap();
+}
+
 pub(super) fn installed(hooks_dir: PathBuf) -> GuardState {
     GuardState {
         refs: Some(refs()),

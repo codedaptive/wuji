@@ -2,6 +2,11 @@ use wuji_system::System;
 use crate::json::{check, Report};
 mod hook_script;
 #[cfg(unix)]
+mod write_vanish_shim;
+#[cfg(unix)]
+#[allow(unused_imports)]
+pub use write_vanish_shim::write_vanish_shim;
+#[cfg(unix)]
 mod signing_config;
 #[cfg(unix)]
 #[allow(unused_imports)]

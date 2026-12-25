@@ -120,6 +120,69 @@ fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     command
 }
 
+#[test]
+fn restore_preview_plans_past_a_remote_done() {
+    use wuji_api::LogOps;
+    use wuji_types::{ApplyOutcome, IntentClose, Op, RefMove, RemoteIntentOutcome};
+
+    let fx = Fixture::new();
+    assert!(fx.restore().status.success());
+    raw_git(&fx.request, &["read-tree", "--reset", "-u", fx.branch_saved.as_str()], &RawGitOpts::default());
+    raw_git(&fx.request, &["update-ref", REQUEST, fx.branch_saved.as_str()], &RawGitOpts::default());
+    raw_git(&fx.request, &["update-ref", &snap(), fx.snap_saved.as_str()], &RawGitOpts::default());
+    let files = oplog::Files::at(&fx.common);
+    let log = oplog::Log::new(&fx.git, files.store());
+    let remote = Op {
+        op_id: oplog::new_op_id(), key: "remote-plan-key".into(), kind: "save-push".into(),
+        actor: "harness".into(), reason: "checkpoint".into(), at: 1,
+        moves: vec![RefMove {
+            refname: REQUEST.into(), old: Some(fx.branch_at_checkpoint.clone()), new: fx.branch_saved.clone(),
+        }],
+    };
+    assert!(matches!(log.open_remote_intent(&remote, "origin").unwrap(), RemoteIntentOutcome::Opened(_)));
+    assert_eq!(log.close_intent(&remote.op_id, IntentClose::Done).unwrap().remote.as_deref(), Some("origin"));
+    let pivot = Op {
+        op_id: oplog::new_op_id(), key: "local-pivot-key".into(), kind: "checkpoint".into(),
+        actor: "harness".into(), reason: "checkpoint".into(), at: 2, moves: vec![],
+    };
+    assert!(matches!(log.apply(&pivot).unwrap(), ApplyOutcome::Done(_)));
+
+    let output = command(&fx.repo.path, &fx.tmp.0, &fx.request).args([
+        "--json", "--actor", "harness", "--key", "local-restore-key", "restore", &pivot.op_id, REQUEST, &snap(),
+    ]).output().unwrap();
+    let report = crate::json::check(output, "restore", 0, "restored");
+    assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_at_checkpoint.clone()));
+    assert!(report.strings("folders_moved").contains(&fx.request.display().to_string()));
+    assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"checkpoint\n");
+}
+
+#[test]
+fn restore_preview_skips_a_remote_done_with_the_same_key() {
+    use wuji_api::LogOps;
+    use wuji_types::{IntentClose, Op, RefMove, RemoteIntentOutcome};
+
+    let fx = Fixture::new();
+    let op = Op {
+        op_id: oplog::new_op_id(), key: "remote-restore-key".into(), kind: "save-push".into(),
+        actor: "harness".into(), reason: "checkpoint".into(), at: 1,
+        moves: vec![RefMove {
+            refname: REQUEST.into(), old: Some(fx.branch_saved.clone()), new: fx.branch_at_checkpoint.clone(),
+        }],
+    };
+    let files = oplog::Files::at(&fx.common);
+    let log = oplog::Log::new(&fx.git, files.store());
+    assert!(matches!(log.open_remote_intent(&op, "origin").unwrap(), RemoteIntentOutcome::Opened(_)));
+    assert_eq!(log.close_intent(&op.op_id, IntentClose::Done).unwrap().remote.as_deref(), Some("origin"));
+
+    let output = command(&fx.repo.path, &fx.tmp.0, &fx.request).args([
+        "--json", "--actor", "harness", "--key", "remote-restore-key", "restore", &fx.checkpoint, REQUEST, &snap(),
+    ]).output().unwrap();
+    let report = crate::json::check(output, "restore", 0, "restored");
+    assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_at_checkpoint.clone()));
+    assert!(report.strings("folders_moved").contains(&fx.request.display().to_string()));
+    assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"checkpoint\n");
+}
+
 // A signal: the worker is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
 #[cfg(unix)]
 #[test]

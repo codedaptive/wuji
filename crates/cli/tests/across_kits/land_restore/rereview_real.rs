@@ -44,7 +44,9 @@ fn an_edit_after_review_shows_only_the_edit() {
     let reviewed = commit_on(&repo.path, &b, &[("f", REVIEWED_F)], "add f", CHANGE_X);
     let new = commit_on(&repo.path, &b, &[("f", EDITED_F)], "add f", CHANGE_X);
 
-    let text = answer_rereview(&Git::new(&repo.path), &reviewed, &new).unwrap().text;
+    let answer = answer_rereview(&Git::new(&repo.path), &reviewed, &new).unwrap();
+    assert!(!answer.same_patch);
+    let text = answer.text;
 
     let pairs = pair_lines(&text);
     assert_eq!(pairs.len(), 1, "{text}");
@@ -65,7 +67,9 @@ fn a_remake_on_a_moved_origin_shows_no_change_of_its_own() {
     let moved = commit_on(&repo.path, &b, &[("unrelated", "other\n")], "origin moved", CHANGE_Y);
     let new = commit_on(&repo.path, &moved, &[("f", REVIEWED_F)], "add f", CHANGE_X);
 
-    let text = answer_rereview(&Git::new(&repo.path), &reviewed, &new).unwrap().text;
+    let answer = answer_rereview(&Git::new(&repo.path), &reviewed, &new).unwrap();
+    assert!(answer.same_patch);
+    let text = answer.text;
 
     let pairs = pair_lines(&text);
     assert_eq!(pairs.len(), 1, "{text}");

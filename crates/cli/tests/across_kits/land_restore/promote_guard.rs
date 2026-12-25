@@ -1,17 +1,14 @@
 // codechi:test rit
+#![cfg(unix)]
+use super::guard_install_fixture::put_ccwuji_on_path;
 use super::guard_world::{no_signing, refs};
 use super::support::{commit, git_out, tree};
-use crate::support::{with_land_log, write_hook};
+use crate::support::with_land_log;
 use gitio::Git;
-use land::{
-    guard_decide_with_packs, guard_install_chained, promote, read_guard_file, read_guard_packs, GuardHook, GuardVerdict,
-};
-use oplog::read_op_log;
-use std::fs;
-use std::path::PathBuf;
+use land::{guard_install_chained, promote, read_guard_file};
 use testkit::{raw_git_output, RawGitOpts, TestRepo};
 use wuji_system::System;
-use wuji_types::{Oid, OpPhase, OpRecord};
+use wuji_types::Oid;
 
 const CANDIDATE: &str = "refs/heads/candidate";
 
@@ -24,7 +21,6 @@ struct World {
     _elsewhere: TestRepo,
     git: Git,
     remote: Git,
-    common: PathBuf,
     c1: Oid,
     c2: Oid,
 }
@@ -50,16 +46,13 @@ impl World {
         }
         guard_install_chained(&git, &System, &refs(), None, &protected()).unwrap();
         assert_eq!(read_guard_file(&git, &System).unwrap().unwrap().protected, protected());
-        let common = git.common_dir().unwrap();
+        let hooks = git.common_dir().unwrap().join("hooks");
         for name in ["reference-transaction", "pre-push"] {
-            assert!(common.join("hooks").join(name).is_file(), "{name} is not installed");
-            let folder = common.display();
-            write_hook(&common, name, format!(
-                "#!/bin/sh\nprintf '== {name} %s\\n' \"$*\" >> '{folder}'/hook-runs\ncat >> '{folder}'/hook-runs\n\
-                 case \"$1\" in preparing|committed|aborted) exit 0 ;; esac\n[ ! -e '{folder}'/refuse-hooks ]\n"
-            ).as_bytes());
+            let hook = hooks.join(name);
+            assert!(hook.is_file(), "{name} is not installed");
+            put_ccwuji_on_path(&hook);
         }
-        Self { repo, _elsewhere: elsewhere, git, remote: Git::new(bare), common, c1, c2 }
+        Self { repo, _elsewhere: elsewhere, git, remote: Git::new(bare), c1, c2 }
     }
 
     fn promote(&self, oid: &Oid) {
@@ -68,27 +61,15 @@ impl World {
         }).unwrap();
     }
 
-    fn records(&self) -> Vec<OpRecord> {
-        read_op_log(&self.common).unwrap().records
+    fn refused(&self, args: &[&str]) -> String {
+        let output = raw_git_output(&self.repo.path, args, &RawGitOpts::default());
+        assert!(!output.status.success(), "{args:?}: {output:?}");
+        String::from_utf8_lossy(&[output.stdout, output.stderr].concat()).into_owned()
     }
 
-    fn inputs(&self) -> Vec<(GuardHook, String)> {
-        let text = fs::read_to_string(self.common.join("hook-runs")).unwrap();
-        text.split("== ").filter_map(|entry| {
-            let (header, input) = entry.split_once('\n')?;
-            if !input.lines().any(|line| line.split_whitespace().any(|word| word == CANDIDATE)) {
-                return None;
-            }
-            let mut args = header.split_whitespace();
-            let hook = match args.next()? {
-                "reference-transaction" if args.next()? == "prepared" => {
-                    GuardHook::ReferenceTransaction { state: "prepared".into() }
-                }
-                "pre-push" => GuardHook::PrePush { remote: args.next()?.into(), url: args.next()?.into(), push_urls: None },
-                _ => return None,
-            };
-            Some((hook, input.into()))
-        }).collect()
+    fn assert_candidate(&self, oid: &Oid) {
+        assert_eq!(self.git.read_ref(CANDIDATE).unwrap().as_ref(), Some(oid));
+        assert_eq!(self.remote.read_ref(CANDIDATE).unwrap().as_ref(), Some(oid));
     }
 }
 
@@ -96,47 +77,24 @@ impl World {
 fn direct_moves_are_refused_and_promote_moves_are_allowed() {
     let world = World::new();
     world.promote(&world.c1);
-    fs::write(world.common.join("hook-runs"), "").unwrap();
-    fs::write(world.common.join("refuse-hooks"), "").unwrap();
-    let raw = |args: &[&str]| raw_git_output(&world.repo.path, args, &RawGitOpts::default());
-    raw(&["update-ref", CANDIDATE, world.c2.as_str()]);
-    raw(&["push", "origin", &format!("{}:{CANDIDATE}", world.c2)]);
-    assert_eq!(world.git.read_ref(CANDIDATE).unwrap(), Some(world.c1.clone()));
-    assert_eq!(world.remote.read_ref(CANDIDATE).unwrap(), Some(world.c1.clone()));
-    let captured = world.inputs();
-    assert_eq!(captured.len(), 2, "{captured:?}");
-    for (hook, input) in captured {
-        let why = match &hook {
-            GuardHook::ReferenceTransaction { .. } => "only Wuji moves refs/heads/candidate",
-            GuardHook::PrePush { .. } => "only Wuji pushes refs/heads/candidate to origin",
-        };
-        let packs = read_guard_packs(&world.git, &System, &hook, &input, &refs(), &protected()).unwrap();
-        assert_eq!(
-            guard_decide_with_packs(&hook, &input, &refs(), &protected(), None, None, None, &[], &packs),
-            GuardVerdict::Refuse {
-                why: why.into(),
-                owner: "whoever publishes this repository".into(),
-                next: "move it forward with `ccwuji promote candidate <commit>`".into(),
-            }
-        );
-    }
-    fs::remove_file(world.common.join("refuse-hooks")).unwrap();
-    fs::write(world.common.join("hook-runs"), "").unwrap();
-    let before = world.records().len();
+    assert_eq!(
+        world.refused(&["update-ref", CANDIDATE, world.c2.as_str()]),
+        "only Wuji moves refs/heads/candidate\n\
+         owner: whoever publishes this repository\n\
+         next: move it forward with `ccwuji promote candidate <commit>`\n\
+         fatal: in 'prepared' phase, update aborted by the reference-transaction hook\n"
+    );
+    assert_eq!(
+        world.refused(&["push", "origin", &format!("{}:{CANDIDATE}", world.c2)]),
+        format!(
+            "only Wuji pushes refs/heads/candidate to origin\n\
+             owner: whoever publishes this repository\n\
+             next: move it forward with `ccwuji promote candidate <commit>`\n\
+             error: failed to push some refs to '{}'\n",
+            world.remote.repo.display()
+        )
+    );
+    world.assert_candidate(&world.c1);
     world.promote(&world.c2);
-    let records = world.records();
-    let captured = world.inputs();
-    assert_eq!(captured.len(), 2, "{captured:?}");
-    for (hook, input) in captured {
-        let kind = match &hook {
-            GuardHook::ReferenceTransaction { .. } => "promote",
-            GuardHook::PrePush { .. } => "promote-push",
-        };
-        let record = records[before..].iter().find(|r| r.kind == kind && r.phase == OpPhase::Intent).unwrap();
-        let packs = read_guard_packs(&world.git, &System, &hook, &input, &refs(), &protected()).unwrap();
-        assert_eq!(
-            guard_decide_with_packs(&hook, &input, &refs(), &protected(), Some(&record.moves), None, None, &[], &packs),
-            GuardVerdict::Allow
-        );
-    }
+    world.assert_candidate(&world.c2);
 }

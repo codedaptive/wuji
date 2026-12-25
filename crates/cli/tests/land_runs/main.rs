@@ -10,6 +10,8 @@ mod support;
 mod require_none_rule;
 mod run_squash_tests;
 mod run_receipts_settling_tests;
+#[cfg(unix)]
+mod run_after_publish_vanished_tests;
 mod run_squash_part_tests;
 mod run_rereview_tests;
 mod run_rereview_savings_tests;

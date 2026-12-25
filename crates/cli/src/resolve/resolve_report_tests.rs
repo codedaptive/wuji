@@ -50,6 +50,7 @@ fn outcome(finished_move: Option<PendingMove>, answer: JoinAnswer) -> ResolveOut
         snapshot_written: false,
         snapshot_commit: oid(SNAP),
         answer,
+        kept_merge: None,
     }
 }
 

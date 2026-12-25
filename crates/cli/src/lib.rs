@@ -27,6 +27,9 @@ mod join;
 mod json;
 mod land;
 mod landing;
+mod local_valued_records;
+#[cfg(test)]
+mod local_valued_records_tests;
 mod lock;
 mod log;
 mod moot;
@@ -37,6 +40,8 @@ mod path;
 mod promote;
 mod publish;
 mod publish_hotfix;
+mod read_local_op_log;
+mod read_local_valued_log;
 mod report;
 mod request_base;
 mod rereview;
@@ -68,6 +73,9 @@ mod zone_pause;
 pub use entry::main_entry;
 
 pub(crate) use args::{usage_report, UsageError};
+pub(crate) use local_valued_records::local_valued_records;
+pub(crate) use read_local_op_log::read_local_op_log;
+pub(crate) use read_local_valued_log::read_local_valued_log;
 pub(crate) use report::{failure_report, prints_nothing, render_json, render_plain};
 pub(crate) use shell::run;
 pub(crate) use with_guarded_origin::with_guarded_origin;

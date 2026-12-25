@@ -7,6 +7,7 @@ mod resolve_undo;
 mod resolve_undo_store;
 mod saves;
 mod rebases;
+mod remote_mark;
 mod refusals;
 mod guards;
 // A git shim script and a signal: every case here kills the CLI through testkit's #!/bin/sh kill shim.

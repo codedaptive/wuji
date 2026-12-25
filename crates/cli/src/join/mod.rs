@@ -33,6 +33,7 @@ mod partners_to_join;
 mod pending_base;
 mod pending_move;
 mod read_pending_move;
+mod rebased_onto_merge_line;
 mod request_run;
 mod rewrite_record_to;
 mod rewrite_refusal;
@@ -41,6 +42,7 @@ mod run_join;
 mod save_from_formatted;
 mod save_part;
 mod snapshot_failure;
+mod then_moved;
 
 #[cfg(test)]
 mod answer_part_tests;
@@ -87,6 +89,8 @@ mod partners_to_join_tests;
 #[cfg(test)]
 mod pending_base_tests;
 #[cfg(test)]
+mod rebased_onto_merge_line_tests;
+#[cfg(test)]
 mod request_run_for_tests;
 #[cfg(test)]
 mod rewrite_refusal_tests;
@@ -94,6 +98,8 @@ mod rewrite_refusal_tests;
 mod save_part_tests;
 #[cfg(test)]
 mod snapshot_failure_tests;
+#[cfg(test)]
+mod then_moved_tests;
 
 pub(crate) use answer_part::answer_part;
 pub(crate) use answer_part_value::AnswerPart;
@@ -124,6 +130,7 @@ pub(crate) use partners_to_join::partners_to_join;
 pub(crate) use pending_base::pending_base;
 pub(crate) use pending_move::PendingMove;
 pub(crate) use read_pending_move::read_pending_move;
+pub(crate) use rebased_onto_merge_line::rebased_onto_merge_line;
 pub(crate) use request_run::RequestRun;
 pub(crate) use request_run_for::request_run_for;
 pub(crate) use rewrite_record_to::rewrite_record_to;
@@ -132,3 +139,4 @@ pub(crate) use run_join::run_join;
 pub(crate) use save_from_formatted::save_from_formatted;
 pub(crate) use save_part::save_part;
 pub(crate) use snapshot_failure::snapshot_failure;
+pub(crate) use then_moved::then_moved;

@@ -6,7 +6,7 @@ use folders::make::read_folder_record;
 use folders::plan::{request_branch, snap_ref};
 use folders::{folder_presence, FolderKind, FolderRecord};
 use gitio::Git;
-use wuji_types::Oid;
+use wuji_types::{Oid, Worktree};
 
 use super::{open_requests_for, overlaps_with};
 use crate::folder_records::skip_gone_folder;
@@ -15,6 +15,7 @@ use crate::request_base::fork_point;
 
 pub fn read_overlaps(
     git: &Git,
+    worktrees: Vec<Worktree>,
     zone: &str,
     request: &str,
     zone_tip: &Oid,
@@ -23,7 +24,7 @@ pub fn read_overlaps(
     let fail = |what: String| failure_report(verb, &what);
     let mut folders = Vec::new();
     let mut git_dirs = Vec::new();
-    for worktree in git.worktree_list().map_err(|error| fail(error.to_string()))? {
+    for worktree in worktrees {
         if worktree.bare || worktree.prunable {
             continue;
         }

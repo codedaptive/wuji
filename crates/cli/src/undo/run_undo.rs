@@ -1,4 +1,4 @@
-use oplog::{read_valued_log, KillPidProbe};
+use oplog::KillPidProbe;
 use wuji_api::LogOps;
 use wuji_system::System;
 use wuji_types::ValuedRecord;
@@ -37,7 +37,7 @@ pub fn run_undo(context: &ShellContext) -> Report {
     };
     with_op_log(&run.git, &run.folder.common, |log| {
         locked_act_waiting(&run.git, &run.folder.common, &run.lock, &run.key, context.join_wait(), &KillPidProbe, VERB, None, || {
-            let records = read_valued_log(&run.folder.common).map_err(|error| undo_error_report(&error))?.records;
+            let records = crate::read_local_valued_log(&run.folder.common).map_err(|error| undo_error_report(&error))?;
             let choice = choose_undo(&records, &context.actor, &own, &format!("refs/heads/zone/{}", run.target.zone));
             match choice {
                 UndoChoice::Nothing => Ok(nothing_to_undo_report(&next_as_status(context, &run, VERB))),

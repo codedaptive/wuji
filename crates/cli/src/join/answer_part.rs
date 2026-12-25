@@ -3,7 +3,7 @@
 
 use ::join::JoinAnswer;
 
-use super::AnswerPart;
+use super::{then_moved, AnswerPart};
 use crate::report::{ExitCode, OutValue};
 
 /// Joined and FastForwarded are exit 0 "joined", next "wait for the zone's tests"; Rebased is exit 0 "rebased", next
@@ -74,11 +74,6 @@ pub fn answer_part(answer: &JoinAnswer, request_ref: &str, moved: Option<&str>) 
         }
         JoinAnswer::FilesWritten { .. } => return None,
     })
-}
-
-/// "; <moved>" to end a line that names what moved, or nothing.
-fn then_moved(moved: Option<&str>) -> String {
-    moved.map_or(String::new(), |moved| format!("; {moved}"))
 }
 
 fn text(name: &str, value: impl ToString) -> (String, OutValue) {

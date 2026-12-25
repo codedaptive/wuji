@@ -1,25 +1,14 @@
-//! The report of a `ccwuji resolve` that ran to an answer.
-//! resolve_report_tests covers it (it calls join's answer_part and finished_move_part and report::failure_report,
-//! which are pure, directly).
-
 use std::path::PathBuf;
 
 use ::join::JoinAnswer;
 use wuji_types::Oid;
 
 use super::ResolveOutcome;
-use crate::join::{answer_part, finished_move_part, moved_before, AnswerPart};
+use crate::join::{answer_part, finished_move_part, moved_before, rebased_onto_merge_line, AnswerPart};
 use crate::report::{failure_report, ExitCode, OutValue, Report};
 
 const VERB: &str = "resolve";
 
-/// Lines: finished_move_part's, then the answer's. Fields: finished_move_part's, request_ref, then the answer's.
-/// FilesWritten (the first run) is exit 1 "files-written": the commit whose conflict was written, each file written,
-/// each path skipped for having no version in the conflicted tree and each submodule path with its own step;
-/// next "fix the files, then ccwuji resolve". Rebased and Conflicted report as join does (answer_part), and
-/// Rebased adds the snapshot's ref and commit. FilesWritten and Conflicted name the snapshot ref when the snapshot
-/// before resolve moved it (moved_before; resolve saves nothing, so the request branch never moved before it).
-/// Joined and FastForwarded, which resolve never gives, are failure_report.
 pub fn resolve_report(outcome: &ResolveOutcome) -> Report {
     let moved = moved_before(false, outcome.snapshot_written, &outcome.request_ref);
     let mut part = match (&outcome.answer, answer_part(&outcome.answer, &outcome.request_ref, moved.as_deref())) {
@@ -29,6 +18,11 @@ pub fn resolve_report(outcome: &ResolveOutcome) -> Report {
         (JoinAnswer::Rebased { .. } | JoinAnswer::Conflicted { .. }, Some(part)) => part,
         _ => return failure_report(VERB, "join resolve answered joined, which it never gives"),
     };
+    if let (JoinAnswer::Rebased { from, to, .. }, Some(merge), Some(first)) =
+        (&outcome.answer, &outcome.kept_merge, part.lines.first_mut())
+    {
+        *first = rebased_onto_merge_line(&outcome.request_ref, from, to, merge, moved.as_deref());
+    }
     if matches!(outcome.answer, JoinAnswer::Rebased { .. }) {
         part.fields.push(("snapshot_ref".to_string(), OutValue::Text(outcome.snapshot_ref.clone())));
         part.fields.push(("snapshot_commit".to_string(), OutValue::Text(outcome.snapshot_commit.to_string())));

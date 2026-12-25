@@ -12,9 +12,7 @@ pub(crate) fn resolve_partners_report(report: Report, resolved: &ResolvedBase) -
         return report;
     }
     let recorded = recorded_base_of(&resolved.base);
-    let onto_merge = format!(", replayed onto a new merge {} of the zone with its partners;", recorded.base);
-    let mut lines: Vec<String> =
-        report.lines.iter().map(|line| line.replacen(", replayed onto the zone;", &onto_merge, 1)).collect();
+    let mut lines = report.lines;
     for partner in &recorded.partners {
         let label = match &partner.request {
             Some(request) => format!("{}/{request}", partner.zone),

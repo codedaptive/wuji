@@ -1,11 +1,11 @@
-use std::{cell::Cell, path::PathBuf};
+use std::{cell::Cell, io, path::PathBuf};
 
-use folders::{GoneEvidence, Presence};
+use folders::{FolderError, GoneEvidence, Presence};
 
 use super::skip_gone_folder;
 
 #[test]
-fn skip_gone_folder_only_skips_a_confirmed_gone_folder() {
+fn skip_gone_folder_skips_a_gone_or_record_less_folder() {
     let cases = [
         ("some", Ok(Some(7)), None, Ok(Some(7)), 0),
         ("none", Ok(None), None, Ok(None), 0),
@@ -30,14 +30,33 @@ fn skip_gone_folder_only_skips_a_confirmed_gone_folder() {
             Err("read error"),
             1,
         ),
-        ("presence error", Err("read error"), Some(Err("presence error")), Err("read error"), 1),
+        (
+            "not a folder",
+            Err("read error"),
+            Some(Err(FolderError::NotAFolder {
+                path: PathBuf::from("/ancestor/folder"),
+                reason: "a worktree with no Wuji folder record".into(),
+            })),
+            Ok(None),
+            1,
+        ),
+        (
+            "presence error",
+            Err("read error"),
+            Some(Err(FolderError::Io {
+                path: PathBuf::from("/ancestor/folder"),
+                source: io::Error::from(io::ErrorKind::PermissionDenied),
+            })),
+            Err("read error"),
+            1,
+        ),
     ];
     let mut failures = Vec::new();
     for (name, read, presence, expected, expected_calls) in cases {
         let calls = Cell::new(0);
         let result = skip_gone_folder(read, || {
             calls.set(calls.get() + 1);
-            presence.unwrap_or(Err("unexpected presence call"))
+            presence.expect("unexpected presence call")
         });
         if result != expected || calls.get() != expected_calls {
             failures.push(format!("{name}: result {result:?}, calls {}", calls.get()));

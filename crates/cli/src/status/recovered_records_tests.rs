@@ -1,7 +1,4 @@
 // codechi:test rit
-//! recovered_records: every record kept in log order, then the closing of each open intent not marked with a remote,
-//! in log order, appended last; an intent closed later in the log, a remote-marked intent and a None closing add
-//! nothing; close's Err is the answer.
 
 use std::cell::RefCell;
 
@@ -107,14 +104,13 @@ fn a_close_before_the_intent_does_not_close_it() {
 }
 
 #[test]
-fn a_remote_marked_intent_is_never_passed_to_close() {
-    let records = [marked("op-push", OpPhase::Intent, Some("origin")), marked("op-rebase", OpPhase::Intent, None)];
-    let (out, asked) = run(&records, &[]);
-    assert_eq!(asked, vec!["op-rebase".to_string()]);
-    assert_eq!(
-        out,
-        vec![valued("op-push", OpPhase::Intent), valued("op-rebase", OpPhase::Intent), closing("op-rebase")]
-    );
+fn a_remote_marked_record_is_absent_and_never_passed_to_close() {
+    for phase in [OpPhase::Intent, OpPhase::Done] {
+        let records = [marked("op-push", phase, Some("origin")), marked("op-rebase", OpPhase::Intent, None)];
+        let (out, asked) = run(&records, &[]);
+        assert_eq!(asked, vec!["op-rebase".to_string()], "{phase:?}");
+        assert_eq!(out, vec![valued("op-rebase", OpPhase::Intent), closing("op-rebase")], "{phase:?}");
+    }
 }
 
 #[test]

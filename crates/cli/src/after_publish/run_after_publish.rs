@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use gitio::Git;
 use land::ZoneRequests;
-use oplog::{read_op_log, KillPidProbe};
+use oplog::KillPidProbe;
 use wuji_system::System;
 use wuji_types::{LockName, OpRecord, Settled};
 
@@ -84,13 +84,11 @@ pub fn run_after_publish(context: &ShellContext, cwd: &Path) -> Report {
                         }
                     })
                     .map_err(|error| after_publish_error_report(&error, &config.integration_branch))?;
-                    let records = read_op_log(&common)
-                        .map_err(|_| {
-                            after_publish_failure(vec![format!(
-                                "the op log could not be read after processing zone {zone}"
-                            )])
-                        })?
-                        .records;
+                    let records = crate::read_local_op_log(&common).map_err(|_| {
+                        after_publish_failure(vec![format!(
+                            "the op log could not be read after processing zone {zone}"
+                        )])
+                    })?;
                     for Settled { answer, settled: paths } in moved {
                         let folder = zone_folder(&git, config, &records, zone, named.folder.as_ref());
                         outcomes.push((answer, folder));

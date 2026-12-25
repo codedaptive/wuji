@@ -124,10 +124,6 @@ impl World {
             "formatter":null,"evidence":{evidence}}}"#);
         crate::support::write(&self.remote.repo, "wuji/config.json", config.as_bytes());
         land::guard_install_chained(&self.remote, &System, &refs(), None, &[]).unwrap();
-        let hook = self.remote.repo.join("hooks/reference-transaction");
-        let installed = fs::read_to_string(&hook).unwrap();
-        let bin = std::path::Path::new(env!("CARGO_BIN_EXE_ccwuji")).parent().unwrap();
-        let dir = bin.to_str().unwrap().replace('\'', "'\\''");
-        fs::write(hook, format!("#!/bin/sh\nexport PATH='{dir}':\"$PATH\"\n{installed}")).unwrap();
+        super::guard_install_fixture::put_ccwuji_on_path(&self.remote.repo.join("hooks/reference-transaction"));
     }
 }

@@ -3,7 +3,6 @@ use std::time::Duration;
 
 use ::land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash};
 use gitio::Git;
-use oplog::read_op_log;
 use wuji_types::Oid;
 
 use super::land_report;
@@ -49,10 +48,10 @@ pub(super) fn answered_report<L: wuji_api::LogOps>(
         stopped_before_move(&format!("landed change {} (commit {})", squash.change_id, squash.commit), error, repeat)
     })?;
     let done = format!("landed change {}: integration is at {after}", squash.change_id);
-    let history = read_op_log(common).map_err(|_| {
+    let history = crate::read_local_op_log(common).map_err(|_| {
         stopped_before_move(&done, failure_report(VERB, "the op log could not be read"), repeat)
     })?;
-    let old = last_integration_old(&history.records, &format!("refs/heads/{integration}"))
+    let old = last_integration_old(&history, &format!("refs/heads/{integration}"))
         .filter(|old| *old != after)
         .unwrap_or(before);
     let batch = read_batch(git, VERB).map_err(|error| stopped_before_move(&done, error, repeat))?;

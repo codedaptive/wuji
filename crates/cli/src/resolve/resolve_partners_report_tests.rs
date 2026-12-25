@@ -25,12 +25,12 @@ fn partner(zone: &str, request: Option<&str>, tip: char) -> Partner {
     Partner { zone: zone.to_string(), request: request.map(str::to_string), tip: oid(tip) }
 }
 
-fn given() -> Report {
+fn given(first: &str) -> Report {
     Report {
         verb: "resolve".to_string(),
         exit: ExitCode::Done,
         outcome: "rebased".to_string(),
-        lines: vec![ONTO_ZONE.to_string()],
+        lines: vec![first.to_string()],
         owner: None,
         next: "run the unit tests".to_string(),
         fields: vec![("from".to_string(), OutValue::Text("1111111111111111111111111111111111111111".to_string()))],
@@ -86,13 +86,12 @@ fn resolve_partners_report_cases() {
     ];
     for (name, partners, left_partners, first, lines, next, field) in cases {
         let resolved = ResolvedBase { base: RequestBase { base: oid('c'), partners }, left_partners };
-        let mut expected = given();
-        expected.lines = vec![first.to_string()];
+        let mut expected = given(first);
         expected.lines.extend(lines.iter().map(|line| line.to_string()));
         expected.next = next.to_string();
         expected.fields.extend(field.map(|(key, objects)| {
             (key.to_string(), OutValue::Raw(objects.iter().map(|object| object.to_string()).collect()))
         }));
-        assert_eq!(resolve_partners_report(given(), &resolved), expected, "case {name}");
+        assert_eq!(resolve_partners_report(given(first), &resolved), expected, "case {name}");
     }
 }

@@ -26,6 +26,15 @@
 - Refuse a join whose zone moved sideways without logging a join-zone-request record — tests/save_join_runs/zone_moved_sideways_tests.rs::zone_moved_sideways_reports_the_protected_join_refused
 - Replay a clean range on the forced fallback to the same tree and commit messages as native replay — tests/save_join_runs/joins.rs::join_clean_replay_fallback_matches_native
 
+## undo
+
+- Undo the local save past a remote checkpoint of the request ref — tests/across_kits/undo_save_join_resolve/remote_mark.rs::undo_skips_a_remote_checkpoint_of_the_request_ref
+
+## restore
+
+- Restore the ref and its folder to their local values past a remote Done before the named operation — tests/log_restore_runs/run_restore_repeat_tests.rs::restore_preview_plans_past_a_remote_done
+- Restore the ref and its folder past a remote Done with the same key — tests/log_restore_runs/run_restore_repeat_tests.rs::restore_preview_skips_a_remote_done_with_the_same_key
+
 ## resolve
 
 - Finish, once, a resolve killed after its request ref moved, with the join-rebase intent open, without moving the ref again — tests/resolve_runs/resolve_base_tests.rs::resolve_recovers_after_rebase_ref_update_once
@@ -38,8 +47,18 @@
 - A lower-case 8-digit pin of the partner tip records the full 40-character tip — tests/folder_runs/partner_pin_abbrev_tests.rs::partner_pin_known_abbrev_made
 - An upper-case 8-digit pin of the partner tip records the full 40-character tip — tests/folder_runs/partner_pin_abbrev_tests.rs::partner_pin_known_abbrev_made
 
+## commit-files
+
+- Unchanged content answers Same without running a refusing pre-commit hook, nothing moved or recorded — tests/land_runs/run_commit_files_hooks_tests.rs::commit_files_hook_is_not_run_when_paths_are_same
+
 ## status
 
-- A listed folder whose read fails is skipped only when its presence is Gone; present, unreachable or unanswerable stays the read's error — src/folder_records/skip_gone_folder_tests.rs::skip_gone_folder_only_skips_a_confirmed_gone_folder
+- Report a pending join folder move past a remote checkpoint of the request ref — tests/across_kits/undo_save_join_resolve/remote_mark.rs::status_finds_a_pending_join_move_past_a_remote_checkpoint
+- A listed folder whose read fails is skipped only when its presence is Gone or it holds no folder record; present, unreachable or any other presence error stays the read's error — src/folder_records/skip_gone_folder_tests.rs::skip_gone_folder_skips_a_gone_or_record_less_folder
+- Status skips a listed worktree gone by the time it is read, recorded or not, and still answers for the live peer's overlap — tests/status_need_runs/status_vanished_listed_tests.rs::status_skips_a_listed_folder_gone_at_its_read
 - Status answers for the live peer's overlap when another listed peer folder is gone — tests/status_need_runs/status_gone_listed_tests.rs::status_reports_live_overlap_when_another_peer_folder_is_gone
 - A present peer folder whose record cannot be read refuses status with exit 5 — tests/status_need_runs/status.rs::status_corrupt_peer_record_fails_instead_of_claiming_no_overlap
+
+## after-publish
+
+- After-publish skips a listed worktree gone by the time it is read, recorded or not, and still moves the named zone — tests/land_runs/run_after_publish_vanished_tests.rs::after_publish_skips_a_listed_folder_gone_at_its_read

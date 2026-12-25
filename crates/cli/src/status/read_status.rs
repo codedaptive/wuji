@@ -31,15 +31,6 @@ use crate::config::SnapshotSettings;
 use crate::context::FolderContext;
 use crate::report::{failure_report, Report};
 
-/// The state of `folder` for `actor`: read_progress's (the folder's branch and zone tips, folder_saved_state with the
-/// config's excludes and cap as save snapshots it (`settings`), saved when the folder's tree equals the branch tip's,
-/// zone_moved, joined when the branch tip is in the zone, the branch has commits of its own and the folder is
-/// saved, no_work_yet, the paused join and the stalled folder move); then the changed, untracked and conflicted
-/// paths, and of the changed and untracked ones those the snapshot leaves out by folder (left_out_paths, with the
-/// config's build dirs); the overlaps (read_overlaps, against each request's fork point: its recorded base when cut
-/// with partners, else its merge base with the zone tip read_progress read); the record's gaps. A save error is
-/// read_branch_reads' (saved_state_report) for `verb`; every other failure is failure_report. Reads only: no lock, no
-/// recover, no ref move.
 pub fn read_status(
     folder: &FolderContext,
     settings: &SnapshotSettings,
@@ -53,7 +44,14 @@ pub fn read_status(
     Ok(StatusState {
         left_out: left_out_paths(&paths, &settings.excludes),
         paths,
-        overlaps: read_overlaps(&git, &record.zone, &progress.request, &zone_tip, verb)?,
+        overlaps: read_overlaps(
+            &git,
+            git.worktree_list().map_err(|error| failure_report(verb, &error.to_string()))?,
+            &record.zone,
+            &progress.request,
+            &zone_tip,
+            verb,
+        )?,
         gaps: gaps(record),
         ..progress
     })

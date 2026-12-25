@@ -2,7 +2,6 @@ use std::path::Path;
 use std::time::Duration;
 
 use gitio::Git;
-use oplog::read_op_log;
 use wuji_types::IndexTreeError;
 
 use super::{
@@ -24,7 +23,7 @@ pub fn finish_stopped_move<L: wuji_api::LogOps>(
     repeat: &str,
     folders_wait: Duration,
 ) -> Result<Option<FinishedMove>, Report> {
-    let history = read_op_log(common).map_err(|_| failure_report(verb, "the op log could not be read"))?;
+    let history = crate::read_local_op_log(common).map_err(|_| failure_report(verb, "the op log could not be read"))?;
     let integration_ref = format!("refs/heads/{integration_branch}");
     let Some(tip) = git
         .read_ref(&integration_ref)
@@ -32,7 +31,7 @@ pub fn finish_stopped_move<L: wuji_api::LogOps>(
     else {
         return Ok(None);
     };
-    let Some(old) = last_integration_old(&history.records, &integration_ref) else {
+    let Some(old) = last_integration_old(&history, &integration_ref) else {
         return Ok(None);
     };
     let Some(folder) = integration_folder(git, integration_branch).map_err(|reason| failure_report(verb, &reason))?
