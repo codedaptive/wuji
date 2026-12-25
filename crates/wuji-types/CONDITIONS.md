@@ -563,6 +563,11 @@
 - Append quoted text preserving Unicode — src/json/write_json_string_tests.rs::plain_text_is_quoted
 - Escape quotes, backslash and controls — src/json/write_json_string_tests.rs::plain_text_is_quoted
 
+## write_json_strings
+
+- Append a bracketed array of quoted items, comma-separated with no spaces, in order — src/json/write_json_strings_tests.rs::write_json_strings_rows
+- Append `[]` for an empty list — src/json/write_json_strings_tests.rs::write_json_strings_rows[[]]
+
 ## check_full_ref_name
 
 - Accept a name starting refs/ — src/op/check_full_ref_name_tests.rs::check_full_ref_name
