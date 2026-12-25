@@ -39,7 +39,16 @@
      so; it does not say "moved from X to X". Rebased (a partner or the zone moved): the request is replayed onto a
      new merge M', and the record is rewritten to M' and its partners before the folder moves. Next is "run the
      unit tests, then ccwuji join". When no partners are left, the request was replayed onto the zone and the answer
-     says that. PartnersConflicted: exit 3, naming the partner and the files, nothing moved. A request with no
+     says that. PartnersConflicted: exit 3, naming the partner and the files, nothing moved.
+     NothingToJoin (ADR 0151), on any join, with partners or without: the request has commits of its own since its
+     base, but its tip's tree equals the base's tree (M's for a set member, else the zone commit its record names),
+     so they change nothing beyond its partners or the zone. Refused before any merge or replay: exit 3, outcome
+     `nothing-to-join`, nothing moved. The zone, the partners, the request branch, the folder, its record and every
+     snapshot ref stay as they are. The lines are `<zone>/<request> changes nothing beyond its partners <p>, <p>`
+     (or `beyond zone <zone> at <short id>` with no partners), then `nothing was joined; its commits and snapshots
+     are kept`. Owner `<zone>/<request>`. Next `check that the folder's own work is saved (ccwuji status), then
+     ccwuji join`. JSON `base` {commit, partners}. A request with no commits of its own keeps the answers above. A
+     request with no
      partners: join_on_base is join, every answer as above.
    - The folder record's `base` is the join boundary, the zone commit the
      request's own commits sit on. Joined (a fast-forward) leaves it. Every answer that replays the request onto a

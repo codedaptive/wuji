@@ -40,7 +40,8 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     new_count}` (0-based line numbers) and `line_diff(old, new) -> Vec<LineHunk>`, a Myers shortest edit over
     split_lines' lines, its hunks in order, none for equal inputs.
 - **What moves in from oplog (wave 2).** The data the op log's store traits answer with: `OplogError`,
-  `LockError`, `LockRecord`, `RefMove`, `PidState`, and `RenameError`, which the rename's folder step (oplog-files)
+  `LockError`, `LockRecord`, `RefMove`, `PidState`, `RecoverStopped { closed, error }` (wave 5, ADR 0149; what
+  LogOps' recover answers when it stops), and `RenameError`, which the rename's folder step (oplog-files)
   and refs step (oplog) both answer, each as SPEC-oplog defines it, with its Display and pure
   methods (LockError's removed_guards and with_removed_guards among them). oplog re-exports them, as gitio does its
   own, until the set that removes the re-exports ("The re-export", below).
@@ -826,6 +827,9 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
 - **State.** All in memory: blobs, trees and commits by id; refs; a symbolic HEAD; the repository folders, given
   when the stand-in is made, which `repo`, `common_dir`, `git_dir` and `toplevel` answer; and its remotes.
   - `at` gives a handle on another folder that shares the objects and refs.
+  - `toplevel` answers the top of the folder the handle is on, as gitio's does: the main folder's top for a handle
+    there, and a linked folder's own top for a handle on it (ADR 0151). Answering the main top for every handle, as
+    built at impl_git_repo.rs:24-26, drifts from gitio (house rule 6), and gitio's order brings it in line.
 - **Ids.** An id is 40 or 64 lowercase hex characters, a hash of the object's own bytes, so the same object always
   has the same id. It need not be git's id.
 - **disk_usage_only.** The summed byte length of the stored objects reachable from `refs` and from no other ref.
@@ -874,7 +878,8 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
     moves, below). StatusPaths carries no ignored list.
   - It can be made bare (ADR 0150): worktree_list's first entry is then bare, git_dir in the store answers its
     common dir, and toplevel there fails as git's does in a bare store, a GitError with exit code 128 and git's
-    `fatal: this operation must be run in a work tree`. A linked folder added to it answers its own top as before.
+    `fatal: this operation must be run in a work tree`. A linked folder added to it answers its own top, as every
+    handle does (State, above).
   - It can set a folder's HEAD to the all-zero id. It then answers as gitio does: worktree_list gives that folder's
     `head` as None, as gitio reads git's null id (SPEC-gitio worktree_list), and `head(folder)` fails as git does,
     a GitError with exit code 128 and git's `fatal: bad object HEAD`.
