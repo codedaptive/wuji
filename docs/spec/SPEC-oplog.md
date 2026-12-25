@@ -6,8 +6,8 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
 ## Wave 2: the logic over the store's traits (ADR 0120)
 - **What oplog is.** The logic: apply and its protected and with-step forms, recover, close_intent, history,
   undo and restore, the locks' queue, takeovers and staleness, change IDs and trailers, and the rename's refs step,
-  with every pure decision and the record and lock-file text. It depends on wuji-types and wuji-api, and on
-  oplog-files for the path forms alone (below). Everything that touches the disk, a process, the clock or the
+  with every pure decision and the record and lock-file text. It depends on wuji-types and wuji-api only: its
+  dependency on oplog-files went with the path forms ("Wave 5"). Everything that touches the disk, a process, the clock or the
   random source is oplog-files' (SPEC-api).
 - **Git through the traits.** Each function that takes `git` takes `&G`, `G: ?Sized` bound by the traits it calls:
   GitRefs (read_ref, list_refs, check_ref_format, update_refs_labelled), GitHistory (merge_base, for a protected
@@ -16,14 +16,13 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   `store: OplogStore` in its place, its other arguments and its answers the same. A function that also takes a
   `pids: &dyn PidProbe` takes it from the store in its twin. So do those that read the system with no `common`:
   `new_op_id_in(store)` (clock and pid), `new_change_id_in(store)` (entropy), `release_lock_in(store, lock)`.
-  - with_lock_notifying's twin is `with_lock_notifying_in(store, name, key, wait, notify, work)`; LockRequest
-    stays the path form's argument.
+  - with_lock_notifying's twin is `with_lock_notifying_in(store, name, key, wait, notify, work)`.
   - The log's own lock is taken with the store's probe, never one of its own.
   - A wait sleeps and measures through the store's clock, so a test on the stand-in waits no real time.
   - The refs step's twin, `move_old_refs_in(git, store, actor, old_folder_left: Option<PathBuf>)`, is refused as
     FolderNotMoved when given a folder; oplog-files' old_folder_left gives it. From wave 5 the twin takes it from
     the store's `old_folder_left` (SPEC-api OplogStore, ADR 0147) and drops the argument.
-- **The path forms.** Each function that takes `common` keeps its name, arguments and answers, and is one line: its
+- **The path forms, until Wave 5 removed them** ("Wave 5", "What goes"). This records what they were. Each function that takes `common` keeps its name, arguments and answers, and is one line: its
   twin over `oplog_files::Files::at(common).store()`, with the caller's probe in the store when it takes one. They
   serve the crates whose waves have not come; oplog's own code calls only the twins. Each goes when its last caller
   outside oplog has moved (SPEC-layers), wave 5 at the latest.
@@ -35,13 +34,13 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
     program's end-to-end tests reach them through the verbs.
   - `lock_path(common, name)` is a path form over `lock_path_in(store, name)`, which is the store's
     `locks.path` of the lock's file name (BadName as before).
-- **Re-exports until their callers move.** oplog re-exports, under the names its callers use today, oplog-files'
+- **Re-exports until their callers moved; Wave 5 removed them.** oplog re-exported, under the names its callers used, oplog-files'
   `KillPidProbe`, `host_name`, `unix_now`, `oplog_path`, `move_store_folder` and `FolderMoved`, wuji-api's
   `PidProbe`, and the data moved to wuji-types (SPEC-api). `oplog_path(common)` is the log's place on disk, so it
   lives with LogFile in oplog-files. oplog takes `OperationLabel` from wuji-types, where it has been since wave 1;
-  `op_label` stayed in oplog until wave 4 moved it (below). The lines below name each probe type by its home:
-  `wuji_types::PidState`, `wuji_api::PidProbe` and `oplog_files::KillPidProbe`. oplog's re-exports of `PidProbe`
-  and `KillPidProbe` go with the path forms ("Wave 5").
+  `op_label` stayed in oplog until wave 4 moved it (below). Wave 5 removed every one of these re-exports with the
+  path forms ("Wave 5"): the probe types are `wuji_types::PidState`, `wuji_api::PidProbe` and
+  `oplog_files::KillPidProbe`, and no `oplog::` name is left for them.
 - **Tests.** oplog's own tests, zut and zit, reach the store only through oplog-memory and git only through
   git-memory. A test this spec names that needs real files, processes, the clock or the random source (the
   spellings of one lock, the probes and zombies, the host name, durability, the rename's folder layouts) is
@@ -60,11 +59,11 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   them as SPEC-api says.
 - **What moves to wuji-types.** RemoteIntentOutcome, IntentClose, MarkedRecord and MarkedLog, and the pure
   open_intents, open_marked_intents, op_label (with WUJI_OP_ENV), remote_intent_verdict and close_intent_record with
-  the record walks they use. oplog's twins call them from there. oplog re-exports them under today's names
-  until the set after wave 4 that removes every re-export (SPEC-api "The re-export", ADR 0141).
+  the record walks they use. oplog's twins call them from there. oplog re-exported them under their old names
+  until the set after wave 4 removed every re-export (SPEC-api "The re-export", ADR 0141).
 - **What stays.** The path forms of the functions land called (open_remote_intent, close_intent, read_marked_log,
   with_lock, recover) stay while cli calls them; each goes with its last caller outside oplog (wave 5 at the
-  latest). read_wuji_trailers stays for cli.
+  latest). read_wuji_trailers stayed for cli. Wave 5 removed all of them, read_wuji_trailers included ("What goes").
 
 ## Wave 5: the op log for verbs (ADR 0142)
 - **LogOps grows by what verbs calls** (SPEC-api "Wave 5", its LogOps table): undo, restore,
@@ -97,8 +96,11 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
 - **Who builds the store.** The program: `oplog_files::Files::at(common).store()`, and `Files::of_lock` where it
   releases a lock by its file. The program also builds the store's probe for a guarded origin (SPEC-land "Wave 4"),
   and only the program knows the store's layout.
-- **Tests.** Unchanged: oplog's tests reach the store only through oplog-memory and git only through git-memory. A
-  path form had no CONDITIONS lines of its own ("Wave 2"), so none goes with them.
+- **Tests.** oplog's tests reach the store only through oplog-memory and git only through git-memory.
+  tests/oplog/clear_dead_locks.rs, which ran a path form on real files, goes: its lock decisions are the
+  clear_dead_locks_in rows, and its missing-locks-folder case is oplog-files' own (tests/lock_files.rs::list).
+  read_wuji_trailers' cases go with it, since wuji-types' pick_wuji_trailers proves them; old_trailers.rs keeps
+  write_wuji_trailers. The CONDITIONS sections of read_wuji_trailers and clear_dead_locks go with their functions.
 
 ## WO-oplog-1: the log and the atomic ref move
 - Store: `<git-common-dir>/wuji/oplog.jsonl`, one JSON line per record, appended with O_APPEND and fsync.
@@ -156,7 +158,7 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   From wave 5 (ADR 0149) a recover that refuses answers `RecoverStopped { closed, error }`: the records it appended
   for the intents it did close, in log order, and the first error, so a caller can report what closed beside the
   refusal (SPEC-cli 01 "The MOOT-aware mode", `recovery`). recover_kind, which shares the fold, answers the same
-  way, and so does the path form recover(common) while it stands, being one call of its twin ("The path forms"). land's callers, which report only the error, take `error`. Before the intent, apply refuses a ref name that
+  way. land's callers, which report only the error, take `error`. Before the intent, apply refuses a ref name that
   fails `check-ref-format` or is not under `refs/` (`heads/main` passes the check, and update-ref would write it
   to `.git/heads/main`, where read_ref cannot see it); refs are read by full name.
 - Remote intents (WO-oplog-13): a separate entry point opens an intent for a move on a remote
@@ -249,11 +251,11 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   So a bound of zero refuses at the first attempt, and the notifier is never called.
 - **What a name may hold** (ADR 0109).
   - A zone is 1 to 100 ASCII letters, digits, `-`, `_` or `.`, not starting with `.`.
-    `oplog::zone_is_valid(zone: &str) -> bool` answers this rule (WO-oplog-zone-name-pub). cli's `zone
+    `wuji_types::zone_is_valid(zone: &str) -> bool` answers this rule (WO-oplog-zone-name-pub). cli's `zone
     set --add` calls it (SPEC-cli 05, ADR 0115) and holds no copy of the rule.
   - A folder id is 1 to 100 ASCII bytes, not `.` or `..`, with no `/`, `\` or control character.
-    `oplog::folder_id_is_valid(id: &str) -> bool` answers this rule. folders calls it and holds no copy of the rule.
-  - `oplog::MAX_NAME_BYTES: usize = 100` is the one home of both names' 100. folders' check_name decides an
+    `wuji_types::folder_id_is_valid(id: &str) -> bool` answers this rule. folders calls it and holds no copy of the rule.
+  - `wuji_types::MAX_NAME_BYTES: usize = 100` is the one home of both names' 100. folders' check_name decides an
     over-long name by folder_id_is_valid and reads the number for its refusal text, `is over <MAX_NAME_BYTES>
     bytes`, from this constant.
   - So the longest file a lock makes, its takeover guard, reap guard, wait tickets and temp files included, stays
@@ -271,8 +273,9 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   file name. Only the first waiter attempts exclusive create or takeover. Even a zero-bound caller respects
   the queue. Acquisition, timeout and errors retire the ticket. Waiters skip cancelled tickets and remove
   stale tickets under the same process rules as stale holders. A dead holder is taken over immediately.
-- **clear_dead_locks** (for uninit, SPEC-cli 09 step 4): `oplog::clear_dead_locks(common: &Path, held: &[LockName],
-  pids: &dyn PidProbe) -> Result<Vec<String>, LockError>`. It judges every lock file in `<common>/wuji/locks/`
+- **clear_dead_locks** (for uninit, SPEC-cli 09 step 4): `oplog::clear_dead_locks_in(store: OplogStore, held:
+  &[LockName]) -> Result<Vec<String>, LockError>`, its probe the store's (LogOps' clear_dead_locks, "Wave 5"). It
+  judges every lock file in the store's locks folder (`<common>/wuji/locks/`)
   whose name is not one of `held`'s file names (lock_file_name), as a taker judges a holder: by its record and the
   same process rules. A dead holder's lock is removed with its takeover and reap guards and its wait tickets, as a
   takeover would remove them, and a stale ticket is removed as a waiter removes it. A live holder, or a ticket
@@ -286,16 +289,14 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
 
   Ok holds the file names it removed, sorted; no locks folder is Ok and empty. It is the one place that judges a lock by its file alone, so no caller re-implements
   oplog's names or guards.
-- `with_lock` waits up to 600 seconds per join lock (`oplog::JOIN_WAIT_DEFAULT: Duration`, the one home of that
+- `with_lock` waits up to 600 seconds per join lock (`wuji_types::JOIN_WAIT_DEFAULT: Duration`, the one home of that
   600) and 120 seconds for `folders` and for each `folder-<id>`.
   `with_lock_waiting` takes the caller's bound, `wait`, for the one lock it names, whichever kind: a
   `join-<zone>`, `folders` or a `folder-<id>` alike (ZUT: a held folder lock is retried under the bound and refused
-  at it). `with_lock_notifying(request: LockRequest, notify, work) -> Result<T, HeldLockError<E>>` is
-  with_lock_waiting that also calls `notify(&LockRecord)` once when it starts to wait for a known holder. Its
-  arguments come as one value (ADR 0119): `oplog::LockRequest<'a> {common: &'a Path, name: &'a LockName, key:
-  &'a str, wait: Duration, pids: &'a dyn PidProbe}`, Copy, its fields public, with no `git`, since the take reads
-  none; with_lock_waiting keeps
-  its separate arguments and builds one. The CLI reads `join_wait_seconds` from the repository config and `WUJI_FOLDERS_WAIT_SECS` from
+  at it). `with_lock_notifying_in(store, name, key, wait, notify, work) -> Result<T, HeldLockError<E>>` is
+  with_lock_waiting that also calls `notify(&LockRecord)` once when it starts to wait for a known holder. It takes
+  no `git`, since the take reads none, and its probe is the store's. The path form's one-value argument,
+  `oplog::LockRequest` (ADR 0119), went with the path forms ("Wave 5"). The CLI reads `join_wait_seconds` from the repository config and `WUJI_FOLDERS_WAIT_SECS` from
   the environment (whole seconds, default 120 if absent or invalid). Zero gives one attempt.
   A verb waiting on `folders` while holding `join-<zone>` keeps its join lock until its work finishes.
 - **One lock, one file, whatever the spelling** (ADR 0046). A lock
