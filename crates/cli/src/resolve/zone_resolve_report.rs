@@ -1,12 +1,10 @@
-//! zone_resolve_report: the answer of a resolve in a zone folder that land's resolve_zone_replay ran to an answer
-//! (SPEC-cli 03, "In a zone folder").
-
 use std::path::PathBuf;
 
 use wuji_types::{ZoneMove, ZoneResolved};
 
 use super::{failed_folder_answer, ResolvedFolder};
 use crate::after_publish::zone_move_lines;
+use crate::join::not_replayed_part;
 use verbs::report::{failure_report, ExitCode, OutValue, Report};
 use verbs::zone_folder_move::{zone_folder_lines, zone_folder_not_moved};
 use verbs::zone_pause::PausedZone;
@@ -14,22 +12,6 @@ use verbs::zone_pause::PausedZone;
 const VERB: &str = "resolve";
 const FIX_NEXT: &str = "fix the files, then ccwuji resolve --actor <name>";
 
-/// `paused` is the pause this run read, before land's call. Every answer but a clean Moved is owned by the zone's
-/// coordinator, and carries the member `zone`.
-/// FilesWritten (the first run) is exit 1 "files-written", as a request's first run: the paused commit's conflicted
-/// versions written, each file written, each path skipped and each submodule with its step. Paused (conflicted again
-/// on a later commit) is exit 1 "conflicted": the new commit and origin, then each file. Both: next `fix the files,
-/// then ccwuji resolve --actor <name>`, as resolve in a zone folder requires --actor.
-/// Moved is the zone's move (zone_move_lines: the move, then each request that rebases at its next join), then
-/// what became of the zone folder (`folder`, as bring_resolved_folder gave it): brought or already at the new tip is
-/// zone_folder_lines' line, exit 0 "moved", next `ccwuji status`; refused is zone_folder_not_moved's line and next,
-/// which then notes that the resolution stays in the zone's history, which ends at the new tip (a later replayed
-/// commit may have changed a resolved path, so the new tip's copy of a file is not always the resolved one), exit 3
-/// "folder-not-moved"; failed is exit 5 "folder-failed" with failed_folder_answer's line and next (where the index
-/// stands, and restoring the index of the `conflicted` paths, every conflicted path of every round, from the old tip,
-/// then a folder refresh). Either way the zone's move is kept. Last, `zone <zone> is on origin <id>; the next
-/// after-publish moves it on`. A Moved whose zone_move is not ZoneMove::Moved, which land never gives, is
-/// failure_report.
 pub fn zone_resolve_report(
     paused: &PausedZone,
     zone: &str,
@@ -39,7 +21,13 @@ pub fn zone_resolve_report(
 ) -> Report {
     let texts = |paths: &[PathBuf]| paths.iter().map(|path| path.display().to_string()).collect::<Vec<_>>();
     let text = |name: &str, value: String| (name.to_string(), OutValue::Text(value));
-    let (exit, outcome, lines, fields, next) = match answer {
+    let (mut lines, not_replayed) = match answer {
+        ZoneResolved::Paused { not_replayed, .. } | ZoneResolved::Moved { not_replayed, .. } => {
+            not_replayed_part(not_replayed)
+        }
+        ZoneResolved::FilesWritten { .. } => (Vec::new(), None),
+    };
+    let (exit, outcome, answer_lines, fields, next) = match answer {
         ZoneResolved::FilesWritten { written, skipped, gitlinks } => {
             let commit = &paused.commit;
             let mut lines =
@@ -59,7 +47,7 @@ pub fn zone_resolve_report(
             ];
             (ExitCode::Conflict, "files-written", lines, fields, FIX_NEXT.to_string())
         }
-        ZoneResolved::Paused(pause) => {
+        ZoneResolved::Paused { pause, .. } => {
             let mut lines = vec![format!(
                 "conflicted again: replaying {} onto origin {} conflicts in these files; the zone did not move:",
                 pause.commit, pause.origin
@@ -69,7 +57,7 @@ pub fn zone_resolve_report(
                 vec![text("commit", pause.commit.to_string()), ("files".to_string(), OutValue::Texts(texts(&pause.files)))];
             (ExitCode::Conflict, "conflicted", lines, fields, FIX_NEXT.to_string())
         }
-        ZoneResolved::Moved { zone_move: zone_move @ ZoneMove::Moved { old, new, rebase, .. }, folder_tree } => {
+        ZoneResolved::Moved { zone_move: zone_move @ ZoneMove::Moved { old, new, rebase, .. }, folder_tree, .. } => {
             let mut lines = zone_move_lines(zone_move);
             let (exit, outcome, next) = match folder {
                 Some(ResolvedFolder::Failed { folder, why, index_at }) => {
@@ -102,6 +90,7 @@ pub fn zone_resolve_report(
             return failure_report(VERB, "land's zone resolve answered a zone move other than Moved, which it never gives");
         }
     };
+    lines.extend(answer_lines);
     Report {
         verb: VERB.to_string(),
         exit,
@@ -109,7 +98,7 @@ pub fn zone_resolve_report(
         lines,
         owner: (exit != ExitCode::Done).then(|| "the zone's coordinator".to_string()),
         next,
-        fields: std::iter::once(text("zone", zone.to_string())).chain(fields).collect(),
+        fields: std::iter::once(text("zone", zone.to_string())).chain(not_replayed).chain(fields).collect(),
     }
 }
 

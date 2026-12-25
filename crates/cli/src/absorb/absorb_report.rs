@@ -1,22 +1,10 @@
-//! absorb_report: the report of join's answer to an absorb (SPEC-cli 02, "ccwuji absorb"). absorb_report_tests
-//! covers each answer.
-
 use wuji_types::{AbsorbAnswer, Fold, Left, Oid};
 
-use super::short_id;
 use verbs::report::{ExitCode, OutValue, Report};
 
 /// What keeps a fix that absorb did not fold: a commit of its own.
 pub(super) const SAVE_NEXT: &str = "ccwuji save \"<sentence>\"";
 
-/// Absorbed: exit 0, outcome "absorbed"; one line per fold, `folded <path>:<start>,<count> into <short id> <subject>`
-/// (`subject_of` the rewritten commit's subject), then one per left hunk or path, `rule_left` first, then the
-/// answer's: `left <path>:<start>,<count>: <why>`, or `left <path>: <why>` for a whole path. next: SAVE_NEXT when any
-/// is left, else `done_next`. NothingToFold: exit 3, the left lines, then `nothing was folded`. OwnMerge and Mismatch:
-/// exit 3, cli's own line with `nothing moved`, OwnMerge's commit as its short_id (12 hex digits). Every exit 3 is
-/// outcome "refused", owner this request, next SAVE_NEXT.
-/// Fields, on every answer: from and to (Null but for Absorbed), folded [{path, start, count, commit, into}] and left
-/// [{path, start, count, why}], start and count Null for a path left whole.
 pub fn absorb_report(
     answer: &AbsorbAnswer,
     rule_left: &[Left],
@@ -33,7 +21,7 @@ pub fn absorb_report(
         .iter()
         .map(|fold| {
             let (path, start, count) = (&fold.path, fold.start, fold.count);
-            format!("folded {path}:{start},{count} into {} {}", short_id(&fold.into), subject_of(&fold.into))
+            format!("folded {path}:{start},{count} into {} {}", fold.into.short_id(), subject_of(&fold.into))
         })
         .collect();
     lines.extend(left.iter().map(|one| match (one.start, one.count) {
@@ -51,7 +39,7 @@ pub fn absorb_report(
         AbsorbAnswer::NothingToFold { .. } => Some("nothing was folded".to_string()),
         AbsorbAnswer::OwnMerge { commit } => Some(format!(
             "commit {} of this request has more than one parent, so absorb rewrites nothing; nothing moved",
-            short_id(commit)
+            commit.short_id()
         )),
         AbsorbAnswer::Mismatch { paths } => {
             Some(format!("the rewritten commits do not match the fix at {}; nothing moved", paths.join(", ")))

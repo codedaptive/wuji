@@ -113,7 +113,7 @@ fn restore_rejects_a_real_plain_join_rebase_done_record_without_writing_state() 
     let r = Scenario::new(false);
     let answer = r.join().unwrap();
     assert!(
-        matches!(answer, JoinAnswer::Rebased { request_ref, from, to, folder_tree: None }
+        matches!(answer, JoinAnswer::Rebased { request_ref, from, to, folder_tree: None, .. }
         if request_ref == REQUEST && from == r.tip && to != r.tip)
     );
     let op = r.done();

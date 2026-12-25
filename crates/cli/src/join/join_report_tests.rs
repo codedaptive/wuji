@@ -107,8 +107,13 @@ fn fast_forwarded_is_joined() {
 
 #[test]
 fn rebased_is_done_and_joins_again() {
-    let answer =
-        JoinAnswer::Rebased { request_ref: REQUEST.to_string(), from: oid(FROM), to: oid(TO), folder_tree: None };
+    let answer = JoinAnswer::Rebased {
+        request_ref: REQUEST.to_string(),
+        from: oid(FROM),
+        to: oid(TO),
+        folder_tree: None,
+        not_replayed: vec![],
+    };
     assert_eq!(
         join_report(&outcome(answer)),
         Report {
@@ -135,6 +140,7 @@ fn conflicted_is_exit_1_listing_the_files() {
         commit: oid(FROM),
         files: vec![PathBuf::from("src/a.rs"), PathBuf::from("docs/b.md")],
         state: PathBuf::from("/r/.git/worktrees/fix-1/wuji-join.json"),
+        not_replayed: vec![],
     };
     assert_eq!(
         join_report(&outcome(answer)),
@@ -168,6 +174,7 @@ fn conflicted_names_both_refs_moved_by_save_first() {
     let answer = JoinAnswer::Conflicted {
         commit: oid(FROM), files: vec![PathBuf::from("src/a.rs")],
         state: PathBuf::from("/r/.git/worktrees/fix-1/wuji-join.json"),
+        not_replayed: vec![],
     };
     let mut result = outcome(answer);
     result.save.written = true;

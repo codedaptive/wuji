@@ -1,9 +1,4 @@
 // codechi:test rit
-//! resolve_report: the first run's files written is exit 1 with the files, skipped paths and submodules; a rebase
-//! reports as join does plus the snapshot's ref and commit; a conflict on a later commit reports as join does;
-//! a finished folder move comes first; a joined answer, which resolve never gives, is a failure.
-//! Unit tests: join's answer_part and finished_move_part and report::failure_report are pure and used directly.
-
 use std::path::PathBuf;
 
 use wuji_types::{JoinAnswer, Oid};
@@ -106,6 +101,7 @@ fn a_rebase_reports_as_join_does_with_the_snapshot_after_a_finished_move() {
         from: oid(ONE),
         to: oid(TWO),
         folder_tree: Some(oid(THREE)),
+        not_replayed: vec![],
     };
     assert_eq!(
         resolve_report(&outcome(Some(finished), answer)),
@@ -143,6 +139,7 @@ fn a_conflict_on_a_later_commit_reports_as_join_does() {
         commit: oid(TWO),
         files: paths(&["src/c.rs"]),
         state: PathBuf::from("/r/.git/worktrees/fix-1/wuji-join.json"),
+        not_replayed: vec![],
     };
     assert_eq!(
         resolve_report(&outcome(None, answer)),
@@ -173,10 +170,76 @@ fn a_conflict_on_a_later_commit_reports_as_join_does() {
 }
 
 #[test]
+fn not_replayed_commits_come_before_the_finished_move() {
+    let not_replayed = || vec![oid("0123456789abcdef0123456789abcdef01234567"), oid("fedcba9876543210fedcba9876543210fedcba98")];
+    let rows = [
+        (
+            "rebased",
+            JoinAnswer::Rebased {
+                request_ref: REQUEST_REF.to_string(),
+                from: oid(ONE),
+                to: oid(TWO),
+                folder_tree: None,
+                not_replayed: not_replayed(),
+            },
+            "rebased: refs/heads/req/core/fix-1 moved from 1111111111111111111111111111111111111111 to \
+             2222222222222222222222222222222222222222, replayed onto the zone; the folder moved with it",
+        ),
+        (
+            "conflicted",
+            JoinAnswer::Conflicted {
+                commit: oid(TWO),
+                files: paths(&["src/c.rs"]),
+                state: PathBuf::from("/r/.git/worktrees/fix-1/wuji-join.json"),
+                not_replayed: not_replayed(),
+            },
+            "conflicted: commit 2222222222222222222222222222222222222222 did not apply; no ref moved and the folder \
+             stays at the request tip",
+        ),
+    ];
+    for (case, answer, answer_line) in rows {
+        let finished = PendingMove {
+            request_ref: REQUEST_REF.to_string(),
+            old: oid(OLD),
+            new: oid(NEW),
+            op_id: "op-1".to_string(),
+            folder_tree: None,
+            cause: MoveCause::Rebase,
+        };
+        let report = resolve_report(&outcome(Some(finished), answer));
+        assert_eq!(
+            report.lines[..4],
+            [
+                "0123456789ab not replayed: a bridge merge keeps it as a partner's commit",
+                "fedcba987654 not replayed: a bridge merge keeps it as a partner's commit",
+                "the folder stands at the last rebase's tip: 5555555555555555555555555555555555555555 -> \
+                 6666666666666666666666666666666666666666",
+                answer_line,
+            ],
+            "{case}"
+        );
+        assert_eq!(
+            report.fields[..4],
+            [
+                text("finished_move_from", OLD),
+                text("finished_move_to", NEW),
+                text("request_ref", REQUEST_REF),
+                texts(
+                    "not_replayed",
+                    &["0123456789abcdef0123456789abcdef01234567", "fedcba9876543210fedcba9876543210fedcba98"],
+                ),
+            ],
+            "{case}"
+        );
+    }
+}
+
+#[test]
 fn conflicted_names_the_snapshot_move() {
     let answer = JoinAnswer::Conflicted {
         commit: oid(TWO), files: paths(&["src/c.rs"]),
         state: PathBuf::from("/r/.git/worktrees/fix-1/wuji-join.json"),
+        not_replayed: vec![],
     };
     let mut result = outcome(None, answer);
     result.snapshot_written = true;

@@ -3,7 +3,9 @@ use std::path::PathBuf;
 use wuji_types::{JoinAnswer, Oid};
 
 use super::ResolveOutcome;
-use crate::join::{answer_part, finished_move_part, moved_before, rebased_onto_merge_line, AnswerPart};
+use crate::join::{
+    answer_part, finished_move_part, moved_before, not_replayed_part, rebased_onto_merge_line, AnswerPart,
+};
 use verbs::report::{failure_report, ExitCode, OutValue, Report};
 
 const VERB: &str = "resolve";
@@ -26,9 +28,17 @@ pub fn resolve_report(outcome: &ResolveOutcome) -> Report {
         part.fields.push(("snapshot_ref".to_string(), OutValue::Text(outcome.snapshot_ref.clone())));
         part.fields.push(("snapshot_commit".to_string(), OutValue::Text(outcome.snapshot_commit.to_string())));
     }
-    let (mut lines, mut fields) = finished_move_part(outcome.finished_move.as_ref());
+    let (mut lines, not_replayed) = match &outcome.answer {
+        JoinAnswer::Rebased { not_replayed, .. } | JoinAnswer::Conflicted { not_replayed, .. } => {
+            not_replayed_part(not_replayed)
+        }
+        _ => (Vec::new(), None),
+    };
+    let (finished_lines, mut fields) = finished_move_part(outcome.finished_move.as_ref());
+    lines.extend(finished_lines);
     lines.extend(part.lines);
     fields.push(("request_ref".to_string(), OutValue::Text(outcome.request_ref.clone())));
+    fields.extend(not_replayed);
     fields.extend(part.fields);
     Report {
         verb: VERB.to_string(),

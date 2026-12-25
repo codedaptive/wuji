@@ -1,18 +1,9 @@
 use wuji_types::{JoinError, JoinRunError, OplogError};
 
-use super::join_signing_report;
+use super::{fresh_replay, join_signing_report};
 use verbs::lock::lock_report;
 use verbs::report::{failure_report, with_moved_first, ExitCode, Report};
 
-/// A refusal the caller can act on is exit 3 "refused": the error's text, who owns the fix and the next step. A
-/// missing zone, and a zone moved sideways during the join (the op log's Protected), are the zone coordinator's; a
-/// missing or unrelated request, a conflicted path that is not UTF-8, and a request commit replay cannot take (a
-/// merge, a root, no author date) are this request's. The op log's own lock not taken (its Lock) is lock_report's:
-/// busy, exit 4, naming the holder. A commit that could not be signed is join_signing_report's under `verb`. Anything
-/// else (git, the op log, a state file) is failure_report. `moved` (moved_before's line), when given, is the first
-/// line of any of these reports: it names the refs the save or snapshot before the join moved, ahead of join's own
-/// text, whose "join moved no ref" speaks for the join step alone. Every report is under `verb` (join, or resolve and
-/// folder, whose steps run a join); the other nexts name ccwuji join.
 pub fn join_refusal_report(verb: &str, error: &JoinRunError, moved: Option<&str>) -> Report {
     if let Some(report) = join_signing_report(verb, error, moved) {
         return report;
@@ -21,10 +12,10 @@ pub fn join_refusal_report(verb: &str, error: &JoinRunError, moved: Option<&str>
     Report { verb: verb.to_string(), lines: with_moved_first(moved, report.lines), ..report }
 }
 
-/// The report for `error` alone.
 fn refusal(error: &JoinRunError) -> Report {
     const REQUEST: &str = "this request";
     const COORDINATOR: &str = "the zone's coordinator";
+    let mut fields = Vec::new();
     let (owner, next) = match error {
         JoinRunError::ZoneMissing(_) => (COORDINATOR, "have the zone made, then ccwuji join".to_string()),
         JoinRunError::Oplog(OplogError::Protected { refname, .. }) => {
@@ -38,15 +29,24 @@ fn refusal(error: &JoinRunError) -> Report {
             REQUEST,
             "rewrite the request's commits as one-parent commits with author dates, then ccwuji join".to_string(),
         ),
+        JoinRunError::Replay(JoinError::PausedOffLine { tip, .. }) => {
+            let (next, field) = fresh_replay(tip, None, "ccwuji join");
+            fields.push(field);
+            (REQUEST, next)
+        }
         _ => return failure_report("join", &error.to_string()),
+    };
+    let line = match error {
+        JoinRunError::Replay(paused @ JoinError::PausedOffLine { .. }) => paused.to_string(),
+        _ => error.to_string(),
     };
     Report {
         verb: "join".to_string(),
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
-        lines: vec![error.to_string()],
+        lines: vec![line],
         owner: Some(owner.to_string()),
         next,
-        fields: Vec::new(),
+        fields,
     }
 }

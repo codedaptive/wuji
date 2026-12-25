@@ -6,11 +6,11 @@ use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, wit
 use verbs::request_base::{read_request_base, recorded_base_of};
 use wuji_api::LogOps;
 use wuji_system::System;
-use wuji_types::{snap_ref, FolderError, FolderKind, JoinAnswer, JoinRunError};
+use wuji_types::{snap_ref, FolderError, FolderKind, JoinAnswer, JoinError, JoinRunError};
 
 use super::{
     resolve_move_refusal_report, resolve_partners_report, resolve_refusal_report, resolve_report, run_zone_resolve,
-    ResolveOutcome,
+    with_fresh_replay, with_not_replayed, ResolveOutcome,
 };
 use crate::folder::move_folder_with_config;
 use crate::join::{
@@ -61,27 +61,22 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
     let resolved = with_receipts(run.config, |receipts| {
         ::join::resolve_on_base_settling(&run.git, log, &System, folder, &taken.tree, actor, receipts)
     });
-    let wuji_types::Settled { answer: (answer, base), settled } = resolved.map_err(|error| {
-        let report = resolve_refusal_report(&error, moved.as_deref(), "ccwuji resolve");
-        match error {
-            JoinRunError::NothingToResolve { .. } => with_settled(report, &[], "zone"),
-            _ => report,
-        }
-    })?;
-    if let JoinAnswer::Rebased { from, to, folder_tree, .. } = &answer {
+    let wuji_types::Settled { answer: (answer, base), settled } =
+        resolved.map_err(|error| refusal(run, &error, moved.as_deref()))?;
+    if let JoinAnswer::Rebased { from, to, folder_tree, not_replayed, .. } = &answer {
+        let listed = |report: Report| with_not_replayed(report, not_replayed);
         let done = format!("rebased: {} moved from {from} to {to}", run.request_ref);
         let rewritten = base.as_ref().map(|resolved| recorded_base_of(&resolved.base));
-        rewrite_record_to(run, VERB, Ok(rewritten), Some(&done), moved.as_deref())?;
+        rewrite_record_to(run, VERB, Ok(rewritten), Some(&done), moved.as_deref()).map_err(listed)?;
         move_folder_with_config(&run.git, log, run.config, folder, from, to, folder_tree.as_ref(), actor, run.folders_wait)
         .map_err(|error| {
             let report = resolve_move_refusal_report(&error, snapshot_ref, &taken.commit, vec![done], moved.as_deref());
-            match error {
-                FolderError::MoveRefused { .. } => match folder_tree {
-                    Some(tree) => index_back_to_old_tip(&run.git, folder, from, tree, report),
-                    None => report,
-                },
+            listed(match (error, folder_tree) {
+                (FolderError::MoveRefused { .. }, Some(tree)) => {
+                    index_back_to_old_tip(&run.git, folder, from, tree, report)
+                }
                 _ => report,
-            }
+            })
         })?;
     }
     let report = resolve_report(&ResolveOutcome {
@@ -101,4 +96,19 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
         None => report,
     };
     Ok(with_settled(report, &settled, "zone"))
+}
+
+fn refusal(run: &RequestRun, error: &JoinRunError, moved: Option<&str>) -> Report {
+    let report = resolve_refusal_report(error, moved, "ccwuji resolve");
+    let git_dir = &run.folder.git_dir;
+    match error {
+        JoinRunError::NothingToResolve { .. } => with_settled(report, &[], "zone"),
+        JoinRunError::Replay(JoinError::PausedOffLine { tip, .. }) => match ::join::paused_join(&System, git_dir) {
+            Ok(Some(paused)) => {
+                with_fresh_replay(report, tip, &paused.files, &git_dir.join("wuji-join.json"), "ccwuji join")
+            }
+            _ => report,
+        },
+        _ => report,
+    }
 }

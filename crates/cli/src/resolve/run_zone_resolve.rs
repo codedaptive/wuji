@@ -51,14 +51,17 @@ pub fn run_zone_resolve(context: &ShellContext) -> Report {
 fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: &FolderContext, config: &Config) -> Result<Report, Report> {
     let zone = folder.record.zone.as_str();
     let state = folder.git_dir.join(ZONE_PAUSE_FILE);
-    let unread = |error: ZoneResolveError| Err(with_settled(zone_resolve_error_report(error, zone, &[]), &[], "zone"));
+    let unread = |error: ZoneResolveError| {
+        Err(with_settled(zone_resolve_error_report(error, zone, &[], &[], &state), &[], "zone"))
+    };
     let paused = match read_zone_pause(&System, &folder.git_dir, &folder.toplevel) {
         Ok(Some(paused)) => paused,
-        Ok(None) => return unread(ZoneResolveError::NothingToResolve { state }),
-        Err(reason) => return unread(ZoneResolveError::NotOurs { path: state, reason }),
+        Ok(None) => return unread(ZoneResolveError::NothingToResolve { state: state.clone() }),
+        Err(reason) => return unread(ZoneResolveError::NotOurs { path: state.clone(), reason }),
     };
-    let refusal =
-        |error: ZoneResolveError| with_settled(zone_resolve_error_report(error, zone, &paused.files), &[], "zone");
+    let refusal = |error: ZoneResolveError| {
+        with_settled(zone_resolve_error_report(error, zone, &paused.files, &paused.resolved, &state), &[], "zone")
+    };
     if !paused.files_written {
         widen_conflicted(context, git, log, folder, &paused.files).map_err(|error| match error {
             Widen::Git(error) => refusal(ZoneResolveError::Git(error)),
@@ -82,20 +85,20 @@ fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: 
         .into_iter()
         .flat_map(|named| named.requests)
         .collect::<Vec<_>>();
+    let conflicted = [paused.files.as_slice(), paused.resolved.as_slice()].concat();
     let join = ::join::Join::new(git, log, &System);
     let settled = with_receipts(config, |receipts| {
         resolve_zone_replay(git, log, &join, &System, &folder.toplevel, &tree, &context.actor, receipts, &requests)
     })
     .map_err(refusal)?;
     let moved = match &settled.answer {
-        ZoneResolved::Moved { zone_move: ZoneMove::Moved { old, new, .. }, folder_tree } => {
+        ZoneResolved::Moved { zone_move: ZoneMove::Moved { old, new, .. }, folder_tree, .. } => {
             Some(with_receipts(config, |receipts| {
                 bring_resolved_folder(git, &folder.toplevel, folder_tree, old, new, receipts.0)
             }))
         }
         _ => None,
     };
-    let conflicted = [paused.files.as_slice(), paused.resolved.as_slice()].concat();
     let report = zone_resolve_report(&paused, zone, &settled.answer, moved.as_ref(), &conflicted);
     Ok(with_settled(report, &settled.settled, "zone"))
 }
