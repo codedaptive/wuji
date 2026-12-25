@@ -16,6 +16,11 @@ pub const FOLDER_GROUP: HelpGroup = HelpGroup {
             line: "make, refresh and remove zone, request and attempt folders; release a request from its partners; \
                    widen a folder for one run, then narrow it",
         },
+        HelpEntry {
+            name: "push",
+            term: "push <branch> [--remote <name>]",
+            line: "push a branch forward to a remote under a lease and check it is there",
+        },
         HelpEntry { name: "snapshot", term: "snapshot", line: "save the folder's state to its hidden ref" },
         HelpEntry {
             name: "overlap",

@@ -26,7 +26,7 @@ fn the_program_help_lists_every_verb_in_its_json() {
         panic!("one Raw field: {:?}", report.fields);
     };
     assert_eq!(key, "verbs");
-    assert_eq!(verbs.len(), 41);
+    assert_eq!(verbs.len(), 42);
     let actual: Vec<_> = verbs
         .iter()
         .map(|verb| {

@@ -11,16 +11,32 @@
 - A clean graph with matching files passes — tests/layers/main.rs::check_names_each_breach[clean]
 - The workspace itself keeps the table — tests/layers/main.rs::workspace_keeps_the_table
 
+## push
+
+- parse_push_args takes one short or fully qualified branch and at most one named remote, rejecting missing or extra arguments — src/push/parse_push_args_tests.rs::push_takes_one_branch_and_an_optional_remote
+- push_lock selects the branch's join lock or refuses a name that cannot name a lock file — src/push/push_lock_tests.rs::push_locks_a_branch_or_refuses_an_invalid_lock_name
+- push_report preserves the answer and orders branch, commit, remote, ref, remote_commit and reason, with absent values null — src/push/push_report_tests.rs::push_preserves_the_answer_and_orders_the_branch_fields
+- run_push publishes a local branch to the selected or configured remote, handles repeat, ahead, divergence and missing branch, and leaves local refs alone — tests/save_push_runs/push.rs::push_a_local_branch[first,repeat,ahead,diverged,missing,configured-remote]
+- Folder help lists push after folder with its optional remote and leased push description — src/help/help_groups_tests.rs::each_group_lists_its_verbs_in_the_spec_order, src/help/help_groups_tests.rs::push_has_the_branch_term_and_lease_line
+
 ## save-push
 
-- Pushed without or with a kept checkpoint reports both remote and saved ids — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[pushed,pushed-kept]
-- An already-held checkpoint succeeds without a push — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[already]
-- A verification mismatch reports the actual remote id or nothing — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[mismatch-id,mismatch-empty]
-- A diverged, deleted, or locally missing checkpoint gives its owner and next step — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[diverged,deleted,missing-here]
-- A remote refusal names its reason — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[remote-refused]
-- An unreachable remote shows the first stderr line and retains the whole trimmed reason — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[unreachable]
-- A local hook refusal lists each output line and its reason — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[local-hook]
-- A failed push answers push-failed — src/save_push/push_answer_for_tests.rs::checkpoint_answers_follow_the_save_push_contract[failed]
+- Pushed without or with a kept checkpoint reports both remote and saved ids — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[pushed,pushed-kept]
+- An already-held checkpoint succeeds without a push — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[already]
+- A verification mismatch reports the actual remote id or nothing — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[mismatch-id,mismatch-empty]
+- A diverged, deleted, or locally missing checkpoint gives its owner and next step — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[diverged,deleted,missing-here]
+- A remote refusal names its reason — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[remote-refused]
+- An unreachable remote shows the first stderr line and retains the whole trimmed reason — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[unreachable]
+- A local hook refusal lists each output line and its reason — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[local-hook]
+- A failed push answers push-failed — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[failed]
+- A remote already ahead answers push-failed for save-push, since its plan always keeps — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[remote-ahead]
+- push answers pushed, already-pushed and remote-ahead with exit 0 and nothing to do next — src/save_push/push_answer_for_tests.rs::push_answers_follow_the_publishing_contract[pushed,pushed-kept,already,remote-ahead]
+- push answers a diverged remote with exit 3 and the forward-only next, whether or not the remote's commit is here, and a deleted remote ref with push as its next — src/save_push/push_answer_for_tests.rs::push_answers_follow_the_publishing_contract[diverged,missing-here,deleted]
+- push gives save-push's other answers without the saved-here words, each next naming ccwuji push and the branch — src/save_push/push_answer_for_tests.rs::push_answers_follow_the_publishing_contract[mismatch-id,mismatch-empty,remote-refused,unreachable,local-hook,failed]
+- A request's push plan keeps under its checkpoint prefix — src/save_push/save_push_plan_tests.rs::save_push_plan_names_the_kept_prefix_or_refuses_the_ref[request]
+- A request folder's ref that is not a request branch is refused as failed, naming the ref — src/save_push/save_push_plan_tests.rs::save_push_plan_names_the_kept_prefix_or_refuses_the_ref[no-zone,empty-zone,empty-request,nested,main]
+- A checkout's push plan keeps under its branch name, with no request-branch rule — src/save_push/save_push_plan_tests.rs::save_push_plan_names_the_kept_prefix_or_refuses_the_ref[checkout]
+- A checkout's diverged answer names the checkout and whoever made it; a remote's own words are left as given — src/save_push/checkout_push_words_tests.rs::a_checkout_push_answer_names_the_checkout_and_leaves_the_remotes_words_alone[diverged,remote-refused]
 - Push fields are ordered and absent values are null — src/save_push/push_fields_tests.rs::push_fields_are_ordered_and_absent_values_are_null[empty,named]
 - Changed and untracked paths are sorted and deduplicated; conflicted paths are excluded — src/save_push/unsaved_paths_tests.rs::unsaved_paths_combines_changed_and_untracked_in_order[empty,ordered-deduplicated]
 - Paths status lists as left out of the snapshot by rule are not unsaved — src/save_push/unsaved_paths_tests.rs::unsaved_paths_combines_changed_and_untracked_in_order[built-in folders left out,configured folder left out]
