@@ -1,7 +1,7 @@
 use std::io::{self, ErrorKind};
 use std::path::Path;
 
-use wuji_api::{FileSystem, GitRepo};
+use wuji_api::{FileSystem, GitFolder, GitRepo};
 use wuji_types::{GuardError, LandRefs};
 
 use super::chain_hooks::chain_hooks;
@@ -15,7 +15,7 @@ use super::read_hook::read_hook;
 use super::read_optional::read_optional;
 use super::rewrite_old_hooks_in::rewrite_old_hooks_in;
 
-pub fn guard_install_chained<G: ?Sized + GitRepo>(
+pub fn guard_install_chained<G: ?Sized + GitRepo + GitFolder>(
     git: &G,
     fs: &dyn FileSystem,
     refs: &LandRefs,

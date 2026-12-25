@@ -3,7 +3,7 @@ use git_memory::GitMemory;
 use land::{check_chain, guard_chain_status, guard_install_chained, read_guard_chain, read_guard_config};
 use std::path::Path;
 use system_memory::Memory;
-use wuji_api::FileSystem;
+use wuji_api::{FileSystem, GitRepo};
 use wuji_types::{ChainError, GuardChainState, GuardError, LandRefs};
 
 const USER: &[u8] = b"#!/bin/sh\necho user\n";
@@ -51,6 +51,47 @@ fn chain_install() {
             assert_eq!(actual.remote, "origin");
         }
     }
+}
+
+#[test]
+fn chain_install_bare_origin() {
+    let git = GitMemory::new("/repo");
+    git.make_bare();
+    let fs = Memory::new();
+    let base = git.common_dir().unwrap();
+    let hooks = git.hooks_path().unwrap();
+    for name in ["pre-commit", "commit-msg"] {
+        fs.write_whole(&base.join("repo-hooks").join(name), USER).unwrap();
+    }
+    let result = guard_install_chained(&git, &fs, &refs(), Some("repo-hooks"), &[]);
+    assert!(result.is_ok(), "{result:?}");
+    for (name, bytes) in [
+        ("reference-transaction", &b"#!/bin/sh\nexec ccwuji guard-hook reference-transaction \"$@\"\n"[..]),
+        ("pre-push", &b"#!/bin/sh\nexec ccwuji guard-hook pre-push \"$@\"\n"[..]),
+        ("pre-commit", &b"#!/bin/sh\nexec ccwuji guard-hook pre-commit \"$@\"\n"[..]),
+        ("commit-msg", &b"#!/bin/sh\nexec ccwuji guard-hook commit-msg \"$@\"\n"[..]),
+    ] {
+        let path = hooks.join(name);
+        assert_eq!(fs.read(&path).unwrap().as_deref(), Some(bytes), "{name}");
+        assert!(fs.runnable(&path), "{name}");
+    }
+    assert_eq!(read_guard_chain(&git, &fs).unwrap().as_deref(), Some("repo-hooks"));
+}
+
+#[test]
+fn chain_status_bare_origin() {
+    let git = GitMemory::new("/repo");
+    git.make_bare();
+    let fs = Memory::new();
+    let base = git.common_dir().unwrap();
+    fs.write_whole(&base.join("repo-hooks/pre-commit"), USER).unwrap();
+    let result = guard_install_chained(&git, &fs, &refs(), Some("repo-hooks"), &[]);
+    assert!(result.is_ok(), "{result:?}");
+    assert_eq!(guard_chain_status(&git, &fs).unwrap(), GuardChainState { chain: Some("repo-hooks".into()), unrun: vec![] });
+    fs.write_whole(&base.join("repo-hooks/post-merge"), USER).unwrap();
+    assert_eq!(guard_chain_status(&git, &fs).unwrap(), GuardChainState {
+        chain: Some("repo-hooks".into()), unrun: vec!["post-merge".into()],
+    });
 }
 
 #[test]
