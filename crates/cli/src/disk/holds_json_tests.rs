@@ -1,6 +1,4 @@
-// codechi:test rit
-//! holds_json: the path as a JSON string, the two counts, joined as true, false or null and no_joined_answer as null,
-//! "a zone folder" or the reason, with no spaces.
+// codechi:test zut
 
 use std::path::Path;
 
@@ -37,12 +35,21 @@ fn a_zone_folder_is_null_because_it_is_a_zone_folder() {
 }
 
 #[test]
-fn a_failed_joined_read_is_null_with_its_reason_escaped() {
-    let unknown = JoinedAnswer::Unknown(r#"the size of a"b could not be read"#.to_string());
-    assert_eq!(
-        holds_json(Path::new("/w/fix-1"), &holds(3, 0, unknown)),
-        r#"{"path":"/w/fix-1","tracked":3,"untracked":0,"joined":null,"no_joined_answer":"the size of a\"b could not be read"}"#
-    );
+fn a_failed_joined_read_is_null_with_its_reason_filled_and_escaped() {
+    let rows = [
+        (
+            r#"the size of a"b could not be read"#,
+            r#"{"path":"/w/fix-1","tracked":3,"untracked":0,"joined":null,"no_joined_answer":"the size of a\"b could not be read"}"#,
+        ),
+        (
+            "the size of \u{FDD0}/w/a b\u{FDD1} could not be read",
+            r#"{"path":"/w/fix-1","tracked":3,"untracked":0,"joined":null,"no_joined_answer":"the size of /w/a b could not be read"}"#,
+        ),
+    ];
+    for (reason, expected) in rows {
+        let unknown = JoinedAnswer::Unknown(reason.to_string());
+        assert_eq!(holds_json(Path::new("/w/fix-1"), &holds(3, 0, unknown)), expected, "{reason}");
+    }
 }
 
 #[test]
