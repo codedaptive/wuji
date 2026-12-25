@@ -1,8 +1,7 @@
-use crate::landing::{LandingState, PublishError, RemoteStand};
+use crate::landing::{LandingState, RemoteStand};
 use crate::origin::read_origin_judged;
-use crate::squash::LandRefs;
 use wuji_api::{GitHistory, GitRefs, GitRemote, LogOps};
-use wuji_types::Oid;
+use wuji_types::{LandRefs, Oid, PublishError};
 
 pub(crate) fn read_judged_remote<
     G: ?Sized + GitRefs + GitRemote + GitHistory,

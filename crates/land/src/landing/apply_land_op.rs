@@ -1,6 +1,6 @@
-use crate::landing::{integration_op, landing_applied, resolution_values, LandError, Resolution};
+use crate::landing::{integration_op, landing_applied, resolution_values, Resolution};
 use wuji_api::{GitObjects, LogOps};
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, LandError, Oid};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn apply_land_op<G: ?Sized + GitObjects, L: ?Sized + LogOps>(

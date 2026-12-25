@@ -1,7 +1,7 @@
 // codechi:test zut
 
-use super::{restore_applied, BackupError};
-use wuji_types::Oid;
+use super::restore_applied;
+use wuji_types::{BackupError, Oid};
 use wuji_types::{ApplyOutcome, OpPhase, OpRecord, OpResult, OplogError, RefMove};
 
 fn record(phase: OpPhase, result: OpResult) -> OpRecord {

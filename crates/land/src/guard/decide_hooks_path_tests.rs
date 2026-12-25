@@ -3,7 +3,7 @@
 //! passes on Windows and is refused naming it elsewhere.
 
 use super::decide_hooks_path::decide_hooks_path;
-use super::HooksPathError;
+use wuji_types::HooksPathError;
 
 /// Each value and what decide_hooks_path must answer on this host: None passes, Some(v) is a Relative refusal naming v.
 #[test]

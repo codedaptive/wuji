@@ -1,10 +1,9 @@
 use std::path::Path;
 
 use wuji_api::FileSystem;
-use wuji_types::{EntryFacts, FsEntryKind};
+use wuji_types::{EntryFacts, FsEntryKind, GuardError};
 
 use super::chain_hook_names::chain_hook_names;
-use super::GuardError;
 
 pub(crate) fn list_chain_hooks(fs: &dyn FileSystem, dir: &Path) -> Result<Vec<&'static str>, GuardError> {
     let Some(entries) = fs.list(dir).map_err(|error| GuardError::Io { path: dir.to_path_buf(), error })? else {

@@ -1,8 +1,8 @@
 use crate::after_publish::{read_held, SquashOfRead};
 use crate::squash::read_squash;
-use crate::squash_part::{squash_part_error_from_read, SquashPartAnswer, SquashPartError};
+use crate::squash_part::squash_part_error_from_read;
 use wuji_api::{GitHistory, GitObjects, GitRefs};
-use wuji_types::Oid;
+use wuji_types::{Oid, SquashPartAnswer, SquashPartError};
 
 pub(crate) fn read_fix_held<G: ?Sized + GitRefs + GitObjects + GitHistory>(
     git: &G,

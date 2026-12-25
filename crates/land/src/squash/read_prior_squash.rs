@@ -1,6 +1,6 @@
-use crate::squash::{read_wuji_trailers, PriorSquash, SquashError};
+use crate::squash::{read_wuji_trailers, PriorSquash};
 use wuji_api::{GitHistory, GitObjects, GitRefs};
-use wuji_types::Oid;
+use wuji_types::{Oid, SquashError};
 
 pub(crate) fn read_prior_squash<G: ?Sized + GitRefs + GitObjects + GitHistory>(
     git: &G,

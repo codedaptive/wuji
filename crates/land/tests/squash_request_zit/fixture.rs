@@ -1,12 +1,12 @@
 use crate::tree_with_files::tree_with_files;
 use git_memory::GitMemory;
 use join_memory::{JoinMemory, JoinMemoryAnswer};
-use land::{squash_request_with_commit_hooks, LandRefs, Squash, SquashAnswer, SquashRequestAnswer};
+use land::squash_request_with_commit_hooks;
 use oplog_memory::LogMemory;
 use std::path::Path;
 use system_memory::Memory;
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{MappedReplay, Oid, Receipts, RefUpdate, ReplayResult, Settled, UpdateRefsOutcome};
+use wuji_types::{LandRefs, MappedReplay, Oid, Receipts, RefUpdate, ReplayResult, Settled, Squash, SquashAnswer, SquashRequestAnswer, UpdateRefsOutcome};
 
 pub const ZONE: &str = "land";
 pub const REQUEST: &str = "docs";

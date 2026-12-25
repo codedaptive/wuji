@@ -1,8 +1,4 @@
-use wuji_types::Oid;
-
-use crate::LandRefs;
-
-use super::BisectError;
+use wuji_types::{BisectError, LandRefs, Oid};
 
 pub(crate) fn decide_bisect_range(
     refs: &LandRefs,

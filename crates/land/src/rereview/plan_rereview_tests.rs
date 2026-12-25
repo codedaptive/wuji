@@ -1,8 +1,8 @@
 // codechi:test zut
 
-use wuji_types::{CommitInfo, Oid, Person};
+use wuji_types::{CommitInfo, Oid, Person, RereviewError};
 
-use super::{plan_rereview, RereviewError, RereviewPlan};
+use super::{plan_rereview, RereviewPlan};
 
 const REVIEWED: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";

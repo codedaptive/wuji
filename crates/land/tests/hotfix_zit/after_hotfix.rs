@@ -1,11 +1,13 @@
 // codechi:test zit
 use git_memory::GitMemory;
 use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
-use land::{after_hotfix_settling, LandRefs, ZoneMove, ZoneRequests};
+use land::after_hotfix_settling;
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{MappedCommit, MappedReplay, Receipts, RefUpdate, ReplayResult, Settled};
+use wuji_types::{
+    LandRefs, MappedCommit, MappedReplay, Receipts, RefUpdate, ReplayResult, Settled, ZoneMove, ZoneRequests,
+};
 
 fn after_hotfix(conflict: bool) {
     let git = GitMemory::new("/repo");

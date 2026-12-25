@@ -1,8 +1,8 @@
 // codechi:test zut
 
-use wuji_types::{GitError, Oid, PatchId};
+use wuji_types::{GitError, Oid, PatchId, RereviewAnswer, RereviewError};
 
-use super::{range_diff_answer, RereviewAnswer, RereviewError, RereviewPlan};
+use super::{range_diff_answer, RereviewPlan};
 
 const PATCH_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const PATCH_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";

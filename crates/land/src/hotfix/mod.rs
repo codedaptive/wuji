@@ -4,9 +4,7 @@ mod decide_hotfix;
 mod decide_hotfix_remote;
 mod fetched_gap;
 mod hotfix_change_id;
-mod hotfix_judged;
 mod hotfix_op;
-mod hotfix_outcome;
 mod hotfix_remote;
 mod hotfix_run;
 mod hotfix_step;
@@ -28,8 +26,6 @@ mod integration_follows_tests;
 #[cfg(test)]
 mod judge_push_answer_tests;
 
-pub use hotfix_judged::HotfixJudged;
-pub use hotfix_outcome::HotfixOutcome;
 pub use publish_hotfix_recorded::publish_hotfix_recorded;
 
 pub(crate) use apply_hotfix_op::apply_hotfix_op;

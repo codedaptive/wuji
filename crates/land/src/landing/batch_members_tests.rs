@@ -1,6 +1,6 @@
 // codechi:test zut
-use super::{batch_members, BatchMember, LandingMember, LandingState};
-use wuji_types::{ChangeId, Oid};
+use super::{batch_members, LandingMember, LandingState};
+use wuji_types::{BatchMember, ChangeId, Oid};
 fn member(zone: &str, id: &str, hex: char) -> LandingMember {
     LandingMember {
         change_id: ChangeId::parse(id).unwrap(),

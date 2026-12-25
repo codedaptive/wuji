@@ -1,9 +1,11 @@
 // codechi:test zit
 use crate::fixture::{commit, hotfix_rule, record, refs, Fixture, ACTOR, NOT_GUARDED, SQUASH_REF};
-use land::{publish_hotfix_recorded, CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome};
+use land::publish_hotfix_recorded;
 use oplog_memory::LogMemory;
 use wuji_api::{GitRefs, GitRemote, LogOps};
-use wuji_types::{OpPhase, PushLease, PushOutcome, PushRef, RefMove};
+use wuji_types::{
+    CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome, OpPhase, PushLease, PushOutcome, PushRef, RefMove,
+};
 
 fn moved_remote(evidenced: bool) {
     let fx = Fixture::new();

@@ -1,6 +1,6 @@
-use wuji_types::{GitError, PatchId};
+use wuji_types::{GitError, PatchId, RereviewAnswer, RereviewError};
 
-use super::{same_patch, RereviewAnswer, RereviewError, RereviewPlan};
+use super::{same_patch, RereviewPlan};
 
 pub(crate) fn range_diff_answer(
     plan: &RereviewPlan,

@@ -1,6 +1,7 @@
-use crate::landing::{landing_state_path, LandingStateError};
+use crate::landing::landing_state_path;
 use std::path::Path;
 use wuji_api::FileSystem;
+use wuji_types::LandingStateError;
 
 pub(crate) fn remove_landing_state(fs: &dyn FileSystem, common: &Path) -> Result<(), LandingStateError> {
     let path = landing_state_path(common);

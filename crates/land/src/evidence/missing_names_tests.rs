@@ -1,7 +1,7 @@
 // codechi:test zut
 
-use super::{missing_names, EvidenceEntry, EvidenceRecord};
-use wuji_types::Oid;
+use super::missing_names;
+use wuji_types::{EvidenceEntry, EvidenceRecord, Oid};
 
 fn record(name: &str) -> EvidenceEntry {
     EvidenceEntry::Record(EvidenceRecord {

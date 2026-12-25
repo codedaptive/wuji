@@ -3,7 +3,7 @@ use wuji_api::{GitHistory, GitObjects, GitRefs, GitRemote};
 use super::{discover_line, line_versions, ReleasesAnswer};
 use crate::release::plan::{ReleaseError, ReleaseStore};
 use crate::release::policy::read_release_policy;
-use crate::squash::LandRefs;
+use wuji_types::LandRefs;
 
 pub fn releases<G>(git: &G, refs: &LandRefs) -> Result<ReleasesAnswer, ReleaseError>
 where

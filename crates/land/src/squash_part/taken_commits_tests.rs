@@ -1,7 +1,6 @@
 // codechi:test zut
 use super::{taken_commits, ZoneCommit};
-use crate::SquashPart;
-use wuji_types::Oid;
+use wuji_types::{Oid, SquashPart};
 
 fn oid(hex: &str) -> Oid { Oid::parse(hex).unwrap() }
 

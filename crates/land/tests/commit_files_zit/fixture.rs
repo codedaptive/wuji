@@ -1,9 +1,8 @@
 use git_memory::GitMemory;
-use land::LandRefs;
 use std::path::Path;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs};
-use wuji_types::{Oid, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{LandRefs, Oid, RefUpdate, UpdateRefsOutcome};
 
 pub const ID: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
 pub const ACTOR: &str = "zit@host";

@@ -6,7 +6,7 @@ use crate::release::plan::{
     ReleaseOutcome,
 };
 use crate::release::policy::render_line_name;
-use crate::squash::LandRefs;
+use wuji_types::LandRefs;
 
 pub(crate) fn settle_line<G, L>(
     git: &G,

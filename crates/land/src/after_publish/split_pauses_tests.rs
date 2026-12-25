@@ -1,10 +1,7 @@
 // codechi:test zut
-//! split_pauses: the moves in their order with their settled lists, and each present pause in the same order.
-
-use super::{split_pauses, ZoneMove, ZoneReplayPause};
-use wuji_types::Oid;
-use wuji_types::Settled;
+use super::split_pauses;
 use std::path::PathBuf;
+use wuji_types::{Oid, Settled, ZoneMove, ZoneReplayPause};
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";

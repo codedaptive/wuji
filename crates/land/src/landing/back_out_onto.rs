@@ -1,10 +1,10 @@
 use crate::landing::{
     decide_back_out, integration_op, landing_applied, read_landing_state, remove_landing_state,
-    resolve_landing_state, BackOutStep, BatchBackOutAnswer, LandError,
+    resolve_landing_state, BackOutStep,
 };
-use crate::squash::{read_tip, LandRefs};
+use crate::squash::read_tip;
 use wuji_api::{FileSystem, GitHistory, GitRefs, GitRepo, LogOps};
-use wuji_types::Oid;
+use wuji_types::{BatchBackOutAnswer, LandError, LandRefs, Oid};
 
 pub(crate) fn back_out_onto<G: ?Sized + GitRepo + GitRefs + GitHistory, L: ?Sized + LogOps>(
     git: &G,

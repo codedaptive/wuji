@@ -1,5 +1,5 @@
-use crate::squash_part::{SquashPart, ZoneCommit};
-use wuji_types::Oid;
+use crate::squash_part::ZoneCommit;
+use wuji_types::{Oid, SquashPart};
 
 pub(crate) fn taken_commits(commits: &[ZoneCommit], part: &SquashPart, held: Option<&Oid>) -> Result<Vec<bool>, String> {
     let carried = |name: &String| commits.iter().any(|c| c.request.as_ref() == Some(name));

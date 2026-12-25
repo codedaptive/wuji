@@ -1,6 +1,5 @@
-use super::PromoteError;
 use wuji_api::{GitRefs, GitRemote};
-use wuji_types::{FetchRefOutcome, Oid};
+use wuji_types::{FetchRefOutcome, Oid, PromoteError};
 
 pub(super) fn fetch_branch<G: ?Sized + GitRefs + GitRemote>(
     git: &G, remote: &str, branch: &str,

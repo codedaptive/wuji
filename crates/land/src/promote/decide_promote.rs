@@ -1,5 +1,5 @@
-use super::{PromoteError, PromotePlan, Promoted};
-use wuji_types::Oid;
+use super::PromotePlan;
+use wuji_types::{Oid, PromoteError, Promoted};
 
 pub(super) fn decide_promote(
     old: Option<&Oid>,

@@ -1,6 +1,7 @@
-use crate::after_publish::{write_zone_replay_state, ZonePauseError, ZoneReplayPause, ZoneReplayState};
+use crate::after_publish::write_zone_replay_state;
 use std::path::{Path, PathBuf};
 use wuji_api::{FileSystem, GitRepo};
+use wuji_types::{ZonePauseError, ZoneReplayPause, ZoneReplayState};
 
 pub fn pause_zone_replay<G: ?Sized + GitRepo>(
     git: &G,

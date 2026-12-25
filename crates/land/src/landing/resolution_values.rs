@@ -1,6 +1,6 @@
-use crate::landing::{resolution_pairs, LandError, Resolution};
+use crate::landing::{resolution_pairs, Resolution};
 use wuji_api::GitObjects;
-use wuji_types::GitError;
+use wuji_types::{GitError, LandError};
 
 pub(crate) fn resolution_values<G: ?Sized + GitObjects>(
     git: &G,

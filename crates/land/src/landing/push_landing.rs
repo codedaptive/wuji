@@ -1,9 +1,8 @@
-use crate::landing::{evidence_pushes, LandingState, PublishError, PushResult, PushStepError};
+use crate::landing::{evidence_pushes, LandingState, PushResult, PushStepError};
 use crate::origin::{push_guarded_origin, IncomingLayout, OriginPush};
-use crate::squash::LandRefs;
 use std::iter::once;
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
-use wuji_types::Oid;
+use wuji_types::{LandRefs, Oid, PublishError};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn push_landing<

@@ -1,6 +1,6 @@
-use wuji_types::{CommitInfo, Oid};
+use wuji_types::{CommitInfo, Oid, RereviewError};
 
-use super::{RereviewError, RereviewPlan};
+use super::RereviewPlan;
 
 pub(crate) fn plan_rereview(
     reviewed: &Oid,

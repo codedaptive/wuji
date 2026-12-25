@@ -1,5 +1,5 @@
-use super::{push_ref_moves, BackupError};
-use wuji_types::{Op, PushRef};
+use super::push_ref_moves;
+use wuji_types::{BackupError, Op, PushRef};
 
 pub(crate) fn backup_op(
     host: &str,

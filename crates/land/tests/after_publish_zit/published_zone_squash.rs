@@ -1,8 +1,8 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use land::{published_zone_squash, AfterPublishError, LandRefs, SquashError};
+use land::published_zone_squash;
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{Oid, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{AfterPublishError, LandRefs, Oid, RefUpdate, SquashError, UpdateRefsOutcome};
 
 fn commit(git: &GitMemory, parents: &[Oid], message: &str) -> Oid {
     let tree = git.tree_of_files(&[]).unwrap();

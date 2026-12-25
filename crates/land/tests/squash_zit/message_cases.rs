@@ -1,11 +1,11 @@
 // codechi:test zit
 use crate::fixture::{made, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
 use join_memory::JoinMemory;
-use land::{read_squash, squash_with_commit_hooks_settling, SquashAnswer};
+use land::{read_squash, squash_with_commit_hooks_settling};
 use oplog_memory::LogMemory;
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::Receipts;
+use wuji_types::{Receipts, SquashAnswer};
 
 #[test]
 fn squash_with_commit_hooks_settling_preserves_the_caller_message_and_trailers() {

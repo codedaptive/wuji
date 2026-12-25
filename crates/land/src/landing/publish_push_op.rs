@@ -1,6 +1,5 @@
 use crate::landing::publish_push_key;
-use crate::squash::LandRefs;
-use wuji_types::{ChangeId, Oid, Op, RefMove};
+use wuji_types::{ChangeId, LandRefs, Oid, Op, RefMove};
 
 const KIND: &str = "publish-push";
 

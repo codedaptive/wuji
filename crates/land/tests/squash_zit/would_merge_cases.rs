@@ -1,10 +1,10 @@
 // codechi:test zit
 use git_memory::GitMemory;
 use join_memory::{JoinMemory, JoinMemoryAnswer};
-use land::{would_merge_settling, LandRefs, Squash, WouldMerge};
+use land::would_merge_settling;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{ChangeId, MergeTreeOutcome, Receipts, RefUpdate, Settled, UpdateRefsOutcome};
+use wuji_types::{ChangeId, LandRefs, MergeTreeOutcome, Receipts, RefUpdate, Settled, Squash, UpdateRefsOutcome, WouldMerge};
 
 #[test]
 fn would_merge_settling_reports_clean_conflicted_and_settled_merges() {

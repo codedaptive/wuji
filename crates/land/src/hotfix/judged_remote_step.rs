@@ -1,9 +1,8 @@
-use crate::evidence::EvidenceRule;
-use crate::hotfix::{catch_up_origin, decide_hotfix_remote, judge_push_answer, HotfixJudged, HotfixRemote, HotfixRun};
-use crate::landing::{evidence_pushes, PublishError, PushResult, PushStepError, RemoteStand};
+use crate::hotfix::{catch_up_origin, decide_hotfix_remote, judge_push_answer, HotfixRemote, HotfixRun};
+use crate::landing::{evidence_pushes, PushResult, PushStepError, RemoteStand};
 use crate::origin::{push_guarded_origin, read_origin_judged, IncomingLayout, OriginPush};
 use wuji_api::{GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
-use wuji_types::Oid;
+use wuji_types::{EvidenceRule, HotfixJudged, Oid, PublishError};
 
 fn push<
     G: ?Sized + GitRefs + GitObjects + GitHistory + GitRemote,

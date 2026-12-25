@@ -1,6 +1,6 @@
 // codechi:test zut
-use super::{squash_applied, SquashError};
-use wuji_types::{ApplyOutcome, Oid, OpPhase, OpRecord, OpResult, OplogError, RefMove};
+use super::squash_applied;
+use wuji_types::{ApplyOutcome, Oid, OpPhase, OpRecord, OpResult, OplogError, RefMove, SquashError};
 fn record(phase: OpPhase, result: OpResult) -> OpRecord {
     OpRecord {
         op_id: "op-1".to_string(),

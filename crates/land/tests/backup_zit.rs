@@ -1,9 +1,12 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use land::{backup, restore_backup, Backup, LandRefs, Restored};
+use land::{backup, restore_backup};
 use oplog_memory::LogMemory;
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{open_marked_intents, Oid, Op, OpPhase, OpResult, RefMove, RefUpdate, RemoteIntentOutcome, UpdateRefsOutcome};
+use wuji_types::{
+    open_marked_intents, Backup, LandRefs, Oid, Op, OpPhase, OpResult, RefMove, RefUpdate, RemoteIntentOutcome,
+    Restored, UpdateRefsOutcome,
+};
 
 const ACTOR: &str = "zit@backup";
 const ZONE: &str = "refs/heads/zone/a";

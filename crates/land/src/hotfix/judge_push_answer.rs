@@ -1,5 +1,5 @@
-use super::HotfixJudged;
-use crate::landing::{PublishError, PushResult, PushStepError};
+use crate::landing::{PushResult, PushStepError};
+use wuji_types::{HotfixJudged, PublishError};
 
 pub(crate) fn judge_push_answer(
     answer: Result<PushResult, PushStepError>,

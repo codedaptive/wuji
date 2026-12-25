@@ -1,15 +1,15 @@
-use crate::evidence::{evidence_for, missing_names, EvidenceRule, HotfixRule};
+use crate::evidence::{evidence_for, missing_names};
 use crate::hotfix::{
-    apply_hotfix_op, decide_hotfix, hotfix_change_id, hotfix_op, integration_follows, judged_remote_step,
-    HotfixJudged, HotfixOutcome, HotfixRun, HotfixStep,
+    apply_hotfix_op, decide_hotfix, hotfix_change_id, hotfix_op, integration_follows, judged_remote_step, HotfixRun,
+    HotfixStep,
 };
-use crate::landing::{
-    read_landing_state, read_push_intent, CheckedPublish, PublishError, PublishRecordedError, PushIntentState,
-    PushStepError,
-};
-use crate::squash::{read_tip, LandRefs};
+use crate::landing::{read_landing_state, read_push_intent, PushIntentState, PushStepError};
+use crate::squash::read_tip;
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
-use wuji_types::{Oid, OpPhase};
+use wuji_types::{
+    CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome, HotfixRule, LandRefs, Oid, OpPhase, PublishError,
+    PublishRecordedError,
+};
 
 const KIND: &str = "publish-hotfix";
 

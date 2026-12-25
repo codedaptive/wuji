@@ -6,17 +6,8 @@ mod record_squash_part;
 mod reorder;
 mod reorder_zone;
 mod squash_in_place;
-#[allow(clippy::module_inception)]
-mod squash_part;
-mod squash_part_answer;
-mod squash_part_error;
-mod squash_part_error_display;
-mod squash_part_error_from_hooked;
 mod squash_part_error_from_read;
-mod squash_part_error_from_squash;
-mod squash_part_error_source;
 mod squash_part_op;
-mod squash_part_refs_joined;
 mod squash_part_with_commit_hooks_settling;
 mod squash_reordered;
 mod taken_commits;
@@ -27,22 +18,12 @@ mod zone_order;
 #[allow(clippy::type_complexity)]
 mod decide_order_tests;
 #[cfg(test)]
-mod squash_part_error_display_tests;
-#[cfg(test)]
 mod squash_part_error_from_read_tests;
-#[cfg(test)]
-mod squash_part_error_source_tests;
 #[cfg(test)]
 mod squash_part_op_tests;
 #[cfg(test)]
-mod squash_part_refs_joined_tests;
-#[cfg(test)]
 mod taken_commits_tests;
 
-pub use squash_part::SquashPart;
-pub use squash_part_answer::SquashPartAnswer;
-pub use squash_part_error::SquashPartError;
-pub use squash_part_refs_joined::squash_part_refs_joined;
 pub use squash_part_with_commit_hooks_settling::squash_part_with_commit_hooks_settling;
 
 pub(crate) use check_squash_out::check_squash_out;

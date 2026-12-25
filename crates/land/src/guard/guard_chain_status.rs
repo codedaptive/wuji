@@ -1,9 +1,9 @@
 use wuji_api::{FileSystem, GitRepo};
+use wuji_types::{GuardChainState, GuardError, HookState};
 
 use super::chain_hooks::chain_hooks;
 use super::read_guard_chain::read_guard_chain;
 use super::read_hook::read_hook;
-use super::{GuardChainState, GuardError, HookState};
 
 pub fn guard_chain_status<G: ?Sized + GitRepo>(git: &G, fs: &dyn FileSystem) -> Result<GuardChainState, GuardError> {
     let chain = read_guard_chain(git, fs)?;

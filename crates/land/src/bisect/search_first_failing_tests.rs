@@ -5,9 +5,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use wuji_types::Oid;
+use wuji_types::{BisectNotFound, Oid};
 
-use super::{search_first_failing, BisectNotFound, BisectVerdict};
+use super::{search_first_failing, BisectVerdict};
 
 fn oid(i: usize) -> Oid {
     Oid::parse(&format!("{i:040x}")).unwrap()

@@ -1,6 +1,6 @@
-use crate::landing::LandError;
-use crate::squash::{read_wuji_trailers, Squash};
+use crate::squash::read_wuji_trailers;
 use wuji_api::GitObjects;
+use wuji_types::{LandError, Squash};
 
 pub(crate) fn squash_zone<G: ?Sized + GitObjects>(git: &G, squash: &Squash) -> Result<String, LandError> {
     let info = git.commit_info(&squash.commit).map_err(LandError::Git)?;

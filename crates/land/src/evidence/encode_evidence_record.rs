@@ -1,6 +1,5 @@
-use crate::evidence::EvidenceRecord;
 use std::fmt::Write;
-use wuji_types::write_json_string;
+use wuji_types::{write_json_string, EvidenceRecord};
 
 pub(crate) fn encode_evidence_record(record: &EvidenceRecord) -> String {
     let mut out = String::from("{\"name\":");

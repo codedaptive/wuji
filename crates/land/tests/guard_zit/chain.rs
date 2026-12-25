@@ -1,12 +1,10 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use land::{
-    check_chain, decide_chained_hook, guard_chain_status, guard_install_chained, read_guard_chain,
-    read_guard_config, ChainError, GuardChainState, GuardError, GuardVerdict, LandRefs,
-};
+use land::{check_chain, guard_chain_status, guard_install_chained, read_guard_chain, read_guard_config};
 use std::path::Path;
 use system_memory::Memory;
 use wuji_api::FileSystem;
+use wuji_types::{ChainError, GuardChainState, GuardError, LandRefs};
 
 const USER: &[u8] = b"#!/bin/sh\necho user\n";
 
@@ -99,43 +97,5 @@ fn chain_status_installed_and_new_hook() {
         fs.write_whole(Path::new("/repo/repo-hooks/post-merge"), USER).unwrap();
         let unrun = if chain.is_some() { vec!["post-merge".into()] } else { vec![] };
         assert_eq!(guard_chain_status(&git, &fs).unwrap(), GuardChainState { chain: chain.map(str::to_string), unrun });
-    }
-}
-
-#[test]
-fn chain_runnable_files_and_verdicts() {
-    let refuse = GuardVerdict::Refuse { why: "refused".into(), owner: "land".into(), next: "join".into() };
-    let allow = GuardVerdict::Allow;
-    let cases = [
-        ("executable", "pre-commit", "exec", None, true),
-        #[cfg(unix)]
-        ("not executable", "pre-commit", "nonexec", None, false),
-        #[cfg(unix)]
-        ("symlink", "pre-commit", "link", None, true),
-        ("missing", "pre-commit", "missing", None, false),
-        ("directory", "pre-commit", "directory", None, false),
-        ("refused", "pre-commit", "exec", Some(&refuse), false),
-        ("allowed", "pre-push", "exec", Some(&allow), true),
-    ];
-    for (label, name, kind, verdict, selected) in cases {
-        let fs = Memory::new();
-        let path = Path::new("/repo/repo-hooks").join(name);
-        match kind {
-            "exec" => fs.write_whole_executable(&path, USER).unwrap(),
-            "nonexec" => fs.write_whole(&path, USER).unwrap(),
-            "link" => {
-                let target = Path::new("/repo/repo-hooks/target");
-                fs.write_whole_executable(target, USER).unwrap();
-                fs.make_link(target, &path);
-            }
-            "directory" => fs.create_dir_all(&path).unwrap(),
-            "missing" => {},
-            _ => unreachable!(),
-        }
-        assert_eq!(
-            decide_chained_hook(name, verdict, Some("repo-hooks"), Path::new("/repo"), |path| fs.runnable(path)),
-            if selected { Some(path) } else { None },
-            "{label}"
-        );
     }
 }

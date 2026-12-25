@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 
 use wuji_api::GitRepo;
+use wuji_types::HooksPathError;
 
 use super::decide_hooks_path_setting::decide_hooks_path_setting;
 use super::hooks_path_verdict::HooksPathVerdict;
-use super::HooksPathError;
 
 pub fn check_hooks_path<G: ?Sized + GitRepo>(git: &G) -> Result<(), HooksPathError> {
     match decide_hooks_path_setting(git.hooks_path_setting().map_err(HooksPathError::Git)?) {

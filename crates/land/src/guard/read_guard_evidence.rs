@@ -1,12 +1,7 @@
 use wuji_api::{GitHistory, GitObjects, GitRefs};
-use wuji_types::{GitError, Oid};
+use wuji_types::{hook_lines, EvidenceEntry, GitError, GuardHook, HookValue, LandRefs, Oid, OriginEvidence};
 
-use super::hook_lines::hook_lines;
-use super::hook_value::HookValue;
-use super::origin_evidence::OriginEvidence;
-use super::GuardHook;
-use crate::evidence::{evidence_for, EvidenceEntry};
-use crate::LandRefs;
+use crate::evidence::evidence_for;
 
 pub fn read_guard_evidence<G: ?Sized + GitHistory + GitObjects + GitRefs>(
     git: &G,

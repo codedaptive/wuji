@@ -11,6 +11,7 @@ wuji-types = { path = "../wuji-types" }
 toml_edit = { workspace = true }
 
 [dev-dependencies]
+wuji-api = { path = "../wuji-api", features = ["contract"] }
 git-memory = { path = "../git-memory" }
 oplog-memory = { path = "../oplog-memory" }
 system-memory = { path = "../system-memory" }

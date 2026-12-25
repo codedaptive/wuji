@@ -1,7 +1,7 @@
 // codechi:test zut
 
-use super::{restored_after_fetch, Restored};
-use wuji_types::{FetchRefOutcome, Oid};
+use super::restored_after_fetch;
+use wuji_types::{FetchRefOutcome, Oid, Restored};
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

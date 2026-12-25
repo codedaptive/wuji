@@ -1,5 +1,4 @@
-use crate::backup::Restored;
-use wuji_types::{FetchRefOutcome, Oid};
+use wuji_types::{FetchRefOutcome, Oid, Restored};
 
 pub(crate) fn restored_after_fetch(refname: String, outcome: FetchRefOutcome, fetched: Option<Oid>) -> Restored {
     match (outcome, fetched) {

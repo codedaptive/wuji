@@ -1,12 +1,14 @@
 use crate::after_publish::{
     decide_zone_case, paused_replay, published_records, read_publishing, read_zone_records, record_moves, records_op,
-    replay_records, requests_to_rebase, zone_move_op, AfterPublishError, SquashOfRead, ZoneCase, ZoneMove,
-    ZoneReplayPause, ZoneRequests,
+    replay_records, requests_to_rebase, zone_move_op, SquashOfRead, ZoneCase,
 };
 use crate::landing::landing_applied;
 use crate::squash::read_tip;
 use wuji_api::{GitHistory, GitObjects, GitRefs, JoinOps, LogOps};
-use wuji_types::{MappedCommit, MappedReplay, Oid, Op, Receipts, RefMove, ReplayResult, Settled};
+use wuji_types::{
+    AfterPublishError, MappedCommit, MappedReplay, Oid, Op, Receipts, RefMove, ReplayResult, Settled, ZoneMove,
+    ZoneReplayPause, ZoneRequests,
+};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn move_zone<G, L, J>(

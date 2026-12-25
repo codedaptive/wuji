@@ -1,6 +1,6 @@
-use crate::after_publish::{choose_held, replay_record_ref, AfterPublishError, SquashOfRead};
+use crate::after_publish::{choose_held, replay_record_ref, SquashOfRead};
 use wuji_api::{GitHistory, GitRefs};
-use wuji_types::Oid;
+use wuji_types::{AfterPublishError, Oid};
 
 pub(crate) fn read_held<G: ?Sized + GitRefs + GitHistory>(
     git: &G,

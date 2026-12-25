@@ -1,7 +1,7 @@
-use crate::evidence::{decode_evidence_record, evidence_prefix, EvidenceEntry, EvidenceRecord};
+use crate::evidence::{decode_evidence_record, evidence_prefix};
 use std::path::Path;
 use wuji_api::GitObjects;
-use wuji_types::Oid;
+use wuji_types::{EvidenceEntry, EvidenceRecord, Oid};
 
 pub(crate) fn read_evidence_ref<G: ?Sized + GitObjects>(
     git: &G,

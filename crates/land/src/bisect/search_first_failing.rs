@@ -1,6 +1,6 @@
-use wuji_types::Oid;
+use wuji_types::{BisectNotFound, Oid};
 
-use super::{BisectNotFound, BisectVerdict};
+use super::BisectVerdict;
 
 pub(crate) fn search_first_failing<E>(
     last_pass: &Oid,

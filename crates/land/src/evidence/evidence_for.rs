@@ -1,6 +1,6 @@
-use crate::evidence::{evidence_prefix, read_evidence_ref, EvidenceEntry};
+use crate::evidence::{evidence_prefix, read_evidence_ref};
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{GitError, Oid};
+use wuji_types::{EvidenceEntry, GitError, Oid};
 
 pub fn evidence_for<G: ?Sized + GitObjects + GitRefs>(git: &G, commit: &Oid) -> Result<Vec<EvidenceEntry>, GitError> {
     let refs = git.list_refs(&evidence_prefix(commit))?;

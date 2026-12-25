@@ -1,8 +1,8 @@
 use crate::landing::{read_landing_state, resolve_landing_state};
-use crate::squash::{read_prior_squash, read_tip, LandRefs};
-use crate::withdraw::{decide_withdraw, withdraw_op, WithdrawAnswer, WithdrawError};
+use crate::squash::{read_prior_squash, read_tip};
+use crate::withdraw::{decide_withdraw, withdraw_op};
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
-use wuji_types::{ApplyOutcome, OplogError};
+use wuji_types::{ApplyOutcome, LandRefs, OplogError, WithdrawAnswer, WithdrawError};
 
 pub(crate) fn withdraw_ref<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory, L: ?Sized + LogOps>(
     git: &G,

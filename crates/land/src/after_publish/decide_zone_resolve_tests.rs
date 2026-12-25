@@ -1,13 +1,8 @@
 // codechi:test zut
-//! decide_zone_resolve: one row per rule and per precedence between rules, each with the marker read's answer and
-//! whether it may be called. A row whose rule comes before the marker check scripts the read to fail, so a call to it
-//! would turn the expected step into that error.
-
-use super::{decide_zone_resolve, ZoneReplayPause, ZoneReplayState, ZoneResolveStep};
-use wuji_types::Oid;
-use wuji_types::MarkedFile;
+use super::{decide_zone_resolve, ZoneResolveStep};
 use std::cell::Cell;
 use std::path::PathBuf;
+use wuji_types::{MarkedFile, Oid, ZoneReplayPause, ZoneReplayState};
 
 /// The one helper building values only a constructor makes (Oid::parse).
 fn oid(c: char) -> Oid {

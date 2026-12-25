@@ -1,11 +1,11 @@
 // codechi:test zit
 use crate::tree_with_files::tree_with_files;
 use git_memory::GitMemory;
-use land::{squash_part_with_commit_hooks_settling, squash_with_commit_hooks_settling, LandRefs, Squash, SquashAnswer, SquashPart, SquashPartAnswer};
+use land::{squash_part_with_commit_hooks_settling, squash_with_commit_hooks_settling};
 use std::path::Path;
 use system_memory::Memory;
 use wuji_api::{GitObjects, GitRefs, JoinOps, LogOps};
-use wuji_types::{Oid, Receipts, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{LandRefs, Oid, Receipts, RefUpdate, Squash, SquashAnswer, SquashPart, SquashPartAnswer, UpdateRefsOutcome};
 
 pub const ZONE: &str = "land";
 pub const ZONE_REF: &str = "refs/heads/zone/land";

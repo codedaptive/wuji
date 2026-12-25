@@ -1,13 +1,16 @@
 // codechi:test zit
 use crate::fixture::{commit, pause, set_ref, setup, ACTOR};
 use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
-use land::{pause_zone_replay, resolve_zone_replay, ZoneMove, ZoneResolveError, ZoneResolved};
+use land::{pause_zone_replay, resolve_zone_replay};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, LogOps};
-use wuji_types::{MappedCommit, MappedReplay, MarkedFile, Oid, Receipts, RefMove, ReplayResult, Settled};
+use wuji_types::{
+    MappedCommit, MappedReplay, MarkedFile, Oid, Receipts, RefMove, ReplayResult, Settled, ZoneMove, ZoneResolveError,
+    ZoneResolved,
+};
 
 #[test]
 fn resolve_zone_replay_preserves_first_of_two_resolutions() {

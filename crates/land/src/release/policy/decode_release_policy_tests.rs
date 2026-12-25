@@ -1,7 +1,7 @@
 use super::bad_policy::bad_policy;
 use super::decode_release_policy::decode_release_policy;
 use super::{LineBranch, ReleasePolicy, VersionSource};
-use crate::squash::LandRefs;
+use wuji_types::LandRefs;
 
 const BASE: &str = r#"version = 1
 

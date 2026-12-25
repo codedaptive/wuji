@@ -1,11 +1,11 @@
 use crate::landing::{
     decide_refused_push, judge_remote, publish_push_op, push_intent_close, push_landed, push_refusal, remote_origin,
-    PublishError, PushResult, PushStepError,
+    PushResult, PushStepError,
 };
-use crate::origin::HotfixRefusal;
-use crate::squash::LandRefs;
 use wuji_api::{GitHistory, GitRefs, GitRemote, LogOps};
-use wuji_types::{op_label, ChangeId, Oid, PushLease, PushRef, RefMove, RemoteIntentOutcome};
+use wuji_types::{
+    op_label, ChangeId, HotfixRefusal, LandRefs, Oid, PublishError, PushLease, PushRef, RefMove, RemoteIntentOutcome,
+};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn push_moving<G: ?Sized + GitRefs + GitRemote + GitHistory, L: ?Sized + LogOps>(

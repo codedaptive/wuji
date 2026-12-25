@@ -1,8 +1,8 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use land::{read_squash, SquashError};
+use land::read_squash;
 use wuji_api::GitObjects;
-use wuji_types::{ChangeId, Oid};
+use wuji_types::{ChangeId, Oid, SquashError};
 
 #[test]
 fn read_squash_reads_the_message_or_names_its_refusal() {

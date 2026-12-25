@@ -1,9 +1,9 @@
-use crate::evidence::{evidence_for, missing_names, EvidenceRule};
-use crate::hotfix::{apply_hotfix_op, fetched_gap, hotfix_op, HotfixOutcome, HotfixRun};
-use crate::landing::{fetch_evidence, CheckedPublish, PublishError};
+use crate::evidence::{evidence_for, missing_names};
+use crate::hotfix::{apply_hotfix_op, fetched_gap, hotfix_op, HotfixRun};
+use crate::landing::fetch_evidence;
 use crate::squash::read_tip;
 use wuji_api::{GitObjects, GitRefs, GitRemote, LogOps};
-use wuji_types::FetchRefOutcome;
+use wuji_types::{CheckedPublish, EvidenceRule, FetchRefOutcome, HotfixOutcome, PublishError};
 
 const KIND: &str = "publish-hotfix-fetched";
 

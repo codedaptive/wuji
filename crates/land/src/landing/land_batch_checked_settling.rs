@@ -1,8 +1,8 @@
-use crate::evidence::{EvidenceChecked, EvidenceRule};
-use crate::landing::{land_batch_with, land_evidence_gate, BatchLandAnswer, LandError};
-use crate::squash::{LandRefs, Squash};
+use crate::landing::{land_batch_with, land_evidence_gate};
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRepo, JoinOps, LogOps};
-use wuji_types::{Oid, Receipts, Settled};
+use wuji_types::{
+    BatchLandAnswer, EvidenceChecked, EvidenceRule, LandError, LandRefs, Oid, Receipts, Settled, Squash,
+};
 
 #[allow(clippy::too_many_arguments)]
 pub fn land_batch_checked_settling<

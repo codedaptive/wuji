@@ -1,7 +1,6 @@
 use git_memory::GitMemory;
-use land::LandRefs;
 use wuji_api::{GitObjects, GitRefs, GitRemote};
-use wuji_types::{Oid, PushLease, PushOutcome, PushRef, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{LandRefs, Oid, PushLease, PushOutcome, PushRef, RefUpdate, UpdateRefsOutcome};
 
 pub const CANDIDATE: &str = "refs/heads/candidate";
 pub const ACTOR: &str = "zit@host";

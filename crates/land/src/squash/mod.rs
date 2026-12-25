@@ -5,12 +5,9 @@ mod commit_squash;
 mod commit_subject;
 mod extend_settled;
 mod git_error_from_join;
-mod hooked_commit_squash_error;
-mod hooked_commit_squash_error_from;
 mod hooked_message_reads_back;
 mod hooked_squash_commit;
 mod is_request_squash;
-mod land_refs;
 mod last_trailer_value;
 mod new_squash;
 mod prior_squash;
@@ -25,14 +22,10 @@ mod request_commits;
 mod request_squash_name;
 mod request_squash_ref;
 mod same_squash;
-mod squash_answer;
 mod squash_applied;
 mod squash_base;
 mod squash_bounds;
 mod squash_commit;
-mod squash_error;
-mod squash_error_display;
-mod squash_error_error;
 mod squash_from_parts;
 mod squash_inputs;
 mod squash_message;
@@ -43,9 +36,7 @@ mod squash_request;
 mod squash_requests;
 mod squash_step;
 mod squash_trailer_pairs;
-mod squash_type;
 mod squash_with_commit_hooks_settling;
-mod would_merge_answer;
 mod would_merge_from;
 mod would_merge_settling;
 mod wuji_squash_request_key;
@@ -60,8 +51,6 @@ mod commit_subject_tests;
 mod extend_settled_tests;
 #[cfg(test)]
 mod git_error_from_join_tests;
-#[cfg(test)]
-mod hooked_commit_squash_error_from_tests;
 #[cfg(test)]
 mod hooked_message_reads_back_tests;
 #[cfg(test)]
@@ -79,10 +68,6 @@ mod same_squash_tests;
 #[cfg(test)]
 mod squash_applied_tests;
 #[cfg(test)]
-mod squash_error_display_tests;
-#[cfg(test)]
-mod squash_error_error_tests;
-#[cfg(test)]
 mod squash_from_parts_tests;
 #[cfg(test)]
 mod squash_message_requests_tests;
@@ -99,16 +84,10 @@ mod squash_trailer_pairs_tests;
 #[cfg(test)]
 mod would_merge_from_tests;
 
-pub use hooked_commit_squash_error::HookedCommitSquashError;
 pub use is_request_squash::is_request_squash;
-pub use land_refs::LandRefs;
 pub use read_squash::read_squash;
-pub use squash_answer::SquashAnswer;
-pub use squash_error::SquashError;
-pub use squash_type::Squash;
 pub use squash_with_commit_hooks_settling::squash_with_commit_hooks_settling;
 pub use would_merge_settling::would_merge_settling;
-pub use would_merge_answer::WouldMerge;
 
 pub(crate) use caller_squash_message::caller_squash_message;
 pub(crate) use check_attr_source::check_attr_source;

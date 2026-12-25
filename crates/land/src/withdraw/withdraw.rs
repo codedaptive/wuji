@@ -1,6 +1,7 @@
-use crate::squash::{squash_ref, LandRefs};
-use crate::withdraw::{withdraw_ref, WithdrawAnswer, WithdrawError};
+use crate::squash::squash_ref;
+use crate::withdraw::withdraw_ref;
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
+use wuji_types::{LandRefs, WithdrawAnswer, WithdrawError};
 
 pub fn withdraw<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory, L: ?Sized + LogOps>(
     git: &G,

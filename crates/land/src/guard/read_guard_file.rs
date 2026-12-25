@@ -1,9 +1,8 @@
 use wuji_api::{FileSystem, GitRepo};
+use wuji_types::{GuardError, GuardFile};
 
 use super::guard_config_path::guard_config_path;
-use super::guard_file::GuardFile;
 use super::parse_guard_config::parse_guard_config;
-use super::GuardError;
 
 pub fn read_guard_file<G: ?Sized + GitRepo>(git: &G, fs: &dyn FileSystem) -> Result<Option<GuardFile>, GuardError> {
     let path = guard_config_path(&git.common_dir().map_err(GuardError::Git)?);

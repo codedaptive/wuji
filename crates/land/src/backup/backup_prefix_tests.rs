@@ -1,7 +1,8 @@
 // codechi:test zit
 //! backup_prefix: one host's namespace under refs/wuji-backup/, and the host names refused.
 
-use super::{backup_prefix, BackupError};
+use super::backup_prefix;
+use wuji_types::BackupError;
 
 #[test]
 fn names_the_host_under_refs_wuji_backup() {

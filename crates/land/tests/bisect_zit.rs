@@ -1,13 +1,15 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use land::{bisect, BisectAnswer, BisectError, BisectNotFound, LandRefs, ProbeOutcome, TestCommand};
+use land::bisect;
 use oplog_memory::LogMemory;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 use system_memory::{Answer, Memory};
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs};
-use wuji_types::{RefUpdate, UpdateRefsOutcome};
+use wuji_types::{
+    BisectAnswer, BisectError, BisectNotFound, LandRefs, ProbeOutcome, RefUpdate, TestCommand, UpdateRefsOutcome,
+};
 
 #[test]
 fn bisect_reports_probe_outcomes_and_removes_worktrees() {

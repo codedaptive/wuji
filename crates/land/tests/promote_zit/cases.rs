@@ -1,9 +1,9 @@
 // codechi:test zit
 use crate::fixture::{protected, refs, Fixture, ACTOR, CANDIDATE};
-use land::{promote, PromoteError, Promoted};
+use land::promote;
 use oplog_memory::LogMemory;
 use wuji_api::{GitRemote, LogOps};
-use wuji_types::{Op, OpPhase, OpResult, PushLease, PushOutcome, PushRef, RefMove, RemoteIntentOutcome};
+use wuji_types::{Op, OpPhase, OpResult, PromoteError, Promoted, PushLease, PushOutcome, PushRef, RefMove, RemoteIntentOutcome};
 
 #[test]
 fn promote_cases() {

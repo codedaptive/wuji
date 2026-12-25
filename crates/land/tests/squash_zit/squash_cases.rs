@@ -1,11 +1,11 @@
 // codechi:test zit
 use crate::fixture::{made, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
 use join_memory::{JoinMemory, JoinMemoryAnswer};
-use land::{read_squash, squash_with_commit_hooks_settling, SquashAnswer};
+use land::{read_squash, squash_with_commit_hooks_settling};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitHistory, GitObjects, GitRefs};
-use wuji_types::{MergeTreeOutcome, Receipts, Settled};
+use wuji_types::{MergeTreeOutcome, Receipts, Settled, SquashAnswer};
 
 #[test]
 fn squash_with_commit_hooks_settling_makes_conflicts_or_has_nothing() {

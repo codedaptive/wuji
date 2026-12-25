@@ -1,8 +1,7 @@
 // codechi:test zut
 
 use super::hotfix_op;
-use crate::squash::LandRefs;
-use wuji_types::{ChangeId, Oid, Op, RefMove};
+use wuji_types::{ChangeId, LandRefs, Oid, Op, RefMove};
 
 const O: &str = "1111111111111111111111111111111111111111";
 const H: &str = "2222222222222222222222222222222222222222";

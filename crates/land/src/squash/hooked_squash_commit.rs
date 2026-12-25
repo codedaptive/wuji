@@ -1,6 +1,6 @@
-use crate::squash::{hooked_message_reads_back, read_wuji_trailer_pairs, HookedCommitSquashError, SquashError};
+use crate::squash::{hooked_message_reads_back, read_wuji_trailer_pairs};
 use wuji_api::{GitFolder, GitObjects};
-use wuji_types::{HookedCommitOutcome, Oid, WujiTrailerError, WUJI_CHANGE_ID_KEY};
+use wuji_types::{HookedCommitOutcome, HookedCommitSquashError, Oid, SquashError, WujiTrailerError, WUJI_CHANGE_ID_KEY};
 
 pub(crate) fn hooked_squash_commit<G: ?Sized + GitObjects + GitFolder>(
     git: &G,

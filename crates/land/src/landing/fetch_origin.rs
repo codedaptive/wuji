@@ -1,8 +1,8 @@
-use crate::landing::{fetch_evidence, integration_op, landing_applied, PublishError, PublishGate};
-use crate::squash::{read_tip, LandRefs};
+use crate::landing::{fetch_evidence, integration_op, landing_applied, PublishGate};
+use crate::squash::read_tip;
 use std::ops::ControlFlow;
 use wuji_api::{GitRefs, GitRemote, LogOps};
-use wuji_types::{ChangeId, FetchRefOutcome, Oid, ProtectedRef};
+use wuji_types::{ChangeId, FetchRefOutcome, LandRefs, Oid, ProtectedRef, PublishError};
 
 pub(crate) fn fetch_origin<G: ?Sized + GitRefs + GitRemote, L: ?Sized + LogOps, R>(
     git: &G,

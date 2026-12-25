@@ -1,7 +1,7 @@
-use crate::after_publish::{find_zone_squash, read_held, AfterPublishError, SquashOfRead};
-use crate::squash::{read_tip, LandRefs};
+use crate::after_publish::{find_zone_squash, read_held, SquashOfRead};
+use crate::squash::read_tip;
 use wuji_api::{GitHistory, GitObjects, GitRefs};
-use wuji_types::Oid;
+use wuji_types::{AfterPublishError, LandRefs, Oid};
 
 pub fn published_zone_squash<G: ?Sized + GitRefs + GitObjects + GitHistory>(
     git: &G,

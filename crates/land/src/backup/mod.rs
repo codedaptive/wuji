@@ -1,13 +1,8 @@
-mod backup_error;
-mod backup_error_display;
-mod backup_error_error;
 mod backup_prefix;
 mod backup_prefixes;
 mod backup_ref;
-mod backup_type;
 mod local_ref;
 mod push_plan;
-mod restored;
 #[allow(clippy::module_inception)]
 mod backup;
 mod backup_answer;
@@ -23,10 +18,6 @@ mod restore_op;
 mod restore_plan;
 mod restored_after_fetch;
 
-#[cfg(test)]
-mod backup_error_display_tests;
-#[cfg(test)]
-mod backup_error_error_tests;
 #[cfg(test)]
 mod backup_prefix_tests;
 #[cfg(test)]
@@ -50,10 +41,6 @@ mod restore_applied_tests;
 mod restore_op_tests;
 #[cfg(test)]
 mod restored_after_fetch_tests;
-
-pub use backup_error::BackupError;
-pub use backup_type::Backup;
-pub use restored::Restored;
 
 pub(crate) use backup_prefix::backup_prefix;
 pub(crate) use backup_prefixes::BACKUP_PREFIXES;

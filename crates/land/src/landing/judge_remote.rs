@@ -1,7 +1,7 @@
-use crate::landing::{decide_remote_stand, PublishError, RemoteStand};
-use crate::squash::{read_tip, LandRefs};
+use crate::landing::{decide_remote_stand, RemoteStand};
+use crate::squash::read_tip;
 use wuji_api::{GitHistory, GitRefs, GitRemote};
-use wuji_types::{FetchRefOutcome, Oid};
+use wuji_types::{FetchRefOutcome, LandRefs, Oid, PublishError};
 
 pub(crate) fn judge_remote<G: ?Sized + GitRefs + GitRemote + GitHistory>(
     git: &G,

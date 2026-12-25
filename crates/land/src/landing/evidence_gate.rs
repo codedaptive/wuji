@@ -1,9 +1,9 @@
-use crate::evidence::{missing_evidence, EvidenceRule, EvidenceStage};
-use crate::landing::{first_evidence_gap, CheckedPublish, PublishError, PublishGate, PublishOutcome};
+use crate::evidence::missing_evidence;
+use crate::landing::{first_evidence_gap, PublishGate};
 use std::ops::ControlFlow;
 use std::slice::from_ref;
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::Oid;
+use wuji_types::{CheckedPublish, EvidenceRule, EvidenceStage, Oid, PublishError, PublishOutcome};
 
 pub(crate) fn evidence_gate<G: ?Sized + GitObjects + GitRefs>(
     git: &G,

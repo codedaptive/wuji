@@ -1,9 +1,7 @@
 // codechi:test zut
 
-use super::{squash_part_error_from_read, SquashPartError};
-use crate::after_publish::AfterPublishError;
-use crate::squash::{HookedCommitSquashError, SquashError};
-use wuji_types::GitError;
+use super::squash_part_error_from_read;
+use wuji_types::{AfterPublishError, GitError, HookedCommitSquashError, SquashError, SquashPartError};
 
 #[test]
 fn a_read_failure_becomes_the_squash_git_refusal() {

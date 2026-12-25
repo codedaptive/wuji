@@ -1,10 +1,7 @@
-use crate::after_publish::{
-    changed_record, current_zone_records, record_moves, replay_records, zone_move_op, ZoneReplayState,
-    ZoneResolveError,
-};
+use crate::after_publish::{changed_record, current_zone_records, record_moves, replay_records, zone_move_op};
 use std::path::Path;
 use wuji_api::{GitRefs, LogOps};
-use wuji_types::{ApplyOutcome, Oid};
+use wuji_types::{ApplyOutcome, Oid, ZoneReplayState, ZoneResolveError};
 
 pub(crate) fn move_resolved_zone<G: ?Sized + GitRefs, L: ?Sized + LogOps>(
     git: &G,

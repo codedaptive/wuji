@@ -1,15 +1,14 @@
 use std::path::PathBuf;
 
 use wuji_api::{FileSystem, GitRepo};
-use wuji_types::ConfigScope;
+use wuji_types::{ConfigScope, GuardError, GuardRemoved, SharedHooksPath, SharedRemoval, GIT_HOOK_NAMES};
 
 use super::decide_hooks_path_setting::decide_hooks_path_setting;
 use super::decide_uninstall::decide_uninstall;
-use super::git_hook_names::GIT_HOOK_NAMES;
 use super::guard_config_path::guard_config_path;
 use super::hooks_path_verdict::HooksPathVerdict;
 use super::read_hook::read_hook;
-use super::{read_guard_chain, GuardError, GuardRemoved, SharedHooksPath, SharedRemoval};
+use super::read_guard_chain;
 
 pub fn guard_uninstall<G: ?Sized + GitRepo>(git: &G, fs: &dyn FileSystem) -> Result<GuardRemoved, GuardError> {
     let setting = git.hooks_path_setting().map_err(GuardError::Git)?;

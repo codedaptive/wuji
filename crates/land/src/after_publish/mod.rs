@@ -1,8 +1,5 @@
 mod after_hotfix_pausing;
 mod after_hotfix_settling;
-mod after_publish_error;
-mod after_publish_error_display;
-mod after_publish_error_source;
 mod after_publish_pausing;
 mod after_publish_settling;
 mod changed_record;
@@ -12,7 +9,6 @@ mod continue_zone_replay;
 mod current_zone_records;
 mod decide_zone_case;
 mod decide_zone_resolve;
-mod decode_zone_replay_state;
 mod encode_zone_replay_pause;
 mod encode_zone_replay_state;
 mod find_zone_squash;
@@ -41,26 +37,11 @@ mod split_pauses;
 mod squash_of_in;
 mod squash_of_read;
 mod zone_case;
-mod zone_move;
 mod zone_move_op;
-mod zone_pause_error;
-mod zone_pause_error_display;
-mod zone_pause_error_source;
 mod zone_record;
-mod zone_replay_pause;
-mod zone_replay_state;
 mod write_zone_replay_state;
-mod zone_requests;
-mod zone_resolve_error;
-mod zone_resolve_error_display;
-mod zone_resolve_error_source;
 mod zone_resolve_step;
-mod zone_resolved;
 
-#[cfg(test)]
-mod after_publish_error_display_tests;
-#[cfg(test)]
-mod after_publish_error_source_tests;
 #[cfg(test)]
 mod changed_record_tests;
 #[cfg(test)]
@@ -69,8 +50,6 @@ mod choose_held_tests;
 mod decide_zone_case_tests;
 #[cfg(test)]
 mod decide_zone_resolve_tests;
-#[cfg(test)]
-mod decode_zone_replay_state_tests;
 #[cfg(test)]
 mod encode_zone_replay_pause_tests;
 #[cfg(test)]
@@ -93,31 +72,14 @@ mod requests_to_rebase_tests;
 mod split_pauses_tests;
 #[cfg(test)]
 mod squash_of_in_tests;
-#[cfg(test)]
-mod zone_pause_error_display_tests;
-#[cfg(test)]
-mod zone_pause_error_source_tests;
-#[cfg(test)]
-mod zone_resolve_error_display_tests;
-#[cfg(test)]
-mod zone_resolve_error_source_tests;
 
 pub use after_hotfix_pausing::after_hotfix_pausing;
 pub use after_hotfix_settling::after_hotfix_settling;
-pub use after_publish_error::AfterPublishError;
 pub use after_publish_pausing::after_publish_pausing;
 pub use after_publish_settling::after_publish_settling;
-pub use decode_zone_replay_state::decode_zone_replay_state;
 pub use pause_zone_replay::pause_zone_replay;
 pub use published_zone_squash::published_zone_squash;
 pub use resolve_zone_replay::resolve_zone_replay;
-pub use zone_move::ZoneMove;
-pub use zone_pause_error::ZonePauseError;
-pub use zone_replay_pause::ZoneReplayPause;
-pub use zone_replay_state::ZoneReplayState;
-pub use zone_requests::ZoneRequests;
-pub use zone_resolve_error::ZoneResolveError;
-pub use zone_resolved::ZoneResolved;
 
 pub(crate) use changed_record::changed_record;
 pub(crate) use choose_held::choose_held;

@@ -1,9 +1,9 @@
 // codechi:test zit
 use crate::fixture::{hotfix_rule, record, refs, rule, Fixture, ACTOR, NOT_GUARDED};
-use land::{publish_hotfix_recorded, CheckedPublish, HotfixJudged, HotfixOutcome};
+use land::publish_hotfix_recorded;
 use oplog_memory::LogMemory;
 use wuji_api::{GitRefs, LogOps};
-use wuji_types::{ChangeId, OpPhase, RefMove};
+use wuji_types::{ChangeId, CheckedPublish, HotfixJudged, HotfixOutcome, OpPhase, RefMove};
 
 fn publish_hotfix(case: &str) {
     let fx = Fixture::new();

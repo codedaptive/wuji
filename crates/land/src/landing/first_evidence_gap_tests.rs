@@ -1,8 +1,7 @@
 // codechi:test zut
 
 use super::first_evidence_gap;
-use crate::evidence::EvidenceGap;
-use wuji_types::Oid;
+use wuji_types::{EvidenceGap, Oid};
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";

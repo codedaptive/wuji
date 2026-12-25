@@ -1,10 +1,7 @@
-use crate::landing::{
-    read_commit_files_start, record_integration_commit, CommitFilesAnswer, HookedCommitFilesCommitError,
-};
-use crate::squash::LandRefs;
+use crate::landing::{read_commit_files_start, record_integration_commit};
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo, LogOps, SnapshotOps};
-use wuji_types::CommitPathsOutcome;
+use wuji_types::{CommitFilesAnswer, CommitPathsOutcome, HookedCommitFilesCommitError, LandRefs};
 
 #[allow(clippy::too_many_arguments)]
 pub fn commit_files_with_commit_hooks<

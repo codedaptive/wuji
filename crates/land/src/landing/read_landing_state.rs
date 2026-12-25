@@ -1,7 +1,8 @@
-use crate::landing::{decode_landing_state, landing_state_path, LandingState, LandingStateError};
+use crate::landing::{decode_landing_state, landing_state_path, LandingState};
 use std::io;
 use std::path::Path;
 use wuji_api::FileSystem;
+use wuji_types::LandingStateError;
 
 pub(crate) fn read_landing_state(
     fs: &dyn FileSystem,

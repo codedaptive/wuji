@@ -1,7 +1,7 @@
-use super::{fetch_branch, holds, promote_op, PromoteError};
+use super::{fetch_branch, holds, promote_op};
 use crate::landing::{push_intent_close, push_refusal};
 use wuji_api::{GitHistory, GitRefs, GitRemote, LogOps};
-use wuji_types::{op_label, Oid, PushLease, PushRef, RemoteIntentOutcome};
+use wuji_types::{op_label, Oid, PromoteError, PushLease, PushRef, RemoteIntentOutcome};
 
 pub(super) fn push_promote<G: ?Sized + GitRefs + GitRemote + GitHistory, L: ?Sized + LogOps>(
     git: &G,
