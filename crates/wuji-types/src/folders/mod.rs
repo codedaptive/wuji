@@ -10,6 +10,7 @@ mod below_floor;
 mod below_floor_display;
 mod check_name;
 mod check_need_paths;
+mod checkout_record;
 mod cone_set;
 mod content_on;
 mod default_build_dir;
@@ -30,6 +31,7 @@ mod held_folder;
 mod held_folder_reason;
 mod held_reason;
 mod kept;
+mod listed_record;
 mod lock_wait;
 mod need_log;
 mod need_path;
@@ -78,6 +80,7 @@ pub use attempts_stopped::AttemptsStopped;
 pub use below_floor::BelowFloor;
 pub use check_name::check_name;
 pub use check_need_paths::check_need_paths;
+pub use checkout_record::CheckoutRecord;
 pub use cone_set::ConeSet;
 pub use content_on::ContentOn;
 pub use default_build_dir::DEFAULT_BUILD_DIR;
@@ -94,6 +97,7 @@ pub use gone_evidence::GoneEvidence;
 pub use held_folder::HeldFolder;
 pub use held_reason::HeldReason;
 pub use kept::Kept;
+pub use listed_record::ListedRecord;
 pub use lock_wait::LockWait;
 pub use need_log::NeedLog;
 pub(crate) use need_path::need_path;
@@ -148,6 +152,8 @@ mod check_name_tests;
 #[cfg(test)]
 mod check_need_paths_tests;
 #[cfg(test)]
+mod checkout_record_tests;
+#[cfg(test)]
 mod folder_error_display_tests;
 #[cfg(test)]
 mod folder_error_source_tests;
@@ -157,6 +163,8 @@ mod folder_text_tests;
 mod gaps_tests;
 #[cfg(test)]
 mod held_folder_reason_tests;
+#[cfg(test)]
+mod listed_record_tests;
 #[cfg(test)]
 mod need_path_tests;
 #[cfg(test)]

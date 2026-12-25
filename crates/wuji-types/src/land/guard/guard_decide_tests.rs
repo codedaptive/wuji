@@ -13,6 +13,10 @@ const A64: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 const B64: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const Z64: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 
+const EV: &str = "refs/wuji/evidence/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/approval";
+const EV_REFUSED: &str = "only Wuji creates refs/wuji/evidence/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/approval; \
+    an evidence record is never moved or deleted";
+
 const ORIGIN_SSH: &str = "git@example.com:team/app.git";
 const ORIGIN_HTTPS: &str = "https://example.com/team/app.git";
 const FORK_URL: &str = "git@example.com:me/app.git";
@@ -65,6 +69,8 @@ fn transaction_cases() -> Vec<Case> {
     let main_ab = format!("{A} {B} refs/heads/main\n");
     let integ_ab = format!("{A} {B} refs/heads/integration\n");
     let main_symref = format!("{Z} ref:refs/heads/x refs/heads/main");
+    let ev_create = format!("{Z} {C} {EV}");
+    let ev_move = format!("{C} {B} {EV}");
     vec![
         case("committed allowed", tx("committed"), &main_ab, None, GuardVerdict::Allow),
         case("aborted allowed", tx("aborted"), &main_ab, None, GuardVerdict::Allow),
@@ -158,11 +164,27 @@ fn transaction_cases() -> Vec<Case> {
         case("worktree add of integration, unrelated intent", tx("prepared"),
             &format!("{A} {A} refs/heads/integration"), Some(vec![mv("refs/heads/zone/other", Some(A), B)]),
             GuardVerdict::Allow),
+        case("evidence creation listed", tx("prepared"), &ev_create, Some(vec![mv(EV, None, C)]),
+            GuardVerdict::Allow),
+        case("evidence creation not listed", tx("prepared"), &ev_create,
+            Some(vec![mv("refs/heads/main", Some(A), B)]), refuse(EV_REFUSED)),
+        case("evidence creation no intent", tx("prepared"), &ev_create, None, refuse(EV_REFUSED)),
+        case("evidence creation listed with another new", tx("prepared"), &ev_create,
+            Some(vec![mv(EV, None, B)]), refuse(EV_REFUSED)),
+        case("evidence moved under listing intent", tx("prepared"), &ev_move, Some(vec![mv(EV, Some(C), B)]),
+            refuse(EV_REFUSED)),
+        case("evidence deleted under listing intent", tx("prepared"), &format!("{C} {Z} {EV}"),
+            Some(vec![mv(EV, Some(C), Z)]), refuse(EV_REFUSED)),
+        case("evidence to a symref", tx("prepared"), &format!("{Z} ref:refs/heads/x {EV}"),
+            Some(vec![mv(EV, None, C)]), refuse(EV_REFUSED)),
+        case("evidence moved in committed state", tx("committed"), &ev_move, None, GuardVerdict::Allow),
     ]
 }
 
 fn push_cases() -> Vec<Case> {
     let main_line = format!("refs/heads/main {B} refs/heads/main {A}\n");
+    let ev_create = format!("{EV} {C} {EV} {Z}");
+    let ev_move = format!("{EV} {B} {EV} {C}");
     vec![
         case("other remote", fork(), &main_line, None, GuardVerdict::Allow),
         case("other remote not read", fork(), "garbage", None, GuardVerdict::Allow),
@@ -183,6 +205,14 @@ fn push_cases() -> Vec<Case> {
         case("push empty input", origin(), "", None, GuardVerdict::Allow),
         case("push unreadable", origin(), &format!("refs/heads/main {B} refs/heads/main"), None,
             refuse(&format!("cannot read the pre-push hook's input line \"refs/heads/main {B} refs/heads/main\""))),
+        case("push evidence creation listed", origin(), &ev_create, Some(vec![mv(EV, None, C)]),
+            GuardVerdict::Allow),
+        case("push evidence creation not listed", origin(), &ev_create, Some(vec![]), refuse(EV_REFUSED)),
+        case("push evidence moved under listing intent", origin(), &ev_move, Some(vec![mv(EV, Some(C), B)]),
+            refuse(EV_REFUSED)),
+        case("push evidence deleted under listing intent", origin(), &format!("(delete) {Z} {EV} {C}"),
+            Some(vec![mv(EV, Some(C), Z)]), refuse(EV_REFUSED)),
+        case("push evidence to another remote", fork(), &ev_move, None, GuardVerdict::Allow),
     ]
 }
 

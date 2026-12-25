@@ -1,8 +1,9 @@
 use std::path::{Path, PathBuf};
 use wuji_types::{
-    AttemptsStopped, BuildDirClone, ConeSet, DiskReport, Dropped, FolderError, FolderLeft, FolderRecord, LockWait,
-    NeedLog, Needed, Oid, Presence, ProtectedRef, RecordedBase, RemakeStopped, Removed, RestartZone, Restarted,
-    SetAside, SetAsideLeft, SetAsideSwept, SweepBuildOutcome, SweepEstimate, SweptRefs, UnsavedOrSkipped, Worktree,
+    AttemptsStopped, BuildDirClone, CheckoutRecord, ConeSet, DiskReport, Dropped, FolderError, FolderLeft, FolderRecord,
+    LockWait, NeedLog, Needed, Oid, Presence, ProtectedRef, RecordedBase, RemakeStopped, Removed, RestartZone,
+    Restarted, SetAside, SetAsideLeft, SetAsideSwept, SweepBuildOutcome, SweepEstimate, SweptRefs, UnsavedOrSkipped,
+    Worktree,
 };
 
 pub trait FoldersOps {
@@ -34,6 +35,11 @@ pub trait FoldersOps {
         paths: &[String], n: u32, wait: LockWait<'_>,
     ) -> Result<Vec<FolderRecord>, AttemptsStopped>;
     #[allow(clippy::too_many_arguments)]
+    fn make_checkout_folder_waiting(
+        &self, path: PathBuf, floor_bytes: u64, sweep: SweepEstimate, actor: String, parent: &str, branch: &str,
+        paths: &[String], start: &Oid, wait: LockWait<'_>,
+    ) -> Result<CheckoutRecord, FolderError>;
+    #[allow(clippy::too_many_arguments)]
     fn make_request_folder_on_waiting(
         &self, path: PathBuf, floor_bytes: u64, sweep: SweepEstimate, actor: String, zone: &str, request: &str,
         paths: &[String], base: &RecordedBase, wait: LockWait<'_>,
@@ -58,6 +64,10 @@ pub trait FoldersOps {
     fn need_waiting(
         &self, folder: &Path, paths: &[String], actor: &str, wait: LockWait<'_>,
     ) -> Result<Needed, FolderError>;
+    fn need_checkout_waiting(
+        &self, folder: &Path, paths: &[String], wait: LockWait<'_>,
+    ) -> Result<CheckoutRecord, FolderError>;
+    fn read_checkout_record(&self, git_dir: &Path) -> Result<Option<CheckoutRecord>, FolderError>;
     fn read_folder_record(&self, git_dir: &Path) -> Result<Option<FolderRecord>, FolderError>;
     fn read_recorded_base(&self, git_dir: &Path) -> Result<Option<RecordedBase>, FolderError>;
     fn read_zone_merge(&self, git_dir: &Path) -> Result<Option<RecordedBase>, FolderError>;
@@ -74,6 +84,7 @@ pub trait FoldersOps {
         origin: &str, actor: &str, wait: LockWait<'_>,
     ) -> Result<(Removed, Vec<SetAside>), FolderError>;
     fn restart_zone_waiting(&self, request: &RestartZone<'_>, wait: LockWait<'_>) -> Result<Restarted, FolderError>;
+    fn rewrite_checkout_base(&self, folder: &Path, base: &Oid) -> Result<CheckoutRecord, FolderError>;
     fn rewrite_request_base(&self, folder: &Path, base: &RecordedBase) -> Result<FolderRecord, FolderError>;
     fn set_zone_merge(&self, folder: &Path, merge: Option<&RecordedBase>) -> Result<(), FolderError>;
     fn set_zone_paths_waiting(

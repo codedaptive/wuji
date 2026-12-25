@@ -1016,6 +1016,11 @@
 - Reject an empty attempt request — src/snapshot/snapshot_ref_name_tests.rs::refuses_an_empty_request_with_an_attempt_naming_it
 - Reject a slash in an attempt request and include its value — src/snapshot/snapshot_ref_name_tests.rs::refuses_a_request_with_a_slash_with_an_attempt_naming_it_and_its_text
 - Reject attempt zero by name and value — src/snapshot/snapshot_ref_name_tests.rs::refuses_attempt_zero_naming_it_and_its_value
+- For a Checkout, checked for shape only, use refs/wuji/checkout-snap/<branch without refs/heads/> — src/snapshot/snapshot_ref_name_tests.rs::names_a_checkout_ref_from_its_branch
+- Keep the slashes of a Checkout branch's name — src/snapshot/snapshot_ref_name_tests.rs::names_a_checkout_ref_whose_branch_holds_a_slash
+- Return BadTarget naming an empty Checkout branch — src/snapshot/snapshot_ref_name_tests.rs::refuses_an_empty_checkout_branch_naming_it
+- Return BadTarget naming a Checkout branch not under refs/heads/ and its value — src/snapshot/snapshot_ref_name_tests.rs::refuses_a_checkout_branch_without_refs_heads_naming_it_and_its_text
+- Return BadTarget naming the Checkout branch when it is refs/heads/ alone — src/snapshot/snapshot_ref_name_tests.rs::refuses_refs_heads_alone_naming_the_branch
 
 ## left_out_by_folder
 
@@ -1158,6 +1163,17 @@
 - Ignore numbers above u32::MAX — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["4294967296"]
 - Ignore nonnumeric suffixes — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["x"]
 
+## CheckoutRecord
+
+- Hold the branch, parent, base, paths and actor it was made with, through a clone — src/folders/checkout_record_tests.rs::checkout_record_holds_branch_parent_base_paths_and_actor
+- Compare equal only when branch, parent, base, paths and actor all match — src/folders/checkout_record_tests.rs::checkout_record_is_equal_only_when_every_field_is
+
+## ListedRecord
+
+- Hold a folder record or a checkout record with every field it was made with — src/folders/listed_record_tests.rs::listed_record_holds_a_folder_or_a_checkout_record
+- Compare equal only when the variant and the record both match — src/folders/listed_record_tests.rs::listed_record_is_equal_only_when_variant_and_record_match
+- Be the record of both FolderDisk and SkippedFolder, for a folder and for a checkout — src/folders/listed_record_tests.rs::folder_disk_and_skipped_folder_hold_a_listed_record
+
 ## Display for FolderError
 
 - Display Plan as the underlying plan refusal — src/folders/folder_error_display_tests.rs::plan_reads_as_the_plan_refusal
@@ -1181,6 +1197,8 @@
 - Name the checked-out branch and holding worktree — src/folders/folder_error_display_tests.rs::branch_checked_out_names_branch_and_holder
 - Name the existing branch and explain why the folder was not made — src/folders/folder_error_display_tests.rs::branch_exists_names_the_branch
 - Name the missing zone branch — src/folders/folder_error_display_tests.rs::zone_branch_missing_names_the_branch
+- Name the missing parent branch as typed — src/folders/folder_error_display_tests.rs::parent_missing_names_the_parent_branch
+- Name the checkout's path and say a checkout has no zone, request or attempt — src/folders/folder_error_display_tests.rs::checkout_folder_names_the_path_and_the_kind
 - Name the missing request branch and advise making its folder first — src/folders/folder_error_display_tests.rs::request_branch_missing_names_the_branch_and_the_next_step
 - Name the missing attempt branch and explain what a prior keep leaves — src/folders/folder_error_display_tests.rs::attempt_missing_names_the_branch_and_what_keep_leaves
 - List every unsaved attempt and say nothing changed — src/folders/folder_error_display_tests.rs::attempts_unsaved_names_every_folder_and_nothing_changed
@@ -1500,19 +1518,12 @@
 
 - Guard prepared transactions and pre-push input for the guarded remote; refuse unreadable input and require exact intended moves for guarded refs unless the transaction is a no-op — src/land/guard/guard_decide_tests.rs::guard_decide_cases
 - Apply the intended-move check and pack exceptions to protected branches and name promote as the next step for a refusal — src/land/guard/guard_decide_tests.rs::guard_decide_protected_branch
-
-## guard_decide_with_evidence
-
-- Keep a basic guard refusal, allow only intended evidence creation, and check the matching origin move's publish evidence unless the move is backward — src/land/guard/guard_decide_with_evidence_tests.rs::guard_decide_with_evidence_cases
-- Do not require publish evidence for a forward move of a protected branch other than origin — src/land/guard/guard_decide_with_evidence_tests.rs::protected_forward_needs_no_publish_evidence
-
-## guard_decide_with_hotfix
-
-- Accept all hotfix items in place of missing publish items only when there is an evidence rule — src/land/guard/guard_decide_with_hotfix_tests.rs::guard_decide_with_hotfix_cases
+- Allow a line on an evidence record only as a creation under an intent listing it, or as a transaction pack's line; refuse its move, delete or symbolic value even under an intent, in either hook — src/land/guard/guard_decide_tests.rs::guard_decide_cases
 
 ## guard_decide_with_packs
 
-- Allow transaction pack creates matching the resolved value and pack deletes matching the packed value without intent or publish evidence, but not pre-push moves — src/land/guard/guard_decide_with_packs_tests.rs::guard_decide_with_packs_cases
+- Decide as guard_decide, which allows transaction pack creates matching the resolved value and pack deletes matching the packed value on guarded branches and evidence refs, but not pre-push moves — src/land/guard/guard_decide_with_packs_tests.rs::guard_decide_with_packs_cases
+- Allow a forward move of the origin branch under an intent listing it, judging no evidence — src/land/guard/guard_decide_with_packs_tests.rs::guard_decide_with_packs_origin_forward_under_intent_is_allowed
 
 ## resolve_chain
 

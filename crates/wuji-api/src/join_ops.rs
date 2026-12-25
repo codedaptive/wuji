@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 use wuji_types::{
-    AbsorbAnswer, BaseJoinWith, ContinueLine, GitError, JoinAnswer, JoinError, JoinRunError, Joining, MappedReplay,
-    MarkedFile, MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge, PartnerName, PartnerSide,
-    PausedJoin, Receipts, ReleaseAnswer, RequestBase, ResolutionsPutBack, ResolvedBase, RestoredJoin, Settled,
-    ValuedRecord,
+    AbsorbAnswer, BaseJoinAnswer, BaseJoinWith, ContinueLine, GitError, JoinAnswer, JoinError, JoinRunError, Joining,
+    MappedReplay, MarkedFile, MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge, PartnerName,
+    PartnerSide, PausedJoin, Receipts, ReleaseAnswer, RequestBase, ResolutionsPutBack, ResolvedBase, RestoredJoin,
+    Settled, ValuedRecord,
 };
 
 pub trait JoinOps {
@@ -38,6 +38,9 @@ pub trait JoinOps {
         &self, folder: &Path, zone: &str, request_ref: &str, base: &RequestBase, origin_tip: Option<&Oid>,
         names: &[PartnerName], actor: &str, receipts: &Receipts,
     ) -> Result<Settled<BaseJoinWith>, JoinRunError>;
+    fn join_checkout(
+        &self, folder: &Path, parent_ref: &str, branch_ref: &str, base: &Oid, actor: &str, receipts: &Receipts,
+    ) -> Result<Settled<BaseJoinAnswer>, JoinRunError>;
     fn make_partner_merge(
         &self, zone_tip: &Oid, partners: &[Partner], receipts: &Receipts,
     ) -> Result<Settled<PartnerMerge>, JoinError>;

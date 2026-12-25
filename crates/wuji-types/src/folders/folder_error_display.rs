@@ -44,6 +44,12 @@ impl fmt::Display for FolderError {
                  the folder was not made"
             ),
             FolderError::ZoneBranchMissing { branch } => write!(f, "zone branch {branch} does not exist"),
+            FolderError::ParentMissing { parent } => write!(f, "{parent} does not exist"),
+            FolderError::CheckoutFolder { path } => write!(
+                f,
+                "{} is a Wuji checkout, which has no zone, request or attempt",
+                path.display()
+            ),
             FolderError::RequestBranchMissing { branch } => {
                 write!(f, "request branch {branch} does not exist; make the request folder first")
             }

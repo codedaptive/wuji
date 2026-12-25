@@ -835,6 +835,10 @@
 
 - No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/join_on_base_with_origin_settling_tests.rs::nothing_to_join_rows
 
+## JoinOps::join_checkout
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, ADR 0165); join — src/join_checkout_settling_tests.rs::join_checkout_rows
+
 ## JoinOps::make_partner_merge
 
 - No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/make_partner_merge_settling_tests.rs::make_partner_merge_cases
@@ -901,6 +905,22 @@
 
 - Refuse a bad request name with Plan naming it, before reading the repository — wuji-api contract::folders_ops::keep_refuses_a_bad_request_name
 - Refuse attempt number 0 with Plan, before reading the repository — wuji-api contract::folders_ops::keep_refuses_attempt_zero
+
+## FoldersOps::make_checkout_folder_waiting
+
+- No case: the folders suite has no checkout case yet (SPEC-checkouts); folders — the ZIT a checkout made on a throwaway repository is sparse to its paths and on its branch (SPEC-checkouts Tests)
+
+## FoldersOps::read_checkout_record
+
+- No case: the folders suite has no checkout case yet (SPEC-checkouts); folders — the ZUT of the record's encode and decode for a checkout (SPEC-checkouts Tests)
+
+## FoldersOps::rewrite_checkout_base
+
+- No case: the folders suite has no checkout case yet (SPEC-checkouts, ADR 0165); folders — the ZUT that rewrite_checkout_base writes the new base into a checkout's record and answers the record (SPEC-checkouts 'join in a checkout')
+
+## FoldersOps::need_checkout_waiting
+
+- No case: the folders suite has no checkout case yet (SPEC-checkouts, ADR 0167); folders — the ZUT that need_checkout_waiting appends the paths to a checkout's record paths and answers the record, writing no need line (SPEC-checkouts 'The agent verbs in a checkout')
 
 ## FoldersOps::widen_waiting
 

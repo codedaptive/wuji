@@ -1,9 +1,7 @@
 // codechi:test zut
-use crate::Oid;
+use crate::{LandRefs, Oid, RefMove};
 
-use super::{guard_decide_with_hotfix, guard_decide_with_packs, GuardHook, GuardVerdict, OriginEvidence, RefFacts};
-use crate::EvidenceRule;
-use crate::LandRefs;
+use super::{guard_decide_with_packs, GuardHook, GuardVerdict, RefFacts};
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -22,17 +20,20 @@ fn facts(refname: &str, resolved: Option<&str>, packed: Option<&str>) -> RefFact
     RefFacts { refname: refname.into(), resolved: resolved.map(oid), packed: packed.map(oid) }
 }
 
-fn rule(publish: &[&str]) -> Option<EvidenceRule> {
-    Some(EvidenceRule { land: vec!["approval".into()], publish: publish.iter().map(|n| n.to_string()).collect() })
+fn mv(refname: &str, old: Option<&str>, new: &str) -> RefMove {
+    RefMove { refname: refname.into(), old: old.map(oid), new: oid(new) }
+}
+
+fn land_refs() -> LandRefs {
+    LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
 }
 
 fn tx() -> GuardHook {
     GuardHook::ReferenceTransaction { state: "prepared".into() }
 }
 
-enum Via {
-    Packs,
-    Hotfix,
+fn push() -> GuardHook {
+    GuardHook::PrePush { remote: "origin".into(), url: URL.into(), push_urls: Some(vec![URL.into()]) }
 }
 
 enum Want {
@@ -44,16 +45,12 @@ struct Row {
     name: String,
     hook: GuardHook,
     input: String,
-    rule: Option<EvidenceRule>,
-    evidence: Vec<OriginEvidence>,
     packs: Vec<RefFacts>,
-    via: Via,
     want: Want,
 }
 
 fn row(name: impl Into<String>, input: String, packs: Vec<RefFacts>, want: Want) -> Row {
-    let name = name.into();
-    Row { name, hook: tx(), input, rule: rule(&["ccjin-proven"]), evidence: vec![], packs, via: Via::Packs, want }
+    Row { name: name.into(), hook: tx(), input, packs, want }
 }
 
 #[rustfmt::skip]
@@ -77,8 +74,7 @@ fn rows() -> Vec<Row> {
     let main_create = format!("{Z} {A} {MAIN}");
     let main_facts = || vec![facts(MAIN, Some(A), None)];
     rows.extend([
-        Row { rule: None, ..row("origin pack create, no rule", main_create.clone(), main_facts(), Want::Allow) },
-        row("origin pack create, rule set, no evidence read", main_create.clone(), main_facts(), Want::Allow),
+        row("origin pack create", main_create.clone(), main_facts(), Want::Allow),
         row("create to another value than resolved", format!("{Z} {B} {MAIN}"), main_facts(), Want::Refuse(MAIN)),
         row("a move is never a pack", format!("{A} {B} {MAIN}"), vec![facts(MAIN, Some(B), Some(A))],
             Want::Refuse(MAIN)),
@@ -86,12 +82,8 @@ fn rows() -> Vec<Row> {
         row("pack create with an unlisted origin move", format!("{main_create}\n{A} {B} {MAIN}"), main_facts(),
             Want::Refuse(MAIN)),
         Row {
-            hook: GuardHook::PrePush { remote: "origin".into(), url: URL.into(), push_urls: Some(vec![URL.into()]) },
+            hook: push(),
             ..row("pre-push never consults packs", format!("{MAIN} {A} {MAIN} {Z}"), main_facts(), Want::Refuse(MAIN))
-        },
-        Row {
-            via: Via::Hotfix,
-            ..row("hotfix fails closed without packs", main_create, main_facts(), Want::Refuse(MAIN))
         },
     ]);
     rows
@@ -99,23 +91,36 @@ fn rows() -> Vec<Row> {
 
 #[test]
 fn guard_decide_with_packs_cases() {
-    let refs =
-        LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
+    let refs = land_refs();
     let mut failures = Vec::new();
     for r in rows() {
-        let got = match r.via {
-            Via::Packs => {
-                guard_decide_with_packs(&r.hook, &r.input, &refs, &[], None, r.rule.as_ref(), None, &r.evidence, &r.packs)
-            }
-            Via::Hotfix => guard_decide_with_hotfix(&r.hook, &r.input, &refs, &[], None, r.rule.as_ref(), None, &r.evidence),
-        };
+        let got = guard_decide_with_packs(&r.hook, &r.input, &refs, &[], None, &r.packs);
         let ok = match (&r.want, &got) {
             (Want::Allow, GuardVerdict::Allow) => true,
-            (Want::Refuse(refname), GuardVerdict::Refuse { why, .. }) => why.contains(refname),
+            (Want::Refuse(refname), GuardVerdict::Refuse { why, next, .. }) => {
+                why.contains(refname) && next.contains("ccwuji join")
+            }
             _ => false,
         };
         if !ok {
             failures.push(format!("{}: got {got:?}", r.name));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+#[test]
+fn guard_decide_with_packs_origin_forward_under_intent_is_allowed() {
+    let refs = land_refs();
+    let moves = [mv(MAIN, Some(A), B)];
+    let mut failures = Vec::new();
+    for (name, hook, input) in [
+        ("transaction", tx(), format!("{A} {B} {MAIN}")),
+        ("push", push(), format!("{MAIN} {B} {MAIN} {A}")),
+    ] {
+        let got = guard_decide_with_packs(&hook, &input, &refs, &[], Some(&moves), &[]);
+        if got != GuardVerdict::Allow {
+            failures.push(format!("{name}: got {got:?}"));
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");

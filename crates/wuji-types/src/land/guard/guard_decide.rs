@@ -11,6 +11,7 @@ use super::{GuardHook, GuardVerdict, RefFacts};
 use crate::LandRefs;
 
 const NEXT: &str = "bring your work in with `ccwuji join`, or ask for a landing";
+const EVIDENCE: &str = "refs/wuji/evidence/";
 
 pub fn guard_decide(
     hook: &GuardHook,
@@ -55,9 +56,17 @@ fn transaction_refusal(
         return Some(unreadable("reference-transaction", line));
     };
     if let (HookValue::Oid(old), HookValue::Oid(new)) = (old, new) {
-        if (old == new && !old.is_zero()) || pack_line(packs, refname, &old, &new) || intended(moves, refname, old, new) {
+        if pack_line(packs, refname, &old, &new) {
             return None;
         }
+        if refname.starts_with(EVIDENCE) {
+            return evidence_refusal(refname, moves, old, new);
+        }
+        if (old == new && !old.is_zero()) || intended(moves, refname, old, new) {
+            return None;
+        }
+    } else if refname.starts_with(EVIDENCE) {
+        return Some(refuse_record(refname));
     }
     branch_refusal(refname, refs, protected, || format!("only Wuji moves {refname}"))
 }
@@ -69,10 +78,18 @@ fn push_refusal(line: &str, refs: &LandRefs, protected: &[String], moves: &[RefM
     let (Ok(new), Ok(old)) = (Oid::parse(local_oid), Oid::parse(remote_oid)) else {
         return Some(unreadable("pre-push", line));
     };
+    if remote_ref.starts_with(EVIDENCE) {
+        return evidence_refusal(remote_ref, moves, old, new);
+    }
     if intended(moves, remote_ref, old, new) {
         return None;
     }
     branch_refusal(remote_ref, refs, protected, || format!("only Wuji pushes {remote_ref} to {}", refs.remote))
+}
+
+fn evidence_refusal(refname: &str, moves: &[RefMove], old: Oid, new: Oid) -> Option<GuardVerdict> {
+    let created = old.is_zero() && !new.is_zero() && intended(moves, refname, old, new);
+    (!created).then(|| refuse_record(refname))
 }
 
 fn branch_refusal(
@@ -90,6 +107,10 @@ fn branch_refusal(
         owner: "whoever publishes this repository".into(),
         next: format!("move it forward with `ccwuji promote {branch} <commit>`"),
     })
+}
+
+fn refuse_record(refname: &str) -> GuardVerdict {
+    refuse(format!("only Wuji creates {refname}; an evidence record is never moved or deleted"))
 }
 
 fn refuse(why: String) -> GuardVerdict {

@@ -1,7 +1,5 @@
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SnapshotTarget {
-    pub zone: String,
-    pub request: String,
-    pub attempt: Option<u32>,
-    pub actor: String,
+pub enum SnapshotTarget {
+    Request { zone: String, request: String, attempt: Option<u32>, actor: String },
+    Checkout { branch: String, actor: String },
 }

@@ -3,14 +3,27 @@ use crate::snapshot_ref_name;
 use crate::{SnapshotError, SnapshotTarget};
 
 fn target(zone: &str, request: &str, attempt: Option<u32>) -> SnapshotTarget {
-    SnapshotTarget { zone: zone.to_string(), request: request.to_string(), attempt, actor: "agent-a".to_string() }
+    SnapshotTarget::Request {
+        zone: zone.to_string(),
+        request: request.to_string(),
+        attempt,
+        actor: "agent-a".to_string(),
+    }
 }
 
-fn refusal(zone: &str, request: &str, attempt: Option<u32>) -> String {
-    match snapshot_ref_name(&target(zone, request, attempt)) {
+fn checkout(branch: &str) -> SnapshotTarget {
+    SnapshotTarget::Checkout { branch: branch.to_string(), actor: "agent-a".to_string() }
+}
+
+fn refusal_of(target: &SnapshotTarget) -> String {
+    match snapshot_ref_name(target) {
         Err(SnapshotError::BadTarget { reason }) => reason,
         other => panic!("expected BadTarget, got {other:?}"),
     }
+}
+
+fn refusal(zone: &str, request: &str, attempt: Option<u32>) -> String {
+    refusal_of(&target(zone, request, attempt))
 }
 
 #[test]
@@ -85,4 +98,34 @@ fn refuses_a_request_with_a_slash_with_an_attempt_naming_it_and_its_text() {
 #[test]
 fn refuses_attempt_zero_naming_it_and_its_value() {
     assert!(refusal("snapshot", "r1", Some(0)).contains("attempt 0"));
+}
+
+#[test]
+fn names_a_checkout_ref_from_its_branch() {
+    assert_eq!(snapshot_ref_name(&checkout("refs/heads/main")).unwrap(), "refs/wuji/checkout-snap/main");
+}
+
+#[test]
+fn names_a_checkout_ref_whose_branch_holds_a_slash() {
+    assert_eq!(
+        snapshot_ref_name(&checkout("refs/heads/feature/login")).unwrap(),
+        "refs/wuji/checkout-snap/feature/login"
+    );
+}
+
+#[test]
+fn refuses_an_empty_checkout_branch_naming_it() {
+    assert!(refusal_of(&checkout("")).contains("branch"));
+}
+
+#[test]
+fn refuses_a_checkout_branch_without_refs_heads_naming_it_and_its_text() {
+    let reason = refusal_of(&checkout("refs/tags/v1"));
+    assert!(reason.contains("branch"));
+    assert!(reason.contains("refs/tags/v1"));
+}
+
+#[test]
+fn refuses_refs_heads_alone_naming_the_branch() {
+    assert!(refusal_of(&checkout("refs/heads/")).contains("branch"));
 }
