@@ -78,10 +78,6 @@ fn guard_rows() -> Vec<(&'static str, LandCall)> {
             refs: refs(), chain: Some("hooks/chain".into()), protected: vec!["stable".into()],
         }),
         ("guard_uninstall", GuardUninstall),
-        ("read_guard_evidence", ReadGuardEvidence {
-            hook: GuardHook::ReferenceTransaction { state: "prepared".into() }, input: "evidence input".into(),
-            refs: refs(),
-        }),
         ("read_guard_packs", ReadGuardPacks {
             hook: GuardHook::PrePush { remote: "origin".into(), url: "url".into(), push_urls: None },
             input: "packs input".into(), refs: refs(), protected: vec!["stable".into()],
@@ -131,8 +127,8 @@ fn calls() {
     let _ = land.record_evidence("Bad Name", &oid("6"), "ann", "passed", None);
     let rows = [squash_rows(), publish_rows(), guard_rows(), evidence_rows()].concat();
     let calls = land.calls();
-    assert_eq!(rows.len(), 43);
-    assert_eq!(calls.len(), 43);
+    assert_eq!(rows.len(), 42);
+    assert_eq!(calls.len(), 42);
     for ((label, expected), call) in rows.into_iter().zip(calls) {
         assert_eq!(call, expected, "{label}");
     }

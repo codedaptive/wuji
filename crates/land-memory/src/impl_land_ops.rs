@@ -8,7 +8,7 @@ use wuji_types::{
     EvidenceFile, EvidenceGap, EvidenceRule, EvidenceStage, GitError, GuardChainState, GuardError, GuardFile,
     GuardHook, GuardRemoved, GuardState, HookedCommitFilesCommitError, HookedCommitSquashError, HooksPathError,
     HotfixJudged, HotfixRule, LandError, LandRefs, LandingRequest, LandingStateError, Oid, OpenRequest,
-    OriginEvidence, PromoteError, Promoted, PublishJudged, PublishRecordedError, Receipts, RecordEvidenceAnswer,
+    PromoteError, Promoted, PublishJudged, PublishRecordedError, Receipts, RecordEvidenceAnswer,
     RefFacts, RereviewAnswer, RereviewError, ResolvedLandAnswer, Restored, Settled, Squash, SquashAnswer,
     SquashError, SquashPart, SquashPartAnswer, SquashPartError, SquashRequestAnswer, SquashRequestError,
     TestCommand, WithdrawAnswer, WithdrawError, WouldMerge, WouldMergeWith, ZoneMove, ZonePauseError,
@@ -182,13 +182,6 @@ impl LandOps for LandMemory {
     }
     fn guard_uninstall(&self) -> Result<GuardRemoved, GuardError> {
         record_and_take!(self, "guard_uninstall", GuardUninstall)
-    }
-    fn read_guard_evidence(
-        &self, hook: &GuardHook, input: &str, refs: &LandRefs,
-    ) -> Result<Vec<OriginEvidence>, GitError> {
-        record_and_take!(self, "read_guard_evidence", ReadGuardEvidence {
-            hook: hook.clone(), input: input.to_string(), refs: refs.clone(),
-        })
     }
     fn read_guard_packs(
         &self, hook: &GuardHook, input: &str, refs: &LandRefs, protected: &[String],

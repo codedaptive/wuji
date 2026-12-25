@@ -9,7 +9,7 @@ use wuji_types::{
     BisectReport, ChainError, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceFile,
     EvidenceGap, EvidenceRule, EvidenceStage, GitError, GuardChainState, GuardError, GuardFile, GuardHook,
     GuardRemoved, GuardState, HookedCommitFilesCommitError, HookedCommitSquashError, HooksPathError, HotfixJudged,
-    HotfixRule, LandError, LandRefs, LandingRequest, LandingStateError, Oid, OpenRequest, OriginEvidence,
+    HotfixRule, LandError, LandRefs, LandingRequest, LandingStateError, Oid, OpenRequest,
     PromoteError, Promoted, PublishJudged, PublishRecordedError, Receipts, RecordEvidenceAnswer, RefFacts,
     RereviewAnswer, RereviewError, ResolvedLandAnswer, Restored, Settled, Squash, SquashAnswer, SquashError,
     SquashPart, SquashPartAnswer, SquashPartError, SquashRequestAnswer, SquashRequestError, TestCommand,
@@ -190,12 +190,6 @@ where
 
     fn guard_uninstall(&self) -> Result<GuardRemoved, GuardError> {
         crate::guard_uninstall(self.git, self.fs)
-    }
-
-    fn read_guard_evidence(
-        &self, hook: &GuardHook, input: &str, refs: &LandRefs,
-    ) -> Result<Vec<OriginEvidence>, GitError> {
-        crate::read_guard_evidence(self.git, hook, input, refs)
     }
 
     fn read_guard_packs(

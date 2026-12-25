@@ -10,7 +10,7 @@ use wuji_api::LandOps;
 use wuji_types::{
     Backup, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectAnswer, BisectNotFound, BisectReport,
     CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceGap, EvidenceStage, GuardChainState,
-    GuardFile, GuardHook, GuardRemoved, GuardState, HookState, HotfixJudged, OriginEvidence, Promoted, PublishJudged,
+    GuardFile, GuardHook, GuardRemoved, GuardState, HookState, HotfixJudged, Promoted, PublishJudged,
     Receipts, RecordEvidenceAnswer, RefFacts, RereviewAnswer, ResolvedLandAnswer, Restored, SquashAnswer, SquashPart,
     SquashPartAnswer, SquashRequestAnswer, TestCommand, WithdrawAnswer, WouldMerge, WouldMergeWith, ZoneMove,
     ZoneResolved,
@@ -88,8 +88,6 @@ fn guard(land: &LandMemory) {
     assert!(land.guard_install_chained(&refs, None, &[]).is_ok(), "guard_install_chained");
     let removed = GuardRemoved { removed: vec!["pre-push".into()], chain: None, hooks_path: None, shared: None };
     assert_eq!(land.guard_uninstall().unwrap(), removed, "guard_uninstall");
-    let evidence = OriginEvidence { old: None, new: oid("4"), backward: true, names: vec!["unit".into()] };
-    assert_eq!(land.read_guard_evidence(&hook, "i", &refs).unwrap(), vec![evidence], "read_guard_evidence");
     let facts = RefFacts { refname: "refs/heads/main".into(), resolved: None, packed: Some(oid("5")) };
     assert_eq!(land.read_guard_packs(&hook, "i", &refs, &[]).unwrap(), vec![facts], "read_guard_packs");
     let rewritten = vec![PathBuf::from("hooks/pre-push")];
@@ -188,7 +186,6 @@ fn no_answer_left_panics_naming_the_method() {
         "LandMemory: no answer set for guard_chain_status",
         "LandMemory: no answer set for guard_install_chained",
         "LandMemory: no answer set for guard_uninstall",
-        "LandMemory: no answer set for read_guard_evidence",
         "LandMemory: no answer set for read_guard_packs",
         "LandMemory: no answer set for rewrite_old_guard_hooks",
         "LandMemory: no answer set for record_evidence",

@@ -3,7 +3,7 @@ use crate::LandMemoryAnswer::{self, *};
 use wuji_types::{
     self as types, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectAnswer, BisectNotFound, BisectReport,
     CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceGap, GuardChainState, GuardFile, GuardRemoved,
-    GuardState, HookState, HotfixJudged, OriginEvidence, Promoted, PublishJudged, RecordEvidenceAnswer, RefFacts,
+    GuardState, HookState, HotfixJudged, Promoted, PublishJudged, RecordEvidenceAnswer, RefFacts,
     RereviewAnswer, ResolvedLandAnswer, Restored, SquashAnswer, SquashPartAnswer, SquashRequestAnswer,
     WithdrawAnswer, ZoneMove, ZoneResolved,
 };
@@ -45,9 +45,6 @@ pub(crate) fn every_answer() -> Vec<LandMemoryAnswer> {
         GuardUninstall(Ok(GuardRemoved {
             removed: vec!["pre-push".into()], chain: None, hooks_path: None, shared: None,
         })),
-        ReadGuardEvidence(Ok(vec![OriginEvidence {
-            old: None, new: oid("4"), backward: true, names: vec!["unit".into()],
-        }])),
         ReadGuardPacks(Ok(vec![RefFacts { refname: "refs/heads/main".into(), resolved: None, packed: Some(oid("5")) }])),
         RewriteOldGuardHooks(Ok(vec!["hooks/pre-push".into()])),
         RecordEvidence(Ok(RecordEvidenceAnswer::Recorded { refname: "refs/evidence/unit".into() })),

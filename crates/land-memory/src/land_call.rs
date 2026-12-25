@@ -47,7 +47,6 @@ pub enum LandCall {
     GuardChainStatus,
     GuardInstallChained { refs: LandRefs, chain: Option<String>, protected: Vec<String> },
     GuardUninstall,
-    ReadGuardEvidence { hook: GuardHook, input: String, refs: LandRefs },
     ReadGuardPacks { hook: GuardHook, input: String, refs: LandRefs, protected: Vec<String> },
     RewriteOldGuardHooks,
     RecordEvidence { name: String, commit: Oid, actor: String, detail: String, file: Option<EvidenceFile> },
