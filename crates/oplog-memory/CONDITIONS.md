@@ -89,6 +89,9 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 - Close an unmoved intent once as Failed with NotMoved — src/recover_tests.rs::recover[false]
 - Leave a half-moved intent open and report Mixed with every move and actual on each recovery — src/recover_tests.rs::recover_mixed[alone]
 - Close a later unmoved intent as Failed even when the first answers Mixed — src/recover_tests.rs::recover_mixed[beside_failed]
+- On a Mixed intent, answer RecoverStopped with that intent left open; closed holds the intents it closed, in log order — src/recover_tests.rs::recover_mixed[beside_failed_and_done]
+- On a release failure after intents settle, answer the lock error with their records in closed — src/recover_tests.rs::recover_release_fault
+- Answer a queued failure with closed empty — src/log_memory_fail_once_tests.rs::fail_once
 - Leave a remote-marked intent open, moved or not — src/recover_tests.rs::recover_leaves_remote_intent[not moved alone], src/recover_tests.rs::recover_leaves_remote_intent[moved alone]
 - Close an unmarked intent and leave a remote-marked intent beside it open — src/recover_tests.rs::recover_leaves_remote_intent[not moved beside unmarked], src/recover_tests.rs::recover_leaves_remote_intent[moved beside unmarked]
 
