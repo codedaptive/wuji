@@ -105,7 +105,7 @@ fn refusal(run: &RequestRun, error: &JoinRunError, moved: Option<&str>) -> Repor
         JoinRunError::NothingToResolve { .. } => with_settled(report, &[], "zone"),
         JoinRunError::Replay(JoinError::PausedOffLine { tip, .. }) => match ::join::paused_join(&System, git_dir) {
             Ok(Some(paused)) => {
-                with_fresh_replay(report, tip, &paused.files, &git_dir.join("wuji-join.json"), "ccwuji join")
+                with_fresh_replay(report, tip, &paused.files, &::join::join_state_path(git_dir), "ccwuji join")
             }
             _ => report,
         },
