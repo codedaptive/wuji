@@ -179,11 +179,11 @@ fn status_rejects_arguments_and_reads_zone_and_attempt_folders_before_mutation()
     assert_eq!(zone.text("next"), "nothing to resolve here");
     assert_eq!(before(&f, &f.request), old);
     let attempts = f.root.join("attempts");
-    let files = oplog_files::Files::at(&f.common);
-    let log = oplog::Log::new(&f.git, files.store());
-    log.recover().unwrap();
-    folders::make_attempts_waiting(&setup(&f.git, &attempts), &log, "core", "task", &["src".into()], 1, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
-        .unwrap();
+    with_op_log(&f.git, &f.common, |log| {
+        log.recover().unwrap();
+        folders::make_attempts_waiting(&setup(&f.git, &attempts), log, "core", "task", &["src".into()], 1, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
+            .unwrap();
+    });
     let attempt = attempts.join("try-1"); let old = before(&f, &attempt);
     check(f.command(&attempt, &["--json", "status"]).output().unwrap(), "status", 0, "saved");
     assert_eq!(before(&f, &attempt), old);
