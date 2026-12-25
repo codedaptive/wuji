@@ -1,10 +1,12 @@
 // codechi:test zit
 use super::attempt_support::{worktrees, Attempts};
-use super::maintenance_support::{caller, Removal, ACTOR, ORIGIN};
+use super::maintenance_support::{caller, child, refs, Removal, ACTOR, BRANCH, ORIGIN, SNAP};
 use super::set_aside_support::{set_aside_files, siblings};
 use crate::support::{folder_log, write, Fixture};
-use wuji_types::{FolderError, FsEntryKind, GitError, Op, OpPhase, Removed, SetAside};
+use wuji_types::{FolderError, FsEntryKind, GitError, Op, OpPhase, OplogError, Removed, SetAside, SetAsideSwept};
+use std::io::{Error, ErrorKind};
 use std::path::{Path, PathBuf};
+use system_memory::{Memory, Method};
 use wuji_api::{FileSystem, LogOps};
 
 pub(super) fn gone(f: &Fixture, path: &Path) -> bool {
@@ -18,6 +20,33 @@ pub(super) fn is_folder(f: &Fixture, path: &Path) -> bool {
 fn remove_set_aside(m: &Removal) -> Result<(Removed, Vec<SetAside>), FolderError> {
     caller(&m.f, || folders::remove_set_aside(
         m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR, crate::FOLDERS_WAIT))
+}
+
+fn one_set_aside(m: &Removal) -> SetAside {
+    let (_, aside) = remove_set_aside(m).unwrap();
+    assert_eq!(aside.len(), 1);
+    aside.into_iter().next().unwrap()
+}
+
+fn sweep(m: &Removal) -> SetAsideSwept {
+    folders::sweep_set_aside(m.f.git, folder_log!(m.f), &*m.f.files).unwrap()
+}
+
+fn assert_git_refusal_leaves_the_folder_in_place(m: &Removal) {
+    let refusal = GitError::refusal(vec![], "the worktree cannot be removed");
+    m.f.git.fail_once("worktree_remove", refusal.clone());
+    let before_worktrees = worktrees(m.f.git);
+    let before_refs = refs(m.f.git);
+    let lock = m.git_dir.join("locked");
+    let FolderError::Git(error) = remove_set_aside(m).unwrap_err() else { panic!("expected git refusal") };
+    assert_eq!(error, refusal);
+    assert!(is_folder(&m.f, &m.folder));
+    assert_eq!(m.f.files.read(&m.folder.join("kit/zone/file")).unwrap().unwrap(), b"zone\n");
+    assert_eq!(worktrees(m.f.git), before_worktrees);
+    assert_eq!(refs(m.f.git), before_refs);
+    assert_eq!(m.f.files.read(&lock).unwrap().unwrap(), b"ccwuji folder\n");
+    assert!(siblings(&m.f, &m.folder).is_empty());
+    assert!(set_aside_files(&m.f).is_empty());
 }
 
 fn assert_attempts_set_aside_then_finished(a: &Attempts, aside: &[SetAside]) {
@@ -81,18 +110,99 @@ fn remove_refuses_untracked_file_without_moving_folder() {
 fn remove_with_modules_runs_gits_remove_in_place_which_refuses() {
     let m = Removal::new();
     m.f.files.create_dir_all(&m.git_dir.join("modules")).unwrap();
-    let refusal = GitError::refusal(vec![], "the worktree holds submodules");
-    m.f.git.fail_once("worktree_remove", refusal.clone());
-    let before_worktrees = worktrees(m.f.git);
-    let lock = m.git_dir.join("locked");
-    let FolderError::Git(error) = remove_set_aside(&m).unwrap_err() else { panic!("expected git refusal") };
-    assert_eq!(error, refusal);
+    assert_git_refusal_leaves_the_folder_in_place(&m);
+}
+
+#[test]
+fn git_refusal_after_the_rename_puts_the_folder_back_with_nothing_set_aside() {
+    assert_git_refusal_leaves_the_folder_in_place(&Removal::new());
+}
+
+#[test]
+fn remove_refuses_conflicted_changed_and_untracked_paths_together() {
+    let m = Removal::new();
+    m.f.git.mark_unmerged(&m.folder, &["kit/zone/conflict"]).unwrap();
+    write(&m.f, &m.folder, "kit/zone/file", b"changed\n");
+    write(&m.f, &m.folder, "kit/zone/untracked", b"unsaved\n");
+    let FolderError::MoveRefused { path, mut paths } = remove_set_aside(&m).unwrap_err() else { panic!("expected MoveRefused") };
+    paths.sort();
+    assert_eq!(path, m.folder);
+    assert_eq!(paths, ["kit/zone/conflict", "kit/zone/file", "kit/zone/untracked"].map(PathBuf::from));
     assert!(is_folder(&m.f, &m.folder));
-    assert_eq!(m.f.files.read(&m.folder.join("kit/zone/file")).unwrap().unwrap(), b"zone\n");
-    assert_eq!(worktrees(m.f.git), before_worktrees);
-    assert_eq!(m.f.files.read(&lock).unwrap().unwrap(), b"ccwuji folder\n");
     assert!(siblings(&m.f, &m.folder).is_empty());
     assert!(set_aside_files(&m.f).is_empty());
+}
+
+#[test]
+fn remove_in_place_when_the_folder_cannot_be_renamed_leaves_no_record() {
+    let m = Removal::new();
+    m.f.files.fail_once(Method::Rename, ErrorKind::PermissionDenied.into());
+    assert_eq!(remove_set_aside(&m).unwrap(), (Removed::Present { kept: None }, vec![]));
+    assert!(gone(&m.f, &m.folder));
+    assert!(!worktrees(m.f.git).iter().any(|(path, _)| *path == m.folder));
+    assert!(siblings(&m.f, &m.folder).is_empty());
+    assert!(set_aside_files(&m.f).is_empty());
+}
+
+#[test]
+fn remove_whose_refs_moved_after_the_step_leaves_the_files_for_the_sweep() {
+    let m = Removal::new();
+    m.snapshot();
+    let other = child(&m.f, "newer snapshot");
+    m.f.git.move_ref_before("update_refs", 0, SNAP, Some(other.clone()));
+    let error = remove_set_aside(&m).unwrap_err();
+    assert!(matches!(&error, FolderError::RemovedRefsLeft { path, branch, moved, at }
+        if *path == m.folder && branch == BRANCH && moved == SNAP && at.as_ref() == Some(&other)), "{error:?}");
+    let left = siblings(&m.f, &m.folder);
+    assert_eq!(left.len(), 1);
+    assert_eq!(m.f.files.read(&left[0].join("kit/zone/file")).unwrap().unwrap(), b"zone\n");
+    assert_eq!(set_aside_files(&m.f).len(), 1);
+    let swept = sweep(&m);
+    assert_eq!(swept.deleted, left);
+    assert!(swept.left.is_empty());
+    assert!(gone(&m.f, &left[0]));
+    assert!(set_aside_files(&m.f).is_empty());
+}
+
+fn finishing(files: &Memory, names: [&str; 3]) -> [SetAside; 3] {
+    names.map(|name| {
+        let entry = SetAside { path: Path::new("/finish").join(name), file: Path::new("/finish/records").join(name) };
+        files.write_whole(&entry.file, b"record\n").unwrap();
+        entry
+    })
+}
+
+#[test]
+fn finish_deletes_links_unfollowed_and_counts_a_missing_path_as_deleted() {
+    let files = Memory::new();
+    let kept = Path::new("/finish/outside/keep");
+    files.write_whole(kept, b"keep\n").unwrap();
+    let aside = finishing(&files, ["link", "folder", "missing"]);
+    files.make_link(Path::new("outside"), &aside[0].path);
+    files.write_whole(&aside[1].path.join("inner"), b"inner\n").unwrap();
+    files.make_link(Path::new("../outside"), &aside[1].path.join("out"));
+    assert!(folders::finish_set_aside(&files, &aside).is_empty());
+    for entry in &aside {
+        assert!(files.entry(&entry.path).unwrap().is_none(), "{entry:?}");
+        assert!(files.entry(&entry.file).unwrap().is_none(), "{entry:?}");
+    }
+    assert_eq!(files.read(kept).unwrap().unwrap(), b"keep\n");
+}
+
+#[test]
+fn finish_goes_on_past_failures_and_names_each_with_its_record_kept() {
+    let files = Memory::new();
+    let aside = finishing(&files, ["first", "second", "third"]);
+    for entry in &aside { files.write_whole(&entry.path.join("data"), b"data\n").unwrap(); }
+    files.fail_once(Method::RemoveTree, ErrorKind::PermissionDenied.into());
+    files.fail_entry_at(aside[2].path.clone(), ErrorKind::PermissionDenied);
+    let left = folders::finish_set_aside(&files, &aside);
+    assert_eq!(left.iter().map(|l| &l.path).collect::<Vec<_>>(), [&aside[0].path, &aside[2].path]);
+    for l in &left { assert_eq!(l.why, "permission denied"); }
+    for (entry, stays) in aside.iter().zip([true, false, true]) {
+        assert_eq!(files.read(&entry.path.join("data")).unwrap().is_some(), stays, "{entry:?}");
+        assert_eq!(files.read(&entry.file).unwrap().is_some(), stays, "{entry:?}");
+    }
 }
 
 fn remove_with_module_links(hops: usize, target_exists: bool, set_aside: bool) {
@@ -161,6 +271,86 @@ fn sweep_finishes_an_interrupted_deletion() {
     assert!(swept.left.is_empty());
     assert!(gone(&m.f, &aside[0].path));
     assert!(gone(&m.f, &aside[0].file));
+}
+
+#[test]
+fn sweep_goes_on_past_unreadable_records() {
+    let m = Removal::new();
+    let aside = one_set_aside(&m);
+    let bad = ["a-bad", "z-bad"].map(|name| m.f.common.join("wuji/set-aside").join(name));
+    for file in &bad { m.f.files.write_whole(file, b"not a record\n").unwrap(); }
+    let swept = sweep(&m);
+    assert_eq!(swept.deleted, vec![aside.path]);
+    assert_eq!(swept.left.iter().map(|l| &l.path).collect::<Vec<_>>(), [&bad[0], &bad[1]]);
+    assert_eq!(set_aside_files(&m.f), bad);
+}
+
+#[test]
+fn sweep_deletes_a_closed_ops_folder_while_another_op_with_its_key_is_open() {
+    let m = Removal::new();
+    let aside = one_set_aside(&m);
+    let open = Op {
+        op_id: m.f.log.new_op_id(), key: format!("folders:remove:{BRANCH}@{}", m.f.head), kind: "folder-remove".into(),
+        actor: ACTOR.into(), reason: "test".into(), at: m.f.log.unix_now(), moves: vec![],
+    };
+    let record = String::from_utf8(m.f.files.read(&aside.file).unwrap().unwrap()).unwrap();
+    assert!(record.contains(&format!("\nkey {}\n", open.key)), "{record}");
+    m.f.log.set_open_intent(&open, &[]);
+    let swept = sweep(&m);
+    assert_eq!(swept.deleted, vec![aside.path]);
+    assert!(swept.left.is_empty());
+    assert!(set_aside_files(&m.f).is_empty());
+}
+
+#[test]
+fn sweep_drops_the_record_of_a_missing_path_and_deletes_a_link_unfollowed() {
+    for link in [false, true] {
+        let m = Removal::new();
+        let aside = one_set_aside(&m);
+        let outside = m.f.top.join("outside");
+        write(&m.f, &outside, "keep", b"keep\n");
+        m.f.files.remove_tree(&aside.path).unwrap();
+        if link { m.f.files.make_link(Path::new("outside"), &aside.path); }
+        let swept = sweep(&m);
+        assert_eq!(swept.deleted, if link { vec![aside.path.clone()] } else { vec![] });
+        assert!(swept.left.is_empty(), "link={link}");
+        assert!(gone(&m.f, &aside.path), "link={link}");
+        assert!(gone(&m.f, &aside.file), "link={link}");
+        assert_eq!(m.f.files.read(&outside.join("keep")).unwrap().unwrap(), b"keep\n", "link={link}");
+    }
+}
+
+#[test]
+fn sweep_names_each_failure_in_left_and_keeps_the_record() {
+    for case in ["list", "open intent", "delete", "record"] {
+        let m = Removal::new();
+        let aside = one_set_aside(&m);
+        let denied = || Error::from(ErrorKind::PermissionDenied);
+        let named = match case {
+            "list" => {
+                m.f.files.fail_once(Method::List, denied());
+                m.f.common.join("wuji/set-aside")
+            }
+            "open intent" => {
+                m.f.log.fail_once("open_intent", OplogError::Git(GitError::refusal(vec![], "log read refused")));
+                aside.file.clone()
+            }
+            "delete" => {
+                m.f.files.fail_once(Method::RemoveTree, denied());
+                aside.path.clone()
+            }
+            _ => {
+                m.f.files.fail_once(Method::RemoveFile, denied());
+                aside.path.clone()
+            }
+        };
+        let swept = sweep(&m);
+        assert!(swept.deleted.is_empty(), "{case}");
+        assert_eq!(swept.left.iter().map(|l| &l.path).collect::<Vec<_>>(), [&named], "{case}");
+        assert!(!swept.left[0].why.is_empty(), "{case}");
+        assert!(!gone(&m.f, &aside.file), "{case}");
+        assert_eq!(gone(&m.f, &aside.path), case == "record", "{case}");
+    }
 }
 
 #[test]
