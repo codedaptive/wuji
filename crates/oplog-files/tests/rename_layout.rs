@@ -1,7 +1,7 @@
 // codechi:test zit
 mod support;
 use support::Owner;
-use oplog_files::{move_store_folder as move_folder, old_folder_left as left, FolderMoved};
+use oplog_files::{move_store_folder as move_folder, old_folder_left as left, Files, FolderMoved};
 use std::fs;
 use wuji_types::RenameError;
 
@@ -97,10 +97,15 @@ fn old_folder_left() {
     let common = &owner.common;
     let old = common.join("mortar");
     assert_eq!(left(common), None);
+    assert_eq!(Files::at(common).store().old_folder_left, None);
     fs::create_dir(&old).unwrap();
     assert_eq!(left(common), Some(old.clone()));
+    assert_eq!(Files::at(common).store().old_folder_left, Some(old.as_path()));
+    assert_eq!(Files::of_lock(&common.join("wuji/locks/land.lock")).store().old_folder_left, None);
     fs::create_dir(common.join("wuji")).unwrap();
     assert_eq!(left(common), None);
+    assert_eq!(Files::at(common).store().old_folder_left, None);
     fs::remove_dir(old).unwrap();
     assert_eq!(left(common), None);
+    assert_eq!(Files::at(common).store().old_folder_left, None);
 }

@@ -1,8 +1,8 @@
 // codechi:test zut
 use crate::seeded::{line, movement, record};
 use crate::support::StandIns;
-use oplog::{encode_marked_record, read_marked_log_in};
-use wuji_types::{open_marked_intents, IntentClose, OpPhase::*, OpResult, OplogError};
+use oplog::read_marked_log_in;
+use wuji_types::{encode_marked_record, open_marked_intents, IntentClose, OpPhase::*, OpResult, OplogError};
 
 const A: &str = "refs/wuji/a";
 const B: &str = "refs/wuji/b";

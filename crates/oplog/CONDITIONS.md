@@ -55,12 +55,6 @@
 - Encode the store's 128 random bits in order — tests/oplog/change_id.rs::new_change_id_in
 - Return Random naming the entropy failure — tests/oplog/change_id.rs::new_change_id_in
 
-## history_matches
-
-- Match any exact moved ref, not prefixes or missing moves — src/history/history_matches_tests.rs::ref_matches_the_second_of_two_moves[Ref("refs/heads/landing".into())]
-- Match exact case-sensitive keys — src/history/history_matches_tests.rs::ref_matches_the_second_of_two_moves[Key("LAND:A".into())]
-- Match exact actors — src/history/history_matches_tests.rs::ref_matches_the_second_of_two_moves[Actor("agent-a".into())]
-
 ## history_in
 
 - Return matching records in log order and skip the torn tail when filtering by key — tests/oplog/history.rs::history_in[Key("k".into())]
@@ -109,15 +103,6 @@
 - Omit empty values — tests/oplog/public_appenders.rs::valued_lines[vec![]]
 - Write caller pairs in order — tests/oplog/public_appenders.rs::valued_lines[pairs()]
 - Refuse a held log without writing — tests/oplog/public_appenders.rs::append_past_bound_refuses_naming_holder_without_writing[append_valued_record_in(f.memory.store(), &record, &pairs())]
-
-## find_done_record
-
-- Pick the first done for the exact key — src/apply/find_done_record_tests.rs::finds_the_done_record_with_the_key[5]
-- Empty log, other keys, intents and failures yield none — src/apply/find_done_record_tests.rs::finds_the_done_record_with_the_key[3]
-
-## find_local_done_in (wuji_types, as oplog uses it)
-
-- Answer the first done record with the key and no remote mark, passing over remote, failed, intent and key-prefix records — src/apply/find_local_done_tests.rs
 
 ## new_op_id_in
 
@@ -221,18 +206,6 @@
 - Copy the caller and every move without a result — src/store/intent_record_tests.rs::intent_holds_every_planned_move
 - Allow an empty move list — src/store/intent_record_tests.rs::op_with_no_moves_gives_intent_with_no_moves
 
-## encode_marked_record
-
-- Encode a single line preserving an unmarked intent — src/store/marked/encode_marked_record_tests.rs::encoded_records_read_back[(push(OpPhase::Intent, None), Vec::new(), None)]
-- Encode a single line preserving a refusal with an escaped newline — src/store/marked/encode_marked_record_tests.rs::encoded_records_read_back[push(OpPhase::Failed, Some(OpResult::StepRefused { why: "a\nb".into() }))]
-- Encode a single line preserving a stale result with no actual value — src/store/marked/encode_marked_record_tests.rs::encoded_records_read_back[push(OpPhase::Failed, Some(OpResult::Stale { refname: "refs/x".into(), actual: None }))]
-- Encode a single line preserving an intent with a remote — src/store/marked/encode_marked_record_tests.rs::encoded_records_read_back[(push(OpPhase::Intent, None), Vec::new(), Some("origin"))]
-- Encode a single line preserving a move and its folder tree value — src/store/marked/encode_marked_record_tests.rs::encoded_records_read_back[moved.clone()]
-- Encode a single line preserving a move, escaped values and remote text — src/store/marked/encode_marked_record_tests.rs::encoded_records_read_back[moved]
-- Encode a single line preserving a NotMoved result, duplicate pairs and an empty remote — src/store/marked/encode_marked_record_tests.rs::encoded_records_read_back[push(OpPhase::Failed, Some(OpResult::NotMoved { refs: Vec::new() }))]
-- Omit absent remote and empty values — src/store/marked/encode_marked_record_tests.rs::a_mark_goes_after_the_values
-- Place a supplied remote last — src/store/marked/encode_marked_record_tests.rs::a_mark_goes_after_the_values
-
 ## read_marked_log_in
 
 - Missing or empty log has no records — tests/oplog/marked_lines.rs::read_marks
@@ -250,11 +223,6 @@
 
 - Keep ordered pairs, default absent values to empty and retain torn lines — tests/oplog/marked_lines.rs::valued
 - Reject malformed values and unreadable lines — tests/oplog/marked_lines.rs::bad_lines[read_valued_log_in(store).unwrap_err()]
-
-## read_ref_value
-
-- Full name returns its value or absence — tests/oplog/ref_names.rs::full_name
-- Report a git refusal as Git — tests/oplog/ref_names.rs::full_name
 
 ## apply_protected_in
 
@@ -303,38 +271,12 @@
 - Failed appends NotMoved naming only the supplied refs, including absences — tests/oplog/recovery.rs::close_intent_in[IntentClose::Failed { refs: refs.clone() }]
 - Unknown and already closed ids answer NotOpen without writing — tests/oplog/recovery.rs::close_intent_in["missing"]
 
-## recovery_close_valued
-
-- Done keeps ordered values and stamps the closing time and Moved — src/recover/recovery_close_valued_tests.rs::done_closes_as_done_moved_keeping_the_values_in_order
-- Failed keeps ordered values and records actual refs as NotMoved — src/recover/recovery_close_valued_tests.rs::failed_closes_as_failed_not_moved_keeping_the_values_in_order
-- Mixed refuses with the id, key and actual refs — src/recover/recovery_close_valued_tests.rs::mixed_is_the_mixed_refusal_naming_op_key_and_refs
-
 ## open_intent_in
 
 - Skip torn lines and other ids to return the newest matching intent's moves — tests/oplog/open_intent_tail.rs::open_intent_tail_matches_whole_log["open"]
 - Done, failed and unknown ids answer none — tests/oplog/open_intent_tail.rs::open_intent_tail_matches_whole_log["done"]
 - Refuse unreadable lines met before the match without a line number — tests/oplog/open_intent_tail.rs::open_intent_tail_stops_before_early_malformed_line
 - Stop at the match without reading older unreadable lines — tests/oplog/open_intent_tail.rs::open_intent_tail_stops_before_early_malformed_line
-
-## check_restore_ref_names
-
-- Accept full valid names — tests/oplog/restore_ref_names.rs::a_well_formed_full_name_passes
-- Name the bad move for empty, NUL or non-refs names — tests/oplog/restore_ref_names.rs::the_first_refused_name_after_a_good_one_is_named["refs/heads/nu\0l"]
-- Name the first ref refused by git's format check — tests/oplog/restore_ref_names.rs::the_first_refused_name_after_a_good_one_is_named["refs/heads/a..b"]
-
-## find_undo_target
-
-- Select the last done op matching any whole name, including an undo — src/undo/find_undo_target_tests.rs::picks_the_last_of_several[scope(&["refs/a", "refs/b"])]
-- Ignore intent and failed records — src/undo/find_undo_target_tests.rs::picks_the_last_of_several[scope(&["refs/a"])]
-- No match or empty scope gives none — src/undo/find_undo_target_tests.rs::picks_the_last_of_several[scope(&["refs/ab"])]
-
-## plan_restore
-
-- Use the last done value through the closing record — src/undo/plan_restore_tests.rs::restores_to_what_the_ops_closing_record_left[("pivot", vec![now(MAIN, Some(C)), now(MAIN, Some(A))], vec![mv(MAIN, Some(C), B)])]
-- Without an earlier move use the first later done move's old value — src/undo/plan_restore_tests.rs::restores_to_what_the_ops_closing_record_left[("pivot", vec![now(OTHER, Some(B))], vec![mv(OTHER, Some(B), ZERO)])]
-- Plan creates and deletions, omitting duplicates and unchanged values — src/undo/plan_restore_tests.rs::restores_to_what_the_ops_closing_record_left["failed"]
-- Refuse an unknown id even without refs — src/undo/plan_restore_tests.rs::unknown_op_even_with_nothing_current
-- Name a ref with no known value — src/undo/plan_restore_tests.rs::value_unknown_for_one_ref
 
 ## local_records_in
 
@@ -373,9 +315,9 @@
 
 ## move_old_refs_in
 
-- With no old refs take no lock and write nothing — tests/oplog/rename_refs.rs::move_old_refs_in
-- Refuse an old folder left without a new folder before taking a lock — tests/oplog/rename_refs.rs::move_old_refs_in
-- Move old refs to their new prefixes atomically as one rename-refs op — tests/oplog/rename_refs.rs::move_old_refs_in
+- Answer None with no old refs — tests/oplog/rename_refs.rs::move_old_refs_in
+- Refuse FolderNotMoved naming store.old_folder_left when old refs exist and a folder is set — tests/oplog/rename_refs.rs::move_old_refs_in
+- Otherwise record one rename-refs op moving each old ref — tests/oplog/rename_refs.rs::move_old_refs_in
 - Settle only open rename-refs intents before the new transaction — tests/oplog/rename_refs.rs::rename_kill_repeat_settles_only_rename_intents
 - A mixed rename intent stops the repeat without writing — tests/oplog/rename_refs.rs::rename_kill_repeat_settles_only_rename_intents
 
@@ -467,3 +409,31 @@
 ## LogOps::host_name (Log)
 
 - Answer the bound store's host name, never empty — tests/log_ops.rs::log_ops::host_name_is_not_empty
+
+## LogOps::undo (Log)
+
+- Put the moved ref back, as undo_in over the Log's store — tests/log_ops.rs::log_ops::undo_puts_the_moved_ref_back
+
+## LogOps::restore (Log)
+
+- Put refs back to an op's values, as restore_in over the Log's store — tests/log_ops.rs::log_ops::restore_puts_refs_back_to_an_ops_values
+
+## LogOps::check_restore_ref_names (Log)
+
+- Refuse names that are not full ref names, as wuji_api's function over the Log's git — tests/log_ops.rs::log_ops::restore_ref_names_must_be_full
+
+## LogOps::read_ref_value (Log)
+
+- Answer the ref's id or None, as wuji_api's function over the Log's git — tests/log_ops.rs::log_ops::ref_value_is_its_id_or_none
+
+## LogOps::move_old_refs (Log)
+
+- With no old refs move nothing, as move_old_refs_in over the Log's store — tests/log_ops.rs::log_ops::no_old_refs_moves_nothing
+
+## LogOps::lock_path (Log)
+
+- Name the lock file, as lock_path_in over the Log's store — tests/log_ops.rs::log_ops::lock_path_names_the_lock_file
+
+## LogOps::clear_dead_locks (Log)
+
+- No locks clear to an empty list; a live lock is not cleared, as clear_dead_locks_in over the Log's store — tests/log_ops.rs::log_ops::no_locks_clear_to_an_empty_list, tests/log_ops.rs::log_ops::live_lock_is_not_cleared

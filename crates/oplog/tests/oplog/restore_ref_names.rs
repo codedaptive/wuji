@@ -1,15 +1,9 @@
 // codechi:test zut
 use crate::seeded::{caller, line, movement};
 use crate::support::StandIns;
-use oplog::{check_restore_ref_names, restore_in};
+use oplog::restore_in;
 use wuji_types::{OpPhase, OplogError};
-use wuji_api::GitRefs;
-
-#[test]
-fn a_well_formed_full_name_passes() {
-    let f = StandIns::new();
-    assert!(check_restore_ref_names(&f.git, &["refs/heads/main".into()]).is_ok());
-}
+use wuji_api::{check_restore_ref_names, GitRefs};
 
 #[test]
 fn the_first_refused_name_after_a_good_one_is_named() {

@@ -1,7 +1,7 @@
 // codechi:test zut
 use crate::{apply::test_op, support::StandIns};
-use oplog::{encode_marked_record, intent_record, open_remote_intent_in};
-use wuji_types::{MarkedRecord, OpPhase, OpResult, RemoteIntentOutcome};
+use oplog::{intent_record, open_remote_intent_in};
+use wuji_types::{encode_marked_record, MarkedRecord, OpPhase, OpResult, RemoteIntentOutcome};
 
 #[test]
 fn done_wins_over_an_open_marked_intent_with_the_key() {
