@@ -176,7 +176,8 @@
   one of its subcommands: that names no verb that runs git, so it is a usage error answered before the floor (exit 2
   with that verb's usage forms), whatever git is on PATH (ADR 0019).
 - The agent verbs are status, save, save-push (ADR 0128), need, join, resolve, undo and absorb (ADR 0049), 08's
-  first group.
+  first group. Help and the skill call them the folder verbs (ADR 0166); this spec keeps "agent verbs" as their
+  name. They run in a request folder or a checkout (SPEC-checkouts); a checkout's actor is its branch name.
 - Agent verbs take no folder, zone or request argument: the folder is the worktree holding the current directory
   (gitio toplevel), its record read through folders. Not in a Wuji folder: refused, saying so. `ccwuji join --with`
   names the join's partners, never its own folder, zone or request (03; ADR 0047).
@@ -281,7 +282,8 @@
       need`, which runs only in request folders, names `this request`.
     - `ccwuji folder refresh` can make a zone folder at its path, so a path in its way keeps `is in the way`.
     - An agent verb run in a folder with no Wuji record at all (a plain worktree or clone): no request exists
-      there, so the owner is `the harness that makes Wuji folders`; the why and the next are the own folder's.
+      there, so the owner is `whoever makes Wuji folders in this repository` (ADR 0166); the why and the next are
+      the own folder's.
     - An own-folder NotAFolder is always a refusal, exit 3, with the own next, wherever it is met. That includes a
       record rewrite, where it used to be an exit 5 failure whose next was a repeat. A repeat cannot bring back a
       missing record.

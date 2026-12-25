@@ -49,6 +49,10 @@ replace them.
   sparse paths; next `make your change, then ccwuji save`. JSON `path`, `branch`, `parent`, `base`, `paths`.
 - The existing `folder request`, `folder zone` and `folder attempts` stay until a later contract replaces them. A
   checkout is not one of them, and their verbs refuse a checkout by its kind.
+- **Upkeep in a checkout** (ADR 0166): `folder remove`, `folder widen` and `folder narrow` take a checkout as they
+  take a request folder. narrow sets the cone back to the record's `paths`. `folder keep`, `drop`, `refresh`,
+  `restart` and `release` refuse a checkout by its kind (exit 3, naming the kind), since each acts on zones,
+  attempts or partners.
 
 ## The agent verbs in a checkout
 status, save, snapshot, save-push, absorb, need, join, resolve and undo run in a checkout as they run in a request
