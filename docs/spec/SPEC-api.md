@@ -692,7 +692,7 @@ open_intent, recover, with_lock, with_lock_notifying, new_op_id and apply_protec
 | `restart_zone_waiting(request, wait) -> Result<Restarted, FolderError>` | restart_zone_waiting |
 | `rewrite_request_base(folder, base) -> Result<FolderRecord, FolderError>` | rewrite_request_base |
 | `set_zone_merge(folder, merge) -> Result<(), FolderError>` | set_zone_merge |
-| `set_zone_paths_waiting(folder, paths, wait) -> Result<FolderRecord, FolderError>` | set_zone_paths_waiting |
+| `set_zone_paths_waiting(folder, paths, target: Option<&Oid>, wait) -> Result<FolderRecord, FolderError>` | set_zone_paths_waiting, with the optional target SPEC-folders' "What goes to git's cone" gives it: the commit whose tree judges the cone's paths, cli's refresh onto a partner merge passing the merge; None judges by HEAD's tree. The function takes the same argument |
 | `sweep_build(now, idle_days) -> Result<SweepBuildOutcome, FolderError>` | sweep_build |
 | `sweep_refs(actor, zones, extra_refs, protected, wait) -> Result<SweptRefs, FolderError>` | sweep_refs |
 | `sweep_set_aside() -> Result<SetAsideSwept, FolderError>` | sweep_set_aside |
