@@ -27,7 +27,7 @@ fn read_word(chars: &mut Chars) -> Option<String> {
         match chars.next()? {
             c if c == close => return Some(word),
             c if c == escape => word.push(chars.next()?),
-            c if c == open => {}
+            c if c == open => return None,
             c => word.push(c),
         }
     }
