@@ -57,29 +57,37 @@ join_cases! {
 }
 
 macro_rules! settle_cases {
-    ($( $name:ident: $deleted:expr ),+ $(,)?) => {$ (
+    ($( $name:ident: ($onto_files:expr, $folder:expr) ),+ $(,)?) => {$ (
         #[test]
         fn $name() {
             let f = Fixture::new();
             let base = f.commit(&[(RECEIPT, b"base\n"), ("keep", b"keep\n")], None, "base\n");
-            let onto_files: &[(&str, &[u8])] = if $deleted {
-                &[("keep", b"keep\n")]
-            } else {
-                &[(RECEIPT, b"onto\n"), ("keep", b"keep\n")]
-            };
+            let onto_files: &[(&str, &[u8])] = $onto_files;
             let onto = f.commit(onto_files, Some(&base), "onto\n");
             let other = f.commit(&[(RECEIPT, b"other\n"), ("keep", b"keep\n")], Some(&base), "other\n");
-            let outcome = f.git.merge_tree(&onto, None, &onto, &other).unwrap();
+            let outcome = if $folder {
+                MergeTreeOutcome::Conflicted { tree: f.git.tree_of(&other).unwrap(), files: paths(&[RECEIPT]) }
+            } else {
+                f.git.merge_tree(&onto, None, &onto, &other).unwrap()
+            };
             assert!(matches!(&outcome, MergeTreeOutcome::Conflicted { files, .. } if *files == paths(&[RECEIPT])));
             let result = join::settle_receipts(&f.git, &onto, outcome, &Receipts(&receipt)).unwrap();
-            assert_eq!(result.settled, paths(&[RECEIPT]));
-            let MergeTreeOutcome::Clean(tree) = result.answer else { panic!("expected clean tree") };
-            assert_eq!(tree, f.tree(onto_files));
+            if $folder {
+                assert_eq!(result.settled, paths(&[]));
+                assert_eq!(result.answer, MergeTreeOutcome::Conflicted {
+                    tree: f.git.tree_of(&other).unwrap(), files: paths(&[RECEIPT]),
+                });
+            } else {
+                assert_eq!(result.settled, paths(&[RECEIPT]));
+                let MergeTreeOutcome::Clean(tree) = result.answer else { panic!("expected clean tree") };
+                assert_eq!(tree, f.tree(onto_files));
+            }
         }
     )+};
 }
 
 settle_cases! {
-    settle_receipts_takes_onto: false,
-    settle_receipts_removes_deleted_onto: true,
+    settle_receipts_takes_onto: (&[(RECEIPT, b"onto\n"), ("keep", b"keep\n")], false),
+    settle_receipts_removes_deleted_onto: (&[("keep", b"keep\n")], false),
+    settle_receipts_keeps_conflict_when_onto_holds_a_folder: (&[("receipts/check.json/inner", b"onto\n"), ("keep", b"keep\n")], true),
 }
