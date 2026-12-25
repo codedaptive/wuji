@@ -694,8 +694,9 @@
 
 ## ContinueLine
 
-- Keep the replay and not_replayed lists as given — src/join/continue_line_tests.rs::continue_line_construction_and_equality
 - Compare equal when both lists are equal — src/join/continue_line_tests.rs::continue_line_construction_and_equality
+- Compare unequal when only not_replayed differs — src/join/continue_line_tests.rs::continue_line_construction_and_equality
+- Compare unequal when only replay differs — src/join/continue_line_tests.rs::continue_line_construction_and_equality
 - Compare unequal when an id moves from replay to not_replayed — src/join/continue_line_tests.rs::continue_line_construction_and_equality
 - Compare unequal when the order differs — src/join/continue_line_tests.rs::continue_line_construction_and_equality
 
@@ -958,7 +959,7 @@
 - List skipped paths separately — src/join/join_answer_display_tests.rs::files_written_lists_the_skipped_paths_under_their_own_line
 - List submodules with checkout instructions — src/join/join_answer_display_tests.rs::files_written_lists_the_submodules_with_their_step
 - List skipped paths before submodules — src/join/join_answer_display_tests.rs::files_written_lists_the_skipped_paths_then_the_submodules
-- Leave the not-replayed commits out of the Rebased text — src/join/join_answer_display_tests.rs::rebased_from_a_plain_join_is_the_whole_text_with_no_folder_tree
+- Leave the not-replayed commits out of the Rebased text — src/join/join_answer_display_tests.rs::rebased_from_a_resolve_names_the_folder_tree_to_move_from
 - Leave the not-replayed commits out of the Conflicted text — src/join/join_answer_display_tests.rs::conflicted_names_commit_state_each_file_on_its_own_line_and_resolve
 
 ## JOIN_STATE
@@ -1360,6 +1361,13 @@
 - Expose the inner guard error as the source of a write failure — src/land/after_publish/zone_resolve_error_source_tests.rs::write_source_is_the_inner_guard_error
 - Expose the inner tree error as the source — src/land/after_publish/zone_resolve_error_source_tests.rs::tree_source_is_the_inner_tree_error
 - Report no source for zone-resolve refusals and Files errors — src/land/after_publish/zone_resolve_error_source_tests.rs::refusals_the_zone_resolve_makes_itself_and_files_have_no_source
+
+## ZoneResolved
+
+- Compare Moved unequal when only not_replayed differs — src/land/after_publish/zone_resolved_tests.rs::zone_resolved_moved_and_paused_compare_by_not_replayed
+- Compare Paused unequal when only not_replayed differs, its order included — src/land/after_publish/zone_resolved_tests.rs::zone_resolved_moved_and_paused_compare_by_not_replayed
+- Compare Paused unequal when only the pause differs — src/land/after_publish/zone_resolved_tests.rs::zone_resolved_moved_and_paused_compare_by_not_replayed
+- Compare Moved and Paused equal when every field is equal — src/land/after_publish/zone_resolved_tests.rs::zone_resolved_moved_and_paused_compare_by_not_replayed
 
 ## decode_zone_replay_state
 

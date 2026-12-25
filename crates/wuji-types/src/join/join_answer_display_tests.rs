@@ -78,7 +78,7 @@ fn rebased_from_a_plain_join_is_the_whole_text_with_no_folder_tree() {
         from: oid(FROM),
         to: oid(TO),
         folder_tree: None,
-        not_replayed: vec![oid("4444444444444444444444444444444444444444")],
+        not_replayed: vec![],
     };
     assert_eq!(
         answer.to_string(),
@@ -95,7 +95,7 @@ fn rebased_from_a_resolve_names_the_folder_tree_to_move_from() {
         from: oid(FROM),
         to: oid(TO),
         folder_tree: Some(oid("3333333333333333333333333333333333333333")),
-        not_replayed: vec![],
+        not_replayed: vec![oid("4444444444444444444444444444444444444444")],
     };
     assert_eq!(
         answer.to_string(),
