@@ -127,8 +127,8 @@ fn calls() {
     let _ = land.record_evidence("Bad Name", &oid("6"), "ann", "passed", None);
     let rows = [squash_rows(), publish_rows(), guard_rows(), evidence_rows()].concat();
     let calls = land.calls();
-    assert_eq!(rows.len(), 43);
-    assert_eq!(calls.len(), 43);
+    assert_eq!(rows.len(), 42);
+    assert_eq!(calls.len(), 42);
     for ((label, expected), call) in rows.into_iter().zip(calls) {
         assert_eq!(call, expected, "{label}");
     }
