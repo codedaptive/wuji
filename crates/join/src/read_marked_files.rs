@@ -1,8 +1,6 @@
 use wuji_api::FileSystem;
 use crate::file_markers::file_markers;
-use crate::JoinRunError;
-use crate::MarkedFile;
-use wuji_types::FsEntryKind;
+use wuji_types::{FsEntryKind, JoinRunError, MarkedFile};
 use std::path::{Path, PathBuf};
 
 pub fn read_marked_files(fs: &dyn FileSystem, folder: &Path, files: &[PathBuf]) -> Result<Vec<MarkedFile>, JoinRunError> {

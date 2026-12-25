@@ -1,9 +1,6 @@
 use wuji_api::{GitObjects, GitHistory};
-use crate::Receipts;
 use crate::settle_in::settle_in;
-use crate::Settled;
-use crate::JoinError;
-use wuji_types::{MergeTreeOutcome, Oid};
+use wuji_types::{JoinError, MergeTreeOutcome, Oid, Receipts, Settled};
 
 pub(crate) fn merge_partner_in<G: ?Sized + GitObjects + GitHistory>(
     git: &G,

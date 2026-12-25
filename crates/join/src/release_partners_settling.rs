@@ -1,11 +1,10 @@
 use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory, LogOps};
 use crate::base_values::base_values;
 use crate::op_applied::op_applied;
-use crate::Receipts;
 use crate::release_op::release_op;
 use crate::replay_settling::replay_settling;
-use crate::Settled;
-use crate::{JoinError, JoinRunError, ReleaseAnswer, ReplayResult, RequestBase};
+use crate::{ReleaseAnswer, RequestBase};
+use wuji_types::{JoinError, JoinRunError, Receipts, ReplayResult, Settled};
 
 #[allow(clippy::too_many_arguments)]
 pub fn release_partners_settling<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory, L: ?Sized + LogOps>(

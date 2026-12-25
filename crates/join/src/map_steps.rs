@@ -1,6 +1,5 @@
 use crate::step::Step;
-use crate::{JoinError, MappedCommit, MappedReplay, ReplayResult};
-use wuji_types::Oid;
+use wuji_types::{JoinError, MappedCommit, MappedReplay, Oid, ReplayResult};
 
 /// Runs `step(running tip, commit)` for each of `commits`, oldest first, the running tip starting at `start`. Clean
 /// moves the running tip to the new commit; Dropped leaves it; either way the commit maps to the running tip after

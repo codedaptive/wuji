@@ -2,10 +2,9 @@
 
 use crate::map_steps::map_steps;
 use crate::step::Step;
-use crate::{JoinError, MappedCommit, MappedReplay, ReplayResult};
 use std::collections::VecDeque;
 use std::path::PathBuf;
-use wuji_types::Oid;
+use wuji_types::{JoinError, MappedCommit, MappedReplay, Oid, ReplayResult};
 
 const START: &str = "1111111111111111111111111111111111111111";
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

@@ -1,13 +1,13 @@
 // codechi:test zut
 use super::cut_partner_side_tests::set_ref;
 use super::replay_commit_tests::commit;
-use crate::{join_settling, JoinRunError, Receipts};
+use crate::join_settling;
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;
 use std::{io::{Error, ErrorKind}, path::Path};
 use system_memory::{Memory, Method};
 use wuji_api::FileSystem;
-use wuji_types::GitError;
+use wuji_types::{GitError, JoinRunError, Receipts};
 
 #[test]
 fn join_settling_errors() {

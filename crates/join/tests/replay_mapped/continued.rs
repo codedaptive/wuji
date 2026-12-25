@@ -1,9 +1,9 @@
 // codechi:test zit
 use crate::support::{author, mapped, Fixture, TOPIC};
-use join::{replay_mapped_continued_settling, JoinError, MappedCommit, Receipts, ReplayResult};
+use join::replay_mapped_continued_settling;
 use std::path::{Path, PathBuf};
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRepo};
-use wuji_types::{MergeTreeOutcome, Oid, Person};
+use wuji_types::{JoinError, MappedCommit, MergeTreeOutcome, Oid, Person, Receipts, ReplayResult};
 
 fn person(name: &str) -> Person {
     author(name, "1700000000 +0000")

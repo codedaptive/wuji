@@ -1,9 +1,9 @@
 // codechi:test zut
 use super::replay_commit_tests::{commit, tree};
-use crate::{settle_receipts, JoinError, Receipts};
+use crate::settle_receipts;
 use git_memory::GitMemory;
 use std::path::PathBuf;
-use wuji_types::{GitError, MergeTreeOutcome};
+use wuji_types::{GitError, JoinError, MergeTreeOutcome, Receipts};
 
 #[test]
 fn matched_conflict_reports_onto_commit_read_failure() {

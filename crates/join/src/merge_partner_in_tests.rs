@@ -1,10 +1,9 @@
 // codechi:test zut
 use super::replay_commit_tests::{commit, tree};
 use crate::merge_partner_in::merge_partner_in;
-use crate::Receipts;
 use git_memory::GitMemory;
 use std::path::PathBuf;
-use wuji_types::MergeTreeOutcome;
+use wuji_types::{MergeTreeOutcome, Receipts};
 
 #[test]
 fn later_conflict_takes_receipts_from_the_zone_and_leaves_other_conflicts() {

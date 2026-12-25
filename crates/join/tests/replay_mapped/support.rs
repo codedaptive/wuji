@@ -1,9 +1,8 @@
 use git_memory::GitMemory;
-use join::{JoinError, MappedReplay, Receipts, ReplayResult};
 use std::{path::Path, sync::Arc};
 use system_memory::Memory;
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{Oid, Person, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{JoinError, MappedReplay, Oid, Person, Receipts, RefUpdate, ReplayResult, UpdateRefsOutcome};
 
 pub const TOPIC: &str = "refs/heads/topic";
 pub const MAIN: &str = "refs/heads/main";

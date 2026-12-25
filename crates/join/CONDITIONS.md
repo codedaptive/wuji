@@ -120,7 +120,11 @@
 - Replay onto the zone with an unchanged request partner — src/decide_base_join_tests.rs::decides_each_rule_in_order["unchanged, request partner"]
 - Rebuild the merge after the zone moves — src/decide_base_join_tests.rs::decides_each_rule_in_order["zone moved"]
 - Rebuild when one partner moves — src/decide_base_join_tests.rs::decides_each_rule_in_order["one partner moved"]
-- Rebuild when partner order changes — src/decide_base_join_tests.rs::decides_each_rule_in_order["partner order swapped"]
+- Replay onto the zone when the same partners are named in another order — src/decide_base_join_tests.rs::decides_each_rule_in_order["reordered, unchanged"]
+- Rebuild when the partners are named in another order and one has moved — src/decide_base_join_tests.rs::decides_each_rule_in_order["reordered, one partner moved"]
+- Rebuild when adding a partner to a two-partner record — src/decide_base_join_tests.rs::decides_each_rule_in_order["partner added to two-partner record"]
+- Rebuild when a partner appears a different number of times than recorded — src/decide_base_join_tests.rs::decides_each_rule_in_order["duplicate counts differ"]
+- Rebuild when the base parents follow the caller's order instead of the record's — src/decide_base_join_tests.rs::decides_each_rule_in_order["parents in caller order"]
 - Rebuild a single-parent base with partners — src/decide_base_join_tests.rs::decides_each_rule_in_order["base with a single parent"]
 - Rebuild when the partner request changes even at the same tip — src/decide_base_join_tests.rs::decides_each_rule_in_order["request partner's request differs"]
 - Rebuild when a recorded partner drops out — src/decide_base_join_tests.rs::decides_each_rule_in_order["recorded partner dropped"]
@@ -130,6 +134,8 @@
 - Distinct operation IDs give distinct combined move keys — src/zone_request_op_tests.rs::calls_differing_only_in_op_id_have_different_keys
 - Use recorded partners when names are empty and tips unchanged — tests/partner_base/empty_names.rs::empty_names_join_unchanged_recorded_partners
 - Refresh moved recorded partners even when names are empty — tests/partner_base/empty_names.rs::empty_names_rebase_with_moved_recorded_partner
+- Join to the zone with no remerge when names come in another order — tests/partner_base/partner_order.rs::partner_order_reordered_names_zone_join
+- Remerge with the record's partners first in record order, then new ones in caller order — tests/partner_base/partner_remerge_order.rs::partner_remerge_order_keeps_record_order
 - Join own commits to an unchanged zone and move both refs in one operation — tests/partner_base/main.rs::unchanged_base_joins_own_commits_to_zone_in_one_operation
 - Rebase onto the rebuilt base after a partner moves — tests/partner_base/main.rs::moved_partner_rebases_or_refuses_conflicting_partners[false]
 - Return PartnersConflicted with the zone and paths without moving refs — tests/partner_base/main.rs::moved_partner_rebases_or_refuses_conflicting_partners[true]
@@ -464,6 +470,10 @@
 - Propagate a read error other than not found — src/file_markers_tests.rs::another_read_error_is_returned
 - Report FileRead for a symlink to a directory rather than skipping it as a directory — src/read_marked_files_tests.rs::a_link_to_a_directory_reports_a_file_read_error
 
+## record_first_partners
+
+- Order partners as the record's first in record order, then new ones in caller order — src/record_first_partners_tests.rs::orders_record_first_then_caller_order
+
 ## recorded_base
 
 - Read both bases on a completed rebase — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["join-rebase, done"]
@@ -635,9 +645,9 @@
 - Reject an empty author date before merge or commit — src/replay_commit_tests.rs::empty_author_date_is_refused_before_any_merge_and_writes_no_commit
 - Use the running receipt even with remembering off — src/replay_commit_tests.rs::receipt_paths_settle_to_the_running_tip_before_remembered_resolutions[Remembering::Off]
 - Settle receipts before looking up the remaining conflicts — src/replay_commit_tests.rs::receipt_paths_settle_to_the_running_tip_before_remembered_resolutions[Remembering::On]
-- Drop a changed source whose result matches the running tree — src/dropped_as_emptied_tests.rs::drops_only_a_commit_whose_merge_equals_the_running_tree_and_that_changed_its_parent["emptied by the replay"]
-- Keep a matching result when the source matched its parent — src/dropped_as_emptied_tests.rs::drops_only_a_commit_whose_merge_equals_the_running_tree_and_that_changed_its_parent["already empty at its source"]
-- Avoid the parent lookup when the result differs from the running tree — src/dropped_as_emptied_tests.rs::drops_only_a_commit_whose_merge_equals_the_running_tree_and_that_changed_its_parent["differs from the running tip"]
+- Drop a changed source whose result matches the running tree — crates/wuji-types/src/dropped_as_emptied_tests.rs::dropped_as_emptied
+- Keep a matching result when the source matched its parent — crates/wuji-types/src/dropped_as_emptied_tests.rs::dropped_as_emptied
+- Avoid the parent lookup when the result differs from the running tree — crates/wuji-types/src/dropped_as_emptied_tests.rs::dropped_as_emptied
 - Read all three blobs for a complete key — src/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["full key"]
 - Stop at a missing base blob — src/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["base missing"]
 - Stop at a non-blob on our side — src/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["ours a folder"]
@@ -885,17 +895,29 @@
 
 - Name the single saved tree value folder_tree — src/folder_tree_values_tests.rs::a_folder_tree_is_one_pair_named_folder_tree
 
+## Join::new
+
+- Keep the git and the file system it was given — src/join_new_tests.rs::keeps_the_git_and_the_file_system_it_was_given
+
 ## Join::replay_mapped
 
 - Answer OntoMissing for an onto the git lacks, before the tip is looked at — wuji-api contract::join_ops::replay_mapped_checks_onto_before_tip
 - Answer TipMissing naming a tip ref the git lacks — wuji-api contract::join_ops::replay_mapped_refuses_a_missing_tip
 - Answer Clean(onto) with nothing mapped or settled when the tip is the base — wuji-api contract::join_ops::replay_mapped_empty_range_is_clean
+- Map each commit to its replayed commit, oldest first, the last to the Clean tip — tests/replay_mapped/main.rs::clean_range_of_two_maps_each_commit_to_its_replayed_commit_and_the_last_to_the_tip
+- Map only the commits before a conflict and name the conflicted commit and the remaining range — tests/replay_mapped/main.rs::conflict_at_the_second_of_three_maps_only_the_first_and_matches_replays_conflict
+- Settle a receipt conflict from onto and map the source to the Clean tip — tests/receipts/mapped.rs::replay_mapped_settling_conflict
+- Report a receipt settled by successive commits once — tests/receipts/mapped.rs::replay_mapped_settling_deduplicates
 
 ## Join::replay_mapped_by_id
 
 - Answer OntoMissing for an onto the git lacks, before the tip is looked at — wuji-api contract::join_ops::replay_mapped_by_id_checks_onto_before_tip
 - Answer TipMissing naming a tip id the git lacks — wuji-api contract::join_ops::replay_mapped_by_id_refuses_a_missing_tip
 - Answer Clean(onto) with nothing mapped or settled when the tip is the base — wuji-api contract::join_ops::replay_mapped_by_id_empty_range_is_clean
+- Map each source to its running tip and keep a commit that was empty at its source — tests/replay_mapped/main.rs::by_id_chain_keeps_source_empty_and_maps_each_running_tip
+- Map only the commits before a conflict and name the conflicted commit and the remaining range — tests/replay_mapped/main.rs::by_id_conflict_maps_only_preceding_commits
+- Settle a receipt conflict from onto and map the source to the Clean tip — tests/receipts/mapped.rs::replay_mapped_by_id_settling_conflict
+- Report a receipt settled by successive commits once — tests/receipts/mapped.rs::replay_mapped_by_id_settling_deduplicates
 
 ## Join::settle_receipts
 

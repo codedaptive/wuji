@@ -43,6 +43,10 @@ fn decides_each_rule_in_order() {
     let two = [partner("p1", None, P1), partner("p2", None, P2)];
     let moved = [partner("p1", None, P1), partner("p2", None, NEW_P2)];
     let swapped = [partner("p2", None, P2), partner("p1", None, P1)];
+    let swapped_moved = [partner("p2", None, NEW_P2), partner("p1", None, P1)];
+    let three = [partner("p1", None, P1), partner("p2", None, P2), partner("p3", None, NEW_P2)];
+    let recorded_duplicates = [partner("p1", None, P1), partner("p2", None, P2), partner("p2", None, P2)];
+    let current_duplicates = [partner("p1", None, P1), partner("p1", None, P1), partner("p2", None, P2)];
     let request_a = [partner("p1", Some("a"), P1)];
     let request_b = [partner("p1", Some("b"), P1)];
     let rows = [
@@ -53,10 +57,14 @@ fn decides_each_rule_in_order() {
         ("unchanged, request partner", read(false, &[ZONE, P1], &request_a, &request_a), replay_onto_zone()),
         ("zone moved", read(false, &[OLD_ZONE, P1], &one, &one), BaseJoinDecision::Remerge),
         ("one partner moved", read(false, &[ZONE, P1, P2], &two, &moved), BaseJoinDecision::Remerge),
-        ("partner order swapped", read(false, &[ZONE, P2, P1], &swapped, &two), BaseJoinDecision::Remerge),
+        ("reordered, unchanged", read(false, &[ZONE, P2, P1], &swapped, &two), replay_onto_zone()),
+        ("reordered, one partner moved", read(false, &[ZONE, P1, P2], &two, &swapped_moved), BaseJoinDecision::Remerge),
+        ("partner added to two-partner record", read(false, &[ZONE, P1, P2], &two, &three), BaseJoinDecision::Remerge),
+        ("duplicate counts differ", read(false, &[ZONE, P1, P2, P2], &recorded_duplicates, &current_duplicates), BaseJoinDecision::Remerge),
+        ("parents in caller order", read(false, &[ZONE, P2, P1], &two, &swapped), BaseJoinDecision::Remerge),
         ("base with a single parent", read(false, &[ZONE], &one, &one), BaseJoinDecision::Remerge),
         ("request partner's request differs", read(false, &[ZONE, P1], &request_a, &request_b), BaseJoinDecision::Remerge),
-        ("recorded partner dropped", read(false, &[ZONE, P1], &two, &one), BaseJoinDecision::Remerge),
+        ("recorded partner dropped", read(false, &[ZONE, P1, P2], &two, &one), BaseJoinDecision::Remerge),
         ("partner added to a plain record", read(false, &[ZONE, P1], &[], &one), BaseJoinDecision::Remerge),
     ];
     let wrong: Vec<String> = rows

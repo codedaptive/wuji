@@ -2,8 +2,8 @@ use wuji_api::{FileSystem, GitRepo, GitObjects};
 use crate::join_state::JoinState;
 use crate::pause::pause;
 use crate::record_resolutions::record_resolutions;
-use crate::{JoinAnswer, JoinRunError, RequestBase};
-use wuji_types::Oid;
+use crate::{JoinAnswer, RequestBase};
+use wuji_types::{JoinRunError, Oid};
 use std::path::Path;
 
 pub(crate) fn record_and_pause<G: ?Sized + GitRepo + GitObjects>(

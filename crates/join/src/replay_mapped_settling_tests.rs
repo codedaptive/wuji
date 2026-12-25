@@ -1,8 +1,8 @@
 // codechi:test zut
 use super::replay_commit_tests::commit;
-use crate::{replay_mapped_settling, JoinError, Receipts};
+use crate::replay_mapped_settling;
 use git_memory::GitMemory;
-use wuji_types::GitError;
+use wuji_types::{GitError, JoinError, Receipts};
 
 #[test]
 fn tip_ref_read_failure_is_git() {

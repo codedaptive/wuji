@@ -1,12 +1,9 @@
 use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory};
 use crate::count_empty::count_empty;
 use crate::read_git_replay::read_git_replay;
-use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_fallback::replay_fallback;
-use crate::Settled;
-use crate::{JoinError, ReplayResult};
-use wuji_types::{onto_found, tip_found, Oid};
+use wuji_types::{onto_found, tip_found, JoinError, Oid, Receipts, ReplayResult, Settled};
 
 pub(crate) fn replay_in<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
     git: &G,

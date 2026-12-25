@@ -1,9 +1,9 @@
 // codechi:test zut
 use super::replay_commit_tests::tree;
-use crate::{write_conflicted_files, JoinRunError};
+use crate::write_conflicted_files;
 use git_memory::GitMemory;
 use std::path::{Path, PathBuf};
-use wuji_types::GitError;
+use wuji_types::{GitError, JoinRunError};
 
 #[test]
 fn blob_write_failure_is_a_git_error() {

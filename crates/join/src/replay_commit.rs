@@ -1,13 +1,9 @@
 use wuji_api::{GitRepo, GitObjects, GitHistory};
-use crate::dropped_as_emptied::dropped_as_emptied;
 use crate::fill_remembered::fill_remembered;
-use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::settle_in::settle_in;
-use crate::Settled;
 use crate::step::Step;
-use crate::JoinError;
-use wuji_types::{MergeTreeOutcome, Oid};
+use wuji_types::{dropped_as_emptied, JoinError, MergeTreeOutcome, Oid, Receipts, Settled};
 
 pub(crate) fn replay_commit<G: ?Sized + GitRepo + GitObjects + GitHistory>(
     git: &G,
@@ -40,7 +36,9 @@ pub(crate) fn replay_commit<G: ?Sized + GitRepo + GitObjects + GitHistory>(
             }
         }
     };
-    if dropped_as_emptied(git, running_tip, &tree, parent, &info.tree)? {
+    if dropped_as_emptied(&tree, &git.commit_info(running_tip)?.tree, &info.tree, || {
+        git.commit_info(parent).map(|info| info.tree)
+    })? {
         return Ok(Settled { answer: Step::Dropped, settled });
     }
     let new = git.commit_tree(&tree, std::slice::from_ref(running_tip), &info.message, Some(&info.author), None)?;

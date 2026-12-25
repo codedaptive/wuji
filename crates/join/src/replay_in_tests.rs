@@ -2,11 +2,10 @@
 use super::cut_partner_side_tests::set_ref;
 use super::replay_commit_tests::{author, commit, tree};
 use crate::replay_in::replay_in;
-use crate::{JoinError, Receipts, ReplayResult};
 use git_memory::GitMemory;
 use system_memory::Memory;
 use wuji_api::GitObjects;
-use wuji_types::{GitError, Oid};
+use wuji_types::{GitError, JoinError, Oid, Receipts, ReplayResult};
 
 const TIP: &str = "refs/heads/topic";
 

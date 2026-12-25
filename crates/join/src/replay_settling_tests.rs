@@ -1,12 +1,12 @@
 // codechi:test zut
 use super::cut_partner_side_tests::set_ref;
 use super::replay_commit_tests::commit;
-use crate::{replay_settling, JoinError, Receipts};
+use crate::replay_settling;
 use git_memory::GitMemory;
 use system_memory::Memory;
 use std::path::Path;
 use wuji_api::{FileSystem, GitObjects};
-use wuji_types::GitError;
+use wuji_types::{GitError, JoinError, Receipts};
 
 #[test]
 fn native_replay_failure_is_propagated() {

@@ -1,5 +1,4 @@
-use crate::MarkedFile;
-use wuji_types::Oid;
+use wuji_types::{MarkedFile, Oid};
 use std::path::PathBuf;
 
 /// The one step a resolve takes, chosen by decide_resolve.

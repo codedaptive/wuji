@@ -1,8 +1,8 @@
 use git_memory::GitMemory;
-use join::{AbsorbAnswer, JoinRunError};
+use join::AbsorbAnswer;
 use oplog_memory::LogMemory;
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{Oid, Person, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{JoinRunError, Oid, Person, RefUpdate, UpdateRefsOutcome};
 
 pub const ZONE: &str = "zit-zone";
 pub const ZONE_REF: &str = "refs/heads/zone/zit-zone";

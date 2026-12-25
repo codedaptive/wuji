@@ -1,13 +1,13 @@
 use crate::commit_tree::committer;
 use git_memory::GitMemory;
 use join::{
-    BaseJoinAnswer, BaseJoinWith, JoinAnswer, Partner, PartnerMerge, PartnerName, Receipts, ReleaseAnswer, RequestBase,
+    BaseJoinAnswer, BaseJoinWith, JoinAnswer, Partner, PartnerMerge, PartnerName, ReleaseAnswer, RequestBase,
 };
 use oplog_memory::LogMemory;
 use std::{path::Path, sync::Arc};
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs, GitRepo, LogOps};
-use wuji_types::{OpPhase, Oid, RefUpdate, UpdateRefsOutcome, ValuedRecord};
+use wuji_types::{OpPhase, Oid, RefUpdate, UpdateRefsOutcome, ValuedRecord, Receipts};
 
 pub const ZONE: &str = "zit-zone";
 pub const ZONE_REF: &str = "refs/heads/zone/zit-zone";

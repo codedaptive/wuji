@@ -2,7 +2,7 @@
 use super::replay_commit_tests::{commit, tree};
 use crate::join_state::JoinState;
 use crate::resolved_folder_tree::resolved_folder_tree;
-use crate::JoinRunError;
+use wuji_types::JoinRunError;
 use git_memory::GitMemory;
 use std::path::PathBuf;
 

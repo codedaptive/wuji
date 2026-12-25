@@ -1,5 +1,6 @@
 // codechi:test zut
-use crate::{read_marked_files, JoinRunError};
+use crate::read_marked_files;
+use wuji_types::JoinRunError;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use system_memory::Memory;

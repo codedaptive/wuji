@@ -1,9 +1,6 @@
 use wuji_api::{GitRepo, GitRefs, GitObjects, GitHistory};
-use crate::Receipts;
 use crate::replay_mapped_continued_in::replay_mapped_continued_in;
-use crate::Settled;
-use crate::{JoinError, MappedReplay};
-use wuji_types::Oid;
+use wuji_types::{JoinError, MappedReplay, Oid, Receipts, Settled};
 
 pub fn replay_mapped_continued_settling<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
     git: &G,

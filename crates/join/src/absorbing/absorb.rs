@@ -5,8 +5,7 @@ use super::{
     OwnSelection, Plan, RewriteRound,
 };
 use crate::op_applied::op_applied;
-use crate::JoinRunError;
-use wuji_types::Oid;
+use wuji_types::{JoinRunError, Oid};
 
 #[allow(clippy::too_many_arguments)]
 pub fn absorb<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory, L: ?Sized + LogOps>(

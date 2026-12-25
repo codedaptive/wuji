@@ -1,13 +1,13 @@
 // codechi:test zut
 use super::cut_partner_side_tests::set_ref;
 use super::replay_commit_tests::commit;
-use crate::{restore_join_state, JoinRunError};
+use crate::restore_join_state;
 use git_memory::GitMemory;
 use std::io::{Error, ErrorKind};
 use std::path::Path;
 use system_memory::{Memory, Method};
 use wuji_api::FileSystem;
-use wuji_types::{GitError, OpPhase, OpRecord, OpResult, RefMove, ValuedRecord};
+use wuji_types::{GitError, JoinRunError, OpPhase, OpRecord, OpResult, RefMove, ValuedRecord};
 
 pub(super) fn recorded_op(git: &GitMemory) -> ValuedRecord {
     let tip = commit(git, &[], "request", &[]);

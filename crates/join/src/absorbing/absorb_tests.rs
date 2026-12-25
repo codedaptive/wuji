@@ -1,10 +1,9 @@
 // codechi:test zut
 use super::absorb;
-use crate::{JoinError, JoinRunError};
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{GitError, Oid, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{GitError, JoinError, JoinRunError, Oid, RefUpdate, UpdateRefsOutcome};
 
 const ZONE: &str = "refs/heads/zone/example";
 const REQUEST: &str = "refs/heads/request/example";

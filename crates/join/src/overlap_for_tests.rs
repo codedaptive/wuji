@@ -1,8 +1,8 @@
 // codechi:test zut
-use crate::{overlap_for, JoinError, OpenRequest};
+use crate::overlap_for;
 use super::replay_commit_tests::commit;
 use git_memory::GitMemory;
-use wuji_types::Oid;
+use wuji_types::{JoinError, Oid, OpenRequest};
 
 #[test]
 fn failed_lookup_for_an_unselected_request_is_reported() {

@@ -6,13 +6,11 @@ use crate::decide_base_join::decide_base_join;
 use crate::join_recording::join_recording;
 use crate::pause::pause;
 use crate::read_sides::read_sides;
-use crate::Receipts;
 use crate::remerged::remerged;
 use crate::replayed_step::replayed_step;
-use crate::Settled;
 use crate::zone_joined::zone_joined;
-use crate::{BaseJoinAnswer, BaseJoinWith, JoinAnswer, JoinRunError, Joining, PartnerName, RequestBase};
-use wuji_types::Oid;
+use crate::{BaseJoinAnswer, BaseJoinWith, JoinAnswer, Joining, PartnerName, RequestBase};
+use wuji_types::{JoinRunError, Oid, Receipts, Settled};
 use std::borrow::Cow;
 use std::path::Path;
 

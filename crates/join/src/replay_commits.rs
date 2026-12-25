@@ -1,12 +1,9 @@
 use wuji_api::{GitRepo, GitObjects, GitHistory};
 use crate::accumulate_paths::accumulate_paths;
 use crate::map_steps::map_steps;
-use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_commit::replay_commit;
-use crate::Settled;
-use crate::{JoinError, MappedReplay};
-use wuji_types::Oid;
+use wuji_types::{JoinError, MappedReplay, Oid, Receipts, Settled};
 
 pub(crate) fn replay_commits<G: ?Sized + GitRepo + GitObjects + GitHistory>(
     git: &G,

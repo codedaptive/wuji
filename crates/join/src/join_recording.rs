@@ -9,12 +9,10 @@ use crate::join_read::JoinRead;
 use crate::op_applied::op_applied;
 use crate::pause::pause;
 use crate::rebase_op::rebase_op;
-use crate::Receipts;
 use crate::replay_range_start_with_origin::replay_range_start_with_origin;
 use crate::replay_settling::replay_settling;
-use crate::Settled;
-use crate::{JoinAnswer, JoinRunError, RequestBase};
-use wuji_types::{Oid, ProtectedRef};
+use crate::{JoinAnswer, RequestBase};
+use wuji_types::{JoinRunError, Oid, ProtectedRef, Receipts, Settled};
 use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]

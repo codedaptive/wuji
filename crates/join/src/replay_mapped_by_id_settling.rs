@@ -1,10 +1,7 @@
 use wuji_api::{GitRepo, GitRefs, GitObjects, GitHistory};
-use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_fallback::replay_fallback;
-use crate::Settled;
-use crate::{JoinError, MappedReplay};
-use wuji_types::{onto_found, tip_found, Oid};
+use wuji_types::{onto_found, tip_found, JoinError, MappedReplay, Oid, Receipts, Settled};
 
 pub fn replay_mapped_by_id_settling<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
     git: &G,

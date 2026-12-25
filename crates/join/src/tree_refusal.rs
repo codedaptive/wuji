@@ -1,5 +1,4 @@
-use crate::JoinRunError;
-use wuji_types::{TreeWithPathsAnswerError, TreeWithPathsRefusal};
+use wuji_types::{JoinRunError, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 use std::path::PathBuf;
 
 /// Maps a failure of tree_with_paths_answered over `files`, the paths passed to it (gitio names each path as

@@ -5,8 +5,7 @@ use crate::read_resolution::read_resolution;
 use crate::resolution_key_at::resolution_key_at;
 use crate::save_join_state::save_join_state;
 use crate::write_resolution::write_resolution;
-use crate::{JoinError, JoinRunError};
-use wuji_types::{GitError, Oid, TreeEntryError};
+use wuji_types::{GitError, JoinError, JoinRunError, Oid, TreeEntryError};
 use std::path::Path;
 
 pub(crate) fn record_resolutions<G: ?Sized + GitRepo + GitObjects>(

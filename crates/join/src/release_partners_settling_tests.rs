@@ -1,12 +1,12 @@
 // codechi:test zut
 use super::cut_partner_side_tests::set_ref;
 use super::replay_commit_tests::commit;
-use crate::{release_partners_settling, JoinError, JoinRunError, Partner, Receipts, RequestBase};
+use crate::{release_partners_settling, Partner, RequestBase};
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;
 use system_memory::Memory;
 use wuji_api::GitRefs;
-use wuji_types::{GitError, OplogError};
+use wuji_types::{GitError, JoinError, JoinRunError, OplogError, Receipts};
 
 #[test]
 fn release_partners_errors() {

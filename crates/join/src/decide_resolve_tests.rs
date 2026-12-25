@@ -3,9 +3,8 @@
 use crate::decide_resolve::decide_resolve;
 use crate::join_state::JoinState;
 use crate::resolve_step::ResolveStep;
-use crate::MarkedFile;
 use std::path::PathBuf;
-use wuji_types::Oid;
+use wuji_types::{MarkedFile, Oid};
 
 const REQUEST_TIP: &str = "1111111111111111111111111111111111111111";
 const STATE_TREE: &str = "2222222222222222222222222222222222222222";

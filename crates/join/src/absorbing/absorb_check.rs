@@ -1,7 +1,6 @@
 use wuji_api::{GitObjects, GitHistory};
 use super::{folded_tree, mismatch_answer, AbsorbAnswer, HomedHunk, PathText};
-use crate::JoinRunError;
-use wuji_types::Oid;
+use wuji_types::{JoinRunError, Oid};
 
 pub(crate) fn absorb_check<G: ?Sized + GitObjects + GitHistory>(
     git: &G,

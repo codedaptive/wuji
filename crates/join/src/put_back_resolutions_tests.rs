@@ -1,11 +1,11 @@
 // codechi:test zut
-use crate::{put_back_resolutions, JoinRunError};
+use crate::put_back_resolutions;
 use git_memory::GitMemory;
 use std::io::{Error, ErrorKind};
 use std::path::Path;
 use system_memory::{Memory, Method};
 use wuji_api::FileSystem;
-use wuji_types::{GitError, OpPhase, OpRecord, OpResult, ValuedRecord};
+use wuji_types::{GitError, JoinRunError, OpPhase, OpRecord, OpResult, ValuedRecord};
 
 #[test]
 fn put_back_errors_and_concurrent_disappearance() {

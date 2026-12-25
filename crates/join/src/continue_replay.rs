@@ -2,14 +2,11 @@ use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory};
 use crate::after_replay::after_replay;
 use crate::after_replay_step::AfterReplayStep;
 use crate::join_state::JoinState;
-use crate::Receipts;
 use crate::remembering::Remembering;
 use crate::replay_commits::replay_commits;
 use crate::resolved_commit::resolved_commit;
-use crate::Settled;
 use crate::tree_refusal::tree_refusal;
-use crate::{JoinError, JoinRunError};
-use wuji_types::{onto_found, Oid};
+use wuji_types::{onto_found, JoinError, JoinRunError, Oid, Receipts, Settled};
 
 pub(crate) fn continue_replay<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
     git: &G,

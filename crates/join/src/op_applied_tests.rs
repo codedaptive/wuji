@@ -1,8 +1,7 @@
 // codechi:test rit
 
 use crate::op_applied::op_applied;
-use crate::JoinRunError;
-use wuji_types::{ApplyOutcome, Oid, OpPhase, OpRecord, OpResult, OplogError, RefMove};
+use wuji_types::{ApplyOutcome, JoinRunError, Oid, OpPhase, OpRecord, OpResult, OplogError, RefMove};
 
 fn record(phase: OpPhase, result: OpResult) -> OpRecord {
     OpRecord {

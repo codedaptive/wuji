@@ -1,10 +1,10 @@
 // codechi:test zut
 use super::restore_join_state_tests::recorded_op;
-use crate::{check_restore_join_state, JoinRunError};
+use crate::check_restore_join_state;
 use git_memory::GitMemory;
 use std::path::Path;
 use system_memory::Memory;
-use wuji_types::GitError;
+use wuji_types::{GitError, JoinRunError};
 
 #[test]
 fn missing_git_directory_is_a_git_error() {

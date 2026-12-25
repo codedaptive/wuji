@@ -2,7 +2,7 @@
 use super::replay_commit_tests::commit;
 use crate::remembering::Remembering;
 use crate::replay_commits::replay_commits;
-use crate::{MappedReplay, Receipts, ReplayResult};
+use wuji_types::{MappedReplay, Receipts, ReplayResult};
 use git_memory::GitMemory;
 use system_memory::Memory;
 

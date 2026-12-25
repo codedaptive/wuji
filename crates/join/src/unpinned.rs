@@ -1,5 +1,6 @@
 use wuji_api::GitRefs;
-use crate::{JoinRunError, PartnerName, PartnerSide};
+use crate::{PartnerName, PartnerSide};
+use wuji_types::JoinRunError;
 
 pub(crate) fn unpinned<G: ?Sized + GitRefs>(git: &G, name: &PartnerName) -> Result<PartnerSide, JoinRunError> {
     let zone_ref = format!("refs/heads/zone/{}", name.zone);

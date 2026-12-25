@@ -1,7 +1,6 @@
 use crate::join_state::JoinState;
 use crate::resolve_step::ResolveStep;
-use crate::MarkedFile;
-use wuji_types::Oid;
+use wuji_types::{MarkedFile, Oid};
 
 /// The rules, in this order: no state -> NothingToResolve; a saved `rebased_to` the request ref is already at ->
 /// Finish (the op moved it; only the state is left); the request ref anywhere but the state's request tip -> Stale;
