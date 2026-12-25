@@ -60,7 +60,7 @@ impl MoveFixture {
 pub fn caller_move(f: &Fixture, folder: &Path, old: &Oid, new: &Oid, saved: bool, tree: Option<&Oid>)
     -> Result<(), HeldLockError<FolderError>> {
     f.log.with_lock_waiting(&LockName::Join("red".into()), "move-folder-caller", Duration::ZERO, || {
-        f.log.recover().map_err(FolderError::Oplog)?;
+        f.log.recover().map_err(|stopped| FolderError::Oplog(stopped.error))?;
         move_folder_with_receipts(f.git, folder_log!(f), folder, old, new, saved, ACTOR, tree, &|_| false, FOLDERS_WAIT)
     })
 }
