@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use wuji_types::{ChangeIdError, LockError, LockName, LockRecord, MarkedRecord, OplogError};
 
 #[derive(Default)]
@@ -10,4 +11,5 @@ pub(crate) struct LogState {
     pub counter: u128,
     pub host: String,
     pub change_id_fault: Option<ChangeIdError>,
+    pub old_folder: Option<PathBuf>,
 }

@@ -10,6 +10,7 @@ impl Memory {
             process: self,
             clock: self,
             entropy: self,
+            old_folder_left: None,
         }
     }
 }
