@@ -1,7 +1,8 @@
 use wuji_api::{GitRepo, GitObjects, GitHistory};
 use crate::fill_remembered::fill_remembered;
+use crate::remake_bridge::remake_bridge;
 use crate::remembering::Remembering;
-use crate::replay_bridge::remake_bridge;
+use crate::replay_parent::replay_parent;
 use crate::settle_in::settle_in;
 use crate::step::Step;
 use wuji_types::{dropped_as_emptied, JoinError, MergeTreeOutcome, Oid, Receipts, Settled};
@@ -15,12 +16,7 @@ pub(crate) fn replay_commit<G: ?Sized + GitRepo + GitObjects + GitHistory>(
     receipts: &Receipts,
 ) -> Result<Settled<Step>, JoinError> {
     let info = git.commit_info(commit)?;
-    let parent = match info.parents.as_slice() {
-        [parent] => parent,
-        [] => return Err(JoinError::RootCommit(commit.clone())),
-        [first, ..] if git.commit_info(first)?.tree == info.tree => first,
-        _ => return Err(JoinError::MergeCommit(commit.clone())),
-    };
+    let parent = replay_parent(git, commit, &info)?;
     if info.author.date.as_deref() == Some("") {
         return Err(JoinError::EmptyAuthorDate(commit.clone()));
     }

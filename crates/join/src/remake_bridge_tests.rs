@@ -1,4 +1,4 @@
-use crate::replay_bridge::remake_bridge;
+use crate::remake_bridge::remake_bridge;
 use crate::unit_tests::replay_commit_tests::{author, commit, tree, MESSAGE};
 use git_memory::GitMemory;
 use wuji_api::GitObjects;
