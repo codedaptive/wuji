@@ -16,8 +16,9 @@ replace them.
 - The record is its own type, `CheckoutRecord` in wuji-types, stored where a folder record is (kind `checkout`). It
   holds `branch` (the checkout's own full ref name, `refs/heads/...`), `parent` (a full ref name as well, as join's
   `parent_ref` and `branch_ref` take them; ADR 0165), `base` (the parent commit the
-  checkout's own work sits on: the cut's parent tip, then each rebase's), `paths` (the sparse paths, as given) and
-  `actor`. It holds no zone, request or partners. `need` appends to `paths`.
+  checkout's own work sits on: the cut's parent tip, then each rebase's), `paths` (the sparse paths, as given),
+  `actor`, and `volume` when the record has one, written as a folder record writes it (SPEC-folders WO-folders-8).
+  It holds no zone, request or partners. `need` appends to `paths`.
 - **Reading it** (ADR 0163). `FoldersOps::read_checkout_record(git_dir) -> Result<Option<CheckoutRecord>,
   FolderError>` reads it; `read_folder_record` answers `Ok(None)` for a checkout's git dir, so every reader of zone,
   request and attempt records passes over a checkout as it passes over a folder Wuji did not make. Two readers must
@@ -58,9 +59,10 @@ replace them.
 - The existing `folder request`, `folder zone` and `folder attempts` stay until a later contract replaces them. A
   checkout is not one of them, and their verbs refuse a checkout by its kind.
 - **Upkeep in a checkout** (ADR 0166): `folder remove`, `folder widen` and `folder narrow` take a checkout as they
-  take a request folder. narrow sets the cone back to the record's `paths`. `folder keep`, `drop`, `refresh`,
-  `restart` and `release` refuse a checkout by its kind (FolderError::CheckoutFolder; exit 3, naming the kind),
-  since each acts on zones, attempts or partners.
+  take a request folder. narrow sets the cone back to the record's `paths`. `folder keep`, `folder drop`,
+  `folder refresh`, `folder restart` and `folder release` refuse a checkout by its kind (FolderError::CheckoutFolder;
+  exit 3, naming the kind), since each acts on zones, attempts or partners. `folder remove --drop` is remove's, and
+  takes a checkout.
   - **What remove keeps for a checkout** (ADR 0173). Wherever removing a request folder keeps a ref under
     `refs/wuji/dropped/<zone>/<request>/<op id>/` (a branch joined only by content, `--drop`, `--force`), removing a
     checkout keeps the same ref under `refs/wuji/kept/<branch name>/<op id>/` instead: the branch tip at `branch`,
@@ -69,6 +71,10 @@ replace them.
     dropped namespace, and the verbs that write that namespace leave with request and zone folders (ADR 0168). This
     is the namespace a checkout's save-push keeps its remote copies under (ADR 0162), here kept locally, with the
     op id as one more name part. The answer and the JSON name the ref, as a request folder's do (SPEC-cli 05).
+  - **Joined, for a checkout,** is judged against its parent, which stands in for the zone: the branch tip contained
+    in the parent's tip removes it keeping nothing, and its changes found on the parent by content (SPEC-cli 05's
+    patch-id and tree tests, from the record's `base`) keep the tip as above, with Kept's `on` as `Zone`. Neither:
+    NotJoined, naming the branch and the parent.
   - A kept ref is kept as a dropped one is: sweep never takes one unasked, `disk` reports it in its namespace, it
     goes only by name with `ccwuji sweep --ref`, and `uninit` names it before deleting it with every ref under
     `refs/wuji/` (SPEC-folders "Dropped refs are kept", SPEC-cli 09). A caller that wants a copy that outlives
