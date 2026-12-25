@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 use super::save_push_args;
-use crate::report::ExitCode;
+use verbs::report::ExitCode;
 
 #[test]
 fn save_push_args_accepts_optional_sentence_and_requires_one_for_paths() {

@@ -1,12 +1,13 @@
-use folders::FolderKind;
-use oplog::KillPidProbe;
+use verbs::lock::locked_act_waiting;
+use verbs::report::{ExitCode, Report};
+use wuji_types::FolderKind;
 
 use super::{
     local_push_run, no_remote_report, push_answer_for, save_push_args, save_push_attempt_refusal, save_push_report,
     stopped_report, PushFacts,
 };
-use crate::lock::locked_act_waiting;
-use crate::report::{ExitCode, Report};
+use crate::lock::wait_notice;
+use crate::moot::note_recovered;
 use crate::save::save_run_for;
 use crate::shell::ShellContext;
 use crate::status::next_as_status;
@@ -37,17 +38,16 @@ pub fn run_save_push(context: &ShellContext) -> Report {
         return no_remote_report(&facts(Some(run.request_ref.as_str())));
     };
     with_op_log(&run.git, &run.folder.common, |log| {
-        let push_run = match locked_act_waiting(
-            &run.git,
-            &run.folder.common,
+        let push_run = match note_recovered(locked_act_waiting(
+            log,
             &run.lock,
             &run.key,
             context.join_wait(),
-            &KillPidProbe,
+            &wait_notice,
             VERB,
             None,
             || local_push_run(&run, log, args, remote),
-        ) {
+        )) {
             Ok(push_run) => push_run,
             Err(report) => return stopped_report(report, &facts(Some(run.request_ref.as_str()))),
         };

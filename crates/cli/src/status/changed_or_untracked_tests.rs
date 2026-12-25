@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use gitio::StatusPaths;
+use wuji_types::StatusPaths;
 
 use super::changed_or_untracked;
 

@@ -1,5 +1,5 @@
-use gitio::Oid;
-use snapshot::SavedPath;
+use wuji_types::Oid;
+use wuji_types::SavedPath;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PushFacts {

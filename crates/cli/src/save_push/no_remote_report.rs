@@ -1,5 +1,5 @@
 use super::{push_fields, PushFacts};
-use crate::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Report};
 
 pub fn no_remote_report(facts: &PushFacts) -> Report {
     Report {

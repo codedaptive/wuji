@@ -1,4 +1,4 @@
-use gitio::StatusPaths;
+use wuji_types::StatusPaths;
 
 use crate::status::changed_or_untracked;
 

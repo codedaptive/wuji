@@ -1,5 +1,5 @@
 use super::PushFacts;
-use crate::report::OutValue;
+use verbs::report::OutValue;
 use crate::save::saved_part;
 
 pub fn push_fields(facts: &PushFacts) -> Vec<(String, OutValue)> {

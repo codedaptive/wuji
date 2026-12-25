@@ -1,4 +1,5 @@
 use std::fs;
+use wuji_api::GitRepo;
 use crate::{json, support::Fixture};
 
 #[test]
@@ -12,7 +13,7 @@ fn init_checkpoint_remote_cases() {
             let run = |extra: &[&str]| {
                 let mut args = base.to_vec();
                 args.extend_from_slice(extra);
-                f.command(&f.git.repo, &args).output().unwrap()
+                f.command(f.git.repo(), &args).output().unwrap()
             };
             if case == "dashed" {
                 assert_eq!(run(&["--checkpoint-remote", "-x"]).status.code(), Some(2));

@@ -1,5 +1,5 @@
 use super::{push_fields, PushFacts};
-use crate::report::Report;
+use verbs::report::Report;
 
 pub fn stopped_report(report: Report, facts: &PushFacts) -> Report {
     let mut fields = report.fields;

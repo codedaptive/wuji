@@ -1,5 +1,5 @@
 use super::{push_fields, PushFacts};
-use crate::report::OutValue;
+use verbs::report::OutValue;
 
 #[test]
 fn push_fields_are_ordered_and_absent_values_are_null() {

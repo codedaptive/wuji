@@ -1,5 +1,5 @@
 use super::{save_push_attempt_refusal, PushFacts};
-use crate::report::{ExitCode, OutValue};
+use verbs::report::{ExitCode, OutValue};
 
 #[test]
 fn save_push_attempt_refusal_leaves_work_untouched() {
