@@ -1,9 +1,9 @@
 // codechi:test zit
 use crate::support::{folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
-use folders::{make_request_folder_waiting, make_zone_folder_waiting, FolderError, FolderKind, FolderRecord};
+use folders::{make_request_folder_waiting, make_zone_folder_waiting};
+use wuji_types::{FolderError, FolderKind, FolderRecord, FsEntryKind};
 use wuji_api::{FileSystem, GitFolder, GitRefs, LogOps};
-use wuji_types::FsEntryKind;
 
 fn make_at_a_symlinked_path_refuses_every_link(target_exists: bool, nonempty: bool) {
     let f = Fixture::new();

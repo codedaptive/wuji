@@ -49,12 +49,32 @@ mod write_link;
 mod write_replaced;
 mod write_whole;
 mod write_whole_executable;
+mod canonicalize;
+mod create_dir;
+mod new_path;
+mod remove_dir;
+mod run_attached;
+mod start_detached;
+mod unbounded_call;
+mod unbounded_calls;
+mod write_new;
+mod write_whole_synced;
 
 pub use answer::Answer;
 pub use memory::Memory;
 pub use method::Method;
 pub use node::Node;
 pub use run_call::RunCall;
+pub use unbounded_call::UnboundedCall;
+
+#[cfg(test)] mod canonicalize_tests;
+#[cfg(test)] mod create_dir_tests;
+#[cfg(test)] mod remove_dir_tests;
+#[cfg(test)] mod run_attached_tests;
+#[cfg(test)] mod start_detached_tests;
+#[cfg(test)] mod unbounded_calls_tests;
+#[cfg(test)] mod write_new_tests;
+#[cfg(test)] mod write_whole_synced_tests;
 
 #[cfg(test)]
 mod append_line_tests;

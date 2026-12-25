@@ -2,7 +2,8 @@ use std::path::PathBuf;
 
 use wuji_api::{FileSystem, GitFolder};
 
-use crate::make::{read_record_and_partners, FolderError};
+use crate::make::read_record_and_partners;
+use wuji_types::FolderError;
 use crate::record::RecordRead;
 
 pub(crate) fn wuji_folders<G: GitFolder + ?Sized>(

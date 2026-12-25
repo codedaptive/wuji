@@ -1,7 +1,5 @@
 use super::HeadRefs;
-use crate::make::FolderError;
-use crate::plan::{request_branch, zone_branch};
-use crate::record::{FolderKind, FolderRecord};
+use wuji_types::{FolderError, FolderKind, FolderRecord, request_branch, zone_branch};
 
 pub(crate) fn head_refs_for(record: &FolderRecord, request: &str) -> Result<HeadRefs, FolderError> {
     let zone_short = zone_branch(&record.zone).map_err(FolderError::Plan)?;

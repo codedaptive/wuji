@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
 
 use super::remove_folder::remove_folder;
-use super::{Removed, SavedState};
-use crate::make::{FolderError, LockWait};
-use crate::teardown::{FolderLocks, SetAside};
+use super::SavedState;
+use wuji_types::{FolderError, LockWait, Removed, SetAside};
+use crate::teardown::FolderLocks;
 
 #[allow(clippy::too_many_arguments)]
 pub fn remove_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + ?Sized, L: LogOps>(

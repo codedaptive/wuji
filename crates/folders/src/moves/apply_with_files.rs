@@ -1,8 +1,7 @@
 use wuji_api::LogOps;
 
-use wuji_types::{ApplyOutcome, Op, ProtectedRef};
+use wuji_types::{ApplyOutcome, FolderError, Op, ProtectedRef};
 
-use crate::make::FolderError;
 use crate::teardown::step_why;
 
 pub(super) fn apply_with_files<L: LogOps>(

@@ -1,6 +1,7 @@
 use wuji_api::LogOps;
 
-use super::{with_folder_lock, FolderError, LockWait};
+use super::with_folder_lock;
+use wuji_types::{FolderError, LockWait};
 
 pub(crate) fn with_folder_locks<T, L: LogOps>(
     log: &L,

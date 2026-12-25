@@ -2,9 +2,9 @@ use std::path::Path;
 
 use wuji_api::GitFolder;
 
-use super::{git_cone, refill_cone, FolderError};
+use super::{git_cone, refill_cone};
+use wuji_types::{FolderError, FolderRecord};
 use crate::plan::is_whole;
-use crate::record::FolderRecord;
 
 pub(crate) fn fill_folder<G: GitFolder + ?Sized>(
     git: &G, path: &Path, record: &FolderRecord,

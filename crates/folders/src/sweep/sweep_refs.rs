@@ -1,8 +1,8 @@
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
-use wuji_types::{ApplyOutcome, ProtectedRef};
+use wuji_types::{ApplyOutcome, FolderError, LockWait, ProtectedRef, SweptRefs};
 
-use super::{hold_differing, joined_leftovers, leftover_branches, sweep_folders, sweep_pick, sweep_refs_op, SweptRefs};
-use crate::make::{failed_op_refusal, FolderError, LockWait};
+use super::{hold_differing, joined_leftovers, leftover_branches, sweep_folders, sweep_pick, sweep_refs_op};
+use crate::make::failed_op_refusal;
 use crate::teardown::apply_teardown;
 
 #[allow(clippy::too_many_arguments)]

@@ -2,7 +2,7 @@
 use super::attempt_support::{try_ref, Attempts, REQ_REF};
 use super::maintenance_support::{caller, removed_finished, ACTOR, ORIGIN};
 use crate::support::{folder_log, set_ref};
-use folders::FolderError;
+use wuji_types::FolderError;
 use wuji_api::{FileSystem, GitRefs};
 
 const HAND_MADE: &str = "refs/heads/try/red/one/01";

@@ -1,11 +1,9 @@
 // codechi:test zut
 
-use wuji_types::{OpPhase, OpRecord, RefMove};
+use wuji_types::{FolderKind, FolderRecord, OpPhase, OpRecord, RefMove, RestartZone};
 
 use super::restart_repeat_guard::restart_repeat_guard;
-use super::RestartZone;
 use crate::test_ref_pairs::oid;
-use crate::{FolderKind, FolderRecord};
 
 #[test]
 fn restart_repeat_guard_reads_the_log_only_for_a_possible_repeat() {

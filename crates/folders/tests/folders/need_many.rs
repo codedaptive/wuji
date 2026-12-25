@@ -3,10 +3,10 @@ use crate::support::{folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
-use folders::{make_request_folder_waiting, need_records, need_waiting, FolderError};
+use folders::{make_request_folder_waiting, need_records, need_waiting};
+use wuji_types::{FolderError, GitError};
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitRepo};
-use wuji_types::GitError;
 
 fn folder() -> (Fixture, PathBuf) {
     let f = Fixture::new();

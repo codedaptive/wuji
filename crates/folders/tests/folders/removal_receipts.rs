@@ -2,10 +2,9 @@
 use super::attempt_support::worktrees;
 use super::maintenance_support::{caller, observe, refs, removed_finished, Removal, ACTOR, BRANCH, ORIGIN};
 use crate::support::{commit, commit_paths, folder_log, set_ref, write};
-use folders::{ContentOn, FolderError, Kept, Removed};
+use wuji_types::{ContentOn, FolderError, Kept, Oid, Removed};
 use std::path::Path;
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs};
-use wuji_types::Oid;
 
 const ZONE: &str = "refs/heads/zone/red";
 const RECEIPT: &str = "kit/zone/receipts/result";

@@ -1,7 +1,5 @@
-//! A folder record's JSON text back to the record.
-
 use super::decode_record_and_partners::decode_record_and_partners;
-use super::{FolderRecord, RecordError};
+use wuji_types::{FolderRecord, RecordError};
 
 /// The record in `text`, the strict inverse of encode_record_and_partners: it accepts and refuses exactly what
 /// decode_record_and_partners does. A record's "volume", a request record's "partners" and a zone record's "merge"

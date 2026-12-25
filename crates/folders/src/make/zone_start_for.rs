@@ -1,8 +1,6 @@
-//! Which commit a zone folder starts on, from the zone branch's tip and the caller's start commit.
+use wuji_types::{FolderError, Oid};
 
-use wuji_types::Oid;
-
-use super::{FolderError, ZoneStart};
+use super::ZoneStart;
 
 /// Existing(tip) when the zone branch has a tip, whatever `start` says; Create(start) when it has none and a
 /// start is given; else ZoneBranchMissing naming `branch`.

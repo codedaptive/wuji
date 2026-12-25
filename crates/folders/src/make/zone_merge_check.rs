@@ -1,11 +1,7 @@
-//! zone_merge_check: whether set_zone_merge may write a merge into a folder's record.
-//! zone_merge_check_tests covers it.
-
 use std::path::Path;
 
-use super::FolderError;
-use crate::plan::{check_partner, PlanError};
-use crate::record::{FolderKind, FolderRecord, RecordedBase};
+use wuji_types::{FolderError, FolderKind, FolderRecord, PlanError, RecordedBase};
+use crate::plan::check_partner;
 
 /// Refuses any record but a zone folder's as DifferentFolder at `folder`, carrying `existing`. With a `merge`,
 /// refuses as Plan a merge with no partners, a partner that names a request (a zone folder's merge holds zones

@@ -2,8 +2,9 @@ use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder, GitRepo, LogOps};
 
-use super::{narrow_cone, same_cone, sparse_listed, ConeSet};
-use crate::make::{folder_id, git_cone, not_a_folder, read_record_and_partners, with_folder_lock, FolderError, LockWait};
+use super::{narrow_cone, same_cone, sparse_listed};
+use wuji_types::{ConeSet, FolderError, LockWait};
+use crate::make::{folder_id, git_cone, not_a_folder, read_record_and_partners, with_folder_lock};
 use crate::plan::is_whole;
 
 pub fn narrow_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(

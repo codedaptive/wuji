@@ -1,8 +1,6 @@
 // codechi:test rit
-use wuji_types::Oid;
-use super::need_record::NeedRecord;
+use wuji_types::{FolderKind, FolderRecord, NeedRecord, Oid};
 use super::need_record_for::need_record_for;
-use crate::record::{FolderKind, FolderRecord};
 
 #[test]
 fn need_record_for_cases() {

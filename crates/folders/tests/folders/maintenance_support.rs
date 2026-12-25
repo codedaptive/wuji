@@ -1,11 +1,13 @@
 use crate::support::{commit_paths, folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
-use folders::{make_request_folder_waiting, FolderError};
+use folders::make_request_folder_waiting;
+use wuji_types::{
+    FolderError, HeldLockError, LockName, Oid, OpPhase, OpRecord, OpResult, ProtectedRef, RefMove, Worktree,
+};
 use git_memory::GitMemory;
 use std::{collections::BTreeMap, path::{Path, PathBuf}, time::Duration};
 use system_memory::Node;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
-use wuji_types::{HeldLockError, LockName, Oid, OpPhase, OpRecord, OpResult, ProtectedRef, RefMove, Worktree};
 
 pub const ACTOR: &str = "folders-maintenance-integration-caller";
 pub const BRANCH: &str = "refs/heads/req/red/one";
@@ -33,7 +35,7 @@ impl Removal {
         let git_dir = f.git.git_dir(&folder).unwrap();
         Self { f, folder, local, git_dir }
     }
-    pub fn remove_set_aside(&self) -> Result<folders::Removed, FolderError> {
+    pub fn remove_set_aside(&self) -> Result<wuji_types::Removed, FolderError> {
         removed_finished(&self.f, caller(&self.f, || {
             folders::remove_set_aside(self.f.git, folder_log!(self.f), &*self.f.files, &self.folder, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR, crate::FOLDERS_WAIT)
         }))
@@ -47,7 +49,7 @@ pub fn differing_snapshot(m: &Removal) {
     set_ref(f.git, SNAP, f.git.read_ref(SNAP).unwrap().as_ref(), &snap);
 }
 
-pub fn removed_finished(f: &Fixture, answer: Result<(folders::Removed, Vec<folders::SetAside>), FolderError>) -> Result<folders::Removed, FolderError> {
+pub fn removed_finished(f: &Fixture, answer: Result<(wuji_types::Removed, Vec<wuji_types::SetAside>), FolderError>) -> Result<wuji_types::Removed, FolderError> {
     answer.map(|(removed, aside)| { assert!(folders::finish_set_aside(&*f.files, &aside).is_empty()); removed })
 }
 

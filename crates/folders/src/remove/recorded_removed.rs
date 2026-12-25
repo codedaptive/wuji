@@ -1,8 +1,7 @@
 use wuji_api::{GitRefs, LogOps};
-use wuji_types::Oid;
+use wuji_types::{ContentOn, FolderError, Oid};
 
-use super::{done_remove, recorded_kept, remove_key, repeat_step_for, ContentOn, RepeatStep};
-use crate::make::FolderError;
+use super::{done_remove, recorded_kept, remove_key, repeat_step_for, RepeatStep};
 
 pub(crate) fn recorded_removed<G: GitRefs + ?Sized, L: LogOps + ?Sized>(
     git: &G,

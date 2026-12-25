@@ -1,10 +1,6 @@
-//! zone_paths_record: the record a zone folder has once set_zone_paths_waiting gives it a new list of paths.
-//! zone_paths_record_tests covers it.
-
 use std::path::Path;
 
-use super::FolderError;
-use crate::record::{FolderKind, FolderRecord};
+use wuji_types::{FolderError, FolderKind, FolderRecord};
 
 /// `existing` with its work-order paths replaced by `cone` (already cleaned by sparse_paths) and its needed paths
 /// cleared, since the new list is the zone's whole set; kind, zone, request, base and parent are kept. Refuses

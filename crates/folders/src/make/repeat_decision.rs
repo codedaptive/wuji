@@ -1,7 +1,5 @@
-//! Is the folder record found at a path the one a make call wants?
-
 use super::Repeat;
-use crate::record::FolderRecord;
+use wuji_types::FolderRecord;
 
 /// Same when every field but `base` and `needed_paths` is equal, else Different. `base` is left out because a
 /// zone branch that moved since the folder was cut does not make it another folder; `needed_paths` because

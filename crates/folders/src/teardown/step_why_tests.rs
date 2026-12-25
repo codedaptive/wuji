@@ -1,13 +1,11 @@
 // codechi:test rit
-//! step_why: Git kept as Git, Io kept with its path, kind and text, any other refusal as StepRefused with its text.
 
 use std::io::ErrorKind;
 use std::path::PathBuf;
 
-use wuji_types::{GitError, OplogError};
+use wuji_types::{FolderError, GitError, OplogError};
 
 use super::step_why;
-use crate::make::FolderError;
 
 /// What the OplogError must be, written out by hand.
 #[derive(Debug, PartialEq)]

@@ -1,14 +1,10 @@
 // codechi:test rit
-//! zone_merge_check: a zone record takes a merge of zones or none; request and attempt records, an empty merge, a
-//! request partner and a bad zone name are refused.
 
 use std::path::{Path, PathBuf};
 
-use wuji_types::Oid;
+use wuji_types::{FolderError, FolderKind, FolderRecord, Oid, RecordedBase, RequestPartner};
 
 use super::zone_merge_check::zone_merge_check;
-use super::FolderError;
-use crate::record::{FolderKind, FolderRecord, RecordedBase, RequestPartner};
 
 fn tip() -> Oid {
     Oid::parse("489d82745705a031306253da29bdad7aee19d2e5").unwrap()

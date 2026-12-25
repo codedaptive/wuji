@@ -1,9 +1,7 @@
 use wuji_api::FileSystem;
-use wuji_types::Worktree;
+use wuji_types::{FolderError, Presence, UnreachableFolder, Worktree};
 
-use super::UnreachableFolder;
-use crate::make::FolderError;
-use crate::presence::{folder_presence, Presence};
+use crate::presence::folder_presence;
 use crate::teardown::Teardown;
 
 type SweepFolders = (Vec<String>, Vec<(String, Teardown)>, Vec<UnreachableFolder>);

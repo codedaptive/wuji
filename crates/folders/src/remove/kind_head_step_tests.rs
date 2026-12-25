@@ -1,7 +1,7 @@
 // codechi:test zut
 
 use super::{kind_head_step, RemoveStep};
-use crate::record::FolderKind;
+use wuji_types::FolderKind;
 
 #[test]
 fn kind_head_step_checks_kind_before_head() {

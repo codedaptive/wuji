@@ -3,12 +3,15 @@ use super::attempt_support::{try_ref, trysnap_ref};
 use super::maintenance_support::{records, ACTOR};
 use crate::support::{commit, commit_paths, folder_log, set_ref, setup, write, Fixture};
 use folders::make::read_folder_record;
-use folders::{make_attempts_waiting, make_request_folder_waiting, make_zone_folder_waiting, narrow_waiting, need_waiting, need_records, remake_orphans, set_zone_paths_waiting, widen_waiting, FolderError};
+use folders::{
+    make_attempts_waiting, make_request_folder_waiting, make_zone_folder_waiting, narrow_waiting, need_waiting,
+    need_records, remake_orphans, set_zone_paths_waiting, widen_waiting,
+};
+use wuji_types::{FolderError, FsEntryKind, GitError, Oid, StatusPaths};
 use crate::FOLDERS_WAIT;
 use folders::record::record_path;
 use std::path::{Path, PathBuf};
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
-use wuji_types::{FsEntryKind, GitError, Oid, StatusPaths};
 
 fn fixture() -> Fixture {
     let mut f = Fixture::new();

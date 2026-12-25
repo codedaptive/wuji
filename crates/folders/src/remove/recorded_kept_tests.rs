@@ -1,9 +1,8 @@
 // codechi:test zut
 
-use wuji_types::{Oid, RefMove};
+use wuji_types::{ContentOn, FolderError, Kept, Oid, RefMove};
 
-use super::{recorded_kept, ContentOn, Kept};
-use crate::make::FolderError;
+use super::recorded_kept;
 
 #[test]
 fn recorded_kept_finds_only_the_created_ref() {

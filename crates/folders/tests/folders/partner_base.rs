@@ -1,12 +1,15 @@
 // codechi:test zit
 use crate::maintenance_support::records;
 use crate::support::{commit_paths, folder_log, set_ref, setup, Fixture};
-use folders::{make_request_folder_waiting, make_request_folder_on_waiting, make_zone_folder_waiting, need_waiting, read_recorded_base, rewrite_request_base, FolderError, FolderKind, FolderRecord, RecordedBase, RequestPartner};
+use folders::{
+    make_request_folder_waiting, make_request_folder_on_waiting, make_zone_folder_waiting, need_waiting,
+    read_recorded_base, rewrite_request_base,
+};
+use wuji_types::{FolderError, FolderKind, FolderRecord, Oid, RecordedBase, RequestPartner};
 use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
-use wuji_types::Oid;
 
 fn merges(f: &Fixture) -> (RecordedBase, RecordedBase) {
     set_ref(f.git, "refs/heads/zone/z", None, &f.head);

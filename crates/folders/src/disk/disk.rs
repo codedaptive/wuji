@@ -1,12 +1,8 @@
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo};
-use wuji_types::ProtectedRef;
+use wuji_types::{DiskReport, FolderDisk, FolderError, Presence, ProtectedRef, SkipKind, SkippedFolder};
 
-use super::{
-    measure_folder, ref_sweep_bytes, refs_by_namespace, sweep_figure, wuji_folders, DiskReport,
-    FolderDisk, SkipKind, SkippedFolder,
-};
-use crate::make::FolderError;
-use crate::presence::{presence_at, Presence};
+use super::{measure_folder, ref_sweep_bytes, refs_by_namespace, sweep_figure, wuji_folders};
+use crate::presence::presence_at;
 use crate::sweep::{idle_folders, FolderAge};
 
 pub fn disk<G: ?Sized + GitRepo + GitRefs + GitFolder + GitHistory + GitObjects>(

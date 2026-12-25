@@ -1,13 +1,10 @@
 // codechi:test zit
-//! drop_plan: any orphan folder refused first, all named in k order, saved or not; then unsaved attempt folders
-//! refused in k order; every attempt folder to remove and every branch to delete, in k order. An attempt without a
-//! folder needs no saved entry and is deleted; no attempts plan nothing.
 
 use std::path::PathBuf;
 
-use super::{drop_plan, Attempt, Dropped};
+use super::{drop_plan, Dropped};
+use wuji_types::{Attempt, FolderError};
 use crate::test_ref_pairs::oid;
-use crate::FolderError;
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";

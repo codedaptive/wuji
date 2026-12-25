@@ -2,7 +2,8 @@
 use super::move_support::{assert_move_op, assert_step_refused, MoveFixture, ACTOR, BRANCH};
 use crate::support::{commit_paths, folder_log, write};
 use crate::FOLDERS_WAIT;
-use folders::{move_folder_with_receipts, FolderError};
+use folders::move_folder_with_receipts;
+use wuji_types::FolderError;
 use std::path::{Path, PathBuf};
 use wuji_api::{FileSystem, GitRefs};
 

@@ -1,7 +1,7 @@
 // codechi:test zut
 
 use super::kept_on_values::kept_on_values;
-use super::ContentOn;
+use wuji_types::ContentOn;
 
 #[test]
 fn kept_on_values_records_only_the_joined_branch() {

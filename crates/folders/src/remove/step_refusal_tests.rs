@@ -1,11 +1,10 @@
 // codechi:test zit
-//! step_refusal: Go refuses nothing; each other step is its refusal, naming the folder and the step's names.
 
 use std::path::{Path, PathBuf};
 
 use super::step_refusal::step_refusal;
 use super::RemoveStep;
-use crate::make::FolderError;
+use wuji_types::FolderError;
 
 fn refusal(step: RemoveStep) -> Option<FolderError> {
     step_refusal(

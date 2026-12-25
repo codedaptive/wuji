@@ -1,11 +1,10 @@
 use std::path::Path;
 
 use wuji_api::GitFolder;
-use wuji_types::{FolderMoveOutcome, Oid};
+use wuji_types::{FolderError, FolderMoveOutcome, Oid};
 
 use super::move_attempts::move_attempts;
 use super::moved_or_refused::moved_or_refused;
-use crate::make::FolderError;
 
 pub(super) fn move_files<G: GitFolder + ?Sized>(
     git: &G,

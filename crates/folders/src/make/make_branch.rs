@@ -1,8 +1,8 @@
 use wuji_api::{GitRefs, LogOps};
-use wuji_types::{ApplyOutcome, Oid};
+use wuji_types::{ApplyOutcome, FolderError, Oid};
 
 use super::branch_step_after::branch_step_after;
-use super::{BranchStep, FolderError};
+use super::BranchStep;
 use crate::plan::branch_op;
 
 pub(crate) fn make_branch<G: GitRefs + ?Sized, L: LogOps + ?Sized>(

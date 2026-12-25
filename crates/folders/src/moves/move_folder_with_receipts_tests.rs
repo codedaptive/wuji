@@ -6,13 +6,12 @@ use std::time::Duration;
 use git_memory::GitMemory;
 use wuji_api::{LogOps, PidProbe};
 use wuji_types::{
-    ApplyOutcome, ChangeId, ChangeIdError, HeldLockError, IntentClose, LockError, LockName, LockRecord,
-    MarkedLog, MarkedRecord, Oid, Op, OpLog, OpRecord, OplogError, ProtectedRef, RefMove,
-    RemoteIntentOutcome, ValuedLog, ValuedOutcome,
+    ApplyOutcome, ChangeId, ChangeIdError, FolderError, HeldLockError, IntentClose, LockError, LockName, LockRecord,
+    LockWait, MarkedLog, MarkedRecord, Oid, Op, OpCaller, OpLog, OpRecord, OplogError, ProtectedRef, RefMove,
+    RemoteIntentOutcome, RenameError, ValuedLog, ValuedOutcome,
 };
 
 use super::move_folder_with_receipts;
-use crate::make::{FolderError, LockWait};
 
 const NO_WAIT: LockWait<'static> = LockWait {
     bound: Duration::ZERO,
@@ -121,6 +120,27 @@ impl LogOps for NoLock {
         unimplemented!()
     }
     fn host_name(&self) -> Result<String, LockError> {
+        unimplemented!()
+    }
+    fn undo(&self, _: &[String], _: &OpCaller, _: &[ProtectedRef]) -> Result<ApplyOutcome, OplogError> {
+        unimplemented!()
+    }
+    fn restore(&self, _: &str, _: &[String], _: &OpCaller, _: &[ProtectedRef]) -> Result<ApplyOutcome, OplogError> {
+        unimplemented!()
+    }
+    fn check_restore_ref_names(&self, _: &[String]) -> Result<(), OplogError> {
+        unimplemented!()
+    }
+    fn read_ref_value(&self, _: &str) -> Result<Option<Oid>, OplogError> {
+        unimplemented!()
+    }
+    fn move_old_refs(&self, _: &str) -> Result<Option<ApplyOutcome>, RenameError> {
+        unimplemented!()
+    }
+    fn lock_path(&self, _: &LockName) -> Result<PathBuf, LockError> {
+        unimplemented!()
+    }
+    fn clear_dead_locks(&self, _: &[LockName]) -> Result<Vec<String>, LockError> {
         unimplemented!()
     }
 }

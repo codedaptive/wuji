@@ -2,11 +2,11 @@
 use super::maintenance_support::*;
 use crate::support::{folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
-use folders::{make_request_folder_waiting, FolderError, SweptRefs};
+use folders::make_request_folder_waiting;
+use wuji_types::{FolderError, OpPhase, OpResult, ProtectedRef, SweptRefs};
 use std::io::ErrorKind;
 use system_memory::Method;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
-use wuji_types::{OpPhase, OpResult, ProtectedRef};
 
 fn sweep_folders(f: &Fixture) -> Result<SweptRefs, FolderError> {
     caller(f, || folders::sweep_refs(f.git, folder_log!(f), &*f.files, ACTOR, &[], &[], &[], FOLDERS_WAIT))
@@ -79,10 +79,10 @@ fn sweep_holds_gone_joined_folder_with_differing_snapshot() {
     let before_record = m.f.files.read(&record).unwrap().unwrap();
     m.f.files.remove_tree(&m.folder).unwrap();
     let swept = sweep_folders(&m.f).unwrap();
-    assert_eq!(swept.held, vec![folders::HeldFolder {
+    assert_eq!(swept.held, vec![wuji_types::HeldFolder {
         path: listed.clone(), why: "its last snapshot holds work its branch lacks".to_string(),
     }]);
-    assert_eq!(swept.held[0].reason(), folders::HeldReason::SnapshotHoldsWork);
+    assert_eq!(swept.held[0].reason(), wuji_types::HeldReason::SnapshotHoldsWork);
     assert!(!swept.deleted.iter().any(|name| name == BRANCH || name == SNAP));
     assert!(swept.gone.is_empty());
     assert_eq!(worktree(m.f.git, BRANCH).path, listed);
@@ -109,7 +109,7 @@ fn sweep_holds_gone_joined_folder_with_unreadable_snapshot_tree() {
     assert_eq!(swept.held.len(), 1);
     assert_eq!(swept.held[0].path, listed);
     assert_eq!(swept.held[0].why, error);
-    assert_eq!(swept.held[0].reason(), folders::HeldReason::Unreadable(error));
+    assert_eq!(swept.held[0].reason(), wuji_types::HeldReason::Unreadable(error));
     assert!(swept.gone.is_empty());
     assert_eq!(refs(m.f.git), before_refs);
     assert_eq!(worktree(m.f.git, BRANCH).path, listed);

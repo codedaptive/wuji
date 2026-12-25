@@ -1,10 +1,8 @@
 // codechi:test rit
-//! plan_attempts: attempts 1..=n in order with their branches and records; n == 0 and bad names refused.
 
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid};
 
 use super::{plan_attempts, PlannedAttempt};
-use crate::record::{FolderKind, FolderRecord};
 
 const BASE: &str = "0123456789abcdef0123456789abcdef01234567";
 

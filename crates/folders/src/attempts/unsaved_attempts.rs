@@ -1,8 +1,6 @@
-//! The attempts a keep or a drop would discard without the caller's saved mark.
-
 use std::path::PathBuf;
 
-use super::Attempt;
+use wuji_types::Attempt;
 
 /// In k order, the folder of every attempt in `attempts` other than attempt `except` that has a folder and is not
 /// listed in `saved` as (its k, true). An attempt with no folder is never named: its files are already gone, so

@@ -1,10 +1,7 @@
 // codechi:test rit
-//! The zone is checked, the request only when present, and the owner's refusal passes through unchanged.
 
-use wuji_types::Oid;
+use wuji_types::{Oid, RequestPartner, request_branch, zone_branch};
 use super::check_partner::check_partner;
-use super::{request_branch, zone_branch};
-use crate::record::RequestPartner;
 
 #[test]
 fn check_partner_cases() {

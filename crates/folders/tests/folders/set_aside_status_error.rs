@@ -3,8 +3,7 @@ use super::maintenance_support::{caller, Removal, ACTOR};
 use super::set_aside::is_folder;
 use super::set_aside_support::{set_aside_files, siblings};
 use crate::support::folder_log;
-use folders::FolderError;
-use wuji_types::GitError;
+use wuji_types::{FolderError, GitError};
 
 #[test]
 fn set_aside_status_error_returns_git_and_leaves_the_folder() {

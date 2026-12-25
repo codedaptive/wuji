@@ -2,9 +2,8 @@
 use super::attempt_support::{trysnap_ref, try_ref, worktrees, Attempts, REQ_REF};
 use super::maintenance_support::{child, records, ACTOR};
 use crate::support::{set_ref, write};
-use folders::FolderError;
+use wuji_types::{FolderError, Oid, OpPhase, OpResult, RefMove};
 use wuji_api::{FileSystem, GitRefs};
-use wuji_types::{Oid, OpPhase, OpResult, RefMove};
 
 const ALL_SAVED: &[(u32, bool)] = &[(1, true), (3, true)];
 

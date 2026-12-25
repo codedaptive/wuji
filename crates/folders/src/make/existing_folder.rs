@@ -1,10 +1,9 @@
 use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder, GitRepo};
-use wuji_types::{git_path, FsEntryKind};
+use wuji_types::{FolderError, FolderRecord, FsEntryKind, git_path};
 
-use super::{not_a_folder, read_folder_record, FolderError};
-use crate::record::FolderRecord;
+use super::{not_a_folder, read_folder_record};
 
 pub fn existing_folder<G: GitRepo + GitFolder + ?Sized>(
     git: &G,

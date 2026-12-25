@@ -2,8 +2,8 @@ use std::path::PathBuf;
 
 use wuji_api::{FileSystem, GitFolder};
 
-use crate::make::{read_record_and_partners, FolderError};
-use crate::record::FolderKind;
+use crate::make::read_record_and_partners;
+use wuji_types::{FolderError, FolderKind};
 
 pub(crate) fn partner_holders<G: GitFolder + ?Sized>(git: &G, fs: &dyn FileSystem, zone: &str, request: &str) -> Result<Vec<PathBuf>, FolderError> {
     let mut holders = Vec::new();

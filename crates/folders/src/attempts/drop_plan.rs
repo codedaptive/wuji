@@ -1,10 +1,8 @@
-//! What drop_attempts_set_aside removes and deletes, or why it refuses, before anything is touched.
-
 use std::path::PathBuf;
 
-use crate::make::FolderError;
+use wuji_types::{Attempt, FolderError};
 
-use super::{unsaved_attempts, Attempt, Dropped};
+use super::{unsaved_attempts, Dropped};
 
 /// Plans dropping every attempt in `attempts`. Refuses OrphanAttempt naming, in k order, the folder of every orphan
 /// in `orphans` (orphan_attempts: (k, folder) for a folder whose attempt branch is gone), as remake_orphans must

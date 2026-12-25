@@ -1,10 +1,9 @@
 use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder, LogOps};
-use wuji_types::{Op, ProtectedRef, ValuedOutcome};
+use wuji_types::{FolderError, LockWait, Op, ProtectedRef, SetAside, ValuedOutcome};
 
-use super::{apply_teardown_with, tear_down_folders, SetAside, Teardown};
-use crate::make::{FolderError, LockWait};
+use super::{apply_teardown_with, tear_down_folders, Teardown};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn apply_teardown_set_aside<G: GitFolder + ?Sized, L: LogOps>(

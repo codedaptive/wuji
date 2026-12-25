@@ -1,10 +1,9 @@
 // codechi:test zit
-//! presence_decision: each root answer, walk answer and record volume, and the presence it decides
-//! (SPEC-folders WO-folders-8 "Three answers"). A why is checked only for the paths and volumes it must name.
 
 use std::path::{Path, PathBuf};
 
-use super::{presence_decision, GoneEvidence, Presence, RootAnswer, WalkAnswer};
+use super::{presence_decision, RootAnswer, WalkAnswer};
+use wuji_types::{GoneEvidence, Presence};
 
 enum Expect {
     Present,

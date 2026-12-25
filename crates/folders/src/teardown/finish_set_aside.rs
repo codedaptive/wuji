@@ -1,6 +1,7 @@
 use wuji_api::FileSystem;
 
-use super::{delete_set_aside, SetAside, SetAsideLeft};
+use super::delete_set_aside;
+use wuji_types::{SetAside, SetAsideLeft};
 
 pub fn finish_set_aside(fs: &dyn FileSystem, set_aside: &[SetAside]) -> Vec<SetAsideLeft> {
     set_aside

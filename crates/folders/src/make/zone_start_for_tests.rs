@@ -1,10 +1,9 @@
 // codechi:test rit
-//! zone_start_for: the tip wins, else the start creates the branch, else the zone branch is missing.
 
-use wuji_types::Oid;
+use wuji_types::{FolderError, Oid};
 
 use super::zone_start_for::zone_start_for;
-use super::{FolderError, ZoneStart};
+use super::ZoneStart;
 
 const TIP: &str = "489d82745705a031306253da29bdad7aee19d2e5";
 const START: &str = "1111111111111111111111111111111111111111";

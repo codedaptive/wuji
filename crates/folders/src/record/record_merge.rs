@@ -1,9 +1,7 @@
-//! A zone record's "merge" value back to the merge its folder stands on.
-
-use wuji_types::Oid;
+use wuji_types::{FolderKind, Oid, RecordedBase, RequestPartner};
 
 use super::partner_item::partner_item;
-use super::{FolderKind, RecordJsonValue, RecordedBase, RequestPartner};
+use super::RecordJsonValue;
 
 /// The merge in `slot`, the "merge" key's value or None when absent, on a record of kind `kind`. Only a zone record
 /// may have the key. When present it is an object with exactly the keys "base", a git object id, and "partners", a

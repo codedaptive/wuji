@@ -7,12 +7,11 @@ use super::delete_folder_refs::delete_folder_refs;
 use super::folder_state::folder_state;
 use super::step_check::step_check;
 use super::unsaved_refusal::unsaved_refusal;
-use super::{head_refusal, recorded_removed, ContentOn, FolderRefs, JoinReads, Joined, Removed, SavedState};
+use super::{head_refusal, recorded_removed, FolderRefs, JoinReads, Joined, SavedState};
+use wuji_types::{ContentOn, FolderError, FolderKind, Removed, SetAside, snap_ref};
 use crate::drop_request::{gone_snapshot_differs, locate_folder};
-use crate::make::{not_a_folder, FolderError};
-use crate::plan::snap_ref;
-use crate::record::FolderKind;
-use crate::teardown::{FolderLocks, name_set_aside, SetAside, Teardown};
+use crate::make::not_a_folder;
+use crate::teardown::{FolderLocks, name_set_aside, Teardown};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn remove_folder<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + ?Sized, L: LogOps>(

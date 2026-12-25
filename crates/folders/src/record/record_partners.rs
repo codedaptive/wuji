@@ -1,9 +1,6 @@
-//! A record's "partners" value back to the partners.
-//! No unit test: decode_record_and_partners_tests covers it (kind, array and item refusals); partner_item_tests
-//! covers the item text.
-
 use super::partner_item::partner_item;
-use super::{FolderKind, RecordJsonValue, RequestPartner};
+use super::RecordJsonValue;
+use wuji_types::{FolderKind, RequestPartner};
 
 /// The partners in `slot`, the "partners" key's value or None when absent, on a record of kind `kind`. Only a
 /// request record may have the key, and when present it holds at least one item, "<zone>:<tip>" for a zone partner

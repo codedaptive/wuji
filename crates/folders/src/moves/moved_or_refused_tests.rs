@@ -1,12 +1,10 @@
 // codechi:test rit
-//! moved_or_refused: Moved is Ok; Refused is MoveRefused carrying the folder and the paths in the way.
 
 use std::path::{Path, PathBuf};
 
-use wuji_types::FolderMoveOutcome;
+use wuji_types::{FolderError, FolderMoveOutcome};
 
 use super::moved_or_refused::moved_or_refused;
-use crate::make::FolderError;
 
 #[test]
 fn moved_is_ok() {

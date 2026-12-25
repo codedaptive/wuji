@@ -3,11 +3,16 @@ use crate::support::{commit_paths, folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
-use folders::{make_request_folder_waiting, make_zone_folder_waiting, need_waiting, read_zone_merge, set_zone_merge, set_zone_paths_waiting, FolderError, FolderKind, FolderRecord, RecordedBase, RequestPartner};
+use folders::{
+    make_request_folder_waiting, make_zone_folder_waiting, need_waiting, read_zone_merge, set_zone_merge,
+    set_zone_paths_waiting,
+};
+use wuji_types::{
+    FolderError, FolderKind, FolderMoveOutcome, FolderRecord, IndexTreeError, LockName, RecordedBase, RequestPartner,
+};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo, LogOps};
-use wuji_types::{FolderMoveOutcome, IndexTreeError, LockName};
 
 fn paths(given: &[&str]) -> Vec<String> { given.iter().map(|path| (*path).into()).collect() }
 

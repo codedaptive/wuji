@@ -1,0 +1,13 @@
+[package]
+name = "folders-memory"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+wuji-types = { path = "../wuji-types" }
+wuji-api = { path = "../wuji-api" }
+
+[dev-dependencies]
+wuji-api = { path = "../wuji-api", features = ["contract"] }

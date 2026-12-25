@@ -1,8 +1,6 @@
-use wuji_types::{Oid, OpRecord};
+use wuji_types::{FolderError, Oid, OpRecord, Restarted};
 
 use super::refused::refused;
-use super::Restarted;
-use crate::FolderError;
 
 pub(super) fn restart_done_check(
     done: OpRecord,

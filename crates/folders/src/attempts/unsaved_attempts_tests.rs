@@ -1,13 +1,10 @@
 // codechi:test rit
-//! unsaved_attempts: unlisted and false attempt folders named in k order by folder; a folderless attempt and the
-//! excepted k are never named.
 
 use std::path::PathBuf;
 
-use wuji_types::Oid;
+use wuji_types::{Attempt, Oid};
 
 use super::unsaved_attempts;
-use super::Attempt;
 
 fn attempt(k: u32, folder: Option<&str>) -> Attempt {
     Attempt {

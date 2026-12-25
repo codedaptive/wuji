@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::encode_need_line::encode_need_line;
-use super::need_record::NeedRecord;
+use wuji_types::NeedRecord;
 use super::parse_need_log::parse_need_log;
 
 #[test]

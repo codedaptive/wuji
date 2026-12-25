@@ -1,7 +1,8 @@
 // codechi:test zut
 use std::path::Path;
 
-use super::{not_a_folder, FolderError};
+use super::not_a_folder;
+use wuji_types::FolderError;
 
 #[test]
 fn not_a_folder_preserves_path_and_reason() {

@@ -15,5 +15,12 @@ pub enum Method {
     MeasureTree,
     FreeBytes,
     VolumeOf,
+    WriteNew,
+    WriteWholeSynced,
+    CreateDir,
+    RemoveDir,
+    Canonicalize,
     Run,
+    StartDetached,
+    RunAttached,
 }

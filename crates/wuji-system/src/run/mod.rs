@@ -1,9 +1,11 @@
+mod child_end;
 mod decide_formatter_end;
 mod decide_formatter_wait;
 mod decide_group_kill;
 mod decide_job_end;
 mod formatter_end;
 mod formatter_wait;
+mod group_command;
 #[cfg(unix)]
 mod group_kill_target;
 #[cfg(windows)]
@@ -24,9 +26,13 @@ mod peek_leader_exit;
 mod read_capped;
 #[cfg(windows)]
 mod resume_threads;
+mod run_attached;
 mod run_child;
+mod start_detached;
 #[cfg(unix)]
 mod waitid_args;
+#[cfg(test)]
+mod child_end_tests;
 #[cfg(test)]
 mod decide_formatter_end_tests;
 #[cfg(test)]
@@ -44,4 +50,6 @@ mod peek_exit_call_tests;
 #[cfg(test)]
 mod read_capped_tests;
 
+pub(crate) use run_attached::run_attached;
 pub(crate) use run_child::run_child;
+pub(crate) use start_detached::start_detached;

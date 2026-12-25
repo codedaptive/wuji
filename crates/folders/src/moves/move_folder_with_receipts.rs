@@ -1,13 +1,13 @@
 use std::path::Path;
 
 use wuji_api::{GitFolder, GitRefs, GitRepo, LogOps};
-use wuji_types::{ApplyOutcome, Oid};
+use wuji_types::{ApplyOutcome, FolderError, LockWait, Oid};
 
 use super::apply_with_files::apply_with_files;
 use super::branch_move_for::branch_move_for;
 use super::move_files::move_files;
 use super::{move_op, BranchMove};
-use crate::make::{folder_id, not_a_folder, with_folder_lock, FolderError, LockWait};
+use crate::make::{folder_id, not_a_folder, with_folder_lock};
 
 #[allow(clippy::too_many_arguments)]
 pub fn move_folder_with_receipts<G: GitRepo + GitRefs + GitFolder + ?Sized, L: LogOps>(

@@ -1,11 +1,10 @@
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitRefs, GitRepo, LogOps};
-use wuji_types::ApplyOutcome;
+use wuji_types::{ApplyOutcome, FolderError, LockWait, SetAside, attempts_of, request_branch};
 
 use super::attempt_refs_left::attempt_refs_left;
-use super::{attempt_teardowns, attempts_of, drop_op, drop_plan, orphan_attempts, Dropped};
-use crate::make::{failed_op_refusal, FolderError, LockWait};
-use crate::plan::request_branch;
-use crate::teardown::{FolderLocks, apply_teardown_set_aside, name_set_aside, SetAside, Teardown};
+use super::{attempt_teardowns, drop_op, drop_plan, orphan_attempts, Dropped};
+use crate::make::failed_op_refusal;
+use crate::teardown::{FolderLocks, apply_teardown_set_aside, name_set_aside, Teardown};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn drop_with<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Sized, L: LogOps>(

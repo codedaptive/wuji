@@ -1,7 +1,5 @@
 use wuji_api::GitHistory;
-use wuji_types::Oid;
-
-use crate::make::FolderError;
+use wuji_types::{FolderError, Oid};
 
 pub(crate) fn own_commits_base<G: GitHistory + ?Sized>(
     git: &G,

@@ -1,8 +1,6 @@
 use wuji_api::LogOps;
 
-use wuji_types::{OpPhase, ValuedRecord};
-
-use crate::make::FolderError;
+use wuji_types::{FolderError, OpPhase, ValuedRecord};
 
 pub(crate) fn done_remove<L: LogOps + ?Sized>(log: &L, key: &str) -> Result<Option<ValuedRecord>, FolderError> {
     Ok(log.read_valued_log()

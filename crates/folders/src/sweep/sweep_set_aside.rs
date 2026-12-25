@@ -2,9 +2,8 @@ use std::path::PathBuf;
 
 use wuji_api::{FileSystem, GitRepo, LogOps};
 
-use super::SetAsideSwept;
-use crate::make::FolderError;
-use crate::teardown::{delete_set_aside, read_set_aside_record, set_aside_path, SetAsideLeft};
+use wuji_types::{FolderError, SetAsideLeft, SetAsideSwept};
+use crate::teardown::{delete_set_aside, read_set_aside_record, set_aside_path};
 
 pub fn sweep_set_aside<G: GitRepo + ?Sized, L: LogOps + ?Sized>(
     git: &G,

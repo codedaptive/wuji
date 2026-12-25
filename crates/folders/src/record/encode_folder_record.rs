@@ -1,8 +1,4 @@
-//! A folder record as one line of JSON.
-
-use wuji_types::write_json_string;
-
-use super::{FolderKind, FolderRecord};
+use wuji_types::{FolderKind, FolderRecord, write_json_string};
 
 /// One line of JSON, no trailing newline, keys in the order kind, zone, request, base, work_order_paths,
 /// needed_paths, parent; an absent request or parent is null; encode_record_and_partners appends "volume",

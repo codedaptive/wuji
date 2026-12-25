@@ -1,8 +1,4 @@
-//! The clean paths need_waiting adds, from the list it was given, or the reason the list is refused.
-//! Pure; need_paths_tests exercises it.
-
-use super::check_need_paths;
-use crate::plan::PlanError;
+use wuji_types::{PlanError, check_need_paths};
 
 /// The clean paths check_need_paths finds in `paths` (in the order given, a path that cleans to one already taken
 /// counted once, at its first place), or its first refusal as it is (it names the path). An empty list is

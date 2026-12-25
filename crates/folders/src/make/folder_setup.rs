@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use wuji_api::FileSystem;
 
-use crate::plan::SweepEstimate;
+use wuji_types::SweepEstimate;
 
 pub struct FolderSetup<'a, G: ?Sized> {
     pub git: &'a G,

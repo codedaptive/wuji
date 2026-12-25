@@ -73,4 +73,24 @@ impl FileSystem for Memory {
     fn runnable(&self, path: &Path) -> bool {
         crate::runnable::runnable(self, path)
     }
+
+    fn write_new(&self, path: &Path, bytes: &[u8], mode: Option<u32>) -> io::Result<()> {
+        crate::write_new::write_new(self, path, bytes, mode)
+    }
+
+    fn write_whole_synced(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        crate::write_whole_synced::write_whole_synced(self, path, bytes)
+    }
+
+    fn create_dir(&self, path: &Path) -> io::Result<()> {
+        crate::create_dir::create_dir(self, path)
+    }
+
+    fn remove_dir(&self, path: &Path) -> io::Result<()> {
+        crate::remove_dir::remove_dir(self, path)
+    }
+
+    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
+        crate::canonicalize::canonicalize(self, path)
+    }
 }

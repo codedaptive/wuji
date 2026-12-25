@@ -1,8 +1,4 @@
-//! The needs.jsonl record for one widening of a folder.
-//! Pure; need_record_for_tests exercises it.
-
-use super::NeedRecord;
-use crate::record::FolderRecord;
+use wuji_types::{FolderRecord, NeedRecord};
 
 /// The record of `actor` widening the folder `record` describes to `path` at `time`: zone and request from
 /// `record`; a gap when `record`'s work_order_paths do not hold `path`, the rule gaps follows.

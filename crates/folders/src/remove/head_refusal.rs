@@ -2,8 +2,7 @@ use std::path::Path;
 
 use super::step_refusal::step_refusal;
 use super::{head_refs_for, kind_head_step};
-use crate::make::FolderError;
-use crate::record::FolderRecord;
+use wuji_types::{FolderError, FolderRecord};
 
 pub(crate) fn head_refusal(
     folder: &Path,
