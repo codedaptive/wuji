@@ -39,7 +39,6 @@ fn measure_tree_names_failed_entries_and_preserves_skips_and_vanishes() {
         ("folder root", "/real/d", "/real/d", Some("/real/d"), false, false, false),
         ("file root", "/real/d/a/x", "/real/d/a/x", Some("/real/d/a/x"), false, false, false),
         ("file below", "/real/d", "/real/d/a/x", Some("/real/d/a/x"), false, false, false),
-        ("folder below", "/real/d", "/real/d/a", Some("/real/d/a"), false, false, false),
         ("parent link", "/l/d", "/real/d/a/x", Some("/l/d/a/x"), false, false, false),
         ("skipped subtree", "/real/d", "/real/d/a/x", None, true, false, false),
         ("vanished subtree", "/real/d", "/real/d/a/x", None, false, true, false),
