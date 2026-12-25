@@ -35,9 +35,9 @@ pub trait FoldersOps {
         paths: &[String], n: u32, wait: LockWait<'_>,
     ) -> Result<Vec<FolderRecord>, AttemptsStopped>;
     #[allow(clippy::too_many_arguments)]
-    fn make_checkout_folder(
-        &self, path: PathBuf, floor_bytes: u64, sweep: SweepEstimate, branch: &str, start: &Oid, parent: &str,
-        paths: &[String], actor: String, wait: LockWait<'_>,
+    fn make_checkout_folder_waiting(
+        &self, path: PathBuf, floor_bytes: u64, sweep: SweepEstimate, actor: String, parent: &str, branch: &str,
+        paths: &[String], start: &Oid, wait: LockWait<'_>,
     ) -> Result<CheckoutRecord, FolderError>;
     #[allow(clippy::too_many_arguments)]
     fn make_request_folder_on_waiting(
@@ -81,6 +81,7 @@ pub trait FoldersOps {
         origin: &str, actor: &str, wait: LockWait<'_>,
     ) -> Result<(Removed, Vec<SetAside>), FolderError>;
     fn restart_zone_waiting(&self, request: &RestartZone<'_>, wait: LockWait<'_>) -> Result<Restarted, FolderError>;
+    fn rewrite_checkout_base(&self, folder: &Path, base: &Oid) -> Result<CheckoutRecord, FolderError>;
     fn rewrite_request_base(&self, folder: &Path, base: &RecordedBase) -> Result<FolderRecord, FolderError>;
     fn set_zone_merge(&self, folder: &Path, merge: Option<&RecordedBase>) -> Result<(), FolderError>;
     fn set_zone_paths_waiting(
