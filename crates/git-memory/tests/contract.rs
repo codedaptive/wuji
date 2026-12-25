@@ -13,6 +13,12 @@ fn fresh() -> (GitMemory, ()) {
     (GitMemory::new(top()), ())
 }
 
+fn fresh_bare() -> (GitMemory, ()) {
+    let git = GitMemory::new(top());
+    git.make_bare();
+    (git, ())
+}
+
 fn pair() -> (GitMemory, GitMemory, String, ()) {
     let local = GitMemory::new(top());
     let remote = GitMemory::new(format!("{}-remote", top()));
@@ -85,6 +91,7 @@ fn link_target(files: &Arc<system_memory::Memory>, path: &Path) -> Option<Vec<u8
 wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target);
 wuji_api::contract_cases!(remote, pair);
 wuji_api::contract_cases!(repo, fresh);
+wuji_api::contract_cases!(repo_bare, fresh_bare);
 wuji_api::contract_cases!(refs, fresh);
 wuji_api::contract_cases!(objects, fresh, typed_tree);
 wuji_api::contract_cases!(history, fresh, typed_tree);

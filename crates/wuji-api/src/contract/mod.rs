@@ -4,6 +4,7 @@ pub mod objects;
 pub mod refs;
 pub mod remote;
 pub mod repo;
+pub mod repo_bare;
 pub mod op_log_file;
 pub mod lock_files;
 pub mod pid_probe;

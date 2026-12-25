@@ -82,6 +82,8 @@ mod worktree_remove_of_a_gone_folder_drops_its_entry;
 pub use worktree_remove_of_a_gone_folder_drops_its_entry::worktree_remove_of_a_gone_folder_drops_its_entry;
 mod git_dir_of_a_linked_worktree_is_its_admin_dir;
 pub use git_dir_of_a_linked_worktree_is_its_admin_dir::git_dir_of_a_linked_worktree_is_its_admin_dir;
+mod linked_toplevel_is_its_own_folder;
+pub use linked_toplevel_is_its_own_folder::linked_toplevel_is_its_own_folder;
 mod maintenance_succeeds;
 pub use maintenance_succeeds::maintenance_succeeds;
 mod sparse_set_normalizes_the_paths;

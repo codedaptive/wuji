@@ -19,7 +19,7 @@ pub(crate) fn folder_move_past_identical_untracked(
     refused: Vec<String>,
     receipts: &dyn Fn(&Path) -> bool,
 ) -> Result<FolderMoveOutcome, GitError> {
-    let index = git_index_tree(git, folder).map_err(|error| match error {
+    let index = git_index_tree(folder).map_err(|error| match error {
         IndexTreeError::Unmerged { .. } => GitError::refusal(Vec::new(), error.to_string()),
         IndexTreeError::Git(error) => error,
     })?;

@@ -45,6 +45,11 @@
 
 - Make replay keep the commits it empties — src/git_memory_keep_emptied_tests.rs::keep_emptied
 
+## GitMemory::make_bare
+
+- Make toplevel refuse at the store top, while a linked folder still answers its own top — src/git_memory_make_bare_tests.rs::make_bare
+- Keep git_dir at the store top equal to common_dir — src/git_memory_make_bare_tests.rs::make_bare
+
 ## GitMemory::labels
 
 - Return successful labelled writes in order, excluding stale and unlabelled writes — git_memory_labels_tests.rs::labels
@@ -289,7 +294,8 @@
 - List linked worktrees in path order with their commit and either a full branch ref or detached status — src/store_worktree_list_tests.rs::worktree_list
 - Locate each linked admin directory under the top worktree's .git/worktrees by its admin name: the base name, or the base name plus a number when that name is taken, recorded at worktree_add — src/store_worktree_list_tests.rs::worktree_list
 - Two linked folders with one base name get Git's numbered admin names — src/store_admin_dir_tests.rs::admin_dir
-- Mark neither the top nor linked worktrees as bare — src/store_worktree_list_tests.rs::worktree_list
+- Mark neither the top nor linked worktrees as bare in a store not made bare — src/store_worktree_list_tests.rs::worktree_list
+- In a bare store mark only the first entry bare and leave every other field unchanged — src/store_worktree_list_tests.rs::worktree_list_bare
 - Answer each record with prunable false when no file system is attached — src/store_worktree_list_tests.rs::worktree_list_without_files
 - Mark a worktree prunable when the file system answers an error for its folder — src/store_worktree_list_tests.rs::worktree_list
 
@@ -451,6 +457,10 @@
 ## GitRepo::toplevel
 
 - Return the absolute repository root — wuji-api contract::repo::toplevel_is_the_repository_folder
+- Answer the top of the handle's own worktree; a linked folder answers itself — src/store_toplevel_tests.rs::toplevel, wuji-api contract::folder::linked_toplevel_is_its_own_folder
+- A subfolder answers its nearest worktree's top, and a linked folder named through a symlinked parent answers its real path — src/store_toplevel_tests.rs::toplevel
+- Refuse a folder outside every worktree with `rev-parse --show-toplevel`, code 128 and “fatal: not a git repository” — src/store_toplevel_tests.rs::toplevel
+- At the top of a bare store refuse with git's `rev-parse --show-toplevel`, status 128 and “fatal: this operation must be run in a work tree” — src/git_memory_make_bare_tests.rs::make_bare
 
 ## GitRepo::git_dir
 

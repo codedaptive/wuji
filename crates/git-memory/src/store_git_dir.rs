@@ -8,10 +8,7 @@ impl Store {
         &self, top: &Path, folder: &Path,
         files: impl FnOnce() -> Result<&'f (dyn FileSystem + Send + Sync), GitError>,
     ) -> Result<PathBuf, GitError> {
-        if let Some(root) = self.folders.keys()
-            .filter(|path| folder.starts_with(path))
-            .max_by_key(|path| path.components().count())
-        {
+        if let Some(root) = self.folder_root(folder) {
             return Ok(self.admin_dir(top, root).unwrap_or_else(|| top.join(".git")));
         }
         let entry = files()?.entry(folder).map_err(io_refusal(folder))?;

@@ -42,3 +42,16 @@ fn worktree_list_without_files() {
         bare: false, detached: false, prunable: false, admin_dir: None,
     }]));
 }
+
+#[test]
+fn worktree_list_bare() {
+    let (git, _files) = TestFiles::repo();
+    let tree = git.tree_of_files(&[]).unwrap();
+    let commit = git.commit_tree(&tree, &[], "base", None, None).unwrap();
+    git.worktree_add(&git.repo().with_file_name("linked"), &commit, Some("topic")).unwrap();
+    let mut expected = git.worktree_list().unwrap();
+    assert_eq!(expected.iter().map(|entry| entry.bare).collect::<Vec<_>>(), [false, false]);
+    expected[0].bare = true;
+    git.make_bare();
+    assert_eq!(git.worktree_list().unwrap(), expected);
+}

@@ -349,6 +349,7 @@
 ## Git::toplevel
 
 - Return the absolute repository root — wuji-api contract::repo::toplevel_is_the_repository_folder
+- A handle on a linked worktree answers that worktree's own folder — wuji-api contract::folder::linked_toplevel_is_its_own_folder
 
 ## Git::trailers
 
@@ -595,10 +596,15 @@
 - Pass path NUL through to the library — src/listing_from_query_tests.rs::converts_baseline_queries
 - Propagate resolver errors at either endpoint — src/listing_from_query_tests.rs::converts_baseline_queries
 
+## merge_tree_args
+
+- Build the merge-tree args in the spec's order, with --merge-base only when a base is given — src/merge_tree_args_tests.rs::builds_merge_tree_args
+
 ## merge_tree_outcome_from_merge
 
 - Return the clean tree ID — src/merge_tree_outcome_from_merge_tests.rs::converts_merge_outcomes
 - Keep the conflicted tree and path order — src/merge_tree_outcome_from_merge_tests.rs::converts_merge_outcomes
+- Refuse a conflict that names no path as a Git failure with the merge's args, code 1 and its fixed stderr — src/merge_tree_outcome_from_merge_tests.rs::converts_merge_outcomes
 
 ## nested_pins_from_vcs
 

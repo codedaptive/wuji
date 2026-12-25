@@ -1,9 +1,3 @@
-//! Shared test-only repository and child-process support.
-//! Consumers use this crate only through dev-dependencies; no production crate is linked here.
-//! The git shims and the kill gate are Unix only: each shim is a #!/bin/sh script that must run as
-//! `git`, which Windows cannot do (it runs only an executable git.exe), and the kill gate reads a
-//! Unix signal.
-
 mod kill_point;
 mod path_with_first;
 mod raw_git;
@@ -25,9 +19,11 @@ mod write_git_path_kill_shim;
 mod write_git_path_shim;
 #[cfg(unix)]
 mod write_git_path_verb_kill_shim;
+mod setup_git;
 mod test_repo;
 mod test_repo_close;
 mod test_repo_new;
+mod test_repo_new_bare;
 #[cfg(unix)]
 mod write_git_shim;
 

@@ -15,7 +15,7 @@ impl Store {
                 head,
                 detached: branch.is_none(),
                 branch,
-                bare: false,
+                bare: self.bare && path == top,
                 prunable: files.is_some_and(|files| matches!(files.entry(path), Ok(None) | Err(_))),
                 admin_dir: self.admin_dir(top, path),
             })
