@@ -3,9 +3,9 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use super::{case_attached_parent::case_attached_parent, case_either_order::case_either_order, case_facts_only::case_facts_only,
-    case_immediate_parent::case_immediate_parent, case_push::case_push, case_sparse::case_sparse, case_titles::case_titles, ref_snapshot, repository::repository, State};
+    case_immediate_parent::case_immediate_parent, case_push::case_push, case_sparse::case_sparse, case_titles::case_titles, ref_snapshot, State};
 use crate::report::Checks;
-use crate::stage::{harness_ccwuji, setup_step};
+use crate::stage::{harness_ccwuji, read_reply, setup_step};
 use crate::world::World;
 
 pub fn check_standalone(world: &World, checks: &mut Checks) {
@@ -27,8 +27,12 @@ pub fn check_standalone(world: &World, checks: &mut Checks) {
     let tree = a_first.as_ref().ok().cloned();
     record(checks, world, &world.work, &initial, 2, a_first);
     let work3 = root.join("case3/work");
-    let third = match repository(world, &work3) {
-        Err(error) => Err(format!("fresh repository not made: {error}")),
+    let made = world.standalone_repository(&work3).map_err(|error| format!("fresh repository not made: {error}")).and_then(|()| {
+        let reply = read_reply(&world.ccwuji(&work3, &["init", "--actor", "accept", "--json"]));
+        if reply.is(0, "written") { Ok(()) } else { Err(format!("fresh repository: ccwuji init --actor accept: {}", reply.saw)) }
+    });
+    let third = match made {
+        Err(error) => Err(error),
         Ok(()) => {
             let mut fresh = State { world, work: work3.clone(), replies: Vec::new() };
             let result = case_sparse(&mut fresh).and_then(|_| case_either_order(&mut fresh, "b"));

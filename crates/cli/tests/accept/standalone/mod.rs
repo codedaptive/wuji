@@ -11,12 +11,13 @@ mod command;
 mod cone_matches;
 mod ref_moves;
 mod ref_snapshot;
-mod repository;
 mod sparse_paths;
 mod state;
 
+#[cfg(test)]
+mod case_facts_only_tests;
+
 pub use check_standalone::check_standalone;
 pub use fixture_failed::fixture_failed;
-pub use repository::repository;
 use ref_snapshot::ref_snapshot;
 use state::State;

@@ -28,7 +28,7 @@ impl World {
             work: root.join("work"), origin: root.join("origin.git"), other: root.join("other"),
             root, base: String::new(), path, tmp, scratch,
         };
-        crate::standalone::repository(&world, &world.work).map_err(io::Error::other)?;
+        world.standalone_repository(&world.work).map_err(io::Error::other)?;
         let base = world.git(&world.work, &["rev-parse", "main"]);
         if base.code != Some(0) { return Err(io::Error::other(base.seen())); }
         world.base = base.stdout.trim().to_string();
