@@ -3,10 +3,11 @@ use std::path::PathBuf;
 use gitio::Git;
 use verbs::report::Report;
 use wuji_api::{GitFolder, GitRefs};
+use wuji_types::SnapshotTarget;
 
 use super::{read_failure_report, unsaved_paths, PushRun};
 use crate::join::{finish_pending_move, RequestRun};
-use crate::save::{save_local, save_rule_for, save_step_failure};
+use crate::save::{save_local, save_rule_for, save_step_failure, whole_tree_save_rule};
 use crate::record_for_verb;
 use crate::status::missing_branch_report;
 
@@ -21,7 +22,11 @@ pub(crate) fn local_push_run(
     let refname = &run.request_ref;
     let (tip, local, finished) = match args {
         Some((sentence, named)) => {
-            let rule = save_rule_for(record_for_verb(VERB, run.folder)?, run.config.save_refuse.as_deref(), &named);
+            let refuse = run.config.save_refuse.as_deref();
+            let rule = match &run.target {
+                SnapshotTarget::Request { .. } => save_rule_for(record_for_verb(VERB, run.folder)?, refuse, &named),
+                SnapshotTarget::Checkout { .. } => whole_tree_save_rule(refuse, &named),
+            };
             let local = save_local(run, log, sentence, &rule)?;
             (local.saved.commit.clone(), Some(local), None)
         }
