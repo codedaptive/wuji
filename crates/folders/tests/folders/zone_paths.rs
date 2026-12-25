@@ -88,40 +88,31 @@ fn assert_folder(f: &Fixture, path: &Path, row: &Row) {
 
 #[test]
 fn set_zone_paths_naming_a_nested_file_added_after_the_base_sets_its_parent() {
-    for (case, index_ahead) in [("zone moved since base", false), ("index ahead of HEAD", true)] {
-        let (f, path) = zone_folder(&["kit/zone"]);
-        let file = "tests/runtime/integration/test_x.py";
-        let m = commit_paths(f.git, &f.head, &[(file, Some(b"test content\n"))], "add nested file");
-        if index_ahead {
-            let moved = f.git.folder_move_with_receipts(&path, &f.git.tree_of(&f.head).unwrap(), &f.git.tree_of(&m).unwrap(), &|_| false).unwrap();
-            assert_eq!(moved, FolderMoveOutcome::Moved, "{case}");
-        } else {
-            set_ref(f.git, "refs/heads/zone/red", Some(&f.head), &m);
-        }
-        let result = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &paths(&["kit/zone", file]), None, FOLDERS_WAIT);
-        assert!(result.is_ok(), "{case}: {result:?}");
-        assert_eq!(result.unwrap().work_order_paths, paths(&["kit/zone", file]), "{case}");
-        assert_eq!(cone(&f, &path), ["kit/zone", "tests/runtime/integration"], "{case}");
-    }
-}
-
-#[test]
-fn set_zone_paths_with_a_target_judges_a_nested_file_by_the_index_and_the_target() {
-    for (case, index_ahead) in [
-        ("index holds the file, target lacks it", true),
-        ("target holds the file, HEAD and index lack it", false),
+    enum Setup { ZoneMoved, IndexAhead, Neither }
+    enum Target { NoTarget, Head, Merge }
+    for (case, setup, target) in [
+        ("zone moved since base", Setup::ZoneMoved, Target::NoTarget),
+        ("index ahead of HEAD", Setup::IndexAhead, Target::NoTarget),
+        ("index holds the file, target lacks it", Setup::IndexAhead, Target::Head),
+        ("target holds the file, HEAD and index lack it", Setup::Neither, Target::Merge),
     ] {
         let (f, path) = zone_folder(&["kit/zone"]);
         let file = "tests/runtime/integration/test_x.py";
         let m = commit_paths(f.git, &f.head, &[(file, Some(b"test content\n"))], "add nested file");
-        let target = if index_ahead {
-            let moved = f.git.folder_move_with_receipts(&path, &f.git.tree_of(&f.head).unwrap(), &f.git.tree_of(&m).unwrap(), &|_| false).unwrap();
-            assert_eq!(moved, FolderMoveOutcome::Moved, "{case}");
-            &f.head
-        } else {
-            &m
+        match setup {
+            Setup::ZoneMoved => set_ref(f.git, "refs/heads/zone/red", Some(&f.head), &m),
+            Setup::IndexAhead => {
+                let moved = f.git.folder_move_with_receipts(&path, &f.git.tree_of(&f.head).unwrap(), &f.git.tree_of(&m).unwrap(), &|_| false).unwrap();
+                assert_eq!(moved, FolderMoveOutcome::Moved, "{case}");
+            }
+            Setup::Neither => {}
+        }
+        let target = match target {
+            Target::NoTarget => None,
+            Target::Head => Some(&f.head),
+            Target::Merge => Some(&m),
         };
-        let result = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &paths(&["kit/zone", file]), Some(target), FOLDERS_WAIT);
+        let result = set_zone_paths_waiting(f.git, folder_log!(f), &*f.files, &path, &paths(&["kit/zone", file]), target, FOLDERS_WAIT);
         assert!(result.is_ok(), "{case}: {result:?}");
         assert_eq!(result.unwrap().work_order_paths, ["kit/zone", "tests/runtime/integration/test_x.py"], "{case}");
         assert_eq!(cone(&f, &path), ["kit/zone", "tests/runtime/integration"], "{case}");
