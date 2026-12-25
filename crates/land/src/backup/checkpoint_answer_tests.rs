@@ -1,6 +1,6 @@
 // codechi:test zut
-use super::{checkpoint_answer, Checkpoint::*};
-use wuji_types::{Oid, PushLease, PushOutcome::{Pushed as Sent, Refused, UpToDate}, PushRef, PushRefusal::*};
+use super::checkpoint_answer;
+use wuji_types::{BranchPush::*, Oid, PushLease, PushOutcome::{Pushed as Sent, Refused, UpToDate}, PushRef, PushRefusal::*};
 
 #[test]
 fn verifies_all_refs_and_prioritizes_lease_refusals_over_remote_reasons() {

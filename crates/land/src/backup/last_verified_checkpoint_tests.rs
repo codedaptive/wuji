@@ -37,7 +37,7 @@ fn push(phase: OpPhase, new: char) -> MarkedRecord {
 }
 
 #[test]
-fn only_the_newest_done_save_push_of_this_remote_and_branch_counts() {
+fn only_the_newest_done_push_of_the_kind_remote_and_branch_counts() {
     let older_done = push(OpPhase::Done, '1');
     let newest_done = push(OpPhase::Done, '2');
     let failed = push(OpPhase::Failed, '3');
@@ -47,8 +47,13 @@ fn only_the_newest_done_save_push_of_this_remote_and_branch_counts() {
     let other_remote = record("save-push", OpPhase::Done, Some("mirror"), BRANCH, '7');
     let unmarked = record("save-push", OpPhase::Done, None, BRANCH, '8');
     let other_ref = record("save-push", OpPhase::Done, Some("origin"), "refs/heads/req/z/other", '9');
+    let other_kind = record("push", OpPhase::Done, Some("origin"), BRANCH, 'a');
+    let both_kinds = vec![other_kind.clone(), older_done.clone()];
+    assert_eq!(last_verified_checkpoint(&both_kinds, "push", "origin", BRANCH), Some(oid('a')));
     let cases: Vec<(&str, Vec<MarkedRecord>, Option<Oid>)> = vec![
         ("none", vec![], None),
+        ("push ignored", vec![older_done.clone(), other_kind.clone()], Some(oid('1'))),
+        ("only push", vec![other_kind], None),
         ("newest done wins", vec![older_done.clone(), newest_done.clone()], Some(oid('2'))),
         ("older done when newer is last", vec![newest_done.clone(), older_done.clone()], Some(oid('1'))),
         ("failed ignored", vec![older_done.clone(), failed.clone()], Some(oid('1'))),
@@ -63,6 +68,6 @@ fn only_the_newest_done_save_push_of_this_remote_and_branch_counts() {
         ("only other remote, unmarked, other ref", vec![other_remote, unmarked, other_ref], None),
     ];
     for (case, records, expected) in cases {
-        assert_eq!(last_verified_checkpoint(&records, "origin", BRANCH), expected, "{case}");
+        assert_eq!(last_verified_checkpoint(&records, "save-push", "origin", BRANCH), expected, "{case}");
     }
 }

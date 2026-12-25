@@ -6,11 +6,11 @@ use wuji_api::{
 };
 use wuji_types::{
     AfterPublishError, Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectError,
-    BisectReport, ChainError, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceFile,
+    BisectReport, BranchPush, ChainError, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceFile,
     EvidenceGap, EvidenceRule, EvidenceStage, GitError, GuardChainState, GuardError, GuardFile, GuardHook,
     GuardRemoved, GuardState, HookedCommitFilesCommitError, HookedCommitSquashError, HooksPathError, HotfixJudged,
     HotfixRule, LandError, LandRefs, LandingRequest, LandingStateError, Oid, OpenRequest,
-    PromoteError, Promoted, PublishJudged, PublishRecordedError, Receipts, RecordEvidenceAnswer, RefFacts,
+    PromoteError, Promoted, PublishJudged, PublishRecordedError, PushPlan, Receipts, RecordEvidenceAnswer, RefFacts,
     RereviewAnswer, RereviewError, ResolvedLandAnswer, Restored, Settled, Squash, SquashAnswer, SquashError,
     SquashPart, SquashPartAnswer, SquashPartError, SquashRequestAnswer, SquashRequestError, TestCommand,
     WithdrawAnswer, WithdrawError, WouldMerge, WouldMergeWith, ZoneMove, ZonePauseError, ZoneReplayPause,
@@ -237,6 +237,10 @@ where
 
     fn restore_backup(&self, refs: &LandRefs, host: &str, actor: &str) -> Result<Vec<Restored>, BackupError> {
         crate::restore_backup(self.git, self.log, refs, host, actor)
+    }
+
+    fn push_branch(&self, remote: &str, plan: PushPlan, actor: &str) -> BranchPush {
+        crate::push_branch(self.git, self.log, remote, plan, actor)
     }
 
     fn promote(

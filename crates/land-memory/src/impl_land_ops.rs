@@ -4,11 +4,11 @@ use std::time::Duration;
 use wuji_api::LandOps;
 use wuji_types::{
     is_evidence_name, AfterPublishError, Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember,
-    BisectError, BisectReport, ChainError, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError,
+    BisectError, BisectReport, BranchPush, ChainError, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError,
     EvidenceFile, EvidenceGap, EvidenceRule, EvidenceStage, GitError, GuardChainState, GuardError, GuardFile,
     GuardHook, GuardRemoved, GuardState, HookedCommitFilesCommitError, HookedCommitSquashError, HooksPathError,
     HotfixJudged, HotfixRule, LandError, LandRefs, LandingRequest, LandingStateError, Oid, OpenRequest,
-    PromoteError, Promoted, PublishJudged, PublishRecordedError, Receipts, RecordEvidenceAnswer,
+    PromoteError, Promoted, PublishJudged, PublishRecordedError, PushPlan, Receipts, RecordEvidenceAnswer,
     RefFacts, RereviewAnswer, RereviewError, ResolvedLandAnswer, Restored, Settled, Squash, SquashAnswer,
     SquashError, SquashPart, SquashPartAnswer, SquashPartError, SquashRequestAnswer, SquashRequestError,
     TestCommand, WithdrawAnswer, WithdrawError, WouldMerge, WouldMergeWith, ZoneMove, ZonePauseError,
@@ -233,6 +233,11 @@ impl LandOps for LandMemory {
     fn restore_backup(&self, refs: &LandRefs, host: &str, actor: &str) -> Result<Vec<Restored>, BackupError> {
         record_and_take!(self, "restore_backup", RestoreBackup {
             refs: refs.clone(), host: host.to_string(), actor: actor.to_string(),
+        })
+    }
+    fn push_branch(&self, remote: &str, plan: PushPlan, actor: &str) -> BranchPush {
+        record_and_take!(self, "push_branch", PushBranch {
+            remote: remote.to_string(), plan, actor: actor.to_string(),
         })
     }
     fn promote(

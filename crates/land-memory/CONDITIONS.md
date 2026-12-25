@@ -211,6 +211,11 @@ Setter and reader names: set_answer, calls.
 - Answer the next answer set for restore_backup — src/impl_land_ops_tests.rs::answered_from_what_the_test_set
 - Panic naming restore_backup when none is left — src/impl_land_ops_tests.rs::no_answer_left_panics_naming_the_method [restore_backup]
 
+## LandOps::push_branch (LandMemory)
+
+- Answer the next answer set for push_branch — src/impl_land_ops_tests.rs::answered_from_what_the_test_set
+- Panic naming push_branch when none is left — src/impl_land_ops_tests.rs::no_answer_left_panics_naming_the_method [push_branch]
+
 ## LandOps::promote (LandMemory)
 
 - Answer the next answer set for promote — src/impl_land_ops_tests.rs::answered_from_what_the_test_set

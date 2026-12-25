@@ -3,9 +3,9 @@ use crate::LandMemory;
 use std::path::Path;
 use std::time::Duration;
 use wuji_api::LandOps;
-use wuji_types::{EvidenceFile, EvidenceStage, GuardHook, HotfixRule, Receipts, SquashPart, TestCommand};
+use wuji_types::{EvidenceFile, EvidenceStage, GuardHook, HotfixRule, PushPlan, Receipts, SquashPart, TestCommand};
 
-pub(crate) fn every_call() -> [fn(&LandMemory); 41] {
+pub(crate) fn every_call() -> [fn(&LandMemory); 42] {
     [
         |land| drop(land.read_squash(&oid("1"))),
         |land| drop(land.squash_with_commit_hooks(&refs(), "land", "ann", Some("why"), &Receipts(&none))),
@@ -74,6 +74,10 @@ pub(crate) fn every_call() -> [fn(&LandMemory); 41] {
         |land| drop(land.culprit_resolution(&oid("3"))),
         |land| drop(land.backup(&refs(), "ann")),
         |land| drop(land.restore_backup(&refs(), "omega", "ann")),
+        |land| {
+            let plan = PushPlan { kind: "push".into(), refname: "refs/heads/feature".into(), tip: oid("6"), kept: None };
+            drop(land.push_branch("origin", plan, "ann"))
+        },
         |land| drop(land.promote(&refs(), &["stable".into()], "release", "HEAD", "ann")),
         |land| drop(land.answer_rereview(&oid("4"), &oid("5"))),
         |land| drop(land.withdraw(&refs(), "land", "ann")),

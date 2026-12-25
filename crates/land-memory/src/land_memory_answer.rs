@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use wuji_types::{
     AfterPublishError, Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectError,
-    BisectReport, ChainError, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceGap,
+    BisectReport, BranchPush, ChainError, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceGap,
     GitError, GuardChainState, GuardError, GuardFile, GuardRemoved, GuardState, HookedCommitFilesCommitError,
     HookedCommitSquashError, HooksPathError, HotfixJudged, LandError, LandingRequest, LandingStateError, Oid,
     PromoteError, Promoted, PublishJudged, PublishRecordedError, RecordEvidenceAnswer, RefFacts,
@@ -49,6 +49,7 @@ pub enum LandMemoryAnswer {
     CulpritResolution(Result<Option<Oid>, BisectError>),
     Backup(Result<Backup, BackupError>),
     RestoreBackup(Result<Vec<Restored>, BackupError>),
+    PushBranch(BranchPush),
     Promote(Result<Promoted, PromoteError>),
     AnswerRereview(Result<RereviewAnswer, RereviewError>),
     Withdraw(Result<WithdrawAnswer, WithdrawError>),
