@@ -314,6 +314,19 @@ still come through the caller. Join stops after a rebase.
   M' made as above, M..tip replayed onto it, the request ref moved, the new base returned for the caller's record,
   stop. A conflict making M' is PartnersConflicted: a refusal, nothing moved, no paused state. A missing
   partner ref is JoinRunError::ZoneMissing.
+- **Nothing to join** (ADR 0151). Before any merge or replay, every form of join_on_base (no partners included)
+  compares the request tip's tree with its base's tree: M's for a request on partners, else the zone commit its
+  record names. Equal while M..tip holds at least one commit is `NothingToJoin { base: RequestBase }`, a
+  BaseJoinAnswer beside PartnersConflicted. It is a refusal, an answer and not a JoinRunError variant: nothing
+  moved, no op written, no paused state, and no ref deleted, the snapshot refs included. A request with no commits
+  since its base answers as before. This keeps a join from moving a request ref onto a tree that holds none of its
+  own work.
+  - **Already joined comes first.** A request whose tip the zone already holds (the tip is the zone tip or one of
+    its ancestors) is joined already: its work is on the zone. That answer stands as built. zone_request_op moves
+    only the request when the replay tip is the zone tip (zone_request_op.rs:26), it is exit 0, and the answer says
+    the request is already on the zone. The check above runs only for a request whose tip the zone does not hold.
+    So NothingToJoin means one case only: commits that the zone does not have but that change nothing beyond the
+    base, such as a partner's changes replayed with none of the request's own.
 - A replay conflict pauses as WO-join-3. The paused state (wuji-join.json) gains optional `base` and `partners`
   keys, absent for a plain join, so resolve hands the caller the request's new base.
   `resolve_on_base_settling(git, folder, tree, actor, receipts) -> Settled<(JoinAnswer, Option<ResolvedBase>)>` (as

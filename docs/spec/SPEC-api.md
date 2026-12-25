@@ -40,7 +40,8 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     new_count}` (0-based line numbers) and `line_diff(old, new) -> Vec<LineHunk>`, a Myers shortest edit over
     split_lines' lines, its hunks in order, none for equal inputs.
 - **What moves in from oplog (wave 2).** The data the op log's store traits answer with: `OplogError`,
-  `LockError`, `LockRecord`, `RefMove`, `PidState`, and `RenameError`, which the rename's folder step (oplog-files)
+  `LockError`, `LockRecord`, `RefMove`, `PidState`, `RecoverStopped { closed, error }` (wave 5, ADR 0149; what
+  LogOps' recover answers when it stops), and `RenameError`, which the rename's folder step (oplog-files)
   and refs step (oplog) both answer, each as SPEC-oplog defines it, with its Display and pure
   methods (LockError's removed_guards and with_removed_guards among them). oplog re-exports them, as gitio does its
   own, until the set that removes the re-exports ("The re-export", below).
@@ -291,7 +292,7 @@ repository: the implementation holds the git handle and the store, so no method 
 | `apply_protected(op, protected)` | apply_protected_in |
 | `apply_protected_with_values(op, protected, values)` | apply_protected_with_values_in |
 | `apply_protected_with_step(op, protected, values, step)`, `where Self: Sized` | apply_protected_with_step_in |
-| `recover()` | recover_in |
+| `recover() -> Result<Vec<OpRecord>, RecoverStopped>` | recover_in. From wave 5 (ADR 0149) a recover that stops on an error answers `RecoverStopped { closed, error }`, a wuji-types type beside OplogError: `closed` holds every record it appended for an intent it did close (done or failed), in log order, and `error` is the first error in order, as recover answered before. A refusal before any intent is settled (the `oplog` lock held, a log that cannot be read) has `closed` empty |
 | `with_lock_waiting(name, key, wait, work)`, `where Self: Sized` | with_lock_waiting_in |
 | `with_lock_notifying(name, key, wait, notify, work)`, `where Self: Sized` | with_lock_notifying_in |
 | `open_intent(op_id)` | open_intent_in |
@@ -324,6 +325,13 @@ repository: the implementation holds the git handle and the store, so no method 
   allowlist line. From wave 5 the program takes `Files` from oplog-files itself, and the re-export goes with the
   path forms (SPEC-oplog "Wave 5").
 - **The stand-in: `oplog_memory::LogMemory`** (below).
+- **Two free functions (wave 5, ADR 0149).** `check_restore_ref_names<G: ?Sized + GitRefs>(git: &G, refs: &[String])
+  -> Result<(), OplogError>` runs wuji-types' name_moves, then check_ref_names with the git's check_ref_format.
+  `read_ref_value<G: ?Sized + GitRefs>(git: &G, refname: &str) -> Result<Option<Oid>, OplogError>` is the git's
+  read_ref, its error OplogError::Git. Log and LogMemory both answer the LogOps methods of the same names with one
+  call of these. They live in wuji-api because it is the lowest crate both reach that knows GitRefs: wuji-types is
+  std only and holds no trait (house rule 1). No other free function lives in wuji-api. Each has its own zut over
+  git-memory.
 
 ## wuji-api (interface): files and processes (wave 3)
 
@@ -397,7 +405,8 @@ folders, snapshot and join reach the disk and other programs only through these 
     real one refuses at once without notifying, so it is not called.
   - **recover** decides each open intent as the real one does (decide_recovery, then recovery_outcome for the phase
     and result it closes with): none open answers none; a
-    half-moved intent answers Mixed and stays open, as oplog leaves it.
+    half-moved intent answers Mixed and stays open, as oplog leaves it, in a RecoverStopped whose `closed` holds the
+    records of the intents it did close (wave 5, ADR 0149).
   - **Ids and time.** Op ids and change ids from a counter, each one new and well formed; unix_now from a clock the
     test sets, starting at 2026-01-01T00:00:00Z as Memory's does.
   - **Wave 4's methods.** with_lock takes the lock as the lock methods above do, without a wait. Remote intents
@@ -456,9 +465,14 @@ folders, snapshot and join reach the disk and other programs only through these 
   - **Volumes and space.** Every path is on one volume and has unlimited free bytes, unless the test sets a volume
     for a folder or the free bytes of a volume.
   - **The runner** runs nothing. A test sets each program's answer with `Memory::set_answer(program, Answer)`,
-    `system_memory::Answer { Exited { code, stderr }, TimedOut { stderr } }`. A call answers Exited as set, and
-    TimedOut as ChildExit::TimedOut with the call's own `limit` and the stderr set, as wuji-system's runner gives
-    the limit it was asked for. A program with no answer set answers NotFound. Every call is recorded.
+    `system_memory::Answer { Exited { code, stderr }, TimedOut { stderr }, Signal(i32) }`. `run` answers Exited as
+    set, and TimedOut as ChildExit::TimedOut with the call's own `limit` and the stderr set, as wuji-system's runner
+    gives the limit it was asked for. It answers Signal as `ChildExit::Exited { code: None, stderr: [] }`, as the
+    real run answers a child a signal ended, whose exit has no code. `run_attached` answers Exited as
+    `ChildEnd::Code(code)`, or NoCode when the code set is None, and Signal as `ChildEnd::Signal`. It answers
+    TimedOut as an io error of kind TimedOut. The real run_attached has no limit, so that answer only lets a test
+    reach the io error arm, and no contract case uses it. A program with no answer set answers NotFound. Every call
+    is recorded.
 - **What a test can set.** Any file, folder or link; a volume per folder; free bytes per volume; the runner's
   answers; one failure of a named method with a given io error kind and raw OS code; a path another process removes
   just before the next remove_file of it, so that call finds it gone and answers false (a file that vanishes
@@ -645,8 +659,8 @@ cli also calls wave 4's `commit_paths`. snapshot's run_in_group stays out of the
 |---|---|
 | `undo(scope, caller, protected) -> Result<ApplyOutcome, OplogError>` | undo_in |
 | `restore(op_id, refs, caller, protected) -> Result<ApplyOutcome, OplogError>` | restore_in |
-| `check_restore_ref_names(refs) -> Result<(), OplogError>` | check_restore_ref_names, over the Log's git (it has no twin) |
-| `read_ref_value(refname) -> Result<Option<Oid>, OplogError>` | read_ref_value, over the Log's git (it has no twin) |
+| `check_restore_ref_names(refs) -> Result<(), OplogError>` | wuji-api's free check_restore_ref_names over the Log's git (it has no twin; "Two free functions", above) |
+| `read_ref_value(refname) -> Result<Option<Oid>, OplogError>` | wuji-api's free read_ref_value over the Log's git (it has no twin; "Two free functions", above) |
 | `move_old_refs(actor) -> Result<Option<ApplyOutcome>, RenameError>` | move_old_refs_in, with the store's PidProbe and the store's `old_folder_left` (ADR 0147) |
 | `lock_path(name) -> Result<PathBuf, LockError>` | lock_path_in, the store's lock file for `name` (for messages) |
 | `clear_dead_locks(held) -> Result<Vec<String>, LockError>` | clear_dead_locks, with the store's PidProbe |
@@ -684,7 +698,7 @@ open_intent, recover, with_lock, with_lock_notifying, new_op_id and apply_protec
 | `restart_zone_waiting(request, wait) -> Result<Restarted, FolderError>` | restart_zone_waiting |
 | `rewrite_request_base(folder, base) -> Result<FolderRecord, FolderError>` | rewrite_request_base |
 | `set_zone_merge(folder, merge) -> Result<(), FolderError>` | set_zone_merge |
-| `set_zone_paths_waiting(folder, paths, wait) -> Result<FolderRecord, FolderError>` | set_zone_paths_waiting |
+| `set_zone_paths_waiting(folder, paths, target: Option<&Oid>, wait) -> Result<FolderRecord, FolderError>` | set_zone_paths_waiting, with the optional target SPEC-folders' "What goes to git's cone" gives it: the commit whose tree judges the cone's paths, cli's refresh onto a partner merge passing the merge; None judges by HEAD's tree. The function takes the same argument |
 | `sweep_build(now, idle_days) -> Result<SweepBuildOutcome, FolderError>` | sweep_build |
 | `sweep_refs(actor, zones, extra_refs, protected, wait) -> Result<SweptRefs, FolderError>` | sweep_refs |
 | `sweep_set_aside() -> Result<SetAsideSwept, FolderError>` | sweep_set_aside |
@@ -818,6 +832,9 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
 - **State.** All in memory: blobs, trees and commits by id; refs; a symbolic HEAD; the repository folders, given
   when the stand-in is made, which `repo`, `common_dir`, `git_dir` and `toplevel` answer; and its remotes.
   - `at` gives a handle on another folder that shares the objects and refs.
+  - `toplevel` answers the top of the folder the handle is on, as gitio's does: the main folder's top for a handle
+    there, and a linked folder's own top for a handle on it (ADR 0151). Answering the main top for every handle, as
+    built at impl_git_repo.rs:24-26, drifts from gitio (house rule 6), and gitio's order brings it in line.
 - **Ids.** An id is 40 or 64 lowercase hex characters, a hash of the object's own bytes, so the same object always
   has the same id. It need not be git's id.
 - **disk_usage_only.** The summed byte length of the stored objects reachable from `refs` and from no other ref.
@@ -864,6 +881,10 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
     as it leaves out an Exclude, as gitio takes only the files git does not ignore (SPEC-gitio
     snapshot_tree_excluding). folder_move_with_receipts overwrites it when it is in the way, as git does (Folder
     moves, below). StatusPaths carries no ignored list.
+  - It can be made bare (ADR 0150): worktree_list's first entry is then bare, git_dir in the store answers its
+    common dir, and toplevel there fails as git's does in a bare store, a GitError with exit code 128 and git's
+    `fatal: this operation must be run in a work tree`. A linked folder added to it answers its own top, as every
+    handle does (State, above).
   - It can set a folder's HEAD to the all-zero id. It then answers as gitio does: worktree_list gives that folder's
     `head` as None, as gitio reads git's null id (SPEC-gitio worktree_list), and `head(folder)` fails as git does,
     a GitError with exit code 128 and git's `fatal: bad object HEAD`.
@@ -1061,7 +1082,8 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
 ## Tests
 
 - **wuji-types:** zut for each pure method, by its conditions.
-- **wuji-api:** the cases, run by gitio and git-memory as above. The crate has no other test.
+- **wuji-api:** the cases, run by gitio and git-memory as above, and the zut of its two free functions (wave 5). The
+  crate has no other test.
 - **gitio:** the contract cases, plus gitio's own conditions that the suite cannot hold:
   - each conversion from a ccvcslib answer;
   - hooks and signing;

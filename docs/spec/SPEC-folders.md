@@ -73,7 +73,7 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   enough, since a folder move sets the index before HEAD follows (cli's move_zone_folder). The reference tree is
   the tree of the commit the folder is on or moving to (ADR 0137):
   - HEAD's tree, by default;
-  - the target's tree when the cone is set for a commit the folder moves to. set_zone_paths takes an optional
+  - the target's tree when the cone is set for a commit the folder moves to. set_zone_paths_waiting takes an optional
     target (cli's refresh onto a partner merge passes the merge), and a zone restart passes its start;
   - for remake_orphans, the remade commit's tree, which it judges by alone, in place of the index too.
 
