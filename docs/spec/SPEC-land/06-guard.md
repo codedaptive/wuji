@@ -167,7 +167,11 @@ calling the binary; the decision is a pure function in land.
   refs: allowed.
 - Evidence records (10-evidence.md, ADR 0031, ADR 0160): a line on a ref under `refs/wuji/evidence/` is allowed
   only as a creation (old all-zero) under WUJI_OP, or as a pack's line ("A pack of the refs" above); every other
-  move of one is refused. The guard judges no evidence rule: whether a commit may be published is the publishing
+  move of one is refused, under an intent too. guard_decide holds this record rule, so guard_decide_with_packs
+  applies it as well; it holds on both hooks: in reference-transaction for the local ref, and in pre-push for a
+  remote ref under `refs/wuji/evidence/` on `remote` (a publish's push lists each record as a creation, 04). It is
+  the record rule that decide_with_evidence held, kept when that form goes (Coord-land #26586). The guard judges no
+  evidence rule: whether a commit may be published is the publishing
   verb's policy (10 "Where it is checked"), checked before its op is opened. guard_decide_with_evidence,
   guard_decide_with_hotfix, read_guard_evidence and OriginEvidence go, with their tests; the guard-hook reads no
   config.json.
@@ -187,7 +191,8 @@ holding loose origin, integration and evidence refs, the reference-transaction i
 --all` is recorded and fed, with the facts land's readers give, to the decision the cli's guard-hook calls, and
 every line is allowed; a create of a ref that does not resolve to X and a delete of a ref
 packed-refs does not hold are still refused. ZUT (ADR 0160): a forward move of the origin branch under an intent
-listing it is allowed whatever evidence its commit has. RIT (Nagatha): with the guard installed, update-ref, commit and push
+listing it is allowed whatever evidence its commit has; a move or a delete of an evidence record is refused even
+under an intent listing it, on both hooks, and its creation under one is allowed. RIT (Nagatha): with the guard installed, update-ref, commit and push
 against integration and origin are refused with nothing moved; land and publish pass; a foreign hook is not
 overwritten; a relative core.hooksPath is refused with nothing written; with an absolute core.hooksPath installed
 from one worktree, a direct update-ref on integration from another linked worktree is refused; `git pack-refs

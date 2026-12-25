@@ -205,8 +205,8 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     - from snapshot: snapshot_ref_name, refused_paths, refusing_pattern, sentence_refusal and left_out_by_folder;
     - from folders: attempt_branch, attempt_path, attempts_of, check_need_paths, gaps, request_branch,
       requests_made, snap_ref, sparse_paths and zone_branch;
-    - from land: guard_decide_with_packs, with guard_decide, which it calls (guard_decide_with_evidence and
-      guard_decide_with_hotfix go, ADR 0160); decide_chained_hook, decode_zone_replay_state, evidence_items_text,
+    - from land: guard_decide_with_packs, with guard_decide, which it calls and which holds the evidence-record rule
+      (SPEC-land 06; guard_decide_with_evidence and guard_decide_with_hotfix go, ADR 0160); decide_chained_hook, decode_zone_replay_state, evidence_items_text,
       is_evidence_name and squash_part_refs_joined;
     - from oplog: encode_marked_record, history_matches, find_undo_target, plan_restore and
       recovery_close_valued. encode_marked_record is the op log's line format, so that format moves whole with it:
