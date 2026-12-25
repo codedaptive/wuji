@@ -1,11 +1,9 @@
 // codechi:test rit
-//! overlap_error_report: every JoinError arm, matched one by one, as a failure (exit 5) of the read-only overlap verb
-//! in the cli's own words; gitio's Display text is never printed.
 
 use wuji_types::{GitError, JoinError, Oid};
 
 use super::overlap_error_report;
-use verbs::report::{ExitCode, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 const COMMIT: &str = "9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e";
 
@@ -93,5 +91,36 @@ fn a_tip_not_replayed_names_the_ref() {
     assert_eq!(
         overlap_error_report(&JoinError::TipNotReplayed("refs/heads/req/core/fix-1".to_string())),
         failed("git gave no update for refs/heads/req/core/fix-1")
+    );
+}
+
+#[test]
+fn a_pause_on_a_partners_commit_is_refused_to_the_zones_coordinator() {
+    let error = JoinError::PausedOffLine {
+        paused: oid(),
+        tip: Oid::parse("2222222222222222222222222222222222222222").expect("a valid oid"),
+    };
+    assert_eq!(
+        overlap_error_report(&error),
+        Report {
+            verb: "overlap".to_string(),
+            exit: ExitCode::Refused,
+            outcome: "refused".to_string(),
+            lines: vec![
+                "9c1f3e2a7b6d is a partner's commit a bridge merge keeps, so its resolution is not replayed".to_string(),
+            ],
+            owner: Some("the zone's coordinator".to_string()),
+            next: "put the files the paused replay wrote back as 222222222222 has them (remove those it lacks), \
+                   remove its state file by hand, then repeat the same command"
+                .to_string(),
+            fields: vec![(
+                "fresh_replay".to_string(),
+                OutValue::Object(vec![
+                    ("tip".to_string(), OutValue::Text("2222222222222222222222222222222222222222".to_string())),
+                    ("files".to_string(), OutValue::Null),
+                    ("state".to_string(), OutValue::Null),
+                ]),
+            )],
+        }
     );
 }

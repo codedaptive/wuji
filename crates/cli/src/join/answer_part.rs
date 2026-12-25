@@ -1,18 +1,8 @@
-//! The lines, fields, exit, outcome and next step a join answer gives its report.
-//! Shell API: base_answer_part and resolve_report call it.
-
 use wuji_types::JoinAnswer;
 
 use super::{then_moved, AnswerPart};
 use verbs::report::{ExitCode, OutValue};
 
-/// Joined and FastForwarded are exit 0 "joined", next "wait for the zone's tests"; Rebased is exit 0 "rebased", next
-/// "ccwuji join", since the unit tests must run again first; Conflicted is exit 1 "conflicted", each file
-/// indented, then a line saying ccwuji resolve writes both sides into those files with markers to fix before running ccwuji
-/// resolve again, next "ccwuji resolve". FilesWritten, which only resolve gives, is None. `moved` (moved_before's line)
-/// names the refs the save or snapshot before the join moved: Joined says it before "nothing else moved",
-/// Conflicted before "no other ref moved", and FastForwarded and Rebased at the end of their first line; None keeps
-/// "nothing moved", "no ref moved" and FastForwarded's and Rebased's lines as they are.
 pub fn answer_part(answer: &JoinAnswer, request_ref: &str, moved: Option<&str>) -> Option<AnswerPart> {
     const JOINED_NEXT: &str = "wait for the zone's tests";
     Some(match answer {
@@ -49,7 +39,7 @@ pub fn answer_part(answer: &JoinAnswer, request_ref: &str, moved: Option<&str>) 
             outcome: "rebased",
             next: "ccwuji join",
         },
-        JoinAnswer::Conflicted { commit, files, state } => {
+        JoinAnswer::Conflicted { commit, files, state, .. } => {
             let paths: Vec<String> = files.iter().map(|file| file.display().to_string()).collect();
             let refs = moved.map_or("no ref moved".to_string(), |moved| format!("{moved}; no other ref moved"));
             let mut lines = vec![format!(

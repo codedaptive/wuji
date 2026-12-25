@@ -110,6 +110,32 @@ fn each_join_error_is_its_report() {
             JoinError::TipNotReplayed("refs/heads/zone/core".to_string()),
             failed(&["git's replay gave no update for refs/heads/zone/core", "nothing moved"]),
         ),
+        (
+            "PausedOffLine",
+            JoinError::PausedOffLine {
+                paused: oid(),
+                tip: Oid::parse("2222222222222222222222222222222222222222").unwrap(),
+            },
+            Report {
+                fields: vec![(
+                    "fresh_replay".to_string(),
+                    OutValue::Object(vec![
+                        ("tip".to_string(), OutValue::Text("2222222222222222222222222222222222222222".to_string())),
+                        ("files".to_string(), OutValue::Null),
+                        ("state".to_string(), OutValue::Null),
+                    ]),
+                )],
+                ..refused(
+                    &[
+                        "111111111111 is a partner's commit a bridge merge keeps, so its resolution is not replayed",
+                        "nothing moved",
+                    ],
+                    "the zone's coordinator",
+                    "put the files the paused replay wrote back as 222222222222 has them (remove those it lacks), \
+                     remove its state file by hand, then repeat the same command",
+                )
+            },
+        ),
     ];
     for (name, error, expected) in rows {
         assert_eq!(join_error_report("squash", &error), expected, "{name}");

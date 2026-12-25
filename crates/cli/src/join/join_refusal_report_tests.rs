@@ -190,6 +190,36 @@ fn commits_replay_cannot_take_are_rewritten() {
 }
 
 #[test]
+fn a_pause_on_a_partners_commit_is_refused_after_any_preceding_move() {
+    const LINE: &str = "111111111111 is a partner's commit a bridge merge keeps, so its resolution is not replayed";
+    const MOVED: &str = "the snapshot ref moved as the work was saved first";
+    const NEXT: &str = "put the files the paused replay wrote back as 222222222222 has them (remove those it lacks), \
+         remove its state file by hand, then ccwuji join";
+    let error = replay(JoinError::PausedOffLine {
+        paused: oid(),
+        tip: Oid::parse("2222222222222222222222222222222222222222").unwrap(),
+    });
+    for (name, moved, lines) in [("nothing moved", None, vec![LINE]), ("moved", Some(MOVED), vec![MOVED, LINE])] {
+        assert_eq!(
+            join_refusal_report("join", &error, moved),
+            Report {
+                lines: lines.into_iter().map(str::to_string).collect(),
+                fields: vec![(
+                    "fresh_replay".to_string(),
+                    OutValue::Object(vec![
+                        ("tip".to_string(), OutValue::Text("2222222222222222222222222222222222222222".to_string())),
+                        ("files".to_string(), OutValue::Null),
+                        ("state".to_string(), OutValue::Null),
+                    ]),
+                )],
+                ..refused(LINE, "this request", NEXT)
+            },
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn other_replay_errors_are_failures() {
     let report = join_refusal_report("join", &replay(JoinError::OntoMissing(oid())), None);
     assert_eq!(report.exit, ExitCode::Failure);

@@ -5,7 +5,7 @@
 //! NotOurs carry. An Overlap names a conflicted path when its folder or inner path is one (join's rule), else none.
 //! Unit tests: zone_resolve_error_report is pure.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use wuji_types::{
     GitError, GuardError, JoinError, JoinRunError, MarkedFile, Oid, OpPhase, OpRecord, OplogError,
@@ -14,7 +14,7 @@ use wuji_types::{
 
 use super::zone_resolve_error_report;
 use crate::report::shell_word_for;
-use verbs::report::{fill_next_words, ExitCode};
+use verbs::report::{fill_next_words, ExitCode, OutValue};
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -49,7 +49,8 @@ type Row = (&'static str, ZoneResolveError, ExitCode, &'static str, Option<&'sta
 #[test]
 fn zone_resolve_error_report_answers_each_arm_as_03_says() {
     let state = PathBuf::from(STATE);
-    let conflicted = [PathBuf::from("src/a/b")];
+    let conflicted = [PathBuf::from("src/z"), PathBuf::from("src/a/b")];
+    let resolved = [PathBuf::from("src/m"), PathBuf::from("src/a/b")];
     let overlap = |folder: &str, inner: &str| TreeWithPathsRefusal::Overlap {
         folder: PathBuf::from(folder),
         inner: PathBuf::from(inner),
@@ -67,6 +68,12 @@ fn zone_resolve_error_report_answers_each_arm_as_03_says() {
         ("join, a merge commit", ZoneResolveError::Join(JoinError::MergeCommit(id(A))), ExitCode::Refused, "refused",
             COORDINATOR,
             "rewrite the request's commits as one-parent commits with author dates, then ccwuji join".to_string(), vec![]),
+        ("join, a pause on a partner's commit",
+            ZoneResolveError::Join(JoinError::PausedOffLine { paused: id(A), tip: id(B) }), ExitCode::Refused, "refused",
+            COORDINATOR,
+            "put src/a/b, src/m, src/z back as bbbbbbbbbbbb has them (remove those it lacks), \
+             remove /g/worktrees/zone-b/wuji-zone-replay.json by hand, then ccwuji after-publish --move b".to_string(),
+            vec!["aaaaaaaaaaaa is a partner's commit a bridge merge keeps, so its resolution is not replayed"]),
         ("oplog", ZoneResolveError::Oplog(OplogError::Malformed { line: None, reason: "torn".to_string() }),
             ExitCode::Failure, "failed", COORDINATOR, REPEAT.to_string(), vec![]),
         ("op", ZoneResolveError::Op(record()), ExitCode::Failure, "failed", COORDINATOR, REPEAT.to_string(), vec![]),
@@ -106,12 +113,21 @@ fn zone_resolve_error_report_answers_each_arm_as_03_says() {
             COORDINATOR, REPEAT.to_string(), vec![]),
     ];
     for (name, error, exit, outcome, owner, next, held) in rows {
-        let report = zone_resolve_error_report(error, "b", &conflicted);
+        let report = zone_resolve_error_report(error, "b", &conflicted, &resolved, Path::new(STATE));
         assert_eq!(report.verb, "resolve", "{name}");
         assert_eq!(report.exit, exit, "{name}");
         assert_eq!(report.outcome, outcome, "{name}");
         assert_eq!(report.owner.as_deref(), owner, "{name}");
         assert_eq!(report.next, next, "{name}");
+        let fresh_replay = report.fields.iter().find(|(field, _)| field == "fresh_replay").map(|(_, value)| value);
+        let expected = (name == "join, a pause on a partner's commit").then(|| {
+            OutValue::Object(vec![
+                ("tip".to_string(), OutValue::Text(B.to_string())),
+                ("files".to_string(), OutValue::Texts(["src/a/b", "src/m", "src/z"].map(str::to_string).to_vec())),
+                ("state".to_string(), OutValue::Text(STATE.to_string())),
+            ])
+        });
+        assert_eq!(fresh_replay, expected.as_ref(), "{name}");
         let lines = report.lines.join("\n");
         for text in held {
             assert!(lines.contains(text), "{name}: {text} not in {lines}");
@@ -131,7 +147,7 @@ fn a_zone_with_a_space_is_one_shell_word_in_the_after_publish_next() {
             "mend that file by hand, then ccwuji resolve --actor <name>; or remove it, then ccwuji after-publish --move \
              'my zone' --actor <name>"),
     ] {
-        let next = zone_resolve_error_report(error, "my zone", &[]).next;
+        let next = zone_resolve_error_report(error, "my zone", &[], &[], Path::new("/g/a b/wuji-zone-replay.json")).next;
         assert_eq!(fill_next_words(&next, |word| shell_word_for(word, false)), expected, "{name}");
     }
 }

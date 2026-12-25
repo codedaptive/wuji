@@ -14,6 +14,7 @@ mod finished_by_paused_join;
 mod finished_move_part;
 mod follow_answer;
 mod follow_index;
+mod fresh_replay;
 mod index_back_to_old_tip;
 mod index_back_tree;
 mod join_names;
@@ -27,6 +28,7 @@ mod joined_zone_base;
 mod move_cause;
 mod move_refusal_report;
 mod moved_before;
+mod not_replayed_part;
 mod parse_join_args;
 mod partners_conflicted_report;
 mod partners_to_join;
@@ -60,6 +62,8 @@ mod finished_by_paused_join_tests;
 #[cfg(test)]
 mod finished_move_part_tests;
 #[cfg(test)]
+mod fresh_replay_tests;
+#[cfg(test)]
 mod index_back_tree_tests;
 #[cfg(test)]
 mod join_names_tests;
@@ -79,6 +83,8 @@ mod joined_zone_base_tests;
 mod move_refusal_report_tests;
 #[cfg(test)]
 mod moved_before_tests;
+#[cfg(test)]
+mod not_replayed_part_tests;
 #[cfg(test)]
 mod parse_join_args_tests;
 #[cfg(test)]
@@ -108,6 +114,7 @@ pub(crate) use finish_pending_move::finish_pending_move;
 pub(crate) use finished_by_paused_join::finished_by_paused_join;
 pub(crate) use finished_move_part::finished_move_part;
 pub(crate) use follow_index::follow_index;
+pub(crate) use fresh_replay::fresh_replay;
 pub(crate) use index_back_to_old_tip::index_back_to_old_tip;
 pub(crate) use index_back_tree::index_back_tree;
 pub(crate) use join_names::join_names;
@@ -121,6 +128,7 @@ pub(crate) use joined_zone_base::joined_zone_base;
 pub(crate) use move_cause::MoveCause;
 pub(crate) use move_refusal_report::move_refusal_report;
 pub(crate) use moved_before::moved_before;
+pub(crate) use not_replayed_part::not_replayed_part;
 pub(crate) use parse_join_args::parse_join_args;
 pub(crate) use partners_conflicted_report::partners_conflicted_report;
 pub(crate) use partners_to_join::partners_to_join;

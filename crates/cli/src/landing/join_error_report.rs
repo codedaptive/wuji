@@ -1,6 +1,7 @@
 use wuji_types::JoinError;
 
 use super::landing_refusal;
+use crate::join::fresh_replay;
 use verbs::report::{commit_signing_report, failure_report, Report};
 
 const NOTHING_MOVED: &str = "nothing moved";
@@ -33,6 +34,10 @@ pub(crate) fn join_error_report(verb: &str, error: &JoinError) -> Report {
             history(format!("zone commit {commit} has an empty author date, so replay cannot take it"))
         }
         JoinError::TipNotReplayed(refname) => failed(verb, &format!("git's replay gave no update for {refname}")),
+        JoinError::PausedOffLine { tip, .. } => {
+            let (next, field) = fresh_replay(tip, None, "repeat the same command");
+            Report { fields: vec![field], ..refused(error.to_string(), "the zone's coordinator", next) }
+        }
     }
 }
 

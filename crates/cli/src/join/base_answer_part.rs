@@ -1,6 +1,3 @@
-//! The lines, fields, exit, outcome and next step a join on a request's recorded base gives its report.
-//! Shell API: join_report calls it.
-
 use wuji_types::{BaseJoinAnswer, JoinAnswer, Oid};
 
 use super::{answer_part, rebased_onto_merge_line, then_moved, AnswerPart};
@@ -18,6 +15,7 @@ pub(crate) fn base_answer_part(answer: &BaseJoinAnswer, request_ref: &str, moved
                 from: from.clone(),
                 to: to.clone(),
                 folder_tree: None,
+                not_replayed: Vec::new(),
             };
             return answer_part(&plain, request_ref, moved);
         }

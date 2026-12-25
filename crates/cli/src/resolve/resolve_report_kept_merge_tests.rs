@@ -36,6 +36,7 @@ fn a_rebase_keeping_partners_reports_the_new_merge_with_the_moved_tail() {
             from: oid(ONE),
             to: oid(TWO),
             folder_tree: None,
+            not_replayed: vec![],
         },
         kept_merge: Some(oid(THREE)),
     };
