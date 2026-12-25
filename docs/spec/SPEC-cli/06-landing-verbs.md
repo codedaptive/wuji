@@ -249,7 +249,8 @@
   index copy, leave the index as it is, then repeat the verb. Known limit: a clear that resets
   the index to HEAD (already the branch's new commit) leaves no stall for the repeat; the folder's files are then
   its owner's to bring to HEAD, unreported.
-- `ccwuji guard-hook` reads config and the oplog only; it takes no lock and moves nothing. Git runs it with git's
+- `ccwuji guard-hook` reads only guard.json, the moves of WUJI_OP's open intent (oplog open_intent) and land's
+  read_guard_packs, as row 28 says. It reads no config.json (ADR 0160). It takes no lock and moves nothing. Git runs it with git's
   own arguments (SPEC-land 06-guard.md; the hook script execs `ccwuji guard-hook <name>`), so it takes no
   `--actor` and records no op: it acts as git.
 
