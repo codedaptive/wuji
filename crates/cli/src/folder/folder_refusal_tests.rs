@@ -158,6 +158,18 @@ fn zone_branch_missing() {
 }
 
 #[test]
+fn checkout_parent_missing_and_checkout_folder() {
+    refused(
+        FolderError::ParentMissing { parent: "refs/heads/main".to_string() },
+        "repeat once the parent branch exists",
+    );
+    refused(
+        FolderError::CheckoutFolder { path: path("/w/a") },
+        "widen, narrow or remove it, or run its own verbs",
+    );
+}
+
+#[test]
 fn request_branch_missing() {
     refused(
         FolderError::RequestBranchMissing { branch: "req/core/fix-1".to_string() },

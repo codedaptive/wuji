@@ -19,7 +19,7 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
             &git,
             log,
             &wuji_system::System,
-            &wuji_types::SnapshotTarget {
+            &wuji_types::SnapshotTarget::Request {
                 zone: "b".into(),
                 request: "unsaved".into(),
                 attempt: None,

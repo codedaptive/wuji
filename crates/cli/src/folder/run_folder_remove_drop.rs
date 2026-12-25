@@ -22,7 +22,7 @@ use super::{
 use crate::join::moved_before;
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
-use crate::save::snapshot_target_for;
+use crate::save::{request_of_target, snapshot_target_for};
 use crate::shell::ShellContext;
 
 const VERB: &str = "folder";
@@ -65,8 +65,9 @@ fn drop_under_lock<L: wuji_api::LogOps>(
     presence: &Presence,
     (key, wait): (&str, Duration),
 ) -> Result<(Report, Vec<SetAside>), Report> {
+    let (zone, request, actor) = request_of_target(target, VERB)?;
     let refused_by = |error: FolderError| folder_error_report("remove", &error);
-    let attempts = attempts_left(git, &target.zone, &target.request).map_err(refused_by)?;
+    let attempts = attempts_left(git, zone, request).map_err(refused_by)?;
     if !attempts.is_empty() {
         return Err(refused_by(FolderError::AttemptsRemain { path: folder.to_path_buf(), attempts }));
     }
@@ -97,7 +98,7 @@ fn drop_under_lock<L: wuji_api::LogOps>(
             Some(NOTHING_SET_ASIDE),
             || {
                 drop_request_set_aside(git, log, &System, folder, saved, &refused, Some(cap), receipts.0,
-                    &target.actor, folder_wait(wait))
+                    actor, folder_wait(wait))
                     .map_err(|error| {
                         closes = !matches!(error, FolderError::RemovedRefsLeft { .. } | FolderError::StepRefused { .. });
                         set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("remove", &error))
@@ -115,7 +116,7 @@ fn drop_under_lock<L: wuji_api::LogOps>(
                 lines: snapshot_moved_lines(moved.as_deref(), report.lines, true),
                 ..report
             })?;
-            return Err(partner_of_report(&target.zone, &target.request, &holders, moved.as_deref()));
+            return Err(partner_of_report(zone, request, &holders, moved.as_deref()));
         }
         Dropped::Nothing => {
             let removed = match presence {
@@ -125,12 +126,7 @@ fn drop_under_lock<L: wuji_api::LogOps>(
             folder_removed_report(folder, record, &removed)
         }
         Dropped::Kept { branch, snapshot } => request_dropped_report(
-            folder,
-            &target.zone,
-            &target.request,
-            present,
-            branch.as_deref(),
-            snapshot.as_deref(),
+            folder, zone, request, present, branch.as_deref(), snapshot.as_deref(),
         ),
     };
     Ok((report, set_aside))

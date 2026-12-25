@@ -20,7 +20,7 @@ use super::{
 };
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
-use crate::save::snapshot_target_for;
+use crate::save::{request_of_target, snapshot_target_for};
 use crate::shell::ShellContext;
 use crate::status::is_saved;
 
@@ -92,6 +92,7 @@ fn snapshot_if_unsaved<L: wuji_api::LogOps>(
     record: &FolderRecord,
     target: &SnapshotTarget,
 ) -> Result<(), Report> {
+    let (zone, request, _) = request_of_target(target, VERB)?;
     let settings = snapshot_settings_for(config);
     let in_folder = Git::new(folder);
     let state = folder_saved_state(&in_folder, &System, target, &settings.excludes, settings.cap_bytes)
@@ -109,7 +110,7 @@ fn snapshot_if_unsaved<L: wuji_api::LogOps>(
             )
         });
     }
-    let saved = match branch_tip_tree(git, &target.zone, &target.request, record.kind, VERB) {
+    let saved = match branch_tip_tree(git, zone, request, record.kind, VERB) {
         Ok(tree) => is_saved(&state.tree, &tree),
         Err(report) if report.exit == ExitCode::Refused => false,
         Err(report) => return Err(report),

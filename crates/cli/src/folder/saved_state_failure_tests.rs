@@ -10,7 +10,7 @@ use super::saved_state_failure;
 
 #[test]
 fn saved_state_failure_names_the_try_branch_for_an_attempt() {
-    let target = |attempt| SnapshotTarget {
+    let target = |attempt| SnapshotTarget::Request {
         zone: "core".to_string(),
         request: "task".to_string(),
         attempt,

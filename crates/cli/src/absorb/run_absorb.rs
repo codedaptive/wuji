@@ -12,7 +12,7 @@ use crate::args::no_arguments_report;
 use crate::join::{attempt_refusal, finish_pending_move, moved_before, RequestRun};
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
-use crate::save::{cap_refused_line, save_rule_for, save_run_for};
+use crate::save::{cap_refused_line, request_of_target, save_rule_for, save_run_for};
 use crate::shell::ShellContext;
 use crate::status::next_as_status;
 use crate::with_op_log;
@@ -63,7 +63,8 @@ fn act<L: LogOps>(context: &ShellContext, run: &RequestRun, log: &L, rule: &Save
         return Ok(nothing_to_absorb_report(cap_lines, &next_as_status(context, run, VERB)));
     }
     let (fold, rule_left) = absorb_paths(&saved, &refused_paths(rule, &saved));
-    let (zone, actor, base) = (&run.target.zone, &run.target.actor, &run.folder.record.base);
+    let (zone, _, actor) = request_of_target(&run.target, VERB)?;
+    let base = &run.folder.record.base;
     let answer = ::join::absorb(git, log, zone, &run.request_ref, base, &taken.tree, &fold, actor)
         .map_err(|error| absorb_join_refusal(&error, moved.as_deref()))?;
     let done_next = match &answer {
@@ -87,9 +88,7 @@ fn paused(run: &RequestRun) -> Result<bool, Report> {
         .map_err(|error| failure_report(VERB, &error.to_string()))
 }
 
-/// What of the request's attempts remains (folders' attempts_left): its try branches by full ref name, then each
-/// attempt folder whose try branch is gone, by path; a git failure is failure_report.
 fn attempts(run: &RequestRun) -> Result<Vec<String>, Report> {
-    attempts_left(&run.git, &run.target.zone, &run.target.request)
-        .map_err(|error| failure_report(VERB, &error.to_string()))
+    let (zone, request, _) = request_of_target(&run.target, VERB)?;
+    attempts_left(&run.git, zone, request).map_err(|error| failure_report(VERB, &error.to_string()))
 }

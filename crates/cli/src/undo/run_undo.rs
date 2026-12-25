@@ -19,7 +19,7 @@ use crate::args::no_arguments_report;
 use crate::join::{finish_pending_move, RequestRun};
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
-use crate::save::save_run_for;
+use crate::save::{request_of_target, save_run_for};
 use crate::shell::ShellContext;
 use crate::status::next_as_status;
 use crate::with_op_log;
@@ -40,20 +40,21 @@ pub fn run_undo(context: &ShellContext) -> Report {
     };
     with_op_log(&run.git, &run.folder.common, |log| {
         note_recovered(locked_act_waiting(log, &run.lock, &run.key, context.join_wait(), &wait_notice, VERB, None, || {
+            let (zone, ..) = request_of_target(&run.target, VERB)?;
             let records = crate::read_local_valued_log(&run.folder.common).map_err(|error| undo_error_report(&error))?;
-            let choice = choose_undo(&records, &context.actor, &own, &format!("refs/heads/zone/{}", run.target.zone));
+            let choice = choose_undo(&records, &context.actor, &own, &format!("refs/heads/zone/{zone}"));
             match choice {
                 UndoChoice::Nothing => Ok(nothing_to_undo_report(&next_as_status(context, &run, VERB))),
                 UndoChoice::ZoneOwns { .. } | UndoChoice::Resolved { .. } | UndoChoice::NotAStep { .. } => {
                     let paused = match choice {
                         UndoChoice::ZoneOwns { .. } => {
                             let folders = Folders::new(&run.git, log, &System);
-                            find_paused_zone(&run.git, &folders, &System, &run.target.zone)
+                            find_paused_zone(&run.git, &folders, &System, zone)
                                 .map_err(|why| failure_report(VERB, &why))?
                         }
                         _ => None,
                     };
-                    choice_refusal(&choice, &run.target.zone, paused.as_ref().map(|paused| paused.folder.as_path()))
+                    choice_refusal(&choice, zone, paused.as_ref().map(|paused| paused.folder.as_path()))
                         .ok_or_else(|| failure_report(VERB, "a refused choice gave no refusal"))
                 }
                 UndoChoice::Step { index, step } => {

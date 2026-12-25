@@ -116,7 +116,7 @@ fn a_request_folder_gives_its_ref_lock_target_and_key() {
     assert_eq!(run.key, "join-ae50f85dfaa45ab9");
     assert_eq!(
         run.target,
-        SnapshotTarget {
+        SnapshotTarget::Request {
             zone: "core".to_string(),
             request: "fix-1".to_string(),
             attempt: None,

@@ -1,13 +1,13 @@
 use verbs::report::{fill_next_words, next_word};
-use wuji_types::{write_json_string, FolderKind, SkipKind, SkippedFolder};
+use wuji_types::{write_json_string, FolderKind, FolderRecord, ListedRecord, SkipKind, SkippedFolder};
 
 pub fn skipped_entry(folder: &SkippedFolder) -> (String, String) {
     let path = folder.path.display().to_string();
     let (presence, why, reason, step) = match &folder.kind {
         SkipKind::Gone { .. } => {
-            let force = match folder.record.kind {
-                FolderKind::Request => "",
-                FolderKind::Zone | FolderKind::Attempt(_) => " --force",
+            let force = match &folder.record {
+                ListedRecord::Checkout(_) | ListedRecord::Folder(FolderRecord { kind: FolderKind::Request, .. }) => "",
+                ListedRecord::Folder(FolderRecord { kind: FolderKind::Zone | FolderKind::Attempt(_), .. }) => " --force",
             };
             ("gone", None, "its folder is gone".to_string(),
                 format!("ccwuji folder remove {}{force} --actor <name>", next_word(&path)))

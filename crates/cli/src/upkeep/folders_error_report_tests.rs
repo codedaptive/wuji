@@ -135,6 +135,25 @@ fn a_missing_zone_branch_is_refused_with_folder_refusals_next_owned_by_the_zones
     );
 }
 
+#[test]
+fn checkout_errors_are_refused_with_folder_refusals_next() {
+    let rows = [
+        (
+            FolderError::ParentMissing { parent: "refs/heads/main".to_string() },
+            "refs/heads/main does not exist",
+            "repeat once the parent branch exists",
+        ),
+        (
+            FolderError::CheckoutFolder { path: PathBuf::from("/w/a") },
+            "/w/a is a Wuji checkout, which has no zone, request or attempt",
+            "widen, narrow or remove it, or run its own verbs",
+        ),
+    ];
+    for (error, line, next) in rows {
+        assert_eq!(folders_error_report("sweep", &error), refused("sweep", &[line], next), "{error:?}");
+    }
+}
+
 /// Disk and sweep have no folder of their own, so a NotAFolder is a path in the way: its why, the
 /// choose-another-path next and whoever put the path there.
 #[test]
