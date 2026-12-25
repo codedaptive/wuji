@@ -46,7 +46,7 @@ fn two_bridge_merges_on_zone_b_replay_on_the_first_parent_line_after_publish() {
     assert_eq!(subjects(&w, &line), LINE);
 
     let bridges = [
-        (&b1, 1, vec![line[0].clone()]),
+        (&b1, 1, vec![line[0].clone(), p1]),
         (&b2, 3, vec![line[2].clone(), p2]),
     ];
     for (original, at, parents) in bridges {
