@@ -1,14 +1,11 @@
 use crate::{Memory, Method, Node};
 use std::io::{self, ErrorKind};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub(crate) fn write_link(memory: &Memory, path: &Path, target: &[u8]) -> io::Result<()> {
     let mut state = memory.lock();
     state.check(Method::WriteLink)?;
-    #[cfg(unix)]
-    let target = PathBuf::from(<std::ffi::OsStr as std::os::unix::ffi::OsStrExt>::from_bytes(target));
-    #[cfg(not(unix))]
-    let target = PathBuf::from(std::str::from_utf8(target).map_err(|_| ErrorKind::InvalidData)?.replace('/', "\\"));
+    let target = wuji_types::link_target_path(target)?;
     let path = state.resolve(path, false)?;
     state.parents(&path)?;
     let mtime = match state.tree.get(&path) {
