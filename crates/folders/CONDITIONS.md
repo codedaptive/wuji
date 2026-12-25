@@ -681,6 +681,7 @@
 - Do not combine partial patch matches from zone and origin — tests/folders/removal.rs::unrelated_split_or_folder_content_refuses_as_not_joined_without_changes
 - Refuse conflicted status paths as MoveRefused alongside changed and untracked paths — tests/folders/set_aside.rs::remove_refuses_conflicted_changed_and_untracked_paths_together
 - Delete the record and remove in place if renaming to the sibling fails — tests/folders/set_aside.rs::remove_in_place_when_the_folder_cannot_be_renamed_leaves_no_record
+- Run Git removal in place when nested pins exist, with no set-aside record or folder — tests/folders/set_aside.rs::remove_with_a_nested_pin_runs_gits_remove_in_place
 - On refusal after rename restore the folder and remove its set-aside record — tests/folders/set_aside.rs::git_refusal_after_the_rename_puts_the_folder_back_with_nothing_set_aside
 - Leave the sibling and record for sweeping when the ref transaction fails after the step — tests/folders/set_aside.rs::remove_whose_refs_moved_after_the_step_leaves_the_files_for_the_sweep
 - Recover a completed repeat with no kept ref when the contained branch disappears — tests/folders/removal.rs::repeat_whose_contained_branch_goes_meanwhile_answers_from_the_record_with_nothing_kept
@@ -1379,7 +1380,6 @@
 - remove_every_folder: Return StepRefused naming the folder and key when an op repeats without running its step: guard; the op id in the key means it never repeats
 - remove_every_folder: Propagate an oplog failure rather than returning partial success: error path
 - remove_set_aside: Return Git for a failed status, merge, tree or ref read rather than treating it as NotJoined: error path
-- remove_set_aside: Run Git removal in place when nested pins exist: git-memory's nested_pins always answers none
 - remove_set_aside: Fall back to in-place removal when the record cannot be encoded: spec silent, guard
 - remove_set_aside: Report Io naming the directory or record when set-aside record creation fails: error path
 - remove_set_aside: Return Io naming the Git lock file if reading or deleting it fails: error path; the spec names Io only for the lock file's write-back
