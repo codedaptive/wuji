@@ -1,5 +1,5 @@
 // codechi:test zit
-use crate::fixture::{commit, pause, refs, set_ref, setup, zone, ACTOR};
+use crate::fixture::{bridge_history, commit, pause, refs, set_ref, setup, zone, ACTOR};
 use git_memory::GitMemory;
 use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{after_publish_pausing, pause_zone_replay, resolve_zone_replay};
@@ -8,16 +8,6 @@ use std::path::{Path, PathBuf};
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs};
 use wuji_types::{ContinueLine, MappedCommit, MappedReplay, Oid, Receipts, ReplayResult, Settled, ZoneMove, ZoneResolved};
-
-fn bridge_history() -> (GitMemory, Oid, Oid, Oid, Oid, Oid) {
-    let (git, base, origin, first) = setup();
-    let partner = commit(&git, &[base], "partner\n");
-    let bridge = git.commit_tree(&git.tree_of(&first).unwrap(), &[first.clone(), partner.clone()],
-        "bridge\n", None, None).unwrap();
-    let tip = commit(&git, std::slice::from_ref(&bridge), "tip\n");
-    set_ref(&git, "refs/heads/zone/b", &tip);
-    (git, origin, first, partner, bridge, tip)
-}
 
 fn two_bridge_history() -> (GitMemory, Oid, Oid, Oid, Oid, Oid, Oid, Oid, Oid) {
     let (git, base, origin, first) = setup();
@@ -71,7 +61,7 @@ fn fresh_move_from_original_tip_moves_zone_to_join_answer_with_two_bridges() {
 
 #[test]
 fn resolve_zone_replay_carries_bridge_and_keeps_staged_resolutions() {
-    let (git, origin, first, partner, bridge, tip) = bridge_history();
+    let (git, _, origin, first, partner, bridge, tip) = bridge_history();
     let log = LogMemory::new(&git);
     let join = JoinMemory::new(&git);
     let fs = Memory::new();
@@ -127,7 +117,7 @@ fn resolve_zone_replay_carries_bridge_and_keeps_staged_resolutions() {
 
 #[test]
 fn resolve_zone_replay_rewrites_markers_from_new_tree_on_reconflict() {
-    let (git, origin, first, partner, bridge, tip) = bridge_history();
+    let (git, _, origin, first, partner, bridge, tip) = bridge_history();
     let log = LogMemory::new(&git);
     let join = JoinMemory::new(&git);
     let fs = Memory::new();
