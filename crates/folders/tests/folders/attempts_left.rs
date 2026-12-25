@@ -1,6 +1,7 @@
 // codechi:test zit
 use super::attempt_support::{try_ref, Attempts};
 use crate::support::set_ref;
+use wuji_types::{FolderError, GitError};
 
 fn assert_left(a: &Attempts, expected: Vec<String>) {
     let before = a.state();
@@ -37,4 +38,15 @@ fn noncanonical_try_ref() {
     let a = Attempts::new();
     set_ref(a.f.git, "refs/heads/try/red/one/01", None, &a.f.head);
     assert_left(&a, vec![]);
+}
+
+#[test]
+fn a_git_error_listing_refs_or_worktrees_is_git() {
+    let a = Attempts::with(1);
+    for method in ["list_refs", "worktree_list"] {
+        let refusal = GitError::refusal(vec![], format!("{method} refused"));
+        a.f.git.fail_once(method, refusal.clone());
+        let answer = folders::attempts_left(a.f.git, "red", "one");
+        assert!(matches!(&answer, Err(FolderError::Git(error)) if *error == refusal), "{method}: {answer:?}");
+    }
 }
