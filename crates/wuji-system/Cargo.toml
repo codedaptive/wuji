@@ -21,3 +21,4 @@ windows-sys = { workspace = true, features = [
 [dev-dependencies]
 wuji-api = { path = "../wuji-api", features = ["contract"] }
 getrandom = { workspace = true }
+libc = { workspace = true }
