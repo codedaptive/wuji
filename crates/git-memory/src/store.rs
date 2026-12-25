@@ -7,6 +7,7 @@ use wuji_types::{Oid, OperationLabel, Version};
 pub(crate) struct Store {
     pub version: Version,
     pub keep_emptied: bool,
+    pub bare: bool,
     pub objects: BTreeMap<Oid, Object>,
     pub refs: BTreeMap<String, Oid>,
     pub folders: BTreeMap<PathBuf, FolderState>,

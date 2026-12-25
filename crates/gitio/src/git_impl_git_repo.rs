@@ -25,7 +25,7 @@ impl GitRepo for Git {
     }
 
     fn git_dir(&self, folder: &Path) -> Result<PathBuf, GitError> {
-        git_git_dir(self, folder)
+        git_git_dir(folder)
     }
 
     fn toplevel(&self) -> Result<PathBuf, GitError> {
@@ -49,6 +49,6 @@ impl GitRepo for Git {
     }
 
     fn output_chars(&self, folder: &Path, query: &BaselineQuery) -> Result<u64, GitError> {
-        git_output_chars(self, folder, query)
+        git_output_chars(folder, query)
     }
 }

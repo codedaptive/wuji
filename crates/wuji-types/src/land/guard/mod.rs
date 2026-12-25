@@ -1,3 +1,4 @@
+mod chain_base;
 mod chain_error;
 mod chain_error_display;
 mod chain_error_source;
@@ -37,6 +38,8 @@ mod shared_hooks_path;
 mod shared_removal;
 
 #[cfg(test)]
+mod chain_base_tests;
+#[cfg(test)]
 mod chain_error_display_tests;
 #[cfg(test)]
 mod chain_error_source_tests;
@@ -61,6 +64,7 @@ mod hooks_path_error_source_tests;
 #[cfg(test)]
 mod resolve_chain_tests;
 
+pub use chain_base::chain_base;
 pub use chain_error::ChainError;
 pub use decide_chained_hook::decide_chained_hook;
 pub use git_hook_names::GIT_HOOK_NAMES;

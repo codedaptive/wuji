@@ -23,6 +23,12 @@ fn fresh() -> (Git, TestRepo) {
     (Git::new(&repo.path), repo)
 }
 
+fn fresh_bare() -> (Git, TestRepo) {
+    isolate_git_config();
+    let repo = TestRepo::new_bare().unwrap();
+    (Git::new(&repo.path), repo)
+}
+
 fn pair() -> (Git, Git, String, (TestRepo, TestRepo)) {
     let (local, first) = fresh();
     let (remote, second) = fresh();
@@ -78,6 +84,7 @@ fn typed_tree(g: &Git, entries: &[(&str, TreeEntryKind, &[u8])]) -> Oid {
 }
 
 wuji_api::contract_cases!(repo, fresh);
+wuji_api::contract_cases!(repo_bare, fresh_bare);
 wuji_api::contract_cases!(refs, fresh);
 wuji_api::contract_cases!(objects, fresh, typed_tree);
 wuji_api::contract_cases!(history, fresh, typed_tree);

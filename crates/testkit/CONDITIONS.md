@@ -8,6 +8,10 @@
 - Configure the local test name and email — tests/support.rs::repositories_are_initialized_independently_and_removed_on_drop_or_close
 - Remove only the owned repository on drop — tests/support.rs::repositories_are_initialized_independently_and_removed_on_drop_or_close
 
+## TestRepo::new_bare
+
+- Create a bare SHA-1 repository on main at a canonical temporary path, removed on drop — crates/gitio/tests/contract.rs::repo_bare::bare_toplevel_refuses
+
 ## TestRepo::close
 
 - Remove the owned repository explicitly — tests/support.rs::repositories_are_initialized_independently_and_removed_on_drop_or_close

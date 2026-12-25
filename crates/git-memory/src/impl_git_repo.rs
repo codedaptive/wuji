@@ -22,8 +22,8 @@ impl GitRepo for GitMemory {
     }
 
     fn toplevel(&self) -> Result<PathBuf, GitError> {
-        drop(self.begin("toplevel")?);
-        Ok(self.top.clone())
+        let store = self.begin("toplevel")?;
+        store.toplevel(&self.top, &self.folder_key(&store, &self.folder))
     }
 
     fn hooks_path(&self) -> Result<PathBuf, GitError> {

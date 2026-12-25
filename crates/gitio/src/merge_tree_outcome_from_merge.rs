@@ -1,18 +1,22 @@
-//! merge_tree_outcome_from_merge: ccvcslib's answer to question 55 (`merge_trees`) as gitio's MergeTreeOutcome.
-
 use crate::oid_from_revision::oid_from_revision;
 use ccvcslib::MergeOutcome;
 use std::path::PathBuf;
 use wuji_types::{GitError, MergeTreeOutcome};
 
-/// Clean keeps its tree; Conflicted keeps its tree and each conflicted path, in order, as `files`. A tree that is not
-/// a full id is oid_from_revision's refusal.
-pub(crate) fn merge_tree_outcome_from_merge(outcome: MergeOutcome) -> Result<MergeTreeOutcome, GitError> {
-    Ok(match outcome {
-        MergeOutcome::Clean { tree } => MergeTreeOutcome::Clean(oid_from_revision(tree)?),
-        MergeOutcome::Conflicted { tree, paths } => MergeTreeOutcome::Conflicted {
+pub(crate) fn merge_tree_outcome_from_merge(
+    args: Vec<String>,
+    outcome: MergeOutcome,
+) -> Result<MergeTreeOutcome, GitError> {
+    match outcome {
+        MergeOutcome::Clean { tree } => Ok(MergeTreeOutcome::Clean(oid_from_revision(tree)?)),
+        MergeOutcome::Conflicted { paths, .. } if paths.is_empty() => Err(GitError {
+            args,
+            code: Some(1),
+            stderr: "git reported a merge conflict but named no conflicted path".to_string(),
+        }),
+        MergeOutcome::Conflicted { tree, paths } => Ok(MergeTreeOutcome::Conflicted {
             tree: oid_from_revision(tree)?,
             files: paths.into_iter().map(PathBuf::from).collect(),
-        },
-    })
+        }),
+    }
 }
