@@ -35,7 +35,7 @@ fn precheck_of_a_killed_resolves_own_finished_state_is_ok_then_undo_and_restore_
     let text = std::str::from_utf8(&leftover).unwrap();
     assert!(text.contains(&format!("\"rebased_to\":\"{to}\"")));
     assert!(text.contains(&format!("\"folder_tree\":\"{}\"", r.folder_tree)));
-    let log = with_store(&r.common(), |store| oplog::read_valued_log_in(store)).unwrap();
+    let log = with_store(&r.common(), oplog::read_valued_log_in).unwrap();
     assert_eq!(log.records.len(), 1);
     assert_eq!(log.records[0].record.phase, OpPhase::Intent);
     r.call(|_log| Ok(())).unwrap();

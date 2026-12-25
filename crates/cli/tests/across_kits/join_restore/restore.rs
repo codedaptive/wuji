@@ -37,7 +37,7 @@ fn restore_after_real_resolve_and_oplog_undo_restores_exact_pause_then_resolves_
     );
     r.assert_git_committer(&again);
     r.assert_git_committer(&to);
-    let records = with_store(&r.common(), |store| oplog::read_op_log_in(store)).unwrap().records;
+    let records = with_store(&r.common(), oplog::read_op_log_in).unwrap().records;
     assert_eq!(
         records.len(),
         6,

@@ -66,7 +66,7 @@ fn without_resolution(values: &[(String, String)]) -> Vec<(String, String)> {
 fn state(w: &World) -> PathBuf { w.s.f.local().git_dir(&w.s.f.request).unwrap().join("wuji-join.json") }
 fn index_bytes(w: &World) -> Vec<u8> { fs::read(w.s.f.local().git_dir(&w.s.f.request).unwrap().join("index")).unwrap() }
 fn resolve_records(w: &World) -> Vec<ValuedRecord> {
-    with_store(&w.s.f.common, |store| oplog::read_valued_log_in(store)).unwrap().records.into_iter()
+    with_store(&w.s.f.common, oplog::read_valued_log_in).unwrap().records.into_iter()
         .filter(|v| v.record.kind == "join-rebase" && v.record.phase == OpPhase::Done && v.record.actor == "core/task").collect()
 }
 
@@ -136,7 +136,7 @@ fn binary_undo_precheck_keeps_corrupt_state_and_refuses_before_snapshot_or_any_u
 }
 
 fn corrupt_recorded_value(s: &Resolved, name: &str) {
-    let mut log = with_store(&s.w.s.f.common, |store| oplog::read_marked_log_in(store)).unwrap(); let mut changed = 0;
+    let mut log = with_store(&s.w.s.f.common, oplog::read_marked_log_in).unwrap(); let mut changed = 0;
     for line in &mut log.records {
         if line.record.op_id == s.target.record.op_id {
             for (key, value) in &mut line.values {
@@ -182,7 +182,7 @@ fn binary_repeat_undo_refuses_an_undecodable_recorded_resolution_after_the_undo_
 
 #[test]
 fn binary_undo_refuses_a_real_resolve_record_in_the_legacy_format_without_recorded_join_state() {
-    let s = Resolved::new(); let mut log = with_store(&s.w.s.f.common, |store| oplog::read_marked_log_in(store)).unwrap(); let mut removed = 0;
+    let s = Resolved::new(); let mut log = with_store(&s.w.s.f.common, oplog::read_marked_log_in).unwrap(); let mut removed = 0;
     for line in &mut log.records {
         if line.record.op_id == s.target.record.op_id {
             let n = line.values.len(); line.values.retain(|(name, _)| name != "join_state"); removed += n - line.values.len();

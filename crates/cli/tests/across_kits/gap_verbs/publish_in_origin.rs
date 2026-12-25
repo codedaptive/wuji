@@ -58,7 +58,7 @@ impl Batch {
 
     fn received_once(&self, origin: &Git) {
         self.publish(origin);
-        let log = with_store(&origin.common_dir().unwrap(), |store| oplog::read_op_log_in(store)).unwrap();
+        let log = with_store(&origin.common_dir().unwrap(), oplog::read_op_log_in).unwrap();
         let done = |kind: &str| log.records.iter().filter(|r| r.phase == OpPhase::Done && r.kind == kind).collect::<Vec<_>>();
         let received = done("publish-received");
         assert_eq!(received.len(), 1);

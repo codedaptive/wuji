@@ -79,7 +79,7 @@ fn restore_of_a_pause_below_the_request_tip_answers_the_paused_commit_and_the_re
     fs::write(f.repo.path.join("ok.txt"), b"resolved\n").unwrap();
     assert!(matches!(resolve().unwrap(), JoinAnswer::Rebased { .. }));
     let common = f.repo.path.join(".git");
-    let log = with_store(&common, |store| oplog::read_valued_log_in(store)).unwrap();
+    let log = with_store(&common, oplog::read_valued_log_in).unwrap();
     let mut records = log
         .records
         .into_iter()
