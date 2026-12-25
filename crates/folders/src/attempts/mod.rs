@@ -16,6 +16,7 @@ mod make_attempts_waiting;
 mod orphan_attempts;
 mod plan_attempts;
 mod planned_attempt;
+mod remade_commit;
 mod remade_message;
 mod remade_trailers;
 mod remake;

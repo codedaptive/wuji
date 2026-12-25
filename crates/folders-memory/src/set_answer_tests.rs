@@ -4,7 +4,7 @@ use wuji_api::FoldersOps;
 use wuji_types::{SetAsideSwept, SweepBuildOutcome};
 
 fn built(freed_bytes: u64) -> SweepBuildOutcome {
-    SweepBuildOutcome { removed: Vec::new(), freed_bytes }
+    SweepBuildOutcome { removed: Vec::new(), freed_bytes, unreadable: Vec::new() }
 }
 
 #[test]

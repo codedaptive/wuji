@@ -21,7 +21,7 @@ pub fn remove_every_folder<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Size
     let common = git.common_dir().map_err(FolderError::Git)?;
     let teardowns = order_every_folder(listed_wuji_folders(git, fs)?)
         .iter()
-        .map(|(worktree, _)| teardown_for(git, fs, worktree))
+        .map(|(worktree, _)| teardown_for(fs, worktree))
         .collect::<Result<Vec<Teardown>, FolderError>>()?;
     let mut removed = Vec::new();
     let mut aside = Vec::new();

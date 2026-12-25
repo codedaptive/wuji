@@ -8,7 +8,7 @@ use crate::presence::folder_presence;
 pub fn uninit_folder_checks<G: GitRefs + GitFolder + GitObjects + ?Sized>(git: &G, fs: &dyn FileSystem) -> Result<Vec<FolderLeft>, FolderError> {
     let mut left = Vec::new();
     for (worktree, record) in listed_wuji_folders(git, fs)? {
-        match folder_presence(git, fs, &worktree)? {
+        match folder_presence(fs, &worktree)? {
             Presence::Present => {}
             Presence::Unreachable { why } => left.push(FolderLeft::Unreachable { path: worktree.path, why }),
             Presence::Gone { .. } => left.extend(gone_snapshot(git, worktree, &record)?),

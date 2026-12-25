@@ -6,8 +6,7 @@ use crate::teardown::Teardown;
 
 type SweepFolders = (Vec<String>, Vec<(String, Teardown)>, Vec<UnreachableFolder>);
 
-pub(crate) fn sweep_folders<G: ?Sized>(
-    git: &G,
+pub(crate) fn sweep_folders(
     fs: &dyn FileSystem,
     worktrees: Vec<Worktree>,
 ) -> Result<SweepFolders, FolderError> {
@@ -15,7 +14,7 @@ pub(crate) fn sweep_folders<G: ?Sized>(
     let mut gone = Vec::new();
     let mut unreachable = Vec::new();
     for worktree in worktrees {
-        let presence = if worktree.bare { Ok(Presence::Present) } else { folder_presence(git, fs, &worktree) };
+        let presence = if worktree.bare { Ok(Presence::Present) } else { folder_presence(fs, &worktree) };
         let why = match presence {
             Ok(Presence::Present) | Err(FolderError::NotAFolder { .. }) => None,
             Ok(Presence::Unreachable { why }) => Some(why),
