@@ -4,8 +4,8 @@ use super::every_support::Every;
 use super::maintenance_support::{caller, edit_volume, records, refs, ACTOR, SNAP};
 use super::set_aside::{gone, is_folder};
 use super::set_aside_support::{set_aside_files, siblings};
-use crate::support::{folder_log, set_ref, write};
-use wuji_types::{FolderError, Op, OpPhase, OpResult, Removed, SetAside};
+use crate::support::{folder_log, set_ref, write, Fixture};
+use wuji_types::{FolderError, LockError, LockName, LockRecord, Op, OpPhase, OpResult, Removed, SetAside};
 use std::{collections::BTreeSet, path::PathBuf};
 use wuji_api::{FileSystem, GitFolder, GitRepo, LogOps};
 
@@ -139,4 +139,39 @@ fn remove_every_recovers_an_open_folder_remove_intent() {
     assert!(swept.left.is_empty());
     assert!(set_aside_files(f).is_empty());
     for path in &paths { assert!(siblings(f, path).is_empty()); }
+}
+
+#[test]
+fn remove_every_leaves_worktrees_without_a_folder_record() {
+    let f = Fixture::new();
+    let plain = f.top.join("plain");
+    f.git.worktree_add(&plain, &f.head, None).unwrap();
+    let before = worktrees(f.git);
+    assert_eq!(before.len(), 2);
+    let (removed, aside) = caller(&f, || folders::remove_every_folder(
+        f.git, folder_log!(f), &*f.files, ACTOR, crate::FOLDERS_WAIT)).unwrap();
+    assert!(removed.is_empty(), "{removed:?}");
+    assert!(aside.is_empty(), "{aside:?}");
+    assert_eq!(worktrees(f.git), before);
+    assert!(is_folder(&f, &plain));
+    assert!(records(&f).is_empty());
+}
+
+#[test]
+fn remove_every_is_refused_at_a_held_folder_lock_and_keeps_that_folder_and_later_ones() {
+    let e = Every::new(2);
+    let f = &e.a.f;
+    let paths = e.paths();
+    let before_refs = refs(f.git);
+    let holder = LockRecord { start: None, pid: 42, host: "other-host".into(), key: "every-lock-test".into(), since: 123 };
+    f.log.hold_lock(&LockName::Folder("request".into()), holder.clone());
+    let error = caller(f, || folders::remove_every_folder(
+        f.git, folder_log!(f), &*f.files, ACTOR, crate::NO_WAIT)).unwrap_err();
+    assert!(matches!(&error, FolderError::Lock(LockError::Held { holder: actual, .. }) if *actual == holder), "{error:?}");
+    let listed = worktrees(f.git);
+    for path in &paths[..2] { assert!(gone(f, path)); assert!(!listed.iter().any(|(p, _)| p == path)); }
+    for path in &paths[2..] { assert!(is_folder(f, path)); assert!(listed.iter().any(|(p, _)| p == path)); }
+    assert!(siblings(f, &e.a.request).is_empty());
+    assert_eq!(set_aside_files(f).len(), 2);
+    assert_eq!(refs(f.git), before_refs);
 }

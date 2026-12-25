@@ -54,3 +54,13 @@ fn uninit_checks_report_only_unreachable_or_gone_snapshots_with_work() {
         assert_eq!(e.a.state(), before, "{case}");
     }
 }
+
+#[test]
+fn uninit_checks_report_every_finding_in_worktree_list_order() {
+    let e = Every::new(2);
+    let expected = [1, 2].map(|k| FolderLeft::GoneSnapshot {
+        path: e.a.folder(k), snapshot_ref: trysnap_ref(k), snapshot: e.a.trysnap(k, true),
+    });
+    for k in [2, 1] { e.a.f.files.remove_tree(&e.a.folder(k)).unwrap(); }
+    assert_eq!(folders::uninit_folder_checks(e.a.f.git, &*e.a.f.files).unwrap(), expected);
+}
