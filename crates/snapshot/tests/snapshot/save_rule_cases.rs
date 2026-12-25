@@ -1,12 +1,12 @@
 // codechi:test rit
 use crate::support::{blob, move_branch, op_records, read_file, read_ref, remove, tree_names, tree_of, write, Fixture};
-use snapshot::{
-    save, save_from_snapshot, saved_paths, snapshot_folder, RefusedPath, SaveError, SaveRule, SavedChange, SavedPath,
-    SnapshotError, DEFAULT_SIZE_CAP,
-};
+use snapshot::{save, save_from_snapshot, saved_paths, snapshot_folder};
 use std::path::PathBuf;
 use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs};
-use wuji_types::{GitError, Oid, StatusPaths};
+use wuji_types::{
+    GitError, Oid, RefusedPath, SaveError, SaveRule, SavedChange, SavedPath, SnapshotError, StatusPaths,
+    DEFAULT_SIZE_CAP,
+};
 
 fn secret_patterns() -> Vec<String> {
     ["**/.env", "**/.env.*", "!**/.env.example", "!**/.env.sample"].map(String::from).to_vec()

@@ -1,9 +1,12 @@
 // codechi:test rit
 use crate::support::{blob, move_branch, op_records, read_file, read_ref, set_ref, tree_names, write, Fixture};
-use snapshot::{save, snapshot_folder, RefusedFile, SaveError, SaveRule, SnapshotError, DEFAULT_SIZE_CAP};
+use snapshot::{save, snapshot_folder};
 use std::path::PathBuf;
 use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo};
-use wuji_types::{ChangeIdError, GitError, OpPhase, OpResult, Oid, OplogError, RefMove, StatusPaths, WujiTrailerError};
+use wuji_types::{
+    ChangeIdError, GitError, OpPhase, OpResult, Oid, OplogError, RefMove, RefusedFile, SaveError, SaveRule,
+    SnapshotError, StatusPaths, WujiTrailerError, DEFAULT_SIZE_CAP,
+};
 
 fn assert_only_the_snapshot_was_written(f: &Fixture, head: &Oid, index: &Oid, work: &[u8]) {
     assert_eq!(f.git.rev_parse("HEAD").unwrap(), Some(head.clone()));

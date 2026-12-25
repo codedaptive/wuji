@@ -1,9 +1,9 @@
 // codechi:test rit
 use crate::support::{op_records, read_ref, tree_names, write, Fixture};
-use snapshot::{save, save_from_snapshot, snapshot_folder, SaveRule, DEFAULT_SIZE_CAP};
+use snapshot::{save, save_from_snapshot, snapshot_folder};
 use std::path::PathBuf;
 use wuji_api::{GitFolder, GitObjects, GitRefs};
-use wuji_types::StatusPaths;
+use wuji_types::{SaveRule, StatusPaths, DEFAULT_SIZE_CAP};
 
 fn assert_trailers(message: &str, id: &str) {
     for expected in [
