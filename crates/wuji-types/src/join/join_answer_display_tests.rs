@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 
 use crate::JoinAnswer;
 use std::path::PathBuf;

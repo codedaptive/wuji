@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 
 use crate::join::decode_request_base;
 use crate::Partner;
@@ -8,6 +8,7 @@ use crate::Oid;
 const ONE: &str = "1111111111111111111111111111111111111111";
 const TWO: &str = "2222222222222222222222222222222222222222";
 const THREE: &str = "3333333333333333333333333333333333333333";
+const LONG: &str = "abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdef0123";
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
@@ -45,6 +46,60 @@ fn decode_request_base_reads_the_layout_and_refuses_anything_else() {
                 "{\"zone\":\"west\",\"request\":\"fix\",\"tip\":\"2222222222222222222222222222222222222222\"}]}"
             ),
             RequestBase { base: oid(ONE), partners: vec![request_partner("west", "fix", TWO)] },
+        ),
+        (
+            "round trip: no partners, another base",
+            "{\"base\":\"2222222222222222222222222222222222222222\",\"partners\":[]}",
+            RequestBase { base: oid(TWO), partners: vec![] },
+        ),
+        (
+            "round trip: a 64-hex base id",
+            concat!(
+                "{\"base\":\"abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdef0123\",\"partners\":[",
+                "{\"zone\":\"join\",\"tip\":\"1111111111111111111111111111111111111111\"}]}"
+            ),
+            RequestBase { base: oid(LONG), partners: vec![partner("join", ONE)] },
+        ),
+        (
+            "round trip: control bytes, a quote, Unicode, a 64-hex tip",
+            concat!(
+                "{\"base\":\"1111111111111111111111111111111111111111\",\"partners\":[",
+                "{\"zone\":\"a\\nb\\u0001\\\"\",\"tip\":\"2222222222222222222222222222222222222222\"},",
+                "{\"zone\":\"ünï\",\"tip\":\"abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdef0123\"}]}"
+            ),
+            RequestBase { base: oid(ONE), partners: vec![partner("a\nb\u{1}\"", TWO), partner("ünï", LONG)] },
+        ),
+        (
+            "round trip: an empty zone name, a repeated zone",
+            concat!(
+                "{\"base\":\"3333333333333333333333333333333333333333\",\"partners\":[",
+                "{\"zone\":\"\",\"tip\":\"1111111111111111111111111111111111111111\"},",
+                "{\"zone\":\"x\",\"tip\":\"1111111111111111111111111111111111111111\"},",
+                "{\"zone\":\"x\",\"tip\":\"2222222222222222222222222222222222222222\"}]}"
+            ),
+            RequestBase { base: oid(THREE), partners: vec![partner("", ONE), partner("x", ONE), partner("x", TWO)] },
+        ),
+        (
+            "round trip: an escaped request beside a zone partner",
+            concat!(
+                "{\"base\":\"1111111111111111111111111111111111111111\",\"partners\":[",
+                "{\"zone\":\"a\",\"request\":\"r\\\"\\n\",\"tip\":\"2222222222222222222222222222222222222222\"},",
+                "{\"zone\":\"a\",\"tip\":\"3333333333333333333333333333333333333333\"}]}"
+            ),
+            RequestBase { base: oid(ONE), partners: vec![request_partner("a", "r\"\n", TWO), partner("a", THREE)] },
+        ),
+        (
+            "round trip: an empty request, a Unicode request",
+            concat!(
+                "{\"base\":\"2222222222222222222222222222222222222222\",\"partners\":[",
+                "{\"zone\":\"x\",\"request\":\"\",\"tip\":\"1111111111111111111111111111111111111111\"},",
+                "{\"zone\":\"y\",\"request\":\"ünï\",",
+                "\"tip\":\"abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdef0123\"}]}"
+            ),
+            RequestBase {
+                base: oid(TWO),
+                partners: vec![request_partner("x", "", ONE), request_partner("y", "ünï", LONG)],
+            },
         ),
     ];
     for (case, text, expected) in read {
