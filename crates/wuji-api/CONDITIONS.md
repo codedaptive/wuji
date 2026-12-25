@@ -918,6 +918,10 @@
 
 - No case: the folders suite has no checkout case yet (SPEC-checkouts, ADR 0165); folders — the ZUT that rewrite_checkout_base writes the new base into a checkout's record and answers the record (SPEC-checkouts 'join in a checkout')
 
+## FoldersOps::need_checkout_waiting
+
+- No case: the folders suite has no checkout case yet (SPEC-checkouts, ADR 0167); folders — the ZUT that need_checkout_waiting appends the paths to a checkout's record paths and answers the record, writing no need line (SPEC-checkouts 'The agent verbs in a checkout')
+
 ## FoldersOps::widen_waiting
 
 - Refuse a path with a `..` part with Plan naming it, before reading the folder — wuji-api contract::folders_ops::widen_refuses_a_path_outside_the_folder

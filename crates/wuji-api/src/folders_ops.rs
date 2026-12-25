@@ -64,6 +64,9 @@ pub trait FoldersOps {
     fn need_waiting(
         &self, folder: &Path, paths: &[String], actor: &str, wait: LockWait<'_>,
     ) -> Result<Needed, FolderError>;
+    fn need_checkout_waiting(
+        &self, folder: &Path, paths: &[String], wait: LockWait<'_>,
+    ) -> Result<CheckoutRecord, FolderError>;
     fn read_checkout_record(&self, git_dir: &Path) -> Result<Option<CheckoutRecord>, FolderError>;
     fn read_folder_record(&self, git_dir: &Path) -> Result<Option<FolderRecord>, FolderError>;
     fn read_recorded_base(&self, git_dir: &Path) -> Result<Option<RecordedBase>, FolderError>;
