@@ -41,6 +41,12 @@
 
 - No case: a stand-in does not hold git's output text; gitio — tests/typed/output_chars.rs::output_chars
 
+## repo_bare
+
+- At the top of a bare store, toplevel fails with exit code 128 and Git's work-tree refusal — src/contract/repo_bare/bare_toplevel_refuses.rs::bare_toplevel_refuses
+- The first worktree entry is bare — src/contract/repo_bare/bare_toplevel_refuses.rs::bare_toplevel_refuses
+- The git_dir of the store top equals the common dir — src/contract/repo_bare/bare_toplevel_refuses.rs::bare_toplevel_refuses
+
 ## GitRefs::read_ref
 
 - Return the object ID of a full ref name — wuji-api contract::refs::read_ref_gives_the_value

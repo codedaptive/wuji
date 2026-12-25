@@ -12,6 +12,7 @@ mod contract_cases_log_ops;
 mod contract_cases_file_system;
 mod contract_cases_runner;
 mod contract_cases_repo;
+mod contract_cases_repo_bare;
 mod contract_cases_refs;
 mod contract_cases_objects;
 mod contract_cases_history;
@@ -72,6 +73,9 @@ macro_rules! contract_cases {
     };
     (repo, $factory:ident) => {
         $crate::contract_cases_repo!($factory);
+    };
+    (repo_bare, $factory:ident) => {
+        $crate::contract_cases_repo_bare!($factory);
     };
     (refs, $factory:ident) => {
         $crate::contract_cases_refs!($factory);
