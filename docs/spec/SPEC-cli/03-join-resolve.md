@@ -47,7 +47,9 @@
      snapshot ref stay as they are. The lines are `<zone>/<request> changes nothing beyond its partners <p>, <p>`
      (or `beyond zone <zone> at <short id>` with no partners), then `nothing was joined; its commits and snapshots
      are kept`. Owner `<zone>/<request>`. Next `check that the folder's own work is saved (ccwuji status), then
-     ccwuji join`. JSON `base` {commit, partners}. A request with no commits of its own keeps the answers above. A
+     ccwuji join`. JSON `base` {commit, partners}. A request with no commits of its own keeps the answers above, and so does a
+     request whose tip the zone already holds: it is already joined (exit 0, the answer saying it is already on the
+     zone), checked first (SPEC-join "Nothing to join"). A
      request with no
      partners: join_on_base is join, every answer as above.
    - The folder record's `base` is the join boundary, the zone commit the
