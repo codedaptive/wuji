@@ -9,4 +9,5 @@ pub const KILL: StepSpec = StepSpec {
     order: "ACCEPT-3",
     gate: Gate::Always,
     body: Some(crate::kill::run_kill),
+    world: crate::world::World::new,
 };
