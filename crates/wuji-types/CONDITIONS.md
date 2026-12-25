@@ -962,6 +962,13 @@
 - Leave the not-replayed commits out of the Rebased text — src/join/join_answer_display_tests.rs::rebased_from_a_resolve_names_the_folder_tree_to_move_from
 - Leave the not-replayed commits out of the Conflicted text — src/join/join_answer_display_tests.rs::conflicted_names_commit_state_each_file_on_its_own_line_and_resolve
 
+## BaseJoinAnswer
+
+- NothingToJoin equals another carrying the same base — src/join/base_join_answer_tests.rs::nothing_to_join_carries_its_base["the same base"]
+- NothingToJoin differs when the base commit differs — src/join/base_join_answer_tests.rs::nothing_to_join_carries_its_base["another base commit"]
+- NothingToJoin differs when the partners differ — src/join/base_join_answer_tests.rs::nothing_to_join_carries_its_base["other partners"]
+- NothingToJoin differs from PartnersConflicted — src/join/base_join_answer_tests.rs::nothing_to_join_carries_its_base["partners conflicted"]
+
 ## JOIN_STATE
 
 - Name the recorded pause join_state — src/join/join_state_name_tests.rs::the_name_is_join_state

@@ -86,6 +86,8 @@ pub use tip_found::tip_found;
 pub use tree_refusal::tree_refusal;
 
 #[cfg(test)]
+mod base_join_answer_tests;
+#[cfg(test)]
 mod continue_line_tests;
 #[cfg(test)]
 mod decode_request_base_tests;
