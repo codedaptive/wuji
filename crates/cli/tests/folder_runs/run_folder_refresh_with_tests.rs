@@ -1,6 +1,6 @@
 // codechi:test rit
-use std::fs;
-use crate::{json, support::{fixture_partners::Partners, raw}};
+use std::{collections::BTreeMap, fs};
+use crate::{json, support::{fixture_partners::Partners, raw, write_fixture_config, Config, ZoneConfig}};
 use gitio::Git;
 use wuji_api::{GitFolder, GitObjects, GitRepo};
 
@@ -50,6 +50,25 @@ fn adr47_refresh_finishes_record_before_move() {
     json::read(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "refresh", path]), "folder", 0);
     assert!(!fs::read_to_string(record_path).unwrap().contains("\"merge\""));
     assert_eq!(f.git.index_tree(&zone).unwrap(), f.git.commit_info(&f.zone()).unwrap().tree);
+}
+
+#[test]
+fn adr47_refresh_with_lands_nested_partner_file() {
+    let mut f = Partners::new();
+    f.web = f.advance("refs/heads/zone/web", &[("shared/deep/file.txt", b"deep partner\n")]);
+    write_fixture_config(f.git.repo(), &Config {
+        origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
+        zones: BTreeMap::from([
+            ("core".into(), ZoneConfig { paths: vec!["src/core".into(), "shared/deep/file.txt".into()] }),
+            ("web".into(), ZoneConfig { paths: vec!["web".into()] }),
+        ]), root_files: vec!["Cargo.toml".into()], build_dirs: vec![],
+        cap_bytes: wuji_types::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None,
+    }).unwrap();
+    let zone = f.repo.path.join("zone-folder");
+    let path = zone.to_str().unwrap();
+    json::check(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "zone", "core", path]), "folder", 0, "made");
+    json::read(f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "refresh", path, "--with", "web"]), "folder", 0);
+    assert_eq!(fs::read(zone.join("shared/deep/file.txt")).unwrap(), b"deep partner\n");
 }
 
 #[test]
