@@ -39,16 +39,25 @@ pub(crate) fn join_recording<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHis
     let fork = git.merge_base(&request_tip, &zone_tip).map_err(JoinRunError::Git)?;
     let read = JoinRead { zone_tip, request_tip, fork };
     match decide_join(&read) {
-        JoinDecision::Joined => {
-            let answer = JoinAnswer::Joined { zone_ref: target_ref.to_string(), request_tip: read.request_tip };
-            Ok(Settled { answer, settled: Vec::new() })
-        }
+        JoinDecision::Joined => Ok(Settled {
+            answer: JoinAnswer::Joined {
+                zone_ref: target_ref.to_string(),
+                request_tip: read.request_tip,
+            },
+            settled: Vec::new(),
+        }),
         JoinDecision::FastForward { from, to } => {
             let op = fast_forward_op(target_ref, &from, &to, log.new_op_id(), actor, log.unix_now());
             let protected = [ProtectedRef { refname: target_ref.to_string(), by: "join".to_string() }];
             op_applied(log.apply_protected(&op, &protected))?;
-            let answer = JoinAnswer::FastForwarded { zone_ref: target_ref.to_string(), from, to };
-            Ok(Settled { answer, settled: Vec::new() })
+            Ok(Settled {
+                answer: JoinAnswer::FastForwarded {
+                    zone_ref: target_ref.to_string(),
+                    from,
+                    to,
+                },
+                settled: Vec::new(),
+            })
         }
         JoinDecision::Replay { base, onto } => {
             let start = replay_range_start_with_origin(git, &read.zone_tip, origin, &read.request_tip, start_base)
