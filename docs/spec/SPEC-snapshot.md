@@ -60,6 +60,16 @@ it depends on wuji-types and wuji-api only (below).
 - If the tree equals the last snapshot's tree: nothing written, the existing one returned (repeat-safe).
 - Otherwise commit_tree with parents [HEAD, previous snapshot if any], message `snapshot`, trailers
   Wuji-Request/Wuji-Zone; ref `refs/wuji/snap/<zone>/<request>` moved through oplog apply.
+- **A checkout's target** (ADR 0171). SnapshotTarget, in wuji-types, is an enum: `Request {zone, request,
+  attempt: Option<u32>, actor}` (every target today) and `Checkout {branch, actor}`, where `branch` is the
+  checkout's full ref name, as its record holds it (SPEC-checkouts). For a Checkout target:
+  - The ref is `refs/wuji/checkout-snap/<branch name>`, the branch name without `refs/heads/`. It is kept in its own
+    namespace so no zone or request name can collide with it. snapshot_ref_name answers it.
+  - The snapshot commit's message is `snapshot` with no trailer. save's commit carries none either (SPEC-checkouts
+    "save", ADR 0170).
+  - Everything else is as above: the tree, the repeat, the parents, the op, and folder_saved_state.
+  - `folder remove` of a checkout deletes its snapshot ref with its branch, as a request folder's removal does
+    (SPEC-checkouts "Upkeep in a checkout"). `uninit` deletes it with every ref under `refs/wuji/`.
 - `folder_saved_state(folder, &SnapshotTarget, extra_folders, size_cap) -> SavedState{saved, tree, refused}`: `saved`
   is whether the folder's current tree, built as snapshot_folder builds it with no formatter, equals its last
   snapshot's, false when there is no snapshot ref yet; `tree` is that tree; `refused` the files the cap left

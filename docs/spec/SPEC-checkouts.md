@@ -185,7 +185,17 @@ no evidence, judges no rule and knows no batch: what is ready to publish is the 
 ## Configuration
 - A checkout needs no zone and no landing configuration. `ccwuji init --actor <name>` alone writes a config: `--origin`,
   `--integration` and `--remote` become optional. A verb that needs one of them (the landing verbs, save-push's
-  remote) refuses with exit 2, bad-config, naming the key and next `ccwuji init --<key> <value> --replace`.
+  remote) refuses with exit 2, bad-config, naming the key. Its next names the real flag: `ccwuji init --origin
+  <branch> --replace`, `ccwuji init --integration <branch> --replace` or `ccwuji init --remote <name> --replace`
+  (ADR 0171).
+- In the config each of the three is optional, and one accessor for each answers that bad-config when it is absent
+  (WO-cli-config-optional).
+- A re-init that leaves out `--origin`, `--integration` or `--remote` keeps the value the config already holds, as
+  init as built keeps the other keys it is not given. Only a value given that differs from the one held needs
+  `--replace` (SPEC-cli 01).
+- Making a folder takes the config's `floor_bytes` when it is set, else DEFAULT_FLOOR_BYTES, with or without a
+  config.
+- `guard status --json` shows an absent `origin`, `integration` or `remote` as `null`.
 - The checkout verbs also run with no config at all, on the defaults (SPEC-cli 01 "Config"). They never write one.
 
 ## Safety in an existing repository
@@ -207,7 +217,8 @@ save starts none. A team setting such as `CODETEAM_SESSION` changes no answer of
 ## Orders
 | Order | What | Needs first |
 |---|---|---|
-| WO-gitio-checkout-types | in wuji-types and wuji-api: CheckoutRecord, ListedRecord, FolderError::ParentMissing and CheckoutFolder, FoldersOps' make_checkout_folder, read_checkout_record and need_checkout_waiting; FolderDisk and SkippedFolder hold ListedRecord | nothing |
+| WO-gitio-checkout-types | in wuji-types and wuji-api: CheckoutRecord, ListedRecord, FolderError::ParentMissing and CheckoutFolder, FoldersOps' make_checkout_folder, read_checkout_record and need_checkout_waiting; FolderDisk and SkippedFolder hold ListedRecord; SnapshotTarget as an enum with its Checkout variant and snapshot_ref_name's checkout ref (SPEC-snapshot, ADR 0171) | nothing |
+| WO-snapshot-checkout | snapshot and save for a Checkout target: the ref `refs/wuji/checkout-snap/<branch name>`, no trailers (SPEC-snapshot, ADR 0170, ADR 0171) | WO-gitio-checkout-types |
 | WO-folders-checkout | the `checkout` record kind, make_checkout_folder (branch and start given), read_checkout_record, read_folder_record's None for a checkout, listed_wuji_folders including checkouts | WO-gitio-checkout-types |
 | WO-join-checkout | join and resolve on a parent ref in place of a zone name; no partners, no origin clip | nothing |
 | WO-cli-checkout | `folder new`, the agent verbs in a checkout, the attached-parent refusal | the two above |
