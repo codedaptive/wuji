@@ -1,5 +1,5 @@
 use wuji_types::{RequestBase, Oid};
-use crate::resolution_pair::ResolutionPair;
+use crate::resolution::resolution_pair::ResolutionPair;
 use std::path::PathBuf;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -1,7 +1,7 @@
 // codechi:test rit
 
-use crate::encode_resolution_value::encode_resolution_value;
-use crate::resolution_pair::ResolutionPair;
+use crate::resolution::encode_resolution_value::encode_resolution_value;
+use crate::resolution::resolution_pair::ResolutionPair;
 use wuji_types::Oid;
 
 fn oid(hex: &str) -> Oid {

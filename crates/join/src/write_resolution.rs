@@ -1,6 +1,6 @@
 use wuji_api::FileSystem;
-use crate::encode_resolution::encode_resolution;
-use crate::resolution_path::resolution_path;
+use crate::resolution::encode_resolution::encode_resolution;
+use crate::resolution::resolution_path::resolution_path;
 use wuji_types::{JoinRunError, Oid};
 use std::path::Path;
 

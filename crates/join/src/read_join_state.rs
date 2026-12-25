@@ -1,5 +1,5 @@
 use wuji_api::FileSystem;
-use crate::decode_join_state::decode_join_state;
+use crate::state_codec::decode_join_state::decode_join_state;
 use crate::join_state::JoinState;
 use wuji_types::JoinRunError;
 use std::io::{Error, ErrorKind};

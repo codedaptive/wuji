@@ -1,9 +1,9 @@
 // codechi:test rit
 
-use crate::encode_join_state::encode_join_state;
+use crate::state_codec::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
 use wuji_types::{Partner, RequestBase, Oid};
-use crate::resolution_pair::ResolutionPair;
+use crate::resolution::resolution_pair::ResolutionPair;
 use crate::not_unicode_path::not_unicode_path;
 use std::path::PathBuf;
 

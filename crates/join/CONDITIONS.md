@@ -171,13 +171,13 @@
 - Return Unrelated when there is no fork — src/decide_join_tests.rs::no_fork_is_unrelated
 - A clean replay rebases from the original request tip — src/after_replay_tests.rs::clean_rebases_from_the_request_tip_to_the_new_tip
 - Carry all replay conflict fields into the pause — src/after_replay_tests.rs::conflicted_pauses_with_every_field_carried_over
-- Write state as one ordered object with a trailing newline — src/encode_join_state_tests.rs::full_state_is_one_object_in_key_order_with_a_trailing_newline
-- Write empty remaining and path lists as arrays — src/encode_join_state_tests.rs::empty_remaining_files_and_all_files_are_empty_arrays
-- End plain finished state with the written flag, new tip and folder tree — src/encode_join_state_tests.rs::files_written_true_a_rebased_tip_and_a_folder_tree_end_the_object
-- Escape quotes, backslashes and control characters in paths — src/encode_join_state_tests.rs::path_with_quote_backslash_newline_and_control_chars_is_escaped
-- Write non-ASCII path text unchanged — src/encode_join_state_tests.rs::non_ascii_path_is_written_as_is
-- Name the first non-UTF-8 path refused — src/encode_join_state_tests.rs::first_non_utf8_path_is_refused_naming_it
-- Refuse a non-UTF-8 path even when only in all_files — src/encode_join_state_tests.rs::a_non_utf8_path_only_in_all_files_is_refused_naming_it
+- Write state as one ordered object with a trailing newline — src/state_codec/encode_join_state_tests.rs::full_state_is_one_object_in_key_order_with_a_trailing_newline
+- Write empty remaining and path lists as arrays — src/state_codec/encode_join_state_tests.rs::empty_remaining_files_and_all_files_are_empty_arrays
+- End plain finished state with the written flag, new tip and folder tree — src/state_codec/encode_join_state_tests.rs::files_written_true_a_rebased_tip_and_a_folder_tree_end_the_object
+- Escape quotes, backslashes and control characters in paths — src/state_codec/encode_join_state_tests.rs::path_with_quote_backslash_newline_and_control_chars_is_escaped
+- Write non-ASCII path text unchanged — src/state_codec/encode_join_state_tests.rs::non_ascii_path_is_written_as_is
+- Name the first non-UTF-8 path refused — src/state_codec/encode_join_state_tests.rs::first_non_utf8_path_is_refused_naming_it
+- Refuse a non-UTF-8 path even when only in all_files — src/state_codec/encode_join_state_tests.rs::a_non_utf8_path_only_in_all_files_is_refused_naming_it
 - Record the fast-forward key, actor, time and zone move — src/fast_forward_op_tests.rs::every_field_is_set
 - Include the operation ID in the fast-forward key — src/fast_forward_op_tests.rs::calls_differing_only_in_op_id_have_different_keys
 - Record the rebase key, actor, time and request move — src/rebase_op_tests.rs::every_field_is_set
@@ -338,79 +338,79 @@
 - Report StateRead for a directory in place of the file — tests/paused_join.rs::a_directory_in_place_of_the_state_is_state_read
 - Distinguish the paused commit from a later request tip — tests/real_join.rs::paused_join_answers_the_paused_commit_and_the_later_request_tip
 - Read the pause produced by a real join — tests/real_join.rs::a_join_paused_on_a_conflict_is_answered_by_paused_join
-- Decode every field of a complete state — src/decode_join_state_tests.rs::hand_written_text_reads_into_every_field
-- Accept empty lists, false and null fields — src/decode_join_state_tests.rs::empty_arrays_false_and_null_read_back
-- Accept state without its trailing newline — src/decode_join_state_tests.rs::the_trailing_newline_is_optional
-- Reject reordered keys — src/decode_join_state_tests.rs::keys_out_of_order_are_refused
-- Reject a missing tree — src/decode_join_state_tests.rs::a_missing_key_is_refused
-- Require all_files — src/decode_join_state_tests.rs::a_text_missing_all_files_is_refused
-- Require folder_tree — src/decode_join_state_tests.rs::a_text_missing_folder_tree_is_refused
-- Reject a malformed folder tree ID — src/decode_join_state_tests.rs::a_folder_tree_that_is_not_an_object_id_is_refused
-- Reject a short object ID — src/decode_join_state_tests.rs::a_bad_object_id_is_refused
-- Require rebased_to — src/decode_join_state_tests.rs::a_missing_key_is_refused
-- Reject upper-case object IDs — src/decode_join_state_tests.rs::a_bad_object_id_is_refused
-- Reject trailing space — src/decode_join_state_tests.rs::trailing_junk_is_refused
-- Reject a second newline — src/decode_join_state_tests.rs::trailing_junk_is_refused
-- Reject trailing text — src/decode_join_state_tests.rs::trailing_junk_is_refused
-- Reject a second object — src/decode_join_state_tests.rs::trailing_junk_is_refused
-- Reject a quoted Boolean — src/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
-- Reject a numeric flag — src/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
-- Reject a null flag — src/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
-- Reject capitalized true — src/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
-- Reject truncated true — src/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
-- Reject an absent flag value — src/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
-- Reject whitespace between a key and its value — src/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
-- Reject a trailing array comma — src/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
-- Reject a leading array comma — src/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
-- Reject stray array whitespace — src/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
-- Reject an unterminated array — src/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
-- Require an array rather than one path — src/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
-- Reject adjacent strings without a comma — src/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
-- Decode escaped slashes, Unicode and surrogate pairs — src/decode_join_state_tests.rs::escapes_encode_join_state_never_writes_are_read_as_json
-- Explain an unknown string escape — src/decode_join_state_tests.rs::a_string_that_cannot_be_read_is_refused_saying_why
-- Identify the starting byte of an unfinished string — src/decode_join_state_tests.rs::a_string_that_cannot_be_read_is_refused_saying_why
-- Read state without base keys as no base — src/decode_join_state_tests.rs::the_base_keys_read_into_the_base_and_their_absence_into_none[old.to_string()]
-- Keep partner order and unescape zone names — src/decode_join_state_tests.rs::the_base_keys_read_into_the_base_and_their_absence_into_none[two]
-- Decode a named request partner — src/decode_join_state_tests.rs::the_base_keys_read_into_the_base_and_their_absence_into_none[request]
-- Allow a base without partners — src/decode_join_state_tests.rs::the_base_keys_read_into_the_base_and_their_absence_into_none[none]
-- Name the failing byte for a truncated base key — src/decode_join_state_tests.rs::a_truncated_or_misordered_base_key_is_refused_naming_its_byte[",\"bas".to_string()]
-- Name the failing byte for partners before base — src/decode_join_state_tests.rs::a_truncated_or_misordered_base_key_is_refused_naming_its_byte[format!(",\"partners\":[],\"base\":{base_hex}")]
-- Name the failing byte for tip before zone — src/decode_join_state_tests.rs::a_truncated_or_misordered_base_key_is_refused_naming_its_byte[format!(",\"base\":{base_hex},\"partners\":[{{\"tip\":{base_hex},\"zone\":\"docs\"}}]")]
-- Name the failing byte for a missing partner tip — src/decode_join_state_tests.rs::a_truncated_or_misordered_base_key_is_refused_naming_its_byte[format!(",\"base\":{base_hex},\"partners\":[{{\"zone\":\"docs\"}}]")]
-- Name the failing byte for an unexpected key — src/decode_join_state_tests.rs::a_truncated_or_misordered_base_key_is_refused_naming_its_byte[format!(",\"base\":{base_hex},\"partners\":[],\"extra\":1")]
-- Round-trip no current base with no prior base — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
-- Round-trip no current base with a plain prior base — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
-- Round-trip no current base with a prior request partner — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
-- Round-trip a plain base with no prior base — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
-- Round-trip a plain base with a plain prior base — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
-- Round-trip a plain base with a prior request partner — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
-- Round-trip zone partners with no prior base — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
-- Round-trip zone partners with a plain prior base — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
-- Round-trip zone partners with a prior request partner — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
-- Round-trip a request partner with no prior base — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
-- Round-trip a request partner with a plain prior base — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
-- Round-trip a request partner with a prior request partner — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
-- Read the prior base after current base keys — src/decode_join_state_tests.rs::the_base_before_keys_read_after_the_base_keys_or_alone_and_are_refused_before_them[format!("{base_keys}{before_keys}")]
-- Read a prior base alone — src/decode_join_state_tests.rs::the_base_before_keys_read_after_the_base_keys_or_alone_and_are_refused_before_them[before_keys.to_string()]
-- Reject the prior base before the current base — src/decode_join_state_tests.rs::the_base_before_keys_read_after_the_base_keys_or_alone_and_are_refused_before_them
-- Read resolution pairs without bases — src/decode_join_state_tests.rs::the_resolutions_key_reads_into_the_list_and_its_absence_into_none[list.to_string()]
-- Read resolution pairs after the prior base — src/decode_join_state_tests.rs::the_resolutions_key_reads_into_the_list_and_its_absence_into_none[format!("{before_keys}{list}")]
-- An omitted list after a base means no resolutions — src/decode_join_state_tests.rs::the_resolutions_key_reads_into_the_list_and_its_absence_into_none[before_keys.to_string()]
-- No optional fields means no resolutions — src/decode_join_state_tests.rs::the_resolutions_key_reads_into_the_list_and_its_absence_into_none[String::new()]
-- Round-trip a single first-time resolution — src/decode_join_state_tests.rs::encode_join_state_output_with_resolutions_reads_back_to_the_state
-- Round-trip multiple resolutions with escaped keys and long IDs — src/decode_join_state_tests.rs::encode_join_state_output_with_resolutions_reads_back_to_the_state
-- Reject an empty resolutions array — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
-- Reject an empty resolution — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
-- Reject a key without values — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
-- Reject an empty key — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
-- Reject a missing after value — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
-- Reject an invalid before value and identify the key — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
-- Reject an extra value — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
-- Reject an uppercase after ID — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
-- Reject a trailing resolution comma — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
-- Reject a numeric entry — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
-- Reject a non-array resolution list — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
-- Reject base keys after the resolution list — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Decode every field of a complete state — src/state_codec/decode_join_state_tests.rs::hand_written_text_reads_into_every_field
+- Accept empty lists, false and null fields — src/state_codec/decode_join_state_tests.rs::empty_arrays_false_and_null_read_back
+- Accept state without its trailing newline — src/state_codec/decode_join_state_tests.rs::the_trailing_newline_is_optional
+- Reject reordered keys — src/state_codec/decode_join_state_tests.rs::keys_out_of_order_are_refused
+- Reject a missing tree — src/state_codec/decode_join_state_tests.rs::a_missing_key_is_refused
+- Require all_files — src/state_codec/decode_join_state_tests.rs::a_text_missing_all_files_is_refused
+- Require folder_tree — src/state_codec/decode_join_state_tests.rs::a_text_missing_folder_tree_is_refused
+- Reject a malformed folder tree ID — src/state_codec/decode_join_state_tests.rs::a_folder_tree_that_is_not_an_object_id_is_refused
+- Reject a short object ID — src/state_codec/decode_join_state_tests.rs::a_bad_object_id_is_refused
+- Require rebased_to — src/state_codec/decode_join_state_tests.rs::a_missing_key_is_refused
+- Reject upper-case object IDs — src/state_codec/decode_join_state_tests.rs::a_bad_object_id_is_refused
+- Reject trailing space — src/state_codec/decode_join_state_tests.rs::trailing_junk_is_refused
+- Reject a second newline — src/state_codec/decode_join_state_tests.rs::trailing_junk_is_refused
+- Reject trailing text — src/state_codec/decode_join_state_tests.rs::trailing_junk_is_refused
+- Reject a second object — src/state_codec/decode_join_state_tests.rs::trailing_junk_is_refused
+- Reject a quoted Boolean — src/state_codec/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
+- Reject a numeric flag — src/state_codec/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
+- Reject a null flag — src/state_codec/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
+- Reject capitalized true — src/state_codec/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
+- Reject truncated true — src/state_codec/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
+- Reject an absent flag value — src/state_codec/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
+- Reject whitespace between a key and its value — src/state_codec/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
+- Reject a trailing array comma — src/state_codec/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
+- Reject a leading array comma — src/state_codec/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
+- Reject stray array whitespace — src/state_codec/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
+- Reject an unterminated array — src/state_codec/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
+- Require an array rather than one path — src/state_codec/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
+- Reject adjacent strings without a comma — src/state_codec/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
+- Decode escaped slashes, Unicode and surrogate pairs — src/state_codec/decode_join_state_tests.rs::escapes_encode_join_state_never_writes_are_read_as_json
+- Explain an unknown string escape — src/state_codec/decode_join_state_tests.rs::a_string_that_cannot_be_read_is_refused_saying_why
+- Identify the starting byte of an unfinished string — src/state_codec/decode_join_state_tests.rs::a_string_that_cannot_be_read_is_refused_saying_why
+- Read state without base keys as no base — src/state_codec/decode_join_state_tests.rs::the_base_keys_read_into_the_base_and_their_absence_into_none[old.to_string()]
+- Keep partner order and unescape zone names — src/state_codec/decode_join_state_tests.rs::the_base_keys_read_into_the_base_and_their_absence_into_none[two]
+- Decode a named request partner — src/state_codec/decode_join_state_tests.rs::the_base_keys_read_into_the_base_and_their_absence_into_none[request]
+- Allow a base without partners — src/state_codec/decode_join_state_tests.rs::the_base_keys_read_into_the_base_and_their_absence_into_none[none]
+- Name the failing byte for a truncated base key — src/state_codec/decode_join_state_tests.rs::a_truncated_or_misordered_base_key_is_refused_naming_its_byte[",\"bas".to_string()]
+- Name the failing byte for partners before base — src/state_codec/decode_join_state_tests.rs::a_truncated_or_misordered_base_key_is_refused_naming_its_byte[format!(",\"partners\":[],\"base\":{base_hex}")]
+- Name the failing byte for tip before zone — src/state_codec/decode_join_state_tests.rs::a_truncated_or_misordered_base_key_is_refused_naming_its_byte[format!(",\"base\":{base_hex},\"partners\":[{{\"tip\":{base_hex},\"zone\":\"docs\"}}]")]
+- Name the failing byte for a missing partner tip — src/state_codec/decode_join_state_tests.rs::a_truncated_or_misordered_base_key_is_refused_naming_its_byte[format!(",\"base\":{base_hex},\"partners\":[{{\"zone\":\"docs\"}}]")]
+- Name the failing byte for an unexpected key — src/state_codec/decode_join_state_tests.rs::a_truncated_or_misordered_base_key_is_refused_naming_its_byte[format!(",\"base\":{base_hex},\"partners\":[],\"extra\":1")]
+- Round-trip no current base with no prior base — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Round-trip no current base with a plain prior base — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Round-trip no current base with a prior request partner — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Round-trip a plain base with no prior base — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Round-trip a plain base with a plain prior base — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Round-trip a plain base with a prior request partner — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Round-trip zone partners with no prior base — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Round-trip zone partners with a plain prior base — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Round-trip zone partners with a prior request partner — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Round-trip a request partner with no prior base — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Round-trip a request partner with a plain prior base — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Round-trip a request partner with a prior request partner — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Read the prior base after current base keys — src/state_codec/decode_join_state_tests.rs::the_base_before_keys_read_after_the_base_keys_or_alone_and_are_refused_before_them[format!("{base_keys}{before_keys}")]
+- Read a prior base alone — src/state_codec/decode_join_state_tests.rs::the_base_before_keys_read_after_the_base_keys_or_alone_and_are_refused_before_them[before_keys.to_string()]
+- Reject the prior base before the current base — src/state_codec/decode_join_state_tests.rs::the_base_before_keys_read_after_the_base_keys_or_alone_and_are_refused_before_them
+- Read resolution pairs without bases — src/state_codec/decode_join_state_tests.rs::the_resolutions_key_reads_into_the_list_and_its_absence_into_none[list.to_string()]
+- Read resolution pairs after the prior base — src/state_codec/decode_join_state_tests.rs::the_resolutions_key_reads_into_the_list_and_its_absence_into_none[format!("{before_keys}{list}")]
+- An omitted list after a base means no resolutions — src/state_codec/decode_join_state_tests.rs::the_resolutions_key_reads_into_the_list_and_its_absence_into_none[before_keys.to_string()]
+- No optional fields means no resolutions — src/state_codec/decode_join_state_tests.rs::the_resolutions_key_reads_into_the_list_and_its_absence_into_none[String::new()]
+- Round-trip a single first-time resolution — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_with_resolutions_reads_back_to_the_state
+- Round-trip multiple resolutions with escaped keys and long IDs — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_with_resolutions_reads_back_to_the_state
+- Reject an empty resolutions array — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Reject an empty resolution — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Reject a key without values — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Reject an empty key — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Reject a missing after value — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Reject an invalid before value and identify the key — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Reject an extra value — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Reject an uppercase after ID — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Reject a trailing resolution comma — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Reject a numeric entry — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Reject a non-array resolution list — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Reject base keys after the resolution list — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
 
 ## put_back_resolutions
 
@@ -423,34 +423,34 @@
 - Keep a later deletion — src/decide_put_back_tests.rs::decides_each_step_from_the_pair_and_the_entry_now["before, no entry"]
 - Do nothing when before, after and current agree — src/decide_put_back_tests.rs::decides_each_step_from_the_pair_and_the_entry_now["before is after, entry holds it"]
 - Keep a deletion even if before equaled after — src/decide_put_back_tests.rs::decides_each_step_from_the_pair_and_the_entry_now["before is after, no entry"]
-- Decode a pair of SHA-1 IDs — src/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
-- Decode none as no previous blob — src/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
-- Decode a pair of SHA-256 IDs — src/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
-- Decode a new SHA-256 entry — src/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
-- Accept different ID lengths in a pair — src/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
-- Read a hand-written resolution value as a key and two blob positions — src/decode_resolution_value_tests.rs::a_hand_written_value_reads_into_the_pair
-- Read a hand-written none as an absent prior blob — src/decode_resolution_value_tests.rs::a_hand_written_value_reads_into_the_pair
-- Name the corrupt resolution for an empty key — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution ", good.clone())]
-- Name the corrupt resolution for a key containing spaces — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution a b", good.clone())]
-- Name the corrupt resolution for a lone blob — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", TWO.to_string())]
-- Name the corrupt resolution for a doubled separator — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("{ONE}  {TWO}"))]
-- Name the corrupt resolution for a third blob — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("{ONE} {TWO} {TWO}"))]
-- Name the corrupt resolution for leading space — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!(" {ONE} {TWO}"))]
-- Name the corrupt resolution for trailing space — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("{ONE} {TWO} "))]
-- Name the corrupt resolution for uppercase NONE — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("NONE {TWO}"))]
-- Name the corrupt resolution for a short before ID — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("abc {TWO}"))]
-- Name the corrupt resolution for none as the after value — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("{ONE} none"))]
-- Name the corrupt resolution for an uppercase after ID — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("{ONE} {}", "A".repeat(40)))]
-- Name the corrupt resolution for an empty pair — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", String::new())]
-- Ignore the unrelated value join_state — src/decode_resolution_value_tests.rs::another_values_name_is_none
-- Ignore the unrelated value base_after — src/decode_resolution_value_tests.rs::another_values_name_is_none
-- Ignore the unrelated value resolution — src/decode_resolution_value_tests.rs::another_values_name_is_none
-- Ignore the unrelated value resolutions k — src/decode_resolution_value_tests.rs::another_values_name_is_none
-- Ignore the unrelated value Resolution k — src/decode_resolution_value_tests.rs::another_values_name_is_none
-- Return no pairs for an empty record — src/resolution_pairs_of_tests.rs::resolution_pairs_of_decodes_every_resolution_value_in_order["no values"]
-- Ignore unrelated operation values — src/resolution_pairs_of_tests.rs::resolution_pairs_of_decodes_every_resolution_value_in_order["only other values"]
-- Decode resolution values in record order — src/resolution_pairs_of_tests.rs::resolution_pairs_of_decodes_every_resolution_value_in_order["two good values"]
-- Name the operation and bad key even after a valid pair — src/resolution_pairs_of_tests.rs::resolution_pairs_of_decodes_every_resolution_value_in_order
+- Decode a pair of SHA-1 IDs — src/resolution/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
+- Decode none as no previous blob — src/resolution/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
+- Decode a pair of SHA-256 IDs — src/resolution/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
+- Decode a new SHA-256 entry — src/resolution/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
+- Accept different ID lengths in a pair — src/resolution/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
+- Read a hand-written resolution value as a key and two blob positions — src/resolution/decode_resolution_value_tests.rs::a_hand_written_value_reads_into_the_pair
+- Read a hand-written none as an absent prior blob — src/resolution/decode_resolution_value_tests.rs::a_hand_written_value_reads_into_the_pair
+- Name the corrupt resolution for an empty key — src/resolution/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution ", good.clone())]
+- Name the corrupt resolution for a key containing spaces — src/resolution/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution a b", good.clone())]
+- Name the corrupt resolution for a lone blob — src/resolution/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", TWO.to_string())]
+- Name the corrupt resolution for a doubled separator — src/resolution/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("{ONE}  {TWO}"))]
+- Name the corrupt resolution for a third blob — src/resolution/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("{ONE} {TWO} {TWO}"))]
+- Name the corrupt resolution for leading space — src/resolution/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!(" {ONE} {TWO}"))]
+- Name the corrupt resolution for trailing space — src/resolution/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("{ONE} {TWO} "))]
+- Name the corrupt resolution for uppercase NONE — src/resolution/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("NONE {TWO}"))]
+- Name the corrupt resolution for a short before ID — src/resolution/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("abc {TWO}"))]
+- Name the corrupt resolution for none as the after value — src/resolution/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("{ONE} none"))]
+- Name the corrupt resolution for an uppercase after ID — src/resolution/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", format!("{ONE} {}", "A".repeat(40)))]
+- Name the corrupt resolution for an empty pair — src/resolution/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value[("resolution k", String::new())]
+- Ignore the unrelated value join_state — src/resolution/decode_resolution_value_tests.rs::another_values_name_is_none
+- Ignore the unrelated value base_after — src/resolution/decode_resolution_value_tests.rs::another_values_name_is_none
+- Ignore the unrelated value resolution — src/resolution/decode_resolution_value_tests.rs::another_values_name_is_none
+- Ignore the unrelated value resolutions k — src/resolution/decode_resolution_value_tests.rs::another_values_name_is_none
+- Ignore the unrelated value Resolution k — src/resolution/decode_resolution_value_tests.rs::another_values_name_is_none
+- Return no pairs for an empty record — src/resolution/resolution_pairs_of_tests.rs::resolution_pairs_of_decodes_every_resolution_value_in_order["no values"]
+- Ignore unrelated operation values — src/resolution/resolution_pairs_of_tests.rs::resolution_pairs_of_decodes_every_resolution_value_in_order["only other values"]
+- Decode resolution values in record order — src/resolution/resolution_pairs_of_tests.rs::resolution_pairs_of_decodes_every_resolution_value_in_order["two good values"]
+- Name the operation and bad key even after a valid pair — src/resolution/resolution_pairs_of_tests.rs::resolution_pairs_of_decodes_every_resolution_value_in_order
 - Remove a newly recorded entry and do nothing on repeat — tests/resolution/put_back.rs::put_back_resolutions_restores_or_keeps_entries_and_repeats["absent"]
 - Restore the previous blob and do nothing on repeat — tests/resolution/put_back.rs::put_back_resolutions_restores_or_keeps_entries_and_repeats["previous"]
 - Report a later value as kept — tests/resolution/put_back.rs::put_back_resolutions_restores_or_keeps_entries_and_repeats["later"]
@@ -605,31 +605,31 @@
 - Drop a changed source whose result matches the running tree — crates/wuji-types/src/dropped_as_emptied_tests.rs::dropped_as_emptied["emptied by the replay"]
 - Keep a matching result when the source matched its parent — crates/wuji-types/src/dropped_as_emptied_tests.rs::dropped_as_emptied["already empty at its source"]
 - Avoid the parent lookup when the result differs from the running tree — crates/wuji-types/src/dropped_as_emptied_tests.rs::dropped_as_emptied["differs from the running tip, source changed its parent"]
-- Read all three blobs for a complete key — src/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["full key"]
-- Stop at a missing base blob — src/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["base missing"]
-- Stop at a non-blob on our side — src/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["ours a folder"]
-- Propagate a Git failure on their side — src/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["theirs fails"]
-- Use full SHA-1 IDs for a resolution key — src/resolution_name_tests.rs::names_each_key_or_none["full sha1 key"]
-- Keep base, ours and theirs in that order — src/resolution_name_tests.rs::names_each_key_or_none["sides keep their order"]
-- Keep all SHA-256 digits — src/resolution_name_tests.rs::names_each_key_or_none["sha256 ids at full length"]
-- No base means no key — src/resolution_name_tests.rs::names_each_key_or_none["no base"]
-- No ours means no key — src/resolution_name_tests.rs::names_each_key_or_none["no ours"]
-- No theirs means no key — src/resolution_name_tests.rs::names_each_key_or_none["no theirs"]
-- Look under wuji/resolutions in the absolute common directory — src/resolution_path_tests.rs::puts_the_entry_under_wuji_resolutions["/repo/.git"]
-- Preserve a relative common directory for resolution lookups — src/resolution_path_tests.rs::puts_the_entry_under_wuji_resolutions["relative/.git"]
-- Read a newline-terminated SHA-1 ID — src/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["sha1 entry"]
-- Read a newline-terminated SHA-256 ID — src/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["sha256 entry"]
-- Ignore an unterminated ID — src/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["no newline"]
-- Ignore an extra newline — src/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["two newlines"]
-- Ignore text following the newline — src/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["text after the newline"]
-- Ignore a two-ID entry — src/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["two lines"]
-- Ignore a space after the ID — src/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["trailing space"]
-- Ignore non-hex text — src/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["not hex"]
-- Ignore a newline without an ID — src/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["just a newline"]
-- Ignore an empty entry — src/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["empty"]
-- Read back an encoded all-zero SHA-1 ID — src/decode_resolution_tests.rs::reads_back_what_encode_resolution_writes
-- Read back an encoded all-f SHA-1 ID — src/decode_resolution_tests.rs::reads_back_what_encode_resolution_writes
-- Read back an encoded SHA-256 ID — src/decode_resolution_tests.rs::reads_back_what_encode_resolution_writes
+- Read all three blobs for a complete key — src/resolution/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["full key"]
+- Stop at a missing base blob — src/resolution/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["base missing"]
+- Stop at a non-blob on our side — src/resolution/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["ours a folder"]
+- Propagate a Git failure on their side — src/resolution/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["theirs fails"]
+- Use full SHA-1 IDs for a resolution key — src/resolution/resolution_name_tests.rs::names_each_key_or_none["full sha1 key"]
+- Keep base, ours and theirs in that order — src/resolution/resolution_name_tests.rs::names_each_key_or_none["sides keep their order"]
+- Keep all SHA-256 digits — src/resolution/resolution_name_tests.rs::names_each_key_or_none["sha256 ids at full length"]
+- No base means no key — src/resolution/resolution_name_tests.rs::names_each_key_or_none["no base"]
+- No ours means no key — src/resolution/resolution_name_tests.rs::names_each_key_or_none["no ours"]
+- No theirs means no key — src/resolution/resolution_name_tests.rs::names_each_key_or_none["no theirs"]
+- Look under wuji/resolutions in the absolute common directory — src/resolution/resolution_path_tests.rs::puts_the_entry_under_wuji_resolutions["/repo/.git"]
+- Preserve a relative common directory for resolution lookups — src/resolution/resolution_path_tests.rs::puts_the_entry_under_wuji_resolutions["relative/.git"]
+- Read a newline-terminated SHA-1 ID — src/resolution/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["sha1 entry"]
+- Read a newline-terminated SHA-256 ID — src/resolution/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["sha256 entry"]
+- Ignore an unterminated ID — src/resolution/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["no newline"]
+- Ignore an extra newline — src/resolution/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["two newlines"]
+- Ignore text following the newline — src/resolution/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["text after the newline"]
+- Ignore a two-ID entry — src/resolution/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["two lines"]
+- Ignore a space after the ID — src/resolution/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["trailing space"]
+- Ignore non-hex text — src/resolution/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["not hex"]
+- Ignore a newline without an ID — src/resolution/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["just a newline"]
+- Ignore an empty entry — src/resolution/decode_resolution_tests.rs::reads_one_id_and_one_newline_or_nothing["empty"]
+- Read back an encoded all-zero SHA-1 ID — src/resolution/decode_resolution_tests.rs::reads_back_what_encode_resolution_writes
+- Read back an encoded all-f SHA-1 ID — src/resolution/decode_resolution_tests.rs::reads_back_what_encode_resolution_writes
+- Read back an encoded SHA-256 ID — src/resolution/decode_resolution_tests.rs::reads_back_what_encode_resolution_writes
 - Keep authors, messages and trailers without moving refs — tests/replay.rs::clean_replay_keeps_each_author_message_and_trailer_and_moves_no_ref
 - Report original commit, replayed tip, remainder, tree and paths on conflict — tests/replay.rs::conflict_names_the_original_commit_replayed_tip_remaining_commits_tree_and_files
 - Refuse a missing onto before replay or commit — tests/replay.rs::missing_onto_is_typed_refusal_before_any_replay_or_commit
@@ -652,7 +652,7 @@
 - Propagate native replay command failures — src/replay_settling_tests.rs::native_replay_failure_is_propagated
 - Ignore a remembered fill for a non-UTF-8 path — src/fill_remembered_tests.rs::a_path_that_is_not_unicode_is_kept_and_never_filled
 - Propagate failure to build a tree containing remembered blobs — src/replay_settling_tests.rs::remembered_blob_tree_failure_is_propagated
-- Propagate a failed lookup when building the resolution key — src/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["lookup fails"]
+- Propagate a failed lookup when building the resolution key — src/resolution/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["lookup fails"]
 
 ## resolve_on_base_settling
 
@@ -701,18 +701,18 @@
 - Preserve original absence across repeated changes — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after["listed key with no entry written again"]
 - Append new keys in encounter order — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after["order kept"]
 - Keep a repeated key at its first position — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after["a listed key keeps its place"]
-- Write ordered zone partners after folder_tree — src/encode_join_state_tests.rs::a_base_and_its_partners_follow_folder_tree_in_order[partners]
-- Escape a request name between zone and tip — src/encode_join_state_tests.rs::a_base_and_its_partners_follow_folder_tree_in_order[request]
-- Write an empty partners array for a plain base — src/encode_join_state_tests.rs::a_base_and_its_partners_follow_folder_tree_in_order[Vec::new()]
-- Write the prior base after folder_tree without a current base — src/encode_join_state_tests.rs::a_base_before_follows_the_base_keys_or_folder_tree[None]
-- Write the prior base after current base keys — src/encode_join_state_tests.rs::a_base_before_follows_the_base_keys_or_folder_tree[Some(after)]
-- Write resolution strings last with key, before and after — src/encode_join_state_tests.rs::resolutions_are_written_last_as_key_before_after_strings[None]
-- Place resolutions after the prior base when present — src/encode_join_state_tests.rs::resolutions_are_written_last_as_key_before_after_strings[Some(before)]
-- Write a SHA-1 resolution with exactly one newline — src/encode_resolution_tests.rs::writes_the_hex_and_one_newline["abcdef0123456789abcdef0123456789abcdef01"]
-- Write a SHA-256 resolution with exactly one newline — src/encode_resolution_tests.rs::writes_the_hex_and_one_newline["00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"]
-- Record a resolution-prefixed key with the two IDs — src/encode_resolution_value_tests.rs::a_pair_is_its_key_after_the_prefix_and_its_two_blobs[ResolutionPair { key: "0123abcd".to_string(), before: Some(oid("1111111111111111111111111111111111111111")), after: oid("2222222222222222222222222222222222222222"), }]
-- Use none for a missing prior value — src/encode_resolution_value_tests.rs::a_pair_is_its_key_after_the_prefix_and_its_two_blobs[ResolutionPair { key: "k".to_string(), before: None, after: oid("3333333333333333333333333333333333333333"), }]
-- Preserve long IDs in operation values — src/encode_resolution_value_tests.rs::a_pair_is_its_key_after_the_prefix_and_its_two_blobs[ResolutionPair { key: "long".to_string(), before: Some(oid(&sha256)), after: oid(&sha256) }]
+- Write ordered zone partners after folder_tree — src/state_codec/encode_join_state_tests.rs::a_base_and_its_partners_follow_folder_tree_in_order[partners]
+- Escape a request name between zone and tip — src/state_codec/encode_join_state_tests.rs::a_base_and_its_partners_follow_folder_tree_in_order[request]
+- Write an empty partners array for a plain base — src/state_codec/encode_join_state_tests.rs::a_base_and_its_partners_follow_folder_tree_in_order[Vec::new()]
+- Write the prior base after folder_tree without a current base — src/state_codec/encode_join_state_tests.rs::a_base_before_follows_the_base_keys_or_folder_tree[None]
+- Write the prior base after current base keys — src/state_codec/encode_join_state_tests.rs::a_base_before_follows_the_base_keys_or_folder_tree[Some(after)]
+- Write resolution strings last with key, before and after — src/state_codec/encode_join_state_tests.rs::resolutions_are_written_last_as_key_before_after_strings[None]
+- Place resolutions after the prior base when present — src/state_codec/encode_join_state_tests.rs::resolutions_are_written_last_as_key_before_after_strings[Some(before)]
+- Write a SHA-1 resolution with exactly one newline — src/resolution/encode_resolution_tests.rs::writes_the_hex_and_one_newline["abcdef0123456789abcdef0123456789abcdef01"]
+- Write a SHA-256 resolution with exactly one newline — src/resolution/encode_resolution_tests.rs::writes_the_hex_and_one_newline["00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"]
+- Record a resolution-prefixed key with the two IDs — src/resolution/encode_resolution_value_tests.rs::a_pair_is_its_key_after_the_prefix_and_its_two_blobs[ResolutionPair { key: "0123abcd".to_string(), before: Some(oid("1111111111111111111111111111111111111111")), after: oid("2222222222222222222222222222222222222222"), }]
+- Use none for a missing prior value — src/resolution/encode_resolution_value_tests.rs::a_pair_is_its_key_after_the_prefix_and_its_two_blobs[ResolutionPair { key: "k".to_string(), before: None, after: oid("3333333333333333333333333333333333333333"), }]
+- Preserve long IDs in operation values — src/resolution/encode_resolution_value_tests.rs::a_pair_is_its_key_after_the_prefix_and_its_two_blobs[ResolutionPair { key: "long".to_string(), before: Some(oid(&sha256)), after: oid(&sha256) }]
 - Record the saved tree as one folder_tree value — src/folder_tree_values_tests.rs::a_folder_tree_is_one_pair_named_folder_tree
 - Reject a saved rebased_to without folder_tree and name both fields — src/folder_tree_values_tests.rs::no_folder_tree_is_refused_naming_rebased_to_and_folder_tree
 - Record base_before then base_after as encoded request bases — src/base_values_tests.rs::base_values_is_base_before_then_base_after
@@ -1056,38 +1056,38 @@ These rows name tests of paused_join and of the helpers it calls; none runs thro
 - Report StateRead for a directory in place of the file — tests/paused_join.rs::a_directory_in_place_of_the_state_is_state_read
 - Distinguish the paused commit from a later request tip — tests/real_join.rs::paused_join_answers_the_paused_commit_and_the_later_request_tip
 - Read the pause produced by a real join — tests/real_join.rs::a_join_paused_on_a_conflict_is_answered_by_paused_join
-- Decode every field of a complete state — src/decode_join_state_tests.rs::hand_written_text_reads_into_every_field
-- Accept empty lists, false and null fields — src/decode_join_state_tests.rs::empty_arrays_false_and_null_read_back
-- Accept state without its trailing newline — src/decode_join_state_tests.rs::the_trailing_newline_is_optional
-- Reject reordered keys — src/decode_join_state_tests.rs::keys_out_of_order_are_refused
-- Reject a missing tree, and this test's other rows under paused_join — src/decode_join_state_tests.rs::a_missing_key_is_refused
-- Require all_files — src/decode_join_state_tests.rs::a_text_missing_all_files_is_refused
-- Require folder_tree — src/decode_join_state_tests.rs::a_text_missing_folder_tree_is_refused
-- Reject a malformed folder tree ID — src/decode_join_state_tests.rs::a_folder_tree_that_is_not_an_object_id_is_refused
-- Reject a short object ID, and this test's other rows under paused_join — src/decode_join_state_tests.rs::a_bad_object_id_is_refused
-- Reject trailing space, and this test's other rows under paused_join — src/decode_join_state_tests.rs::trailing_junk_is_refused
-- Reject a quoted Boolean, and this test's other rows under paused_join — src/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
-- Reject whitespace between a key and its value, and this test's other rows under paused_join — src/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
-- Decode escaped slashes, Unicode and surrogate pairs — src/decode_join_state_tests.rs::escapes_encode_join_state_never_writes_are_read_as_json
-- Explain an unknown string escape, and this test's other rows under paused_join — src/decode_join_state_tests.rs::a_string_that_cannot_be_read_is_refused_saying_why
-- Read state without base keys as no base, and this test's other rows under paused_join — src/decode_join_state_tests.rs::the_base_keys_read_into_the_base_and_their_absence_into_none
-- Name the failing byte for a truncated base key, and this test's other rows under paused_join — src/decode_join_state_tests.rs::a_truncated_or_misordered_base_key_is_refused_naming_its_byte
-- Round-trip no current base with no prior base, and this test's other rows under paused_join — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
-- Read the prior base after current base keys, and this test's other rows under paused_join — src/decode_join_state_tests.rs::the_base_before_keys_read_after_the_base_keys_or_alone_and_are_refused_before_them
-- Read resolution pairs without bases, and this test's other rows under paused_join — src/decode_join_state_tests.rs::the_resolutions_key_reads_into_the_list_and_its_absence_into_none
-- Round-trip a single first-time resolution, and this test's other rows under paused_join — src/decode_join_state_tests.rs::encode_join_state_output_with_resolutions_reads_back_to_the_state
-- Reject an empty resolutions array, and this test's other rows under paused_join — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+- Decode every field of a complete state — src/state_codec/decode_join_state_tests.rs::hand_written_text_reads_into_every_field
+- Accept empty lists, false and null fields — src/state_codec/decode_join_state_tests.rs::empty_arrays_false_and_null_read_back
+- Accept state without its trailing newline — src/state_codec/decode_join_state_tests.rs::the_trailing_newline_is_optional
+- Reject reordered keys — src/state_codec/decode_join_state_tests.rs::keys_out_of_order_are_refused
+- Reject a missing tree, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::a_missing_key_is_refused
+- Require all_files — src/state_codec/decode_join_state_tests.rs::a_text_missing_all_files_is_refused
+- Require folder_tree — src/state_codec/decode_join_state_tests.rs::a_text_missing_folder_tree_is_refused
+- Reject a malformed folder tree ID — src/state_codec/decode_join_state_tests.rs::a_folder_tree_that_is_not_an_object_id_is_refused
+- Reject a short object ID, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::a_bad_object_id_is_refused
+- Reject trailing space, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::trailing_junk_is_refused
+- Reject a quoted Boolean, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
+- Reject whitespace between a key and its value, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
+- Decode escaped slashes, Unicode and surrogate pairs — src/state_codec/decode_join_state_tests.rs::escapes_encode_join_state_never_writes_are_read_as_json
+- Explain an unknown string escape, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::a_string_that_cannot_be_read_is_refused_saying_why
+- Read state without base keys as no base, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::the_base_keys_read_into_the_base_and_their_absence_into_none
+- Name the failing byte for a truncated base key, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::a_truncated_or_misordered_base_key_is_refused_naming_its_byte
+- Round-trip no current base with no prior base, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Read the prior base after current base keys, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::the_base_before_keys_read_after_the_base_keys_or_alone_and_are_refused_before_them
+- Read resolution pairs without bases, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::the_resolutions_key_reads_into_the_list_and_its_absence_into_none
+- Round-trip a single first-time resolution, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::encode_join_state_output_with_resolutions_reads_back_to_the_state
+- Reject an empty resolutions array, and this test's other rows under paused_join — src/state_codec/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
 
 ## Join::put_back_resolutions
 
 These rows name tests of put_back_resolutions and of the helpers it calls; none runs through Join::put_back_resolutions, which is listed under Conditions no test checks.
 
 - Leave an already absent key alone, and this test's other rows under put_back_resolutions — src/decide_put_back_tests.rs::decides_each_step_from_the_pair_and_the_entry_now
-- Decode a pair of SHA-1 IDs, and this test's other rows under put_back_resolutions — src/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
-- Read a hand-written resolution value as a key and two blob positions, and this test's other rows under put_back_resolutions — src/decode_resolution_value_tests.rs::a_hand_written_value_reads_into_the_pair
-- Name the corrupt resolution for an empty key, and this test's other rows under put_back_resolutions — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value
-- Ignore the unrelated value join_state, and this test's other rows under put_back_resolutions — src/decode_resolution_value_tests.rs::another_values_name_is_none
-- Return no pairs for an empty record, and this test's other rows under put_back_resolutions — src/resolution_pairs_of_tests.rs::resolution_pairs_of_decodes_every_resolution_value_in_order
+- Decode a pair of SHA-1 IDs, and this test's other rows under put_back_resolutions — src/resolution/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
+- Read a hand-written resolution value as a key and two blob positions, and this test's other rows under put_back_resolutions — src/resolution/decode_resolution_value_tests.rs::a_hand_written_value_reads_into_the_pair
+- Name the corrupt resolution for an empty key, and this test's other rows under put_back_resolutions — src/resolution/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value
+- Ignore the unrelated value join_state, and this test's other rows under put_back_resolutions — src/resolution/decode_resolution_value_tests.rs::another_values_name_is_none
+- Return no pairs for an empty record, and this test's other rows under put_back_resolutions — src/resolution/resolution_pairs_of_tests.rs::resolution_pairs_of_decodes_every_resolution_value_in_order
 - Remove a newly recorded entry and do nothing on repeat, and this test's other rows under put_back_resolutions — tests/resolution/put_back.rs::put_back_resolutions_restores_or_keeps_entries_and_repeats
 - Put back both rounds’ resolutions in recorded order, and this test's other rows under put_back_resolutions — tests/resolution/put_back.rs::two_resolve_rounds_record_in_order_and_put_back_both
 - Report StateWrite for a removal failure other than not found, and this test's other rows under put_back_resolutions — src/put_back_resolutions_tests.rs::put_back_errors_and_concurrent_disappearance
@@ -1144,11 +1144,11 @@ These rows name tests of resolve_on_base_settling and of the helpers it calls; n
 - Finish on the rebuilt merge with its partners and remove the state file when the saved tip stands on that merge, and this test's other rows under resolve_on_base_settling — src/resume_finish_tests.rs::resume_finish_answers_the_saved_tip_and_the_base_it_stands_on
 - Answer a failed state file removal as its error — src/resume_finish_tests.rs::resume_finish_answers_a_failed_state_removal_as_its_error
 - Record absence for a new resolution, and this test's other rows under resolve_on_base_settling — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after
-- Write ordered zone partners after folder_tree, and this test's other rows under resolve_on_base_settling — src/encode_join_state_tests.rs::a_base_and_its_partners_follow_folder_tree_in_order
-- Write the prior base after folder_tree without a current base, and this test's other rows under resolve_on_base_settling — src/encode_join_state_tests.rs::a_base_before_follows_the_base_keys_or_folder_tree
-- Write resolution strings last with key, before and after, and this test's other rows under resolve_on_base_settling — src/encode_join_state_tests.rs::resolutions_are_written_last_as_key_before_after_strings
-- Write a SHA-1 resolution with exactly one newline, and this test's other rows under resolve_on_base_settling — src/encode_resolution_tests.rs::writes_the_hex_and_one_newline
-- Record a resolution-prefixed key with the two IDs, and this test's other rows under resolve_on_base_settling — src/encode_resolution_value_tests.rs::a_pair_is_its_key_after_the_prefix_and_its_two_blobs
+- Write ordered zone partners after folder_tree, and this test's other rows under resolve_on_base_settling — src/state_codec/encode_join_state_tests.rs::a_base_and_its_partners_follow_folder_tree_in_order
+- Write the prior base after folder_tree without a current base, and this test's other rows under resolve_on_base_settling — src/state_codec/encode_join_state_tests.rs::a_base_before_follows_the_base_keys_or_folder_tree
+- Write resolution strings last with key, before and after, and this test's other rows under resolve_on_base_settling — src/state_codec/encode_join_state_tests.rs::resolutions_are_written_last_as_key_before_after_strings
+- Write a SHA-1 resolution with exactly one newline, and this test's other rows under resolve_on_base_settling — src/resolution/encode_resolution_tests.rs::writes_the_hex_and_one_newline
+- Record a resolution-prefixed key with the two IDs, and this test's other rows under resolve_on_base_settling — src/resolution/encode_resolution_value_tests.rs::a_pair_is_its_key_after_the_prefix_and_its_two_blobs
 - Record the saved tree as one folder_tree value — src/folder_tree_values_tests.rs::a_folder_tree_is_one_pair_named_folder_tree
 - Reject a saved rebased_to without folder_tree and name both fields — src/folder_tree_values_tests.rs::no_folder_tree_is_refused_naming_rebased_to_and_folder_tree
 - Record base_before then base_after as encoded request bases — src/base_values_tests.rs::base_values_is_base_before_then_base_after

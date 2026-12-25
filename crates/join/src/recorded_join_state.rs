@@ -2,7 +2,7 @@
 //! recorded_join_state_tests covers a good op, each cause of NotAResolveOp, the first of two values taken and each
 //! cause of RecordedStateCorrupt.
 
-use crate::decode_join_state::decode_join_state;
+use crate::state_codec::decode_join_state::decode_join_state;
 use crate::join_state::JoinState;
 use wuji_types::{JOIN_STATE, JoinRunError, OpPhase, ValuedRecord};
 

@@ -2,8 +2,8 @@
 //! put_back_resolutions before it puts anything back and by check_restore_join_state's record step, so undo's
 //! pre-check refuses exactly what the put back would. resolution_pairs_of_tests covers it.
 
-use crate::decode_resolution_value::decode_resolution_value;
-use crate::resolution_pair::ResolutionPair;
+use crate::resolution::decode_resolution_value::decode_resolution_value;
+use crate::resolution::resolution_pair::ResolutionPair;
 use wuji_types::{JoinRunError, ValuedRecord};
 
 /// The pairs `op`'s resolution values decode to, in their order; values of other names are skipped. The first
