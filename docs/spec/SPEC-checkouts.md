@@ -133,6 +133,10 @@ The caller holds lock `join-<key>`, `<key>` being `branch_lock_key` of the paren
 `refs/heads/` (SPEC-oplog "A branch's join lock", ADR 0174), so every valid parent names its lock and `folder new`
 accepts no parent its verbs then refuse. It has run oplog recover. join reads the parent's tip. This lock is
 `join-<parent>` everywhere in this file.
+- **The checkout's own unsaved work** is saved first, never a refusal, as SPEC-cli 03 item 1 says for a request
+  folder. The subject is `<branch name>: work saved at join`, the branch short, as the actor is, with no Wuji
+  trailer ("save" above). Its snapshot is taken on every join, and whatever it moved is named in every answer,
+  refusals included, as that item says.
 - **The entry point** (ADR 0165) is join's `join_checkout_settling(git, log, fs, folder, parent_ref, branch_ref,
   base, actor, receipts) -> Result<Settled<BaseJoinAnswer>, JoinRunError>`, JoinOps' `join_checkout` (SPEC-api). It
   takes no zone, partners or origin. join writes no record. The caller writes the record's new base from the
