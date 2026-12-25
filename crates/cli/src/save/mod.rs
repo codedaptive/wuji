@@ -9,6 +9,7 @@
 mod cap_refused_line;
 mod default_save_refuse;
 mod paths_refused_report;
+mod request_of_target;
 mod run_save;
 mod run_snapshot;
 mod save_error_report;
@@ -31,6 +32,8 @@ mod cap_refused_line_tests;
 mod default_save_refuse_tests;
 #[cfg(test)]
 mod paths_refused_report_tests;
+#[cfg(test)]
+mod request_of_target_tests;
 #[cfg(test)]
 mod save_error_report_tests;
 #[cfg(test)]
@@ -57,6 +60,7 @@ mod zone_folder_refusal_tests;
 pub(crate) use cap_refused_line::cap_refused_line;
 pub(crate) use default_save_refuse::DEFAULT_SAVE_REFUSE;
 pub(crate) use paths_refused_report::paths_refused_report;
+pub(crate) use request_of_target::request_of_target;
 pub(crate) use run_save::run_save;
 pub(crate) use run_snapshot::run_snapshot;
 pub(crate) use save_error_report::save_error_report;

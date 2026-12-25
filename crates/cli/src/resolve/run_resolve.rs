@@ -6,7 +6,7 @@ use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, wit
 use verbs::request_base::{read_request_base, recorded_base_of};
 use wuji_api::LogOps;
 use wuji_system::System;
-use wuji_types::{snap_ref, FolderError, FolderKind, JoinAnswer, JoinError, JoinRunError};
+use wuji_types::{snapshot_ref_name, FolderError, FolderKind, JoinAnswer, JoinError, JoinRunError, SnapshotTarget};
 
 use super::{
     resolve_move_refusal_report, resolve_partners_report, resolve_refusal_report, resolve_report, run_zone_resolve,
@@ -31,7 +31,7 @@ pub fn run_resolve(context: &ShellContext) -> Report {
         Ok(run) => run,
         Err(report) => return report,
     };
-    let snapshot_ref = match snap_ref(&run.target.zone, &run.target.request) {
+    let snapshot_ref = match snapshot_ref_name(&run.target) {
         Ok(name) => name,
         Err(error) => return failure_report(VERB, &error.to_string()),
     };
@@ -51,7 +51,8 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
         let (report, moved) = (failure_report(VERB, &why), moved_before(false, finish_written, &run.request_ref));
         Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
     })?;
-    let (folder, actor) = (&run.folder.toplevel, &run.target.actor);
+    let (SnapshotTarget::Request { actor, .. } | SnapshotTarget::Checkout { actor, .. }) = &run.target;
+    let folder = &run.folder.toplevel;
     let taken = snapshot_folder(&run.git, log, &System, &run.target, &run.settings.excludes, run.settings.cap_bytes)
         .map_err(|error| {
             snapshot_step_failure(VERB, &error, moved_before(false, finish_written, &run.request_ref).as_deref())

@@ -140,6 +140,15 @@ fn zone_request_and_attempt_branch_missing() {
 }
 
 #[test]
+fn checkout_parent_missing_and_checkout_folder() {
+    why(FolderError::ParentMissing { parent: "refs/heads/main".to_string() }, &["refs/heads/main does not exist"]);
+    why(
+        FolderError::CheckoutFolder { path: path("/w/a") },
+        &["/w/a is a Wuji checkout, which has no zone, request or attempt"],
+    );
+}
+
+#[test]
 fn attempts_unsaved_names_each_folder_or_branch() {
     why(
         FolderError::AttemptsUnsaved { paths: vec![path("/w/tries/try-1"), path("refs/heads/try/core/fix-1/2")] },

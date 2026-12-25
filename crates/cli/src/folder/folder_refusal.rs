@@ -16,8 +16,6 @@ pub fn folder_refusal(error: &FolderError, own_folder: bool) -> Option<(ExitCode
             return Some((ExitCode::Failure, "repeat the same command".to_string()))
         }
         FolderError::StepRefused { .. } => return Some((ExitCode::Failure, step_refused_next())),
-        // SPEC-cli 05 folder remove, Unreachable: a volume that came back under another identity is the operator's
-        // by hand, since Wuji never takes an unreachable folder as gone.
         FolderError::FolderUnreachable { path, .. } => {
             let path = next_word(&path.display().to_string());
             return Some((
@@ -47,6 +45,8 @@ pub fn folder_refusal(error: &FolderError, own_folder: bool) -> Option<(ExitCode
         FolderError::ZoneBranchMissing { .. } => {
             "ccwuji folder zone <zone> <path> --start <commit> --actor <name>, then repeat"
         }
+        FolderError::ParentMissing { .. } => "repeat once the parent branch exists",
+        FolderError::CheckoutFolder { .. } => "widen, narrow or remove it, or run its own verbs",
         FolderError::RequestBranchMissing { .. } => {
             "ccwuji folder request <zone> <request> <path> --paths <path>... --actor <name>, then repeat"
         }
@@ -57,7 +57,6 @@ pub fn folder_refusal(error: &FolderError, own_folder: bool) -> Option<(ExitCode
         FolderError::AttemptsRemain { .. } => {
             "ccwuji folder keep <k> --actor <name> or ccwuji folder drop --actor <name>, run in the request's folder"
         }
-        // Only met when a try branch vanished after remake_orphans ran in this same command.
         FolderError::OrphanAttempt { .. } => "repeat the same command",
         FolderError::OrphanWithoutSnapshot { .. } => {
             "copy out anything wanted from the listed folders, remove each by hand, then repeat"

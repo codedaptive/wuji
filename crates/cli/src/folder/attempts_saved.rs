@@ -25,7 +25,7 @@ pub fn attempts_saved(
         .map(|attempt| {
             let saved = match &attempt.folder {
                 Some(folder) => {
-                    let target = SnapshotTarget {
+                    let target = SnapshotTarget::Request {
                         zone: zone.to_string(),
                         request: request.to_string(),
                         attempt: Some(attempt.k),

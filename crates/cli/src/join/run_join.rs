@@ -17,7 +17,7 @@ use super::{
 };
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
-use crate::save::{paths_refused_report, save_rule_for};
+use crate::save::{paths_refused_report, request_of_target, save_rule_for};
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -53,8 +53,9 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule, with: &[PartnerNam
     })?;
     let (save, snapshot_written) = save_work(run, log, rule, finish_written)?;
     let moved = moved_before(save.written, snapshot_written, &run.request_ref);
-    let (folder, actor, base) = (&run.folder.toplevel, &run.target.actor, request_base_of(&recorded));
-    let (git, zone, request_ref) = (&run.git, &run.target.zone, &run.request_ref);
+    let (zone, _, actor) = request_of_target(&run.target, VERB)?;
+    let (folder, base) = (&run.folder.toplevel, request_base_of(&recorded));
+    let (git, request_ref) = (&run.git, &run.request_ref);
     join_paused_refusal(find_paused_zone(git, &folders, &System, zone), zone, folder, moved.as_deref())?;
     let names = partners_to_join(with, &recorded);
     let origin = origin_tip(&run.config.origin_branch, |rev| git.rev_parse(rev)).map_err(|error| {
@@ -69,7 +70,7 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule, with: &[PartnerNam
     let Settled { answer: BaseJoinWith { answer, as_zone }, settled } =
         joined.map_err(|error| join_refusal_report(VERB, &error, moved.as_deref()))?;
     let zone_folder = follow_answer(run, log, &answer, moved.as_deref())?;
-    let (request_ref, zone) = (request_ref.clone(), zone.clone());
+    let (request_ref, zone) = (request_ref.clone(), zone.to_string());
     let outcome =
         JoinOutcome { request_ref, snapshot_written, finished_move, save, answer, as_zone, zone, zone_folder };
     Ok(with_settled(join_report(&outcome), &settled, "zone"))
@@ -81,7 +82,8 @@ fn save_work<L: LogOps>(
     rule: &SaveRule,
     finish_written: bool,
 ) -> Result<(SaveOutcome, bool), Report> {
-    let subject = join_save_subject(&run.target.request);
+    let (_, request, _) = request_of_target(&run.target, VERB)?;
+    let subject = join_save_subject(request);
     let (saved, _, written) =
         save_from_formatted(&run.git, log, &run.target, &subject, &run.settings, rule)
             .map_err(|(error, written)| {

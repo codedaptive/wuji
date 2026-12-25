@@ -52,7 +52,7 @@ pub fn run_save_push(context: &ShellContext) -> Report {
             Ok(Err(report)) => return report,
             Err(report) => return stopped_report(report, &facts(Some(run.request_ref.as_str()))),
         };
-        let answer = land::push_checkpoint(&run.git, log, remote, &run.request_ref, &push_run.tip, &run.target.actor);
+        let answer = land::push_checkpoint(&run.git, log, remote, &run.request_ref, &push_run.tip, &context.actor);
         let pushed = push_answer_for(&answer, remote, &run.request_ref);
         let done_next =
             if pushed.exit == ExitCode::Done { next_as_status(context, &run, VERB) } else { String::new() };

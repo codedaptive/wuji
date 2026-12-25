@@ -2,7 +2,7 @@ use ::join::paused_join;
 use snapshot::snapshot_folder;
 use wuji_api::{GitFolder, GitObjects, LogOps};
 use wuji_system::System;
-use wuji_types::{FolderError, IndexTreeError, SnapshotError};
+use wuji_types::{FolderError, IndexTreeError, SnapshotError, SnapshotTarget};
 
 use super::{
     finished_by_paused_join, follow_index, index_back_to_old_tip, index_back_tree, move_refusal_report, moved_before,
@@ -37,6 +37,7 @@ pub fn finish_pending_move<L: LogOps>(
     if finished || moved_already(run, verb, &pending)? {
         return Ok((Some(pending), false));
     }
+    let (SnapshotTarget::Request { actor, .. } | SnapshotTarget::Checkout { actor, .. }) = &run.target;
     let (excludes, cap) = (&run.settings.excludes, run.settings.cap_bytes);
     let taken = snapshot_folder(&run.git, log, &System, &run.target, excludes, cap).map_err(on_snapshot_error)?;
     move_folder_with_config(
@@ -47,7 +48,7 @@ pub fn finish_pending_move<L: LogOps>(
         &pending.old,
         &pending.new,
         pending.folder_tree.as_ref(),
-        &run.target.actor,
+        actor,
         run.folders_wait,
     )
     .map_err(|error| {

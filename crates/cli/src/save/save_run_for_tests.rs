@@ -80,7 +80,7 @@ fn request_context(key: Option<&str>) -> ShellContext {
 }
 
 fn target(attempt: Option<u32>) -> SnapshotTarget {
-    SnapshotTarget {
+    SnapshotTarget::Request {
         zone: "core".to_string(),
         request: "fix-1".to_string(),
         attempt,

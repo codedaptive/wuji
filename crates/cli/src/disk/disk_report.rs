@@ -1,4 +1,4 @@
-use wuji_types::DiskReport;
+use wuji_types::{DiskReport, FolderDisk, ListedRecord};
 
 use super::{holds_json, holds_line, skipped_entry, FolderHolds};
 use verbs::folder::folder_kind_text;
@@ -9,18 +9,7 @@ pub fn disk_report(report: &DiskReport, holds: &[FolderHolds]) -> Report {
         .folders
         .iter()
         .zip(holds)
-        .flat_map(|(folder, held)| {
-            [
-                format!(
-                    "{}: {}; files {} bytes, build {} bytes",
-                    folder.path.display(),
-                    folder_kind_text(&folder.record),
-                    folder.files_bytes,
-                    folder.build_bytes
-                ),
-                holds_line(&folder.path, &folder.record, held),
-            ]
-        })
+        .flat_map(|(folder, held)| folder_lines(folder, held))
         .collect();
     let mut skipped = Vec::new();
     for folder in &report.skipped {
@@ -64,4 +53,26 @@ pub fn disk_report(report: &DiskReport, holds: &[FolderHolds]) -> Report {
             ),
         ],
     }
+}
+
+fn folder_lines(folder: &FolderDisk, held: &FolderHolds) -> [String; 2] {
+    let path = folder.path.display();
+    let bytes = format!("files {} bytes, build {} bytes", folder.files_bytes, folder.build_bytes);
+    match &folder.record {
+        ListedRecord::Folder(record) => [
+            format!("{path}: {}; {bytes}", folder_kind_text(record)),
+            holds_line(&folder.path, record, held),
+        ],
+        ListedRecord::Checkout(checkout) => [
+            format!("{path} is a checkout of {} on {}", short(&checkout.parent), short(&checkout.branch)),
+            format!(
+                "{path}: {bytes}; unsaved {} tracked, {} untracked",
+                held.unsaved.tracked, held.unsaved.untracked
+            ),
+        ],
+    }
+}
+
+fn short(refname: &str) -> &str {
+    refname.strip_prefix("refs/heads/").unwrap_or(refname)
 }

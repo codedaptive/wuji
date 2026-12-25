@@ -36,7 +36,7 @@ pub fn request_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<Requ
         folders_wait: context.folders_wait,
         config,
         settings: snapshot_settings_for(config),
-        target: SnapshotTarget { zone, request, attempt: None, actor },
+        target: SnapshotTarget::Request { zone, request, attempt: None, actor },
         request_ref: format!("refs/heads/{branch}"),
         lock,
         key: op_key(args.key.as_deref(), verb, &folder.toplevel, &[]),

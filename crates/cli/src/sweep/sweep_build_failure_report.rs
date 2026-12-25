@@ -34,6 +34,8 @@ pub fn sweep_build_failure_report(deleted: &[String], error: &FolderError) -> Re
         | FolderError::BranchCheckedOut { .. }
         | FolderError::BranchExists { .. }
         | FolderError::ZoneBranchMissing { .. }
+        | FolderError::ParentMissing { .. }
+        | FolderError::CheckoutFolder { .. }
         | FolderError::RequestBranchMissing { .. }
         | FolderError::AttemptMissing { .. }
         | FolderError::AttemptsUnsaved { .. }

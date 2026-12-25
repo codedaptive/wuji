@@ -1,5 +1,5 @@
 // codechi:test zut
-use wuji_types::{FolderKind, SkipKind};
+use wuji_types::{FolderKind, ListedRecord, SkipKind};
 
 use super::disk_report_tests::gone;
 use super::skipped_entry;
@@ -46,7 +46,8 @@ fn each_skip_names_its_reason_and_own_next_step() {
     ] {
         let mut folder = gone();
         folder.path = path.into();
-        folder.record.kind = kind;
+        let ListedRecord::Folder(record) = &mut folder.record else { panic!("{path}: gone() is a request folder") };
+        record.kind = kind;
         folder.kind = skip;
         assert_eq!(skipped_entry(&folder), (line.into(), json.into()), "{path}");
     }

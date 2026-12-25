@@ -1,6 +1,6 @@
 use folders::folder_unsaved;
 use gitio::Git;
-use wuji_types::{FolderDisk, FolderError, FolderKind, Presence, SkipKind, UnsavedOrSkipped};
+use wuji_types::{FolderDisk, FolderError, FolderKind, ListedRecord, Presence, SkipKind, UnsavedOrSkipped};
 
 use super::{joined_unknown_reason, FolderHolds, JoinedAnswer};
 use verbs::config::SnapshotSettings;
@@ -24,12 +24,18 @@ pub fn read_folder_holds(
             },
         })),
     };
-    let joined = match folder.record.kind {
+    let record = match &folder.record {
+        ListedRecord::Folder(record) => record,
+        ListedRecord::Checkout(_) => {
+            return Ok(Ok(FolderHolds { unsaved, joined: JoinedAnswer::Unknown("a checkout".to_string()) }))
+        }
+    };
+    let joined = match record.kind {
         FolderKind::Zone => JoinedAnswer::ZoneFolder,
         FolderKind::Request | FolderKind::Attempt(_) => {
             let in_folder = Git::new(folder.path.clone());
-            match read_branch_reads(&in_folder, &folder.record, settings, actor, VERB) {
-                Ok(reads) if joined_from_reads(&folder.record.base, &reads) => JoinedAnswer::Joined,
+            match read_branch_reads(&in_folder, record, settings, actor, VERB) {
+                Ok(reads) if joined_from_reads(&record.base, &reads) => JoinedAnswer::Joined,
                 Ok(_) => JoinedAnswer::NotJoined,
                 Err(refusal) => JoinedAnswer::Unknown(joined_unknown_reason(&refusal)),
             }

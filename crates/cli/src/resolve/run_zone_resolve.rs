@@ -71,7 +71,7 @@ fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: 
         })?;
     }
     let settings = snapshot_settings_for(config);
-    let target = SnapshotTarget {
+    let target = SnapshotTarget::Request {
         zone: zone.to_string(),
         request: "zone-folder".to_string(),
         attempt: None,
