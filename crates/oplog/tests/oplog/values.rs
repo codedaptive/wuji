@@ -1,6 +1,6 @@
 // codechi:test zut
-use crate::{apply::{movement, NAME}, support::StandIns};
-use oplog::{apply_with_values_in, read_valued_log_in, ApplyOutcome, OpPhase};
+use crate::{apply::{movement, NAME}, seeded::caller, support::StandIns};
+use oplog::{apply_with_values_in, read_valued_log_in, undo_in, ApplyOutcome, OpPhase};
 
 pub fn pairs() -> Vec<(String, String)> {
     [
@@ -10,6 +10,25 @@ pub fn pairs() -> Vec<(String, String)> {
     ]
     .map(|(name, value)| (name.to_string(), value.to_string()))
     .to_vec()
+}
+
+#[test]
+fn undo_keeps_the_ops_values_on_its_done_record() {
+    let f = StandIns::new();
+    let store = f.memory.store();
+    let root = f.commit(&[], "root");
+    let op = movement(NAME, None, &root);
+    let ApplyOutcome::Done(done) = apply_with_values_in(&f.git, store, &op, &pairs()).unwrap().outcome
+        else { panic!("expected applied op") };
+    let ApplyOutcome::Done(undo) = undo_in(&f.git, store, &[NAME.into()], &caller("undo"), &[]).unwrap()
+        else { panic!("expected undo") };
+    let records = read_valued_log_in(store).unwrap().records;
+    let original = records.iter().find(|r| r.record == done).unwrap();
+    assert_eq!(original.record.phase, OpPhase::Done);
+    assert_eq!(original.values, pairs());
+    let undone = records.iter().find(|r| r.record == undo).unwrap();
+    assert_eq!(undone.record.phase, OpPhase::Done);
+    assert!(undone.values.is_empty());
 }
 
 #[test]

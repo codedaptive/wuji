@@ -26,7 +26,8 @@ pub(crate) fn lock_notifying<G: ?Sized + GitRefs + GitHistory, T, E>(
     drop(state);
     let result = work().map_err(HeldLockError::Work);
     let mut state = log.lock();
-    let fault = state.release_fault.take();
+    let fault = state.release_faults.iter().position(|(held, _)| held == name)
+        .map(|index| state.release_faults.remove(index).1);
     if matches!(fault, None | Some(LockError::NotOurs { holder: None, .. })) {
         state.locks.retain(|(held, _)| held != name);
     }

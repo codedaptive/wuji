@@ -92,6 +92,9 @@ impl<G: ?Sized + GitRefs + GitHistory> LogOps for LogMemory<'_, G> {
 
     fn new_change_id(&self) -> Result<ChangeId, ChangeIdError> {
         let mut state = self.lock();
+        if let Some(error) = state.change_id_fault.take() {
+            return Err(error);
+        }
         state.counter += 1;
         Ok(ChangeId::from_bytes(state.counter.to_be_bytes()))
     }

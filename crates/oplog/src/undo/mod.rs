@@ -2,6 +2,7 @@ mod caller_op;
 mod check_restore_ref_names;
 mod find_undo_target;
 mod last_mover;
+mod local_records_in;
 mod name_moves;
 mod op_caller;
 mod plan_restore;
@@ -30,6 +31,7 @@ pub use undo_in::undo_in;
 
 pub(crate) use caller_op::caller_op;
 pub(crate) use last_mover::last_mover;
+pub(crate) use local_records_in::local_records_in;
 pub(crate) use name_moves::name_moves;
 pub(crate) use plan_undo::plan_undo;
 pub(crate) use refuse_evidence_moves::refuse_evidence_moves;

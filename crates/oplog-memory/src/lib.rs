@@ -22,6 +22,7 @@ mod log_memory;
 mod log_memory_check_failure;
 mod log_memory_close;
 mod log_memory_fail_once;
+mod log_memory_fail_change_id_once;
 mod log_memory_fail_release_once;
 mod log_memory_hold_lock;
 mod log_memory_lock;
@@ -38,6 +39,8 @@ mod apply_core_tests;
 mod impl_log_ops_tests;
 #[cfg(test)]
 mod log_memory_fail_once_tests;
+#[cfg(test)]
+mod log_memory_fail_change_id_once_tests;
 #[cfg(test)]
 mod log_memory_fail_release_once_tests;
 #[cfg(test)]

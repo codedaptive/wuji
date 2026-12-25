@@ -1,12 +1,11 @@
 use wuji_api::OplogStore;
-
-
-
-use super::{caller_op, check_restore_ref_names, plan_restore, refuse_evidence_moves, OpCaller};
+use super::{
+    caller_op, check_restore_ref_names, local_records_in, plan_restore, refuse_evidence_moves, OpCaller,
+};
 use wuji_types::{ApplyOutcome, ProtectedRef};
 use crate::apply::{find_done_record, new_op_id_in};
 use crate::protect::apply_protected_in;
-use crate::store::{read_op_log_in, read_ref_value, unix_seconds, OplogError};
+use crate::store::{read_ref_value, unix_seconds, OplogError};
 
 pub fn restore_in<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(
     git: &G,
@@ -16,7 +15,7 @@ pub fn restore_in<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(
     caller: &OpCaller,
     protected: &[ProtectedRef],
 ) -> Result<ApplyOutcome, OplogError> {
-    let records = read_op_log_in(store)?.records;
+    let records = local_records_in(store)?;
     if let Some(done) = find_done_record(&records, &caller.key) {
         return Ok(ApplyOutcome::Repeated(done.clone()));
     }

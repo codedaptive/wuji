@@ -1,6 +1,6 @@
 # oplog-memory conditions
 
-Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, set_host_name, set_clock_times, set_entropy, fail_once, fail_release_once, log_bytes, lock_files, hold_lock, set_open_intent, set_unix_now.
+Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, set_host_name, set_clock_times, set_entropy, fail_once, fail_release_once, fail_change_id_once, log_bytes, lock_files, hold_lock, set_open_intent, set_unix_now.
 
 ## LogMemory::new
 
@@ -26,9 +26,14 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 
 - Fail only the next call of the named method returning OplogError — src/log_memory_fail_once_tests.rs::fail_once
 
+## LogMemory::fail_change_id_once
+
+- Make only the next new_change_id answer the set ChangeIdError, leaving the counter unchanged — src/log_memory_fail_change_id_once_tests.rs::fail_change_id_once
+
 ## LogMemory::fail_release_once
 
-- Fail only the next lock release with the set LockError, keeping the lock held unless the error is NotOurs with no holder — src/log_memory_fail_release_once_tests.rs::fail_release_once
+- Fail only the next release of the named lock with the set LockError, keeping the lock held unless the error is NotOurs with no holder; releases of other locks neither fail nor use it up — src/log_memory_fail_release_once_tests.rs::other_lock_nested
+- Keep one fault per lock: a fault for another lock is kept beside it, and setting the same lock again replaces its fault — src/log_memory_fail_release_once_tests.rs::faults_for_two_locks, src/log_memory_fail_release_once_tests.rs::fault_for_same_lock_is_replaced
 
 ## intent
 
@@ -89,6 +94,8 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 - Close an unmoved intent once as Failed with NotMoved — src/recover_tests.rs::recover[false]
 - Leave a half-moved intent open and report Mixed with every move and actual on each recovery — src/recover_tests.rs::recover_mixed[alone]
 - Close a later unmoved intent as Failed even when the first answers Mixed — src/recover_tests.rs::recover_mixed[beside_failed]
+- Leave a remote-marked intent open, moved or not — src/recover_tests.rs::recover_leaves_remote_intent[not moved alone], src/recover_tests.rs::recover_leaves_remote_intent[moved alone]
+- Close an unmarked intent and leave a remote-marked intent beside it open — src/recover_tests.rs::recover_leaves_remote_intent[not moved beside unmarked], src/recover_tests.rs::recover_leaves_remote_intent[moved beside unmarked]
 
 ## LogOps::with_lock_waiting (LogMemory)
 
@@ -105,10 +112,11 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 - Notify folder-<id> asked with a positive wait, naming folder-f.lock — src/impl_log_ops_tests.rs::folder_positive_wait_notifies
 - Do not notify Land, and name its file land.lock — src/impl_log_ops_tests.rs::land_does_not_notify_and_names_its_file
 - Answer Lock(BadName) for a bad folder id without running the work — src/impl_log_ops_tests.rs::bad_folder_id_is_bad_name
-- Run the work, then answer Lock(<the set error>) when a release fault is set and the work succeeded — src/log_memory_fail_release_once_tests.rs::fail_release_once[work_ok]
-- Answer the work's error over a set release fault, and use the fault up — src/log_memory_fail_release_once_tests.rs::fail_release_once[work_err]
-- Keep the lock held after a failed release whose lock file is still there, so the next taker is answered Held — src/log_memory_fail_release_once_tests.rs::fail_release_once[work_ok]
-- Free the lock after a failed release answering NotOurs with no holder (the lock file was already gone) — src/log_memory_fail_release_once_tests.rs::fail_release_once[file_gone]
+- Run the work, then answer Lock(<the set error>) when a release fault is set for that lock and the work succeeded — src/log_memory_fail_release_once_tests.rs::work_ok
+- Answer the work's error over a set release fault, and use the fault up — src/log_memory_fail_release_once_tests.rs::work_err_gone
+- Keep the lock held after a failed release whose lock file is still there, so the next taker is answered Held — src/log_memory_fail_release_once_tests.rs::work_ok
+- Free the lock after a failed release answering NotOurs with no holder (the lock file was already gone) — src/log_memory_fail_release_once_tests.rs::file_gone
+- Release another lock, flat or nested in the faulted lock's work, without failing or using the fault up — src/log_memory_fail_release_once_tests.rs::other_lock_flat, src/log_memory_fail_release_once_tests.rs::other_lock_nested
 
 ## LogOps::open_intent (LogMemory)
 
@@ -126,10 +134,12 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 ## LogOps::new_op_id (LogMemory)
 
 - Give distinct op ids — wuji-api contract::log_ops::two_op_ids_and_two_change_ids_differ
+- Not advance on a faulted change id — src/log_memory_fail_change_id_once_tests.rs::fail_change_id_once
 
 ## LogOps::new_change_id (LogMemory)
 
 - Give distinct change ids — wuji-api contract::log_ops::two_op_ids_and_two_change_ids_differ
+- Answer a set fault once, then give the next id as if the faulted call never ran — src/log_memory_fail_change_id_once_tests.rs::fail_change_id_once
 
 ## LogOps::unix_now (LogMemory)
 
@@ -281,6 +291,16 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 ## LogOps::read_marked_log (LogMemory)
 
 - Answer every record with its mark and values, in order, with no torn lines — src/impl_log_ops_tests.rs::read_marked_log
+
+## LogOps::with_lock (LogMemory)
+
+- Run the work under the named lock and release it — wuji-api contract::log_ops::with_lock_runs_work_and_releases_the_lock
+- Name the holder when the lock is held — wuji-api contract::log_ops::with_lock_names_the_holder
+
+## LogOps::open_remote_intent (LogMemory)
+
+- Open a marked intent, then answer closed, then repeated, for the same key — wuji-api contract::log_ops::remote_intent_is_open_then_closed_then_repeated
+- Write the intent with the remote mark, which its close keeps, as read_marked_log reads back — src/impl_log_ops_tests.rs::read_marked_log
 
 ## LogOps::host_name (LogMemory)
 

@@ -349,6 +349,8 @@
 - Refuse to undo evidence ref movement by join before writing — tests/oplog/evidence_refs.rs::undo_refuses_an_op_that_created_an_evidence_ref_whatever_its_kind[("join", (true, true))]
 - Allow a similar prefix outside evidence — tests/oplog/undo_restore.rs::undo_reverses_create_update_and_delete_as_one_op_and_repeat_does_not_redo_it
 - Refuse a protected backward move — tests/oplog/undo_restore.rs::undo_reverses_create_update_and_delete_as_one_op_and_repeat_does_not_redo_it
+- Pass over remote-marked records when choosing the op, checking for a repeat and naming a later mover — tests/oplog/undo_restore.rs::undo_and_restore_pass_over_a_remote_marked_record_of_the_same_ref
+- Keep the undone op's values on its Done record and write no values on the undo's own record — tests/oplog/values.rs::undo_keeps_the_ops_values_on_its_done_record
 
 ## restore_in
 
@@ -357,6 +359,8 @@
 - Refuse evidence ref deletion during restore before writing — tests/oplog/evidence_refs.rs::restore_refuses_to_delete_an_evidence_ref_created_after_the_checkpoint[(false, true)]
 - Refuse evidence ref creation during restore before writing — tests/oplog/evidence_refs.rs::restore_refuses_to_delete_an_evidence_ref_created_after_the_checkpoint[(true, false)]
 - Refuse evidence ref movement during restore before writing — tests/oplog/evidence_refs.rs::restore_refuses_to_delete_an_evidence_ref_created_after_the_checkpoint[(true, true)]
+- Read a ref's value as of the op only from records without the remote mark, leaving the remote-marked record unchanged — tests/oplog/undo_restore.rs::undo_and_restore_pass_over_a_remote_marked_record_of_the_same_ref
+- Answer UnknownOp for an op id that only a remote-marked record names — tests/oplog/undo_restore.rs::undo_and_restore_pass_over_a_remote_marked_record_of_the_same_ref
 - Refuse a protected backward move — tests/oplog/undo_restore.rs::restore_updates_creates_and_deletes_to_the_checkpoint_as_one_repeat_safe_op
 
 ## move_old_refs_in
@@ -450,3 +454,7 @@
 ## LogOps::read_marked_log (Log)
 
 - Read each record with its remote mark — tests/oplog/marked_lines.rs::read_marks
+
+## LogOps::host_name (Log)
+
+- Answer the bound store's host name, never empty — tests/log_ops.rs::log_ops::host_name_is_not_empty
