@@ -48,8 +48,8 @@
 ## GitMemory::make_bare
 
 - Make toplevel refuse at the store top, while a linked folder still answers its own top — src/git_memory_make_bare_tests.rs::make_bare
-- Make common_dir and git_dir at the store top answer the store folder itself — src/git_memory_make_bare_tests.rs::make_bare, src/store_common_dir_tests.rs::common_dir, src/store_git_dir_tests.rs::git_dir_bare
-- Place a linked folder's admin directory at <store>/worktrees/<name>, in git_dir and worktree_list alike — src/git_memory_make_bare_tests.rs::make_bare, src/store_git_dir_tests.rs::git_dir_bare, src/store_admin_dir_tests.rs::admin_dir_bare, src/store_worktree_list_tests.rs::worktree_list_bare
+- Make common_dir and git_dir at the store top answer the store folder itself — src/store_common_dir_tests.rs::common_dir, src/store_git_dir_tests.rs::git_dir_bare
+- Place a linked folder's admin directory at <store>/worktrees/<name>, in git_dir and worktree_list alike — src/store_git_dir_tests.rs::git_dir_bare, src/store_admin_dir_tests.rs::admin_dir_bare, src/store_worktree_list_tests.rs::worktree_list_bare
 - Make hooks_path answer <store>/hooks from either folder — src/impl_git_repo_tests.rs::hooks_path
 
 ## GitMemory::labels
@@ -83,6 +83,12 @@
 - Accumulate unmerged paths in sorted order without duplicates across calls — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
 - Reject a folder that is not a worktree — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
 - Reach a worktree named through a symlinked parent at its real path — src/git_memory_mark_unmerged_tests.rs::mark_unmerged
+
+## GitMemory::plant_nested_pin
+
+- Plant a pin answered by nested_pins in that folder only — src/store_nested_pins_tests.rs::nested_pins
+- Reject a folder that is not a worktree — src/git_memory_plant_nested_pin_tests.rs::plant_nested_pin
+- Reach a worktree named through a symlinked parent at its real path — src/git_memory_plant_nested_pin_tests.rs::plant_nested_pin
 
 ## GitMemory::folder_key
 
@@ -272,6 +278,9 @@
 
 - Return no pins for the initial worktree — src/store_nested_pins_tests.rs::nested_pins
 - Reject an unknown folder — src/store_nested_pins_tests.rs::nested_pins
+- Answer the pins planted in a folder, each path once, a re-planted path replacing its pin — src/store_nested_pins_tests.rs::nested_pins
+- Order the pins by the path's bytes, as git does — src/store_nested_pins_tests.rs::nested_pins
+- Answer a pinned linked folder its pin and the top none — wuji-api contract::folder::nested_pins_answers_a_pinned_folder
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::worktree_add
