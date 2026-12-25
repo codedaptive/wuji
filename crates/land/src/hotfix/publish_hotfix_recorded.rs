@@ -5,7 +5,7 @@ use crate::hotfix::{
 };
 use crate::landing::{read_landing_state, read_push_intent, PushIntentState, PushStepError};
 use crate::squash::read_tip;
-use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
+use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
 use wuji_types::{
     CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome, HotfixRule, LandRefs, Oid, OpPhase, PublishError,
     PublishRecordedError,
@@ -15,9 +15,9 @@ const KIND: &str = "publish-hotfix";
 
 #[allow(clippy::too_many_arguments)]
 pub fn publish_hotfix_recorded<
-    G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitRemote,
+    G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitRemote + GitFolder,
     L: ?Sized + LogOps,
-    G2: ?Sized + GitRepo + GitRefs + GitObjects,
+    G2: ?Sized + GitRepo + GitRefs + GitObjects + GitFolder,
     L2: LogOps,
 >(
     git: &G,
@@ -38,9 +38,9 @@ pub fn publish_hotfix_recorded<
 
 #[allow(clippy::too_many_arguments)]
 fn publish<
-    G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitRemote,
+    G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitRemote + GitFolder,
     L: ?Sized + LogOps,
-    G2: ?Sized + GitRepo + GitRefs + GitObjects,
+    G2: ?Sized + GitRepo + GitRefs + GitObjects + GitFolder,
     L2: LogOps,
 >(
     git: &G,
@@ -67,9 +67,9 @@ fn publish<
         evidence_for(git, hotfix).map(|entries| missing_names(names, &entries)).map_err(PublishError::Git)
     };
     let checked = HotfixJudged::Checked;
-    match decide_hotfix(&origin_tip, hotfix, &info.parents, hotfix_names, lacked)? {
-        HotfixStep::Publish => {}
-        HotfixStep::Repeat => return Ok(checked(repeated(log, refs, hotfix, &info.parents, &integration)?)),
+    let repeat = match decide_hotfix(&origin_tip, hotfix, &info.parents, hotfix_names, lacked)? {
+        HotfixStep::Publish => false,
+        HotfixStep::Repeat => true,
         HotfixStep::NotOnOrigin => {
             let outcome = HotfixOutcome::NotOnOrigin { parents: info.parents, origin: origin_tip };
             return Ok(checked(CheckedPublish::Done(outcome)));
@@ -77,6 +77,13 @@ fn publish<
         HotfixStep::EvidenceMissing { names } => {
             return Ok(checked(CheckedPublish::EvidenceMissing { commit: hotfix.clone(), names }))
         }
+    };
+    let paths = crate::attached_checkouts(git, &refs.origin_branch).map_err(PublishError::Git)?;
+    if !paths.is_empty() {
+        return Err(PublishError::CheckedOut { branch: refs.origin_branch.clone(), paths }.into());
+    }
+    if repeat {
+        return Ok(checked(repeated(log, refs, hotfix, &info.parents, &integration)?));
     }
     let change_id = hotfix_change_id(git, log, &info.message)?;
     let follows = integration_follows(landing, &integration, &origin_tip);

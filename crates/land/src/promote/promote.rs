@@ -1,9 +1,9 @@
 use super::{decide_promote, fetch_branch, holds, promote_op, push_promote};
 use crate::landing::push_intent_close;
-use wuji_api::{GitHistory, GitRefs, GitRemote, LogOps};
+use wuji_api::{GitFolder, GitHistory, GitRefs, GitRemote, LogOps};
 use wuji_types::{open_intents, ApplyOutcome, LandRefs, Oid, PromoteError, Promoted, ProtectedRef};
 
-pub fn promote<G: ?Sized + GitRefs + GitRemote + GitHistory, L: ?Sized + LogOps>(
+pub fn promote<G: ?Sized + GitRefs + GitRemote + GitHistory + GitFolder, L: ?Sized + LogOps>(
     git: &G,
     log: &L,
     refs: &LandRefs,
@@ -24,6 +24,12 @@ pub fn promote<G: ?Sized + GitRefs + GitRemote + GitHistory, L: ?Sized + LogOps>
     let (local_holds, local_behind) = ancestry(git, old.as_ref(), &to)?;
     let (remote_holds, remote_behind) = ancestry(git, found.as_ref(), &to)?;
     let plan = decide_promote(old.as_ref(), found.as_ref(), &to, local_holds, local_behind, remote_holds, remote_behind)?;
+    if plan.move_local {
+        let paths = crate::attached_checkouts(git, branch).map_err(PromoteError::Git)?;
+        if !paths.is_empty() {
+            return Err(PromoteError::CheckedOut { branch: branch.into(), paths });
+        }
+    }
     if plan.push {
         push_promote(git, log, &refs.remote, branch, found.as_ref(), &to, actor)?;
     }

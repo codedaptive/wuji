@@ -1,13 +1,13 @@
 use crate::landing::{evidence_gate, publish_with_gate, PublishGate, PushStepError, RemoteStand};
 use std::ops::ControlFlow;
-use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
+use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
 use wuji_types::{CheckedPublish, EvidenceRule, LandRefs, PublishError, PublishJudged};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn publish_judging<
-    G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitRemote,
+    G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitRemote + GitFolder,
     L: ?Sized + LogOps,
-    G2: ?Sized + GitRepo + GitRefs + GitObjects,
+    G2: ?Sized + GitRepo + GitRefs + GitObjects + GitFolder,
     L2: LogOps,
 >(
     git: &G,

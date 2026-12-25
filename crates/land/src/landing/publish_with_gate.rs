@@ -6,14 +6,14 @@ use crate::landing::{
 use crate::squash::read_tip;
 use std::ops::ControlFlow;
 use std::path::Path;
-use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
+use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
 use wuji_types::{LandRefs, Oid, OpPhase, PublishAnswer, PublishError, PublishOutcome};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn publish_with_gate<
-    G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitRemote,
+    G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitRemote + GitFolder,
     L: ?Sized + LogOps,
-    G2: ?Sized + GitRepo + GitRefs + GitObjects,
+    G2: ?Sized + GitRepo + GitRefs + GitObjects + GitFolder,
     L2: LogOps,
     R,
 >(
@@ -40,6 +40,12 @@ pub(crate) fn publish_with_gate<
     if matches!(step, PublishStep::Push | PublishStep::CatchUp { .. }) || (!push && step == PublishStep::Advance) {
         if let ControlFlow::Break(refusal) = gate(PublishGate::Publish { state: &state })? {
             return Ok(Err(refusal));
+        }
+    }
+    if step != PublishStep::Nothing {
+        let paths = crate::attached_checkouts(git, &refs.origin_branch).map_err(PublishError::Git)?;
+        if !paths.is_empty() {
+            return Err(PublishError::CheckedOut { branch: refs.origin_branch.clone(), paths }.into());
         }
     }
     let origin_moved = || -> Result<Result<PublishAnswer, R>, PublishError> {
