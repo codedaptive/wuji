@@ -1,8 +1,8 @@
 // codechi:test zit
-use crate::fixture::{commit, pause, set_ref, setup, ACTOR};
+use crate::fixture::{commit, pause, refs, set_ref, setup, zone, ACTOR};
 use git_memory::GitMemory;
 use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
-use land::{pause_zone_replay, resolve_zone_replay};
+use land::{after_publish_pausing, pause_zone_replay, resolve_zone_replay};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use system_memory::Memory;
@@ -17,6 +17,56 @@ fn bridge_history() -> (GitMemory, Oid, Oid, Oid, Oid, Oid) {
     let tip = commit(&git, std::slice::from_ref(&bridge), "tip\n");
     set_ref(&git, "refs/heads/zone/b", &tip);
     (git, origin, first, partner, bridge, tip)
+}
+
+fn two_bridge_history() -> (GitMemory, Oid, Oid, Oid, Oid, Oid, Oid, Oid, Oid) {
+    let (git, base, origin, first) = setup();
+    let partner1 = commit(&git, std::slice::from_ref(&base), "partner one\n");
+    let bridge1 = git.commit_tree(&git.tree_of(&first).unwrap(), &[first.clone(), partner1.clone()],
+        "bridge one\n", None, None).unwrap();
+    let partner2 = commit(&git, std::slice::from_ref(&base), "partner two\n");
+    let bridge2 = git.commit_tree(&git.tree_of(&bridge1).unwrap(), &[bridge1.clone(), partner2.clone()],
+        "bridge two\n", None, None).unwrap();
+    let tip = commit(&git, std::slice::from_ref(&bridge2), "tip\n");
+    set_ref(&git, "refs/heads/zone/b", &tip);
+    (git, base, origin, first, partner1, partner2, bridge1, bridge2, tip)
+}
+
+#[test]
+fn fresh_move_from_original_tip_moves_zone_to_join_answer_with_two_bridges() {
+    let (git, base, origin, first, partner1, partner2, bridge1, bridge2, tip) = two_bridge_history();
+    assert_eq!(git.tree_of(&bridge1).unwrap(), git.tree_of(&first).unwrap());
+    assert_eq!(git.tree_of(&bridge2).unwrap(), git.tree_of(&bridge1).unwrap());
+    assert_eq!(git.commit_info(&bridge1).unwrap().parents, vec![first.clone(), partner1.clone()]);
+    assert_eq!(git.commit_info(&bridge2).unwrap().parents, vec![bridge1.clone(), partner2.clone()]);
+
+    let first_new = commit(&git, std::slice::from_ref(&origin), "first replayed\n");
+    let bridge1_new = git.commit_tree(&git.tree_of(&first_new).unwrap(), &[first_new.clone(), partner1],
+        "bridge one replayed\n", None, None).unwrap();
+    let bridge2_new = git.commit_tree(&git.tree_of(&bridge1_new).unwrap(), &[bridge1_new.clone(), partner2],
+        "bridge two replayed\n", None, None).unwrap();
+    let new_tip = commit(&git, std::slice::from_ref(&bridge2_new), "tip replayed\n");
+    let log = LogMemory::new(&git);
+    let join = JoinMemory::new(&git);
+    join.set_answer(JoinMemoryAnswer::ReplayMapped(Ok(Settled { answer: MappedReplay {
+        result: ReplayResult::Clean(new_tip.clone()),
+        mapped: vec![MappedCommit { source: first.clone(), replayed: first_new.clone() },
+            MappedCommit { source: bridge1.clone(), replayed: bridge1_new.clone() },
+            MappedCommit { source: bridge2.clone(), replayed: bridge2_new.clone() },
+            MappedCommit { source: tip.clone(), replayed: new_tip.clone() }],
+    }, settled: vec![] })));
+    let (moves, pauses) = after_publish_pausing(&git, &log, &join, &refs(), &zone("land"), &[zone("b")],
+        ACTOR, &Receipts(&|_: &Path| false)).unwrap();
+    assert_eq!(join.calls(), vec![JoinCall::ReplayMapped {
+        base: base.clone(), tip: "refs/heads/zone/b".into(), onto: origin.clone(),
+    }]);
+    assert!(pauses.is_empty());
+    assert_eq!(moves[1].answer, ZoneMove::Moved { zone: "b".into(), old: tip.clone(),
+        new: new_tip.clone(), rebase: vec![] });
+    assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(new_tip.clone()));
+    for (source, replayed) in [(first, first_new), (bridge1, bridge1_new), (bridge2, bridge2_new), (tip, new_tip)] {
+        assert_eq!(git.read_ref(&format!("refs/wuji/replayed/b/{source}")).unwrap(), Some(replayed));
+    }
 }
 
 #[test]
