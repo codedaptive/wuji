@@ -45,7 +45,7 @@ fn chained_path(
         || Ok(common.to_path_buf()),
         |path| System.realpath_forgiving(path),
     )
-    .map_err(|_| failure_report("guard-hook", "git could not read the worktree top"))?
+    .map_err(|error| failure_report("guard-hook", &error.to_string()))?
     .unwrap_or_else(|| common.to_path_buf());
     Ok(decide_chained_hook(name, verdict, Some(&chain), &top, |path: &Path| System.runnable(path)))
 }
