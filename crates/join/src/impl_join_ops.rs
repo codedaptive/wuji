@@ -2,10 +2,10 @@ use crate::Join;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, JoinOps, LogOps};
 use wuji_types::{
-    AbsorbAnswer, BaseJoinWith, ContinueLine, GitError, JoinAnswer, JoinError, JoinRunError, Joining, MappedReplay,
-    MarkedFile, MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge, PartnerName, PartnerSide,
-    PausedJoin, Receipts, ReleaseAnswer, RequestBase, ResolutionsPutBack, ResolvedBase, RestoredJoin, Settled,
-    ValuedRecord,
+    AbsorbAnswer, BaseJoinAnswer, BaseJoinWith, ContinueLine, GitError, JoinAnswer, JoinError, JoinRunError, Joining,
+    MappedReplay, MarkedFile, MergeTreeOutcome, Oid, OpenRequest, OverlapPair, Partner, PartnerMerge, PartnerName,
+    PartnerSide, PausedJoin, Receipts, ReleaseAnswer, RequestBase, ResolutionsPutBack, ResolvedBase, RestoredJoin,
+    Settled, ValuedRecord,
 };
 
 impl<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitFolder, L: ?Sized + LogOps> JoinOps
@@ -77,6 +77,14 @@ impl<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitFolder, L: ?Si
     ) -> Result<Settled<BaseJoinWith>, JoinRunError> {
         crate::join_on_base_with_origin_settling(
             self.git, self.log, self.fs, folder, zone, request_ref, base, origin_tip, names, actor, receipts,
+        )
+    }
+
+    fn join_checkout(
+        &self, folder: &Path, parent_ref: &str, branch_ref: &str, base: &Oid, actor: &str, receipts: &Receipts,
+    ) -> Result<Settled<BaseJoinAnswer>, JoinRunError> {
+        crate::join_checkout_settling(
+            self.git, self.log, self.fs, folder, parent_ref, branch_ref, base, actor, receipts,
         )
     }
 
