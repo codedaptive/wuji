@@ -111,7 +111,8 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   - **remake_orphans** reads whole or not from the record (ADR 0102). An attempt folder's record always says what git would:
     widen and narrow refuse an attempt folder (WO-folders-9), and only a zone folder is turned whole in place.
   - In a whole folder, need, widen and remake_orphans run no sparse_add, which git refuses in a folder that is not
-    sparse. Widen answers already in the cone, and need records the path as WO-folders-2 says. Need and widen refuse
+    sparse. Widen answers already in the cone, and need records the path as WO-folders-2 says. Widen of a path the
+    repository does not hold is still refused there, as FolderError::Plan naming the path, with nothing changed. Need and widen refuse
     `.` itself, naming it, since each adds a path inside the tree. Narrow of a whole folder to a cone holding `.`
     runs nothing and answers `changed` false. A whole folder's ConeSet `paths` is `["."]`.
 - **A zone may have no paths** (ADR 0054). A zone folder's list may be empty: a zone whose config paths are `[]`, in
@@ -351,7 +352,9 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   oplog's public step form (apply_protected_with_step, no protected refs, no values) with the files-and-index move
   as its step, so `oplog` is held from the intent through the ref move (SPEC-oplog WO-oplog-1, ADR 0055). A held
   `oplog` then refuses before any file moves. A files move git refuses closes the op failed as step-refused, with
-  nothing moved; that failed op is the only change from before, where nothing was logged. A kill during or after
+  nothing moved; that failed op is the only change from before, where nothing was logged. The move answers git's
+  refusal as FolderError::Git, as given: the op log records the step-refused close and hands the step's own error
+  back (SPEC-oplog WO-oplog-1; "A refused step", WO-folders-8). A kill during or after
   the step leaves the intent open, recover closes it not-moved, and the verb's repeat runs the step again: a
   folder already at `new` moves from `old` as a no-op, then the op moves the branch. The already-at-`new` case
   takes no op and no `oplog`, as before. Like every move, it takes the folder's lock (WO-folders-1, "Two locks",
@@ -453,7 +456,10 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   - Refused as remove refuses, with nothing changed: a file the cap refused (NotRemovedUnsaved, since it is in no
     snapshot), a zone or attempt folder, attempts remaining, an unreachable folder, a missing branch. A present
     folder with `saved` false and no snapshot ref (the caller took none) is NotRemovedUnsaved too, since nothing
-    would keep its files.
+    would keep its files. A path that is not a Wuji request folder is
+    FolderError::NotAFolder, its reason naming why: git lists no worktree there, git keeps no admin folder for it,
+    it has no folder record, or its record names no request. The HEAD refusals that drop shares with remove are
+    answered the same way.
   - Not dropped, with nothing changed, while an open request folder's record names this request as a partner
     (WO-folders-7). That is an answer, not a FolderError, so cli's matches on FolderError stand: Dropped is
     `Kept {branch, snapshot}`, `Nothing` (contained in its zone, and saved or gone with no snapshot to keep: remove's) or
@@ -464,6 +470,19 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   - A paused join is no refusal. Its state lives in the folder's git dir and goes with the folder, and the request
     ref has not moved since the pause; the files resolve wrote are in the snapshot.
   - Wuji checks no role: dropping is the harness's call, as remove is, and the op names the actor.
+- **Forced remove** (ADR 0112, SPEC-cli 05 `folder remove --force`). `force_remove_set_aside(git, log, fs, folder,
+  actor, wait) -> (Dropped, [SetAside])` refuses nothing for the folder's state. The caller takes a snapshot first
+  when the folder is present and not saved. One op then keeps what refs there are, removes the branch and the
+  snapshot ref, and tears the folder down as drop does, set aside when present:
+  - A request or attempt folder keeps its branch tip, when the branch exists, at
+    `refs/wuji/dropped/<zone>/<request>/<op id>/branch`, and its snapshot ref's commit (`refs/wuji/snap/...` or an
+    attempt's try snapshot), when there is one, at `.../snapshot`. It keeps them whether the folder is present or
+    gone and whether or not it was saved. Whatever is there is kept, since nothing is judged.
+  - A zone folder keeps only its branch tip, at `refs/wuji/dropped/zone/<zone>/<op id>/branch`. It has no snapshot ref.
+  - The answer is `Dropped::Kept {branch, snapshot}`, each Some when that ref was kept: `branch` None when the
+    branch was missing. It is `Dropped::Nothing` when neither was there. It is never PartnerOf.
+  - With the branch missing, the op deletes only what exists and tears the folder down. An op that closes Failed is
+    refused as remove refuses one (RemovedRefsLeft), and a Repeated op as RefMoved, naming the branch and where it is.
 - **Dropped refs are kept.** sweep_refs never takes one. `disk` reports them in their namespace. One goes only by
   name, as an extra ref of sweep_refs: the only refs under `refs/wuji/` that the extra refs accept are those under
   `refs/wuji/dropped/`.
@@ -769,7 +788,7 @@ torn down are separate questions. Only the second removes anything, and only on 
     removes it as gone, and sweep deletes the files set aside.
   - `sweep_set_aside(common) -> SetAsideSwept {deleted, left}`: for each file under `<common>/wuji/set-aside/`
     whose op has no open intent (oplog open_intent with the file's op id: open_intent takes an op id, and a key
-    names no one op, since a repeated remove's key carries its own op id), step 6's deletion; a listed path that does not
+    names no one op, since a repeated remove's or keep's key carries its own op id), step 6's deletion; a listed path that does not
     exist only drops its file. `deleted` holds the set-aside paths deleted, and `left` each path that could not be
     deleted, with why. It takes no lock. A file it cannot read is left, named, with why. A record whose file or
     parent folder is missing is judged by io's NotFound kind, never by the OS's error number (2 on Unix, 3 on
@@ -785,10 +804,10 @@ torn down are separate questions. Only the second removes anything, and only on 
 - **A refused step.** A step that fails comes back as its own error (git's refusal as Git, the lock file's
   write-back as Io), with nothing moved. The step gives the op log Git and Io as they are and every other
   FolderError (MoveRefused among them) as OplogError::StepRefused with the error's text (SPEC-oplog WO-oplog-1,
-  ADR 0065), here and in move_folder_with_receipts's step (WO-folders-4), so the failed record's why is the refusal itself. A
-  failed op whose result is StepRefused, wherever folders reads one (remove_set_aside, sweep_refs, keep_set_aside,
-  drop_attempts_set_aside), is FolderError::StepRefused { why }, shown as `refused by its step: <why>`, never
-  RefMoved, since no ref moved.
+  ADR 0065), here and in move_folder_with_receipts's step (WO-folders-4), so the failed record's why is the refusal itself. The
+  op log hands a failed step's own error back and never answers a Failed outcome for it (SPEC-oplog WO-oplog-1),
+  so an apply's Failed outcome is always a ref not where it was read, never StepRefused, and folders reads no
+  StepRefused result from an apply's answer.
 - **Tests.**
   - ZUT: presence as data (the root's lstat answer, the walk up, the record's volume; each case's answer and why);
     the record with and without a volume; the teardown's values; the set-aside path from a root and a name, and the
