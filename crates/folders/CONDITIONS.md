@@ -520,7 +520,16 @@
 - A folder lock held past the wait bound refuses before anything is set aside — tests/folders/drop.rs::drop_is_refused_on_a_held_folder_lock_with_nothing_set_aside
 - Return RemovedRefsLeft when a source ref moves after teardown — tests/folders/drop.rs::drop_with_a_snapshot_ref_moved_in_teardown_is_removed_refs_left_and_keeps_the_files_for_sweep
 - Propagate a malformed partner record instead of overlooking a possible holder — tests/folders/drop.rs::drop_refuses_a_malformed_partner_record_without_changes
-- Refuse a checkout as CheckoutFolder naming its path, with nothing changed — tests/folders/checkout_refusals.rs::zone_request_and_attempt_functions_refuse_a_checkout_by_its_kind_and_change_nothing["drop_request_set_aside"]
+- Keep an unjoined saved checkout's branch tip under refs/wuji/kept/<branch name>/<op id>/branch — tests/folders/checkout.rs::drop_request_set_aside_keeps_a_checkouts_tips_under_refs_wuji_kept["unjoined, saved"]
+- Keep an unjoined unsaved checkout's branch and snapshot under refs/wuji/kept/<branch name>/<op id>/ — tests/folders/checkout.rs::drop_request_set_aside_keeps_a_checkouts_tips_under_refs_wuji_kept["unjoined, unsaved"]
+- A saved checkout its parent contains keeps nothing — tests/folders/checkout.rs::drop_request_set_aside_keeps_a_checkouts_tips_under_refs_wuji_kept["contained, saved"]
+- Keep the branch of a checkout its parent holds only by content — tests/folders/checkout.rs::drop_request_set_aside_keeps_a_checkouts_tips_under_refs_wuji_kept["on the parent by content, saved"]
+- Name a request's kept ref under refs/wuji/dropped/<zone>/<request>/<op id>/ — src/plan/kept_ref_tests.rs::kept_ref_names_each_owner_or_refuses["request"]
+- Name a zone's kept ref under refs/wuji/dropped/zone/<zone>/<op id>/ — src/plan/kept_ref_tests.rs::kept_ref_names_each_owner_or_refuses["zone"]
+- Name a checkout's kept ref under refs/wuji/kept/<branch name>/<op id>/ — src/plan/kept_ref_tests.rs::kept_ref_names_each_owner_or_refuses["checkout"]
+- Keep the slashes of a checkout's branch name in its kept ref — src/plan/kept_ref_tests.rs::kept_ref_names_each_owner_or_refuses["checkout name with a slash"]
+- Refuse to name a kept ref for a checkout branch outside refs/heads/ — src/plan/kept_ref_tests.rs::kept_ref_names_each_owner_or_refuses["checkout on a tag"]
+- Refuse to name a kept ref for a checkout branch with an empty name — src/plan/kept_ref_tests.rs::kept_ref_names_each_owner_or_refuses["checkout with no name"]
 
 ## force_remove_set_aside
 
@@ -551,7 +560,9 @@
 - Report a ref race after teardown as RemovedRefsLeft — tests/folders/force_remove.rs::force_with_the_branch_moved_in_teardown_is_removed_refs_left_and_keeps_the_files
 - Report a malformed folder record rather than deleting its folder — tests/folders/force_remove.rs::force_refuses_a_malformed_record_without_deleting_the_folder
 - Without a branch keep any snapshot of a gone request — tests/folders/force_remove.rs::ff_fs_force_gone_snapshot_without_branch
-- Remove an unjoined, unsaved checkout with its branch and checkout-snap ref in one folder-drop op, and return Nothing — tests/folders/checkout.rs::force_remove_set_aside_removes_an_unjoined_unsaved_checkout_its_branch_and_its_snapshot_ref
+- Keep an unjoined unsaved checkout's branch and snapshot under refs/wuji/kept/<branch name>/<op id>/ in one folder-drop op that deletes its branch and checkout-snap ref — tests/folders/checkout.rs::force_remove_set_aside_keeps_an_unjoined_unsaved_checkouts_branch_and_snapshot_under_refs_wuji_kept
+- Name a checkout's kept branch and snapshot under refs/wuji/kept/<branch name>/<op id>/ — src/force_remove/force_kept_tests.rs::force_kept_keeps_the_branch_tip_and_the_snapshot_whenever_there_are_any["checkout tip and snapshot"]
+- Keep nothing for a checkout with no branch tip and no snapshot — src/force_remove/force_kept_tests.rs::force_kept_keeps_the_branch_tip_and_the_snapshot_whenever_there_are_any["checkout neither"]
 
 ## remove_every_folder
 
@@ -725,6 +736,7 @@
 - Refuse an unsaved checkout as NotRemovedUnsaved without changes — tests/folders/checkout.rs::remove_set_aside_refuses_a_checkout_whose_work_would_be_lost_without_changes["unsaved"]
 - Refuse a checkout its parent does not contain as NotJoined naming its branch and its parent, without changes — tests/folders/checkout.rs::remove_set_aside_refuses_a_checkout_whose_work_would_be_lost_without_changes["not in its parent"]
 - Refuse a checkout whose parent branch is gone as ParentMissing naming the parent, without changes — tests/folders/checkout.rs::remove_set_aside_refuses_a_checkout_whose_work_would_be_lost_without_changes["parent gone"]
+- Remove a checkout its parent holds by content and keep its tip under refs/wuji/kept/<branch name>/<op id>/branch, answering Kept on Zone — tests/folders/checkout.rs::remove_set_aside_removes_a_checkout_its_parent_holds_by_content_and_keeps_its_tip_under_refs_wuji_kept
 
 ## uninit_folder_checks
 
@@ -841,6 +853,7 @@
 - Accept a named dropped ref at its own id — src/sweep/extra_ref_verdict_tests.rs::a_dropped_ref_is_an_ordinary_extra_ref["present"]
 - Skip a missing dropped ref — src/sweep/extra_ref_verdict_tests.rs::a_dropped_ref_is_an_ordinary_extra_ref["absent"]
 - Refuse a protected dropped ref naming its protector — src/sweep/extra_ref_verdict_tests.rs::a_dropped_ref_is_an_ordinary_extra_ref["protected"]
+- Accept a named ref under refs/wuji/kept/ as an ordinary extra ref — src/sweep/extra_ref_verdict_tests.rs::a_kept_ref_is_an_ordinary_extra_ref
 - Order closed snapshots before joined branches and their snapshots, with extras last — src/sweep/sweep_pick_tests.rs::closed_snapshot_refs_then_joined_then_extras
 - Insert stale replay records between closed snapshots and joined branches — src/sweep/sweep_pick_tests.rs::a_stale_replayed_ref_comes_after_closed_snapshots_and_before_joined_and_extras
 - Key the folder-sweep-refs op by its id and record the actor, time and ref count — src/sweep/sweep_refs_op_tests.rs::deletes_each_ref_from_where_it_was_read

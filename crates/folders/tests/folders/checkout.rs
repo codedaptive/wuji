@@ -2,13 +2,13 @@
 use super::maintenance_support::{
     assert_delete_pair, caller, observe_folder, records, refs, removed_finished, ACTOR, ORIGIN,
 };
-use crate::support::{assert_branch_op, assert_ordinary, commit, folder_log, set_ref, setup, write, Fixture};
+use crate::support::{assert_branch_op, assert_ordinary, commit, commit_paths, folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::make::{read_checkout_record, read_folder_record};
 use folders::make_checkout_folder_waiting;
 use std::path::{Path, PathBuf};
-use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo, LogOps};
-use wuji_types::{CheckoutRecord, Dropped, FolderError, Oid, Removed};
+use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
+use wuji_types::{CheckoutRecord, ContentOn, Dropped, FolderError, Kept, Oid, OpPhase, OpResult, RefMove, Removed};
 
 fn checkout_on(f: &Fixture, branch: &str) -> PathBuf {
     set_ref(f.git, "refs/heads/topic", None, &f.head);
@@ -93,26 +93,141 @@ fn remove_set_aside_refuses_a_checkout_whose_work_would_be_lost_without_changes(
 }
 
 #[test]
-fn force_remove_set_aside_removes_an_unjoined_unsaved_checkout_its_branch_and_its_snapshot_ref() {
+fn force_remove_set_aside_keeps_an_unjoined_unsaved_checkouts_branch_and_snapshot_under_refs_wuji_kept() {
     let f = Fixture::new();
     let path = checkout_on(&f, "refs/heads/fix-a");
     let mut expected_refs = refs(f.git);
     expected_refs.remove("refs/heads/fix-a");
     write(&f, &path, "kit/zone/file", b"checkout work\n");
     let tip = commit(&f, &path, "checkout work");
-    set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &tip);
     write(&f, &path, "kit/zone/unsaved", b"unsaved work\n");
+    let local = f.git.at(&path);
+    let tree = local.snapshot_tree_excluding(&tip, &[]).unwrap();
+    let snapshot = local.commit_tree(&tree, std::slice::from_ref(&tip), "snapshot", None, None).unwrap();
+    assert_ne!(tip, snapshot);
+    set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &snapshot);
     let start = records(&f).len();
     let (dropped, aside) = caller(&f, || folders::force_remove_set_aside(
         f.git, folder_log!(f), &*f.files, &path, ACTOR, FOLDERS_WAIT)).unwrap();
-    assert_eq!(dropped, Dropped::Nothing);
+    let log = records(&f);
+    let op = log[start..].iter().find(|r| r.kind == "folder-drop" && r.phase == OpPhase::Intent).unwrap();
+    let branch = format!("refs/wuji/kept/fix-a/{}/branch", op.op_id);
+    let snap = format!("refs/wuji/kept/fix-a/{}/snapshot", op.op_id);
+    assert_eq!(dropped, Dropped::Kept { branch: Some(branch.clone()), snapshot: Some(snap.clone()) });
+    expected_refs.insert(branch.clone(), tip.clone());
+    expected_refs.insert(snap.clone(), snapshot.clone());
     assert!(folders::finish_set_aside(&*f.files, &aside).is_empty());
     assert!(f.files.entry(&path).unwrap().is_none());
     assert!(f.git.worktree_list().unwrap().iter().all(|worktree| worktree.path != path));
     assert_eq!(refs(f.git), expected_refs);
-    assert_delete_pair(
-        &records(&f)[start..], "folder-drop", &["refs/heads/fix-a", "refs/wuji/checkout-snap/fix-a"], &tip,
-    );
+    let zero = Oid::parse(&"0".repeat(40)).unwrap();
+    let moves = vec![
+        RefMove { refname: branch, old: None, new: tip.clone() },
+        RefMove { refname: snap, old: None, new: snapshot.clone() },
+        RefMove { refname: "refs/heads/fix-a".into(), old: Some(tip), new: zero.clone() },
+        RefMove { refname: "refs/wuji/checkout-snap/fix-a".into(), old: Some(snapshot), new: zero },
+    ];
+    assert_eq!(log[start..].len(), 2);
+    assert_eq!(log[start].phase, OpPhase::Intent);
+    assert_eq!(log[start].result, None);
+    assert_eq!(log[start + 1].phase, OpPhase::Done);
+    assert_eq!(log[start + 1].result, Some(OpResult::Moved));
+    for record in &log[start..] {
+        assert_eq!(record.kind, "folder-drop");
+        assert_eq!(record.actor, ACTOR);
+        assert_eq!(record.op_id, op.op_id);
+        assert_eq!(record.moves, moves);
+    }
+}
+
+#[test]
+fn remove_set_aside_removes_a_checkout_its_parent_holds_by_content_and_keeps_its_tip_under_refs_wuji_kept() {
+    let f = Fixture::new();
+    let path = checkout_on(&f, "refs/heads/fix-a");
+    write(&f, &path, "kit/zone/file", b"checkout work\n");
+    let tip = commit(&f, &path, "checkout work");
+    set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &tip);
+    let parent = commit_paths(f.git, &f.head, &[("kit/zone/file", Some(b"checkout work\n"))], "parent work");
+    assert_ne!(parent, tip);
+    set_ref(f.git, "refs/heads/topic", Some(&f.head), &parent);
+    let mut expected_refs = refs(f.git);
+    expected_refs.remove("refs/heads/fix-a");
+    expected_refs.remove("refs/wuji/checkout-snap/fix-a");
+    let start = records(&f).len();
+    let result = remove(&f, &path, true);
+    assert!(result.is_ok(), "content-held checkout must be removed: {result:?}");
+    let removed = result.unwrap();
+    let log = records(&f);
+    let op = log[start..].iter().find(|r| r.kind == "folder-remove" && r.phase == OpPhase::Intent).unwrap();
+    let branch = format!("refs/wuji/kept/fix-a/{}/branch", op.op_id);
+    assert_eq!(removed, Removed::Present { kept: Some(Kept { ref_name: branch.clone(), on: ContentOn::Zone }) });
+    expected_refs.insert(branch, tip);
+    assert_eq!(refs(f.git), expected_refs);
+    assert!(f.files.entry(&path).unwrap().is_none());
+    assert!(f.git.worktree_list().unwrap().iter().all(|worktree| worktree.path != path));
+}
+
+#[test]
+fn drop_request_set_aside_keeps_a_checkouts_tips_under_refs_wuji_kept() {
+    for (case, unjoined, saved, on_parent_by_content) in [
+        ("unjoined, saved", true, true, false),
+        ("unjoined, unsaved", true, false, false),
+        ("contained, saved", false, true, false),
+        ("on the parent by content, saved", true, true, true),
+    ] {
+        let f = Fixture::new();
+        let path = checkout_on(&f, "refs/heads/fix-a");
+        let mut expected_refs = refs(f.git);
+        expected_refs.remove("refs/heads/fix-a");
+        let tip = if unjoined {
+            write(&f, &path, "kit/zone/file", b"checkout work\n");
+            commit(&f, &path, "checkout work")
+        } else {
+            f.head.clone()
+        };
+        if on_parent_by_content {
+            let parent = commit_paths(f.git, &f.head, &[("kit/zone/file", Some(b"checkout work\n"))], "parent work");
+            assert_ne!(parent, tip, "{case}");
+            set_ref(f.git, "refs/heads/topic", Some(&f.head), &parent);
+            expected_refs.insert("refs/heads/topic".into(), parent);
+        }
+        let snapshot = if saved {
+            tip.clone()
+        } else {
+            write(&f, &path, "kit/zone/unsaved", b"unsaved work\n");
+            let local = f.git.at(&path);
+            let tree = local.snapshot_tree_excluding(&tip, &[]).unwrap();
+            local.commit_tree(&tree, std::slice::from_ref(&tip), "snapshot", None, None).unwrap()
+        };
+        set_ref(f.git, "refs/wuji/checkout-snap/fix-a", None, &snapshot);
+        let start = records(&f).len();
+        let result = caller(&f, || folders::drop_request_set_aside(
+            f.git, folder_log!(f), &*f.files, &path, saved, &[], None, &|_: &Path| false, ACTOR, FOLDERS_WAIT));
+        assert!(result.is_ok(), "{case}: {result:?}");
+        let (dropped, aside) = result.unwrap();
+        let log = records(&f);
+        let op = log[start..].iter().find(|r| r.kind == "folder-drop" && r.phase == OpPhase::Intent).unwrap();
+        let prefix = format!("refs/wuji/kept/fix-a/{}", op.op_id);
+        let branch = unjoined.then(|| format!("{prefix}/branch"));
+        let snap = (!saved).then(|| format!("{prefix}/snapshot"));
+        let expected = if unjoined {
+            Dropped::Kept { branch: branch.clone(), snapshot: snap.clone() }
+        } else {
+            Dropped::Nothing
+        };
+        assert_eq!(dropped, expected, "{case}");
+        if let Some(branch) = branch { expected_refs.insert(branch, tip); }
+        if let Some(snap) = snap { expected_refs.insert(snap, snapshot); }
+        assert_eq!(refs(f.git), expected_refs, "{case}");
+        assert!(refs(f.git).keys().all(|name| !name.starts_with("refs/wuji/dropped/")), "{case}");
+        assert_eq!(aside.len(), 1, "{case}");
+        assert!(f.files.entry(&aside[0].path).unwrap().is_some(), "{case}");
+        assert!(folders::finish_set_aside(&*f.files, &aside).is_empty(), "{case}");
+        assert!(f.files.entry(&aside[0].path).unwrap().is_none(), "{case}");
+        assert!(f.files.entry(&aside[0].file).unwrap().is_none(), "{case}");
+        assert!(f.files.entry(&path).unwrap().is_none(), "{case}");
+        assert!(f.git.worktree_list().unwrap().iter().all(|worktree| worktree.path != path), "{case}");
+    }
 }
 
 #[test]

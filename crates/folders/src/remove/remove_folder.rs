@@ -11,6 +11,7 @@ use super::{head_refusal, recorded_removed, FolderRefs, JoinReads, Joined, Saved
 use wuji_types::{ContentOn, FolderError, FolderKind, Removed, SetAside, snap_ref, Worktree};
 use crate::drop_request::{gone_snapshot_differs, locate_folder};
 use crate::make::{not_a_folder, read_checkout_record};
+use crate::plan::KeptOwner;
 use crate::teardown::{checkout_removal, FolderLocks, FolderRemoval, name_set_aside, Teardown};
 
 #[allow(clippy::too_many_arguments)]
@@ -42,7 +43,7 @@ pub(crate) fn remove_folder<G: GitRepo + GitRefs + GitHistory + GitFolder + GitO
         set_aside: None,
     }]);
     let snap = snap.as_ref().map(|(name, oid)| (name.as_str(), oid));
-    let keep = keep.as_ref().map(|(zone, request, on)| (zone.as_str(), request.as_str(), *on));
+    let keep = keep.as_ref().map(|(owner, on)| (owner, *on));
     let (aside, kept) = delete_folder_refs(
         git,
         log,
@@ -120,5 +121,6 @@ fn request_removal<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + 
         Joined::Contained => None,
     };
     attempts_refusal(git, folder, &record.zone, &request)?;
-    Ok(FolderRemoval { branch: head, tip, snap, keep: on.map(|on| (record.zone, request, on)) })
+    let keep = on.map(|on| (KeptOwner::Request { zone: record.zone, request }, on));
+    Ok(FolderRemoval { branch: head, tip, snap, keep })
 }

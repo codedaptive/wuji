@@ -6,7 +6,7 @@ use wuji_types::{ApplyOutcome, FolderError, Kept, LockWait, SetAside};
 use super::kept_on_values::kept_on_values;
 use super::repeat_step_for::repeat_step_for;
 use super::{branch_moved, recorded_kept, refs_left, remove_op, FolderRefs, RepeatStep};
-use crate::plan::dropped_ref;
+use crate::plan::kept_ref;
 use crate::teardown::{apply_teardown_set_aside, Teardown};
 
 #[allow(clippy::too_many_arguments)]
@@ -25,7 +25,7 @@ pub(crate) fn delete_folder_refs<G: GitRepo + GitRefs + GitHistory + GitFolder +
     let build_op = || {
         let id = log.new_op_id();
         let kept = keep
-            .map(|(zone, request, _)| dropped_ref(zone, request, &id, "branch"))
+            .map(|(owner, _)| kept_ref(owner, &id, "branch"))
             .transpose()
             .map_err(FolderError::Plan)?
             .map(|name| (name, tip.clone()));
@@ -33,7 +33,7 @@ pub(crate) fn delete_folder_refs<G: GitRepo + GitRefs + GitHistory + GitFolder +
             .map(|op| (op, kept.map(|(name, _)| name)))
             .map_err(FolderError::Git)
     };
-    let on = keep.map(|(_, _, on)| on);
+    let on = keep.map(|(_, on)| on);
     let extra = kept_on_values(on);
     let answer = |aside, name: Option<String>| {
         Ok((aside, name.zip(on).map(|(ref_name, on)| Kept { ref_name, on })))

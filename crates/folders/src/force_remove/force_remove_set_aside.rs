@@ -9,6 +9,7 @@ use wuji_types::{
 use super::{force_kept, force_op};
 use crate::drop_request::{apply_drop, locate_folder, tear_down_dropped, DropRefs};
 use crate::make::{not_a_folder, read_listed_record};
+use crate::plan::KeptOwner;
 use crate::remove::{branch_moved, refs_left};
 use crate::teardown::{checkout_snap_name, FolderLocks, apply_teardown_with, name_set_aside, Teardown};
 
@@ -40,13 +41,7 @@ pub fn force_remove_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + Gi
         None => None,
     };
     let op_id = log.new_op_id();
-    let kept = match &record {
-        ListedRecord::Checkout(_) => Vec::new(),
-        ListedRecord::Folder(record) => {
-            force_kept(&record.zone, record.request.as_deref(), &op_id, (tip.as_ref(), snapshot.as_ref()))
-                .map_err(FolderError::Plan)?
-        }
-    };
+    let kept = force_kept(&kept_owner(&record), &op_id, (tip.as_ref(), snapshot.as_ref())).map_err(FolderError::Plan)?;
     let folders = name_set_aside(log, vec![Teardown { path: worktree.path, admin_dir, gone, set_aside: None }]);
     let snap = snap_name.as_deref().zip(snapshot.as_ref());
     let aside = if let Some(oid) = &tip {
@@ -75,6 +70,16 @@ pub fn force_remove_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + Gi
         (None, snapshot) => Dropped::Kept { branch: None, snapshot },
     };
     Ok((dropped, aside))
+}
+
+fn kept_owner(record: &ListedRecord) -> KeptOwner {
+    match record {
+        ListedRecord::Checkout(record) => KeptOwner::Checkout { branch: record.branch.clone() },
+        ListedRecord::Folder(record) => match &record.request {
+            None => KeptOwner::Zone { zone: record.zone.clone() },
+            Some(request) => KeptOwner::Request { zone: record.zone.clone(), request: request.clone() },
+        },
+    }
 }
 
 fn ref_names(record: &FolderRecord) -> Result<(String, Option<String>), PlanError> {

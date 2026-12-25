@@ -3,7 +3,7 @@ use super::maintenance_support::{observe_folder, ACTOR};
 use crate::support::{folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::{
-    drop_attempts_set_aside, drop_request_set_aside, keep_set_aside, make_checkout_folder_waiting,
+    drop_attempts_set_aside, keep_set_aside, make_checkout_folder_waiting,
     make_request_folder_waiting, need_waiting, restart_zone_waiting, rewrite_request_base, set_zone_merge,
     set_zone_paths_waiting,
 };
@@ -19,18 +19,13 @@ type Call = fn(&Fixture, &Path) -> Option<FolderError>;
 
 #[test]
 fn zone_request_and_attempt_functions_refuse_a_checkout_by_its_kind_and_change_nothing() {
-    let rows: [(&str, &str, Call); 9] = [
+    let rows: [(&str, &str, Call); 8] = [
         ("keep_set_aside", TRY, |f, _| {
             keep_set_aside(f.git, folder_log!(f), &*f.files, "red", "one", 1, &[], ACTOR, FOLDERS_WAIT).err()
         }),
         ("drop_attempts_set_aside", TRY, |f, _| {
             drop_attempts_set_aside(f.git, folder_log!(f), &*f.files, "red", "one", &[(1, true)], ACTOR, FOLDERS_WAIT)
                 .err()
-        }),
-        ("drop_request_set_aside", TOPIC, |f, path| {
-            drop_request_set_aside(
-                f.git, folder_log!(f), &*f.files, path, true, &[], None, &|_: &Path| false, ACTOR, FOLDERS_WAIT,
-            ).err()
         }),
         ("restart_zone_waiting", ZONE, |f, _| {
             let request = RestartZone {

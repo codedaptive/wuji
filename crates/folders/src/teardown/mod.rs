@@ -1,6 +1,8 @@
 mod apply_teardown;
 mod apply_teardown_set_aside;
 mod apply_teardown_with;
+mod checkout_head;
+mod checkout_parent_tip;
 mod checkout_removal;
 mod checkout_snap_name;
 mod decode_set_aside_record;
@@ -40,6 +42,8 @@ mod teardown_values_tests;
 pub(crate) use apply_teardown::apply_teardown;
 pub(crate) use apply_teardown_set_aside::apply_teardown_set_aside;
 pub(crate) use apply_teardown_with::apply_teardown_with;
+pub(crate) use checkout_head::checkout_head;
+pub(crate) use checkout_parent_tip::checkout_parent_tip;
 pub(crate) use checkout_removal::checkout_removal;
 pub(crate) use checkout_snap_name::checkout_snap_name;
 pub(crate) use decode_set_aside_record::decode_set_aside_record;
