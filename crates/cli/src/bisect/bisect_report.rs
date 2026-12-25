@@ -1,7 +1,7 @@
 //! The report of a `ccwuji bisect` that land's bisect answered.
 
-use gitio::Oid;
 use land::{BisectAnswer, BisectNotFound, BisectReport, Culprit};
+use wuji_types::Oid;
 
 use super::{culprit_line, probe_line};
 use crate::report::{next_word, ExitCode, OutValue, Report};

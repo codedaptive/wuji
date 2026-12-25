@@ -123,7 +123,7 @@ fn move_refuses_a_zone_whose_own_squash_is_on_origin_and_moves_nothing() {
     assert_eq!((w.folder_state(&w.s.f.zone), w.folder_state(&w.b)), before_folders);
     assert_eq!((w.tip("core"), w.tip("b")), before_tips);
     w.assert_origin(&origin);
-    assert!(!oplog::lock_path(&w.s.f.common, &oplog::LockName::Land).unwrap().exists());
+    assert!(!oplog::lock_path(&w.s.f.common, &wuji_types::LockName::Land).unwrap().exists());
 }
 
 #[test]

@@ -47,7 +47,7 @@ fn siblings(folder: &Path) -> Vec<PathBuf> {
 
 #[test]
 fn an_uninit_stopped_after_a_worktree_remove_is_finished_by_a_plain_repeat() {
-    use oplog::OpPhase::{Done, Intent};
+    use wuji_types::OpPhase::{Done, Intent};
 
     let f = initialized();
     let main = raw(&f.git, &["rev-parse", "refs/heads/main"]);

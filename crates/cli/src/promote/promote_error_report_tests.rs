@@ -1,7 +1,6 @@
 // codechi:test zut
-use gitio::{GitError, Oid, PushRefusal};
 use land::{GuardFile, LandRefs, PromoteError::*};
-use oplog::{LockError, OpPhase, OpRecord, OplogError};
+use wuji_types::{GitError, LockError, Oid, OpPhase, OpRecord, OplogError, PushRefusal};
 
 use super::promote_error_report;
 use crate::report::ExitCode::{Busy, Failure, Refused};

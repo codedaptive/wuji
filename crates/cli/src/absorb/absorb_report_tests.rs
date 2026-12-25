@@ -1,8 +1,8 @@
 // codechi:test rit
 use super::absorb_report;
 use ::join::{AbsorbAnswer, Fold, Left};
-use gitio::Oid;
 use crate::report::{ExitCode, OutValue};
+use wuji_types::Oid;
 
 #[test]
 fn absorb_report_answers() {

@@ -1,6 +1,6 @@
 //! squash_pick_report: the refusal of a landing verb whose change ID names no squash ref, or more than one.
 
-use oplog::ChangeId;
+use wuji_types::ChangeId;
 
 use super::{landing_refusal, SquashPick};
 use crate::report::Report;

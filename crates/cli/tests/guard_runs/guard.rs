@@ -1,8 +1,8 @@
 // codechi:test rit
 // The not-UTF-8 hook input case is in run_guard_hook_tests.rs.
 use crate::{guard_fixture::Guard, json::check};
-use oplog::{OpPhase, RefMove};
 use std::fs;
+use wuji_types::{OpPhase, RefMove};
 
 #[test]
 fn guard_installed_hook_allows_unguarded_ref_without_stdout_or_stderr() {

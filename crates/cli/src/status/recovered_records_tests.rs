@@ -5,9 +5,7 @@
 
 use std::cell::RefCell;
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, RefMove, ValuedRecord};
-use wuji_types::MarkedRecord;
+use wuji_types::{MarkedRecord, Oid, OpPhase, OpRecord, RefMove, ValuedRecord};
 
 use super::recovered_records;
 

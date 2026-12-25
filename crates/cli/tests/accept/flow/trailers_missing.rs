@@ -1,6 +1,6 @@
 //! Which of Wuji's three save trailers a commit lacks (check 2).
 
-use oplog::{WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
+use wuji_types::{WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
 
 /// oplog keeps the request key to itself, so its text is written here.
 const REQUEST_KEY: &str = "Wuji-Request";

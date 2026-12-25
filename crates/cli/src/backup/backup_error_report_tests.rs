@@ -6,9 +6,8 @@
 
 use std::path::PathBuf;
 
-use gitio::{GitError, Oid, PushRefusal};
 use land::BackupError;
-use oplog::{LockError, LockRecord, OpPhase, OpRecord, OpResult, OplogError};
+use wuji_types::{GitError, LockError, LockRecord, Oid, OpPhase, OpRecord, OpResult, OplogError, PushRefusal};
 
 use super::backup_error_report;
 use crate::report::{ExitCode, OutValue, Report};

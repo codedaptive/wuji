@@ -8,8 +8,7 @@ use std::path::PathBuf;
 use folders::plan::{BelowFloor, PlanError};
 use folders::record::RecordError;
 use folders::{FolderError, FolderKind, FolderRecord, SweepEstimate};
-use gitio::{GitError, Oid};
-use oplog::{LockError, OplogError};
+use wuji_types::{GitError, LockError, Oid, OplogError};
 
 use super::folder_refusal;
 use crate::report::{fill_next_words, shell_word_for, ExitCode};

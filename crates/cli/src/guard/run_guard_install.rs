@@ -2,8 +2,9 @@ use std::path::Path;
 
 use gitio::Git;
 use land::{check_chain, check_hooks_path, guard_chain_status, guard_install_chained, guard_status, read_guard_file};
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use wuji_system::System;
+use wuji_types::LockName;
 
 use super::{
     chain_report, guard_error_report, guard_in_place, guard_installed_report, guard_refs_for, hooks_path_report,

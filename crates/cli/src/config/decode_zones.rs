@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use oplog::JsonValue;
+use wuji_types::JsonValue;
 
 use super::{take_members, take_strings, ZoneConfig};
 

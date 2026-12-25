@@ -3,9 +3,8 @@
 //! MarkedRecord, OpRecord, RefMove and HistoryFilter and gitio's Oid::parse are used as plain data; oplog's
 //! history_matches is simple enough to use directly.
 
-use gitio::Oid;
-use oplog::{HistoryFilter, OpPhase, OpRecord, RefMove};
-use wuji_types::MarkedRecord;
+use oplog::HistoryFilter;
+use wuji_types::{MarkedRecord, Oid, OpPhase, OpRecord, RefMove};
 
 use super::matching_records;
 

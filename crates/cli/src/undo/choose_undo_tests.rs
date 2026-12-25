@@ -6,8 +6,7 @@
 //! Unit tests: undo_reason's is_resolve_step and done_record are pure and used directly.
 
 use ::join::JOIN_STATE;
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, OpResult, RefMove, ValuedRecord};
+use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove, ValuedRecord};
 
 use super::{choose_undo, UndoChoice, UndoStep};
 

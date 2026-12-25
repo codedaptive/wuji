@@ -1,4 +1,4 @@
-use gitio::{GitError, Oid};
+use wuji_types::{GitError, Oid};
 
 pub(crate) fn origin_tip(
     origin_branch: &str,

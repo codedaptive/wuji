@@ -8,7 +8,7 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
-use gitio::git_path;
+use wuji_types::git_path;
 
 use super::common_dir_from;
 

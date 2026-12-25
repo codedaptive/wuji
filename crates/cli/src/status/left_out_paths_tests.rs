@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gitio::StatusPaths;
+use wuji_types::StatusPaths;
 
 use super::left_out_paths;
 

@@ -2,7 +2,8 @@
 //! SPEC-cli 05/06: refresh --with joins Join merge, Folders merge record/cone, Gitio move and commit-files refusal.
 use super::fixture::GapFixture;
 use crate::support::{raw, ZONE};
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 use std::fs;
 
 #[test]

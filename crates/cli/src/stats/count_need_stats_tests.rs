@@ -5,8 +5,7 @@
 //! RefMove, folders' NeedLog and NeedRecord and gitio's Oid are plain data.
 
 use folders::{NeedLog, NeedRecord};
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, RefMove};
+use wuji_types::{Oid, OpPhase, OpRecord, RefMove};
 
 use super::{count_need_stats, NeedStats, ZoneCounts};
 

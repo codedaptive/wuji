@@ -9,7 +9,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 
 use super::parse_pending_commit;
 

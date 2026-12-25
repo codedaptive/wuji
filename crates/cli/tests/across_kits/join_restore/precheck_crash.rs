@@ -1,10 +1,11 @@
 // codechi:test rit
 use super::restore_support::{Scenario, REQUEST};
-use oplog::{KillPidProbe, OpPhase, PidProbe};
+use oplog::{KillPidProbe, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt};
 use testkit::{
     path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint,
 };
+use wuji_types::OpPhase;
 
 #[test]
 fn precheck_of_a_killed_resolves_own_finished_state_is_ok_then_undo_and_restore_succeed() {
@@ -23,7 +24,7 @@ fn precheck_of_a_killed_resolves_own_finished_state_is_ok_then_undo_and_restore_
     let output = run_with_kill_gate(&mut command, &r.common()).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
     let pid: u32 = fs::read_to_string(pid_file).unwrap().parse().unwrap();
-    assert_eq!(KillPidProbe.pid_state(pid), oplog::PidState::Dead);
+    assert_eq!(KillPidProbe.pid_state(pid), wuji_types::PidState::Dead);
     let leftover = r.state_bytes();
     let to = r.f.git.read_ref(REQUEST).unwrap().unwrap();
     assert_ne!(leftover, paused);

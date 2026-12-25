@@ -1,6 +1,7 @@
 //! undo_caller: who asks oplog for an undo, and why.
 
-use oplog::{OpCaller, OpRecord};
+use oplog::OpCaller;
+use wuji_types::OpRecord;
 
 use crate::undo_reason::undo_reason;
 

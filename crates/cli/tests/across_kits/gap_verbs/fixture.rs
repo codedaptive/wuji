@@ -1,7 +1,8 @@
 //! Binary-only setup over the existing disposable two-zone fixture, not a fake kit boundary.
 use crate::{json::{self, Report}, support::{fixture_partners::Partners, raw}};
-use gitio::{Git, Oid};
+use gitio::Git;
 use std::path::{Path, PathBuf};
+use wuji_types::Oid;
 
 pub struct GapFixture { pub f: Partners, pub zone: PathBuf, pub peer: PathBuf }
 impl GapFixture {

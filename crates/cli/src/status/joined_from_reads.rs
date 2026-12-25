@@ -1,6 +1,6 @@
 //! joined_from_reads: whether a request is joined to its zone, from read_branch_reads' answer.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{is_joined, BranchReads};
 

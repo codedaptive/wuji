@@ -2,7 +2,8 @@ use wuji_system::System;
 use std::path::Path;
 
 use folders::{read_recorded_base, FolderKind, FolderRecord};
-use gitio::{Git, GitError, Oid};
+use gitio::Git;
+use wuji_types::{GitError, Oid};
 
 /// Where the request at `tip` forks from `zone`: set_fork_point's recorded base for its `folder` (its record and git
 /// dir) when it gives one, else the merge base of `tip` and the zone tip. `zone_tip` is called only for that merge

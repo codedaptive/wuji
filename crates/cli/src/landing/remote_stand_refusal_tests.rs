@@ -2,8 +2,8 @@
 //! remote_stand_refusal: behind (at a commit, and absent) and diverged, each with its exit, outcome, lines, owner,
 //! next and fields, under the verb given.
 
-use gitio::Oid;
 use land::LandRefs;
+use wuji_types::Oid;
 
 use super::remote_stand_refusal;
 use crate::report::{ExitCode, OutValue, Report};

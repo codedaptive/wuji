@@ -1,8 +1,8 @@
 //! hotfix_refusal_report: the report of a `ccwuji publish-hotfix` that land refused under the evidence rule and its
 //! hotfix list (SPEC-land 10 and 11; SPEC-cli 06's publish-hotfix row).
 
-use gitio::Oid;
 use land::LandRefs;
+use wuji_types::Oid;
 
 use super::as_publish_hotfix;
 use crate::landing::{evidence_refusal_report, EvidenceRefusal};

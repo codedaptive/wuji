@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{paused_field, ZonePauseOutcome};
 use crate::report::OutValue;

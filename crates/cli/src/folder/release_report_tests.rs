@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
 use join::{ReleaseAnswer, RequestBase};
+use wuji_types::Oid;
 
 use super::release_report;
 use crate::report::{ExitCode, OutValue, Report};

@@ -2,8 +2,8 @@
 //! snapshot_failure_tests covers it with snapshot::SnapshotError's Display, exported and pure
 //! (so a unit test may use it).
 
-use oplog::OplogError;
 use snapshot::SnapshotError;
+use wuji_types::OplogError;
 
 use crate::lock::scoped_lock_report;
 use crate::report::{commit_signing_report, failure_report, repeat_head_refusal, Report};

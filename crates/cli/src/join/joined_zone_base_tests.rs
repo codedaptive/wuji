@@ -3,8 +3,7 @@
 //! tip, gives its zone move's old tip, or that new tip when the op has no zone move; any other last mover, a branch
 //! elsewhere and a request move with no old tip give none.
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, RefMove, ValuedRecord};
+use wuji_types::{Oid, OpPhase, OpRecord, RefMove, ValuedRecord};
 
 use super::joined_zone_base;
 

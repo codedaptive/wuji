@@ -3,7 +3,7 @@ use super::fixture::World;
 use crate::json::check;
 use crate::support::{raw, write};
 use folders::RecordedBase;
-use gitio::Oid;
+use wuji_types::Oid;
 use std::fs;
 use std::path::{Path, PathBuf};
 use wuji_system::System;

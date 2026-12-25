@@ -5,8 +5,7 @@
 use std::path::PathBuf;
 
 use folders::{FolderKind, FolderRecord};
-use gitio::Oid;
-use oplog::RefMove;
+use wuji_types::{Oid, RefMove};
 
 use super::{restore_refusal, FolderOnRef};
 use crate::report::{ExitCode, Report};

@@ -1,6 +1,6 @@
 //! The report of an op log refusal during `ccwuji restore`.
 
-use oplog::OplogError;
+use wuji_types::OplogError;
 
 use crate::lock::lock_report;
 use crate::report::{failure_report, next_word, ExitCode, Report};

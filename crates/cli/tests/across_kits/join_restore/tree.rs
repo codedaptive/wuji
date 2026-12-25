@@ -1,7 +1,7 @@
 use super::oid::oid;
 use super::support::Fixture;
-use gitio::Oid;
 use testkit::{raw_git, RawGitOpts};
+use wuji_types::Oid;
 
 pub(super) fn tree(f: &Fixture, changes: &[(&str, &[u8])]) -> Oid {
     let opts = RawGitOpts {

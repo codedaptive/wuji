@@ -1,4 +1,4 @@
-use oplog::{LockError, LockRecord};
+use wuji_types::{LockError, LockRecord};
 
 use crate::report::{failure_report, ExitCode, OutValue, Report};
 

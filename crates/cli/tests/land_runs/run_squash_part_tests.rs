@@ -28,7 +28,7 @@ fn refs(root: &Path) -> (Option<String>, String) {
 
 fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
-    let root = gitio::git_path(&repo.path.canonicalize().unwrap());
+    let root = wuji_types::git_path(&repo.path.canonicalize().unwrap());
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([("a".into(), ZoneConfig { paths: vec!["src/a".into()] })]),
@@ -215,11 +215,11 @@ fn squash_part_reorder_conflict_names_dependency_and_moves_nothing() {
     assert_eq!(refs(&root), before);
 }
 
-fn lock_case(name: oplog::LockName) {
+fn lock_case(name: wuji_types::LockName) {
     let (_repo, root) = repo();
     commit(&root, "r1", "src/a/x", "first\nsecond\nthird\n");
     commit(&root, "r2", "src/a/y", "held\n");
-    let holder = oplog::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "squash-part-holder".into(), since: 123 };
+    let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "squash-part-holder".into(), since: 123 };
     crate::support::join_wait(&root.join(".git"), 0);
     let held = oplog::acquire_lock(&root.join(".git"), &name, &holder, &oplog::KillPidProbe).unwrap();
     let before = refs(&root);
@@ -229,5 +229,5 @@ fn lock_case(name: oplog::LockName) {
     oplog::release_lock(&held).unwrap();
 }
 
-#[test] fn squash_part_land_lock_busy() { lock_case(oplog::LockName::Land); }
-#[test] fn squash_part_join_lock_busy() { lock_case(oplog::LockName::Join("a".into())); }
+#[test] fn squash_part_land_lock_busy() { lock_case(wuji_types::LockName::Land); }
+#[test] fn squash_part_join_lock_busy() { lock_case(wuji_types::LockName::Join("a".into())); }

@@ -20,7 +20,7 @@ fn set_aside_remove_failed_lock_release_and_sweep() {
     use std::path::Path;
 
     let f = Fixture::new(false);
-    let lock = oplog::lock_path(&f.common, &oplog::LockName::Join("core".into())).unwrap();
+    let lock = oplog::lock_path(&f.common, &wuji_types::LockName::Join("core".into())).unwrap();
     let out = f.run_lock_lost(&f.repo.path, &["folder", "remove", f.request.to_str().unwrap()], &lock);
     let report = json::check(out, "folder", 5, "failed");
     let object = report.object("set_aside_left");
@@ -43,7 +43,7 @@ fn set_aside_remove_failed_lock_release_and_sweep() {
     assert_eq!(f.git.read_ref("refs/heads/req/core/task").unwrap(), None);
     assert_eq!(f.git.read_ref(&folders::plan::snap_ref("core", "task").unwrap()).unwrap(), None);
 
-    let folders_lock = oplog::lock_path(&f.common, &oplog::LockName::Folders).unwrap();
+    let folders_lock = oplog::lock_path(&f.common, &wuji_types::LockName::Folders).unwrap();
     let out = f.run_lock_lost(&f.repo.path, &["sweep"], &folders_lock);
     let sweep = json::check(out, "sweep", 5, "failed");
     assert_eq!(sweep.strings("lines"), &[

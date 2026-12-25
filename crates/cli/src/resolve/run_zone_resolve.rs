@@ -2,10 +2,11 @@ use wuji_system::System;
 use std::path::PathBuf;
 
 use folders::{widen_waiting, FolderError};
-use gitio::{Git, GitError};
+use gitio::Git;
 use land::{resolve_zone_replay, ZoneMove, ZoneResolveError, ZoneResolved};
 use oplog::KillPidProbe;
 use snapshot::{folder_saved_state, SnapshotTarget};
+use wuji_types::GitError;
 
 use super::{bring_resolved_folder, zone_resolve_error_report, zone_resolve_report};
 use crate::after_publish::read_named_zones;

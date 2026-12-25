@@ -31,7 +31,7 @@ fn request_sides_receipts_and_configured_table_union() {
         f.command(&f.repo.path, &["--json", "--actor", "harness", "folder", "request", "core", request,
             path.to_str().unwrap(), "--paths", "src/core", "web", "validation", "jin.toml", "--with", partner])
     };
-    let verify = |request: &str, partner: &str, tip: &gitio::Oid| {
+    let verify = |request: &str, partner: &str, tip: &wuji_types::Oid| {
         let report = json::check(cut(request, partner), "folder", 0, "made");
         assert_eq!(report.strings("settled"), &[RECEIPT]);
         let base = f.tip(&format!("refs/heads/req/core/{request}"));

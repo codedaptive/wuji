@@ -1,8 +1,7 @@
 //! The report of the op log refusing or failing the op that moves zone/<zone> to a zone folder's new commit, in the
 //! cli's own words. run_commit_files_zone calls it for apply_protected's error.
 
-use gitio::Oid;
-use oplog::{LockError, OplogError};
+use wuji_types::{LockError, Oid, OplogError};
 
 use crate::landing::protected_refusal;
 use crate::lock::scoped_lock_report;

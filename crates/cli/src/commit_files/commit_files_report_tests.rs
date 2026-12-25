@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::commit_files_report;
 use crate::report::{ExitCode, OutValue, Report};

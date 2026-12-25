@@ -5,8 +5,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
-use oplog::{LockError, LockRecord, OplogError};
+use wuji_types::{LockError, LockRecord, Oid, OplogError};
 
 use super::restore_error_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};

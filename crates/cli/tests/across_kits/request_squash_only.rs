@@ -4,8 +4,9 @@ use crate::{
     json::check,
     support::{write, ZONE},
 };
-use gitio::{Git, Oid};
+use gitio::Git;
 use std::{fs, path::Path};
+use wuji_types::Oid;
 
 const ORIGIN: &str = "refs/heads/main";
 const INTEGRATION: &str = "refs/heads/integration";

@@ -2,8 +2,9 @@ use std::path::Path;
 use std::time::Duration;
 
 use folders::{move_folder_with_receipts, FolderError};
-use gitio::{Git, Oid};
+use gitio::Git;
 use wuji_api::LogOps;
+use wuji_types::Oid;
 
 use crate::config::{with_receipts, Config};
 use crate::lock::folder_wait;

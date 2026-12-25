@@ -13,7 +13,7 @@
 //! (`GitError::unavailable_reason`, a git found that would not start), the line ends with it as the cause, so a
 //! refused start is told from a missing git. cli asks gitio for the reason and never reads stderr itself.
 
-use gitio::{GitError, Version};
+use wuji_types::{GitError, Version};
 
 use crate::report::{failure_report, ExitCode, Report};
 

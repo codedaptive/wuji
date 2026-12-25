@@ -4,9 +4,8 @@
 
 use std::path::PathBuf;
 
-use gitio::GitError;
 use land::EvidenceError;
-use oplog::{LockError, LockRecord, OplogError};
+use wuji_types::{GitError, LockError, LockRecord, OplogError};
 
 use super::evidence_error_report;
 use crate::report::{ExitCode, OutValue};

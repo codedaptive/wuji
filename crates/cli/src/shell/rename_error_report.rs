@@ -2,7 +2,7 @@
 //! refs step returned a RenameError.
 //! Unit tests: shell/rename_error_report_tests. The ZIT crates/cli/tests/rename_runs covers BothFolders end to end.
 
-use oplog::{OplogError, RenameError};
+use wuji_types::{OplogError, RenameError};
 
 use crate::lock::scoped_lock_report;
 use crate::report::{failure_report, next_word, ExitCode, OutValue, Report};

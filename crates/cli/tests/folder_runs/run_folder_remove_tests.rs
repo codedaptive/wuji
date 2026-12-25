@@ -20,8 +20,9 @@ use std::process::{Command, Output, Stdio};
 use wuji_system::System;
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::{FolderSetup, SweepEstimate};
-use gitio::{Git, Oid};
-use oplog::{KillPidProbe, OpRecord};
+use gitio::Git;
+use wuji_types::{Oid, OpRecord};
+use oplog::KillPidProbe;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 use std::time::Duration;
 
@@ -121,7 +122,7 @@ fn member(output: &Output, key: &str) -> String {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let tag = format!("\"{key}\":\"");
     let at = stdout.find(&tag).unwrap_or_else(|| panic!("no {key} in: {stdout}")) + tag.len();
-    oplog::parse_json_string(&stdout, at).unwrap().0
+    wuji_types::parse_json_string(&stdout, at).unwrap().0
 }
 
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
@@ -145,14 +146,14 @@ fn listed_path(git: &Git, branch: &str) -> PathBuf {
 #[test]
 fn remove_is_busy_while_the_folders_lock_is_held_and_removes_once_released() {
     let fx = Fixture::new();
-    let holder = oplog::LockRecord {
+    let holder = wuji_types::LockRecord {
         start: None,
         pid: std::process::id(),
         host: oplog::host_name().unwrap(),
         key: "folder-remove-held".into(),
         since: 1700000000,
     };
-    let lock = oplog::acquire_lock(&fx.common, &oplog::LockName::Folders, &holder, &KillPidProbe).unwrap();
+    let lock = oplog::acquire_lock(&fx.common, &wuji_types::LockName::Folders, &holder, &KillPidProbe).unwrap();
     let remove = || command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
         .args(["folder", "remove", fx.request.to_str().unwrap(), "--json", "--actor", ACTOR])
         .env("WUJI_FOLDERS_WAIT_SECS", "0").output().unwrap();
@@ -586,11 +587,11 @@ fn force_remove_unreachable_folder_changes_nothing() {
 #[test]
 fn force_remove_with_join_lock_held_changes_nothing() {
     let fx = Fixture::new();
-    let record = oplog::LockRecord {
+    let record = wuji_types::LockRecord {
         start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "held-by-test".into(), since: 1,
     };
     crate::support::join_wait(&fx.common, 0);
-    let lock = oplog::acquire_lock(&fx.common, &oplog::LockName::Join("core".into()), &record, &KillPidProbe).unwrap();
+    let lock = oplog::acquire_lock(&fx.common, &wuji_types::LockName::Join("core".into()), &record, &KillPidProbe).unwrap();
     let before = ops(&fx.common).len();
     let out = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
         .args(["--actor", ACTOR, "--json", "folder", "remove", fx.request.to_str().unwrap(), "--force"])

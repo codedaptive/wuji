@@ -2,7 +2,8 @@ use std::path::Path;
 
 use folders::ConeSet;
 use gitio::Git;
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
+use wuji_types::LockName;
 
 use super::{cone_not_a_folder, folder_kind_refusal, widen_narrow_report};
 use crate::context::{context_report, read_folder_context, ContextError, FolderContext};

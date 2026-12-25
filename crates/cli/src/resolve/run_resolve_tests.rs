@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use folders::{FolderKind, FolderRecord};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::run_resolve;
 use crate::args::{find_verb, ParsedArgs};

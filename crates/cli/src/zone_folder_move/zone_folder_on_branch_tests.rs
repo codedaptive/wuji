@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Worktree;
+use wuji_types::Worktree;
 
 use super::zone_folder_on_branch;
 

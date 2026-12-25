@@ -1,6 +1,6 @@
 //! item_json: One report item as a JSON object.
 
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 use super::InstallItem;
 

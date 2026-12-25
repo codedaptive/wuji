@@ -1,7 +1,7 @@
 //! evidence_error_report: the answer of `ccwuji evidence add` when land's record_evidence refused or failed.
 
 use land::EvidenceError;
-use oplog::OplogError;
+use wuji_types::OplogError;
 
 use crate::lock::lock_report;
 use crate::report::{commit_signing_report, failure_report, ExitCode, Report};

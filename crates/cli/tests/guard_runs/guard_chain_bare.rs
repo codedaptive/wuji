@@ -22,7 +22,7 @@ fn set_chain(bare: &Path, chain: &str) {
     let text = fs::read_to_string(&config).unwrap();
     assert_eq!(text, "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n");
     let mut value = String::new();
-    oplog::write_json_string(&mut value, chain);
+    wuji_types::write_json_string(&mut value, chain);
     fs::write(config, format!("{},\"chain\":{value}}}\n", text.trim_end().strip_suffix('}').unwrap())).unwrap();
 }
 

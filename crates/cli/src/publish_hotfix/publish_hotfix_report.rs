@@ -3,8 +3,8 @@
 
 use std::path::Path;
 
-use gitio::Oid;
 use land::{HotfixOutcome, LandRefs};
+use wuji_types::Oid;
 
 use crate::integration_folder::integration_folder_line;
 use crate::report::{next_word, ExitCode, OutValue, Report};

@@ -1,4 +1,4 @@
-use oplog::{parse_json, JsonError, JsonValue};
+use wuji_types::{parse_json, JsonError, JsonValue};
 
 use super::{
     decode_evidence, decode_formatter, decode_zones, take_members, take_name, take_number, take_strings, Config, ConfigError,

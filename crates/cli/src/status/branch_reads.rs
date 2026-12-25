@@ -1,8 +1,8 @@
 //! BranchReads: what read_branch_reads reads about a request or attempt folder's branch, its zone and its tree.
 //! A bare type; joined_from_reads_tests builds it.
 
-use gitio::Oid;
 use snapshot::SavedState;
+use wuji_types::Oid;
 
 /// The folder's branch as a full ref (`branch_ref`) and its tip (`branch_tip`); the zone branch's tip (`zone_tip`);
 /// whether the zone holds the branch tip (`request_in_zone`); folder_saved_state's answer for the folder (`saved`,

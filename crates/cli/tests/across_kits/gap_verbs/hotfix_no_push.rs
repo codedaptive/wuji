@@ -3,8 +3,7 @@
 //! Public Oplog opens the durable remote intent; no fabricated result and no kill/sleep/platform restriction.
 use crate::{evidence::Guarded, support::write_fixture_rule};
 use gitio::Git;
-use oplog::{Op, RefMove};
-use wuji_types::RemoteIntentOutcome;
+use wuji_types::{Op, RefMove, RemoteIntentOutcome};
 
 #[test]
 fn hotfix_no_push_refuses_an_open_hotfix_intent_without_changing_state_then_push_on_can_finish() {
@@ -32,7 +31,7 @@ fn hotfix_no_push_refuses_an_open_hotfix_intent_without_changing_state_then_push
     let log = oplog::read_marked_log(&g.h.f.common).unwrap().records;
     let intent = log.iter().find(|item| item.record.op_id == op.op_id).unwrap();
     assert_eq!(intent.remote.as_deref(), Some("origin"));
-    assert_eq!(intent.record.phase, oplog::OpPhase::Intent);
+    assert_eq!(intent.record.phase, wuji_types::OpPhase::Intent);
     assert_eq!(intent.record.moves, op.moves);
     let before = g.observe();
     let refused = g.app(&["publish-hotfix", fix.as_str(), "--no-push"], 3, "refused");

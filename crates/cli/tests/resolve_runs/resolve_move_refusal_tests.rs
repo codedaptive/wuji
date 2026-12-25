@@ -9,7 +9,7 @@ fn resolve_move_refusal_names_zone_changed_path_and_snapshot_that_keeps_local_wo
     let state_before = fs::read_to_string(&r.state).unwrap();
     let state_before = state_before.strip_suffix('\n').expect("state file's trailing newline").to_string();
     let literal = f.commit(&r.old, &[("src/file", b"chosen resolution\n")], "literal resolution\n");
-    let blob = |oid: &gitio::Oid| String::from_utf8(raw(&f.git, &["rev-parse", &format!("{oid}:src/file")])).unwrap().trim().to_string();
+    let blob = |oid: &wuji_types::Oid| String::from_utf8(raw(&f.git, &["rev-parse", &format!("{oid}:src/file")])).unwrap().trim().to_string();
     let key = format!("{}-{}-{}", blob(&f.base), blob(&r.zone), blob(&r.old));
     let report = f.report(&["--json", "resolve"], "resolve", 3, "refused"); let new = f.head();
     assert_eq!(raw(&f.local(), &["write-tree"]), format!("{}\n", f.git.commit_info(&r.old).unwrap().tree).as_bytes());
@@ -44,7 +44,7 @@ fn resolve_move_refusal_names_zone_changed_path_and_snapshot_that_keeps_local_wo
     let valued = oplog::read_valued_log(&f.common).unwrap();
     let folder_value = ("folder_tree".to_string(), expected_tree.as_str().to_string());
     // Pin the bases and the one conflicting path's remembered resolution on intent and done.
-    let base = |oid: &gitio::Oid| format!("{{\"base\":\"{oid}\",\"partners\":[]}}");
+    let base = |oid: &wuji_types::Oid| format!("{{\"base\":\"{oid}\",\"partners\":[]}}");
     let expected = vec![folder_value, ("join_state".to_string(), state_before),
         ("base_before".to_string(), base(&f.base)), ("base_after".to_string(), base(&r.zone)),
         (format!("resolution {key}"), format!("none {}", blob(&literal)))];
@@ -68,7 +68,7 @@ fn resolve_move_refusal_names_zone_changed_path_and_snapshot_that_keeps_local_wo
     assert_eq!(raw(&f.local(), &["write-tree"]), format!("{}\n", f.git.commit_info(&new).unwrap().tree).as_bytes());
     assert!(raw(&f.local(), &["status", "--porcelain"]).is_empty());
     let records = f.records();
-    let first_snapshot = records[start..].iter().find(|r| r.kind == "snapshot" && r.phase == oplog::OpPhase::Done).unwrap();
+    let first_snapshot = records[start..].iter().find(|r| r.kind == "snapshot" && r.phase == wuji_types::OpPhase::Done).unwrap();
     assert_eq!(f.blob(&first_snapshot.moves[0].new, "sub/keep"), b"keep\n");
     assert_eq!(f.blob(&first_snapshot.moves[0].new, "src/file"), b"chosen resolution\n");
     assert_eq!(f.blob(&snap, "sub/keep"), b"local obstruction must survive\n");

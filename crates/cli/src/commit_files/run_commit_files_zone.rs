@@ -3,9 +3,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use folders::read_zone_merge;
-use gitio::{Git, Oid};
-use oplog::{ApplyOutcome, KillPidProbe, LockName, RefMove};
-use wuji_types::{CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
+use gitio::Git;
+use oplog::KillPidProbe;
+use wuji_types::{ApplyOutcome, CommitPathsError, CommitPathsFailure, CommitPathsOutcome, LockName, Oid, RefMove};
 
 use super::tip_for_commit::tip_for_commit;
 use super::write_pending_commit::write_pending_commit;

@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use oplog::{LockError, LockRecord};
+use wuji_types::{LockError, LockRecord};
 
 use super::{busy_lock_report, NOTHING_SET_ASIDE};
 use crate::report::{ExitCode, OutValue, Report};

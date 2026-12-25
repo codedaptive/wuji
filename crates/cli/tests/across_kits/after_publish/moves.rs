@@ -60,7 +60,7 @@ fn refused_pre_replay_folder_is_found_in_done_op_history_on_a_current_repeat() {
     let refused = w.after(3, "folder-not-moved"); let tip = w.tip("b");
     assert_eq!(refused.strings("moved"), &["core", "b"]); assert_eq!(w.folder_state(&w.b), preserved);
     assert_ne!(w.s.f.git.merge_base(&old, &tip).unwrap(), Some(old.clone()));
-    assert!(w.s.f.records().iter().any(|record| record.phase == oplog::OpPhase::Done && record.moves.iter().any(|m| m.refname == "refs/heads/zone/b" && m.old.as_ref() == Some(&old) && m.new == tip)));
+    assert!(w.s.f.records().iter().any(|record| record.phase == wuji_types::OpPhase::Done && record.moves.iter().any(|m| m.refname == "refs/heads/zone/b" && m.old.as_ref() == Some(&old) && m.new == tip)));
     let saved = w.s.f.root.join("owner-obstruction"); fs::rename(w.b.join("src/file"), &saved).unwrap();
     crate::support::write(&w.b, "src/file", b"base\n"); let before = w.store();
     let repeated = w.after(0, "after-published");
@@ -84,7 +84,7 @@ fn held_value_r1_revert(whole: bool) {
     let w = World::new(); let held = w.core(&[("src/file", b"held value\n")]);
     w.core(&[("src/file", b"latest value\n"), ("src/later", b"later join\n")]);
     let (_, origin) = w.publish(); w.after(0, "after-published");
-    assert!(w.s.f.records().iter().any(|r| r.phase == oplog::OpPhase::Done && r.moves.iter().any(|m| m.refname == "refs/heads/zone/core" && m.new == held)));
+    assert!(w.s.f.records().iter().any(|r| r.phase == wuji_types::OpPhase::Done && r.moves.iter().any(|m| m.refname == "refs/heads/zone/core" && m.new == held)));
     if whole { raw(&w.git(&w.s.f.zone), &["read-tree", "-m", "-u", origin.as_str(), held.as_str()]); }
     else { raw(&w.git(&w.s.f.zone), &["restore", "--source", held.as_str(), "--staged", "--worktree", "--", "src/file"]); }
     let before = w.store(); let folder = w.folder_state(&w.s.f.zone);

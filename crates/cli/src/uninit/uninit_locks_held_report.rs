@@ -1,4 +1,4 @@
-use oplog::LockError;
+use wuji_types::LockError;
 
 use super::{uninit_steps_lines, UninitRemoval};
 use crate::lock::lock_report_ran;

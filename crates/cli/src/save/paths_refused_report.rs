@@ -1,8 +1,8 @@
 //! paths_refused_report: the report of a save or a join the save rule refused (snapshot's SaveError::PathsRefused;
 //! SPEC-cli 02, "What may be saved" and join by the same rule). paths_refused_report_tests covers it.
 
-use oplog::write_json_string;
 use snapshot::RefusedPath;
+use wuji_types::write_json_string;
 
 use crate::report::{with_moved_first, ExitCode, OutValue, Report};
 

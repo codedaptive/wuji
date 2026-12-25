@@ -5,7 +5,8 @@
 //! to a commit without the publish evidence refused with the local origin unmoved.
 use super::fixture::Landing;
 use crate::json::{check, Report};
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 
 const MAIN: &str = "refs/heads/main";
 

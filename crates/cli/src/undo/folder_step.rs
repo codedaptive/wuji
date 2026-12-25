@@ -1,7 +1,7 @@
 use ::join::{put_back_resolutions, restore_join_state, RestoredJoin};
-use oplog::ValuedRecord;
 use wuji_api::LogOps;
 use wuji_system::System;
+use wuji_types::ValuedRecord;
 
 use super::set_index_to_branch::set_index_to_branch;
 use super::{restore_failed_report, with_kept_resolutions, UndoStep};

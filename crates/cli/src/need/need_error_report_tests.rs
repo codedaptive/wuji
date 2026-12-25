@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use folders::plan::PlanError;
 use folders::FolderError;
-use oplog::{LockError, LockRecord, OplogError};
+use wuji_types::{LockError, LockRecord, OplogError};
 
 use super::need_error_report;
 use crate::report::{ExitCode, OutValue, Report};

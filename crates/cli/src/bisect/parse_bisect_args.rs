@@ -4,8 +4,8 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use gitio::Oid;
 use land::TestCommand;
+use wuji_types::Oid;
 
 use super::BisectArgs;
 

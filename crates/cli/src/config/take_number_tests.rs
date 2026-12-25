@@ -1,7 +1,7 @@
 // codechi:test rit
 //! take_number: a number, or a refusal naming the key.
 
-use oplog::JsonValue as V;
+use wuji_types::JsonValue as V;
 
 use super::take_number;
 

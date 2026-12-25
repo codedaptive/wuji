@@ -1,6 +1,6 @@
 //! move_stalled: whether a pending folder move is one a kill or a refused move left undone.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// True only when the folder's index tree is known, is not the new tip's tree, and is still where the move started:
 /// the old tip's tree `old_tree`, or the op's recorded `folder_tree` when the move carried one. An index

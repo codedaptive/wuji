@@ -1,8 +1,8 @@
 //! evidence_list_report: the answer of `ccwuji evidence list`: a commit's evidence, then what the config's rule still
 //! needs for it (SPEC-cli 06; SPEC-land 10 "The rule").
 
-use gitio::Oid;
 use land::{evidence_items_text, EvidenceEntry, EvidenceGap, EvidenceRule};
+use wuji_types::Oid;
 
 use super::record_value;
 use crate::landing::{evidence_names_text, NO_EVIDENCE_REQUIRED, NO_RULE_NEXT, NO_RULE_SET};

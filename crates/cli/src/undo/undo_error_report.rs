@@ -2,7 +2,7 @@
 //! words: no arm prints oplog's Display or an inner git or io error's, except that lock_report prints a lock error it
 //! has no words for (any other lock error) through its own, and StepRefused prints its step's why as the step gave it.
 
-use oplog::OplogError;
+use wuji_types::OplogError;
 
 use crate::lock::scoped_lock_report;
 use crate::report::{failure_report, ExitCode, Report};

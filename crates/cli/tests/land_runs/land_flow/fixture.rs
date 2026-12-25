@@ -1,10 +1,11 @@
 //! Real-object setup shared by the land_flow tests; never used against an existing repository.
 use crate::{json::{check, Report}, require_none_rule::require_none_rule, support::{raw, with_land_log, write, write_fixture_rule, Fixture, ZONE}};
-use gitio::{Git, Oid};
+use gitio::Git;
 use land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash, SquashAnswer};
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use std::{fs, path::{Path, PathBuf}, process::{Command, Output}};
 use wuji_system::System;
+use wuji_types::{LockName, Oid};
 
 /// The last line of every land and publish answer under the fixtures' rule with both lists empty (SPEC-land 10).
 pub const NO_EVIDENCE: &str = "no evidence required by this repository's rule";

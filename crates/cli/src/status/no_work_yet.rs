@@ -1,6 +1,6 @@
 //! no_work_yet: whether a folder holds no work of its own yet.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::is_saved;
 

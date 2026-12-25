@@ -10,8 +10,7 @@
 use std::path::PathBuf;
 
 use folders::FolderError;
-use gitio::Oid;
-use oplog::{LockError, LockRecord, OplogError};
+use wuji_types::{LockError, LockRecord, Oid, OplogError};
 
 use super::move_refusal_report;
 use crate::report::{ExitCode, OutValue, Report};

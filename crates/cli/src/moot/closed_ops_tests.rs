@@ -1,7 +1,7 @@
 // codechi:test rit
 //! closed_ops: Done is "done", Failed "rolled-back", an Intent left out, in the records' order.
 
-use oplog::{OpPhase, OpRecord};
+use wuji_types::{OpPhase, OpRecord};
 
 use super::closed_ops;
 

@@ -2,7 +2,7 @@
 //! verdict can depend on it. A bare type; decide_with_intent_tests exercises it.
 
 use land::{EvidenceRule, HotfixRule, OriginEvidence, RefFacts};
-use oplog::RefMove;
+use wuji_types::RefMove;
 
 /// `moves`: the open intent's moves WUJI_OP names (None when it is unset or names no open intent). `rule`: the
 /// config's evidence rule (None when the config has none, there is no config, or `evidence` is empty or all pack-refs

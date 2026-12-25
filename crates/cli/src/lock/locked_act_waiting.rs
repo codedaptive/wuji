@@ -2,7 +2,8 @@ use std::path::Path;
 use std::time::Duration;
 
 use gitio::Git;
-use oplog::{recover, with_lock_notifying, HeldLockError, LockName, LockRequest, PidProbe};
+use oplog::{recover, with_lock_notifying, LockRequest, PidProbe};
+use wuji_types::{HeldLockError, LockName};
 
 use super::{busy_lock_report, lock_report, oplog_report};
 use crate::moot::note_recovered;

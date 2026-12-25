@@ -4,7 +4,8 @@ use std::path::Path;
 use folders::read_zone_merge;
 use gitio::Git;
 use join::PartnerName;
-use oplog::{read_op_log, KillPidProbe, LockName};
+use oplog::{read_op_log, KillPidProbe};
+use wuji_types::LockName;
 
 use super::{
     read_folder_at, refresh_folder_refusal, refresh_not_a_folder, refresh_onto_merge, refresh_plain,

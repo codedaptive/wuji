@@ -2,7 +2,7 @@
 use std::path::PathBuf;
 
 use folders::{DiskReport, FolderDisk, FolderKind, FolderRecord, GoneEvidence, SkipKind, SkippedFolder, SweepEstimate, UnsavedCounts};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{disk_report, FolderHolds, JoinedAnswer};
 use crate::report::{ExitCode, OutValue, Report};

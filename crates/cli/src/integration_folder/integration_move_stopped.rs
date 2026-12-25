@@ -1,6 +1,6 @@
 //! integration_move_stopped: whether the integration folder is where a stopped run left it.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// True only when integration has moved past `old` (`tip` is not `old`) and the folder's index tree is still
 /// `old_tree`, the tree of `old`: the op moved the branch and the folder never followed. An index at any other tree

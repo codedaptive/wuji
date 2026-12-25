@@ -16,7 +16,8 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{read_marked_log, OpRecord};
+use oplog::read_marked_log;
+use wuji_types::OpRecord;
 
 use super::{encoded_records, log_filters, log_report, matching_records};
 use crate::args::{usage_report, UsageError};

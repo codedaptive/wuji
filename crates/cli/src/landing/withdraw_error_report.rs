@@ -1,6 +1,5 @@
-use gitio::Oid;
 use land::{SquashError, WithdrawError};
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::{landing_refusal, landing_state_error_report, oplog_failure_report, squash_error_report};
 use crate::report::{failure_report, next_word, Report};

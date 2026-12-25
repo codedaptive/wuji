@@ -4,11 +4,11 @@ use ::join::{paused_join, release_partners_settling, ReleaseAnswer};
 use folders::plan::request_branch;
 use folders::{attempts_left, FolderError};
 use gitio::Git;
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use snapshot::{SaveError, SaveRule, SnapshotTarget};
 use wuji_api::LogOps;
 use wuji_system::System;
-use wuji_types::Settled;
+use wuji_types::{LockName, Settled};
 
 use super::{
     folder_error_report, folder_kind_refusal, move_folder_with_config, release_paths_refused_next,

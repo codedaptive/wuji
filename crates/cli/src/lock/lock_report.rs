@@ -1,4 +1,4 @@
-use oplog::LockError;
+use wuji_types::LockError;
 
 use super::lock_report_ran;
 use crate::report::Report;

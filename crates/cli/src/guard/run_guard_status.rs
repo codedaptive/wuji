@@ -22,8 +22,9 @@ use std::path::Path;
 
 use gitio::Git;
 use land::{guard_chain_status, guard_status};
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use wuji_system::System;
+use wuji_types::LockName;
 
 use super::{guard_error_report, guard_refs_for, guard_state_report, with_chain};
 use crate::config::Config;

@@ -2,7 +2,7 @@
 //! CLI run_snapshot -> actual Snapshot formatted/capped sparse capture -> Git refs/trees and Oplog.
 use super::fixture::*;
 use crate::support::{raw, write, SNAP};
-use gitio::Oid;
+use wuji_types::Oid;
 use std::fs;
 
 #[test]

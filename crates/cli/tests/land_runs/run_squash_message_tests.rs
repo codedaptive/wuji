@@ -7,8 +7,7 @@
 
 use crate::json::{check, Report};
 use crate::support::{raw, Fixture, ZONE};
-use gitio::Oid;
-use oplog::{WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY};
+use wuji_types::{Oid, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY};
 
 const SQUASH_CORE: &str = "refs/wuji/squash/core";
 const TEXT: &str = "Land the core change\n\nIt carries request r1's work.";

@@ -1,6 +1,6 @@
 //! The git read ccwuji would-merge's answer replaces.
 
-use gitio::{BaselineQuery, Oid};
+use wuji_types::{BaselineQuery, Oid};
 
 /// `git log -p refs/heads/<integration_branch>..<commit>` over the whole tree (no paths): the squash's commits not
 /// yet on the integration branch, which land's would_merge_settling merges into.

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use gitio::Oid;
 use land::{SquashAnswer, SquashRequestAnswer};
+use wuji_types::Oid;
 
 use super::squash_report;
 use crate::landing::landing_refusal;

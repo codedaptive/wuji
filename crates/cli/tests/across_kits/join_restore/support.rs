@@ -1,14 +1,14 @@
 use super::oid::oid;
-use gitio::{Git, Oid};
+use gitio::Git;
 use join::JoinAnswer;
-use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
+use oplog::{with_lock, KillPidProbe};
 use std::{
     ffi::OsString,
     fs,
     path::{Path, PathBuf},
 };
 use testkit::{raw_git, RawGitOpts, TestRepo};
-use wuji_types::JoinRunError;
+use wuji_types::{HeldLockError, JoinRunError, LockName, Oid};
 
 const REQUEST: &str = "refs/heads/requests/rit";
 const FILES: [&str; 5] = [

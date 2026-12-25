@@ -1,10 +1,11 @@
 use std::path::Path;
 
 use folders::{force_remove_set_aside, Dropped, FolderError, FolderKind, FolderRecord, Presence, Removed};
-use gitio::{Git, Worktree};
-use oplog::{KillPidProbe, LockName};
+use gitio::Git;
+use oplog::KillPidProbe;
 use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
 use wuji_system::System;
+use wuji_types::{LockName, Worktree};
 
 use super::{
     branch_tip_tree, folder_removed_report, force_removed_report, force_saved_state_failure, not_removed_report,

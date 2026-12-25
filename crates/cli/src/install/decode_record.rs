@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use oplog::{parse_json, JsonError, JsonValue};
+use wuji_types::{parse_json, JsonError, JsonValue};
 
 use super::RecordItem;
 

@@ -1,9 +1,9 @@
 use folders::FolderError;
-use gitio::IndexTreeError;
 use ::join::paused_join;
 use snapshot::{snapshot_folder, SnapshotError};
 use wuji_api::LogOps;
 use wuji_system::System;
+use wuji_types::IndexTreeError;
 
 use super::{
     finished_by_paused_join, follow_index, index_back_to_old_tip, index_back_tree, move_refusal_report, moved_before,

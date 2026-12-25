@@ -1,7 +1,8 @@
 use folders::attempts::attempts_of;
-use gitio::{Git, GitError};
+use gitio::Git;
 use snapshot::{folder_saved_state, SnapshotTarget};
 use wuji_system::System;
+use wuji_types::GitError;
 
 use super::attempt_snapshot_failure;
 use crate::config::SnapshotSettings;

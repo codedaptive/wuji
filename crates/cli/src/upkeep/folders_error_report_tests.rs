@@ -9,8 +9,7 @@ use std::path::PathBuf;
 
 use folders::record::RecordError;
 use folders::FolderError;
-use gitio::GitError;
-use oplog::{LockError, LockRecord, OplogError};
+use wuji_types::{GitError, LockError, LockRecord, OplogError};
 
 use super::folders_error_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};

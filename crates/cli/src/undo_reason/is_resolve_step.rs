@@ -3,7 +3,7 @@
 //! leaves the folder's files, so it is no pending folder move.
 
 use ::join::JOIN_STATE;
-use oplog::ValuedRecord;
+use wuji_types::ValuedRecord;
 
 /// True when `valued` is a "join-rebase" op with a value named JOIN_STATE, whatever its text. A plain join rebase,
 /// and a resolve written before JOIN_STATE was recorded, carry folder_tree only and are false.

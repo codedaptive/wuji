@@ -1,6 +1,6 @@
 //! version_text: The `--version` output: one line, no `next:`.
 
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 /// Plain "ccwuji <version> <commit>" and a newline, or the JSON object and a newline.
 pub fn version_text(version: &str, commit: &str, json: bool) -> String {

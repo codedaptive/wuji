@@ -1,7 +1,7 @@
 //! find_zone_old: the commit a zone folder stands on, found by its index's tree among the values its zone branch has
 //! held, and the partner merge its record names when ccwuji folder refresh brings it back from one.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::ZoneOld;
 

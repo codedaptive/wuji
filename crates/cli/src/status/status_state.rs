@@ -5,8 +5,8 @@
 use std::path::PathBuf;
 
 use ::join::PausedJoin;
-use gitio::StatusPaths;
 use snapshot::RefusedFile;
+use wuji_types::StatusPaths;
 
 use crate::join::PendingMove;
 

@@ -5,8 +5,9 @@ use std::path::{Path, PathBuf};
 
 use crate::json::{check, Report};
 use crate::support::{raw, write, Fixture, ZoneConfig, ZONE};
-use gitio::{Git, Oid};
-use oplog::{KillPidProbe, LockName, LockRecord};
+use gitio::Git;
+use oplog::KillPidProbe;
+use wuji_types::{LockName, LockRecord, Oid};
 
 /// A folder's index entries, its files' bytes by path, and all refs of the repository.
 type State = (Vec<u8>, Vec<(PathBuf, Vec<u8>)>, Vec<u8>);

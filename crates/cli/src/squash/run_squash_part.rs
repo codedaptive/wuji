@@ -2,9 +2,8 @@ use std::path::Path;
 
 use gitio::Git;
 use land::{SquashPart, SquashPartAnswer};
-use oplog::LockName;
 use wuji_system::System;
-use wuji_types::Settled;
+use wuji_types::{LockName, Settled};
 
 use super::squash_part_report;
 use crate::config::with_receipts;

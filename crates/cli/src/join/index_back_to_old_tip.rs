@@ -9,7 +9,8 @@
 
 use std::path::Path;
 
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 
 use crate::report::Report;
 

@@ -2,7 +2,7 @@
 use std::path::{Path, PathBuf};
 
 use folders::FolderError;
-use oplog::LockError;
+use wuji_types::LockError;
 
 use crate::folder::with_checkout_lines;
 use crate::report::{ExitCode, OutValue, Report};

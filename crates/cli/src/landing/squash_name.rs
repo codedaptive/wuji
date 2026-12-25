@@ -1,8 +1,7 @@
 //! SquashName: what a landing verb was told to read as a squash, a commit or a change ID.
 //! No sibling test: a bare type with no behaviour of its own.
 
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 /// A squash named by its commit, or by the change ID one squash ref under refs/wuji/squash/ carries.
 #[derive(Debug, Clone, PartialEq, Eq)]

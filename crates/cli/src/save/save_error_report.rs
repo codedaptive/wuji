@@ -1,5 +1,5 @@
-use oplog::{OpRecord, OpResult, OplogError, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
+use wuji_types::{OpRecord, OpResult, OplogError, WUJI_CHANGE_ID_KEY};
 
 use crate::lock::lock_report;
 use crate::report::{failure_report, head_refusal, ExitCode, Report};

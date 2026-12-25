@@ -1,8 +1,7 @@
 //! The words of `ccwuji would-merge` after its globals, read into the squash it asks about and the squashes each
 //! `--with` adds.
 
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::WouldMergeWords;
 use crate::landing::SquashName;

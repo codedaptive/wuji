@@ -1,9 +1,10 @@
 // codechi:test rit
 use std::path::PathBuf;
 
-use gitio::{GitError, Oid};
-use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
+use wuji_types::{
+    ChangeIdError, GitError, Oid, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY,
+};
 
 use super::snapshot_error_detail;
 

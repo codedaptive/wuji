@@ -8,8 +8,8 @@ use wuji_system::System;
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::plan::TRYSNAP_REF_PREFIX;
 use folders::{FolderSetup, SweepEstimate};
-use gitio::{Git, Oid};
-use oplog::OpRecord;
+use gitio::Git;
+use wuji_types::{Oid, OpRecord};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 #[cfg(unix)]
 use {

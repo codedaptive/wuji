@@ -16,8 +16,8 @@
 - Fold two hunks of one file into the two commits that own them — tests/save_join_runs/absorb.rs::absorb_folds_two_hunks_of_one_file_into_their_owners
 - Keep an executable file's 100755 mode in the commit it folds into — tests/save_join_runs/absorb.rs::absorb_preserves_executable_mode
 - Propagate a Git failure during verification without moving the request ref or logging an absorb record — tests/save_join_runs/absorb.rs::absorb_propagates_verification_git_failure_without_moving_or_logging
-- Leave all hunks of a commit emptied by replay and retry the rest — unreachable (absorb_rewrite.rs:34, reached only when replay_commit.rs:43 finds dropped_as_emptied.rs:11 true for a later commit that owns hunks): a hunk's home is the own commit that last made every line it touches, so no later commit changed the lines an earlier hunk folds; the running tip differs from the later commit's parent only at those lines, so replaying a later commit whose tree differs from its parent still carries its own change and never comes out as the running tip's tree, and where the changes adjoin the merge conflicts instead (absorb_rewrite.rs:35)
-- Skip a non-empty commit with no hunks that replay drops as emptied (absorb_rewrite.rs:33, replay_commit.rs:43, dropped_as_emptied.rs:11) — unreachable: the same reason as the row above, since it holds for every later commit, with or without hunks
+- Leave all hunks of a commit emptied by replay and retry the rest — unreachable (absorb_rewrite.rs:34, reached only when replay_commit.rs:42 finds wuji_types::dropped_as_emptied (crates/wuji-types/src/dropped_as_emptied.rs:9) true for a later commit that owns hunks): a hunk's home is the own commit that last made every line it touches, so no later commit changed the lines an earlier hunk folds; the running tip differs from the later commit's parent only at those lines, so replaying a later commit whose tree differs from its parent still carries its own change and never comes out as the running tip's tree, and where the changes adjoin the merge conflicts instead (absorb_rewrite.rs:35)
+- Skip a non-empty commit with no hunks that replay drops as emptied (absorb_rewrite.rs:33, replay_commit.rs:42, crates/wuji-types/src/dropped_as_emptied.rs:9) — unreachable: the same reason as the row above, since it holds for every later commit, with or without hunks
 - Leave the nearest earlier owner's hunks when no earlier hunk matches the replay conflict paths — unreachable: the running tree differs from the replayed commit's parent only at the paths of the earlier hunks, and Git reports a conflict only at a path both sides changed, so an earlier hunk always matches
 - Leave all the owner's hunks when none matches the fold conflict paths — unreachable: the fold's other side is T plus the owner's hunks, so it differs from T only at their paths, and a fold conflict always names one of them
 
@@ -37,3 +37,9 @@
 - A 4-digit pin shared by two commits on the partner zone is refused with exit 3 and nothing made — tests/folder_runs/partner_pin_abbrev_tests.rs::partner_pin_ambiguous_abbrev_refused
 - A lower-case 8-digit pin of the partner tip records the full 40-character tip — tests/folder_runs/partner_pin_abbrev_tests.rs::partner_pin_known_abbrev_made
 - An upper-case 8-digit pin of the partner tip records the full 40-character tip — tests/folder_runs/partner_pin_abbrev_tests.rs::partner_pin_known_abbrev_made
+
+## status
+
+- A listed folder whose read fails is skipped only when its presence is Gone; present, unreachable or unanswerable stays the read's error — src/folder_records/skip_gone_folder_tests.rs::skip_gone_folder_only_skips_a_confirmed_gone_folder
+- Status answers for the live peer's overlap when another listed peer folder is gone — tests/status_need_runs/status_gone_listed_tests.rs::status_reports_live_overlap_when_another_peer_folder_is_gone
+- A present peer folder whose record cannot be read refuses status with exit 5 — tests/status_need_runs/status.rs::status_corrupt_peer_record_fails_instead_of_claiming_no_overlap

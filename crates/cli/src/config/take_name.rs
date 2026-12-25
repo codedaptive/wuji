@@ -1,6 +1,6 @@
 //! A config key whose value is a name: a non-empty string.
 
-use oplog::JsonValue;
+use wuji_types::JsonValue;
 
 /// The string in `slot`; refused, naming `key`, when the key is missing, the value is not a string, or the
 /// string is empty (a branch or remote has a name; Wuji holds no default).

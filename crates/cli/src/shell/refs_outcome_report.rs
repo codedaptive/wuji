@@ -1,7 +1,7 @@
 //! What the rename's refs step (SPEC-oplog "The rename's move", step 3) answered, as a report when it stops the verb.
 //! Unit tests: shell/refs_outcome_report_tests.
 
-use oplog::ApplyOutcome;
+use wuji_types::ApplyOutcome;
 
 use crate::report::{failure_report, Report};
 

@@ -1,8 +1,8 @@
 // codechi:test rit
 use crate::{json, moot::{config, Moot}, support::{raw, Fixture, ZONE}};
-use oplog::OpPhase;
 use std::{fs, os::unix::process::ExitStatusExt};
 use testkit::{path_with_first, run_with_kill_gate, write_git_path_verb_kill_shim, KillPoint};
+use wuji_types::OpPhase;
 
 #[test]
 fn next_locked_verb_records_recovery_after_killed_land() {

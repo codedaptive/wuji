@@ -1,7 +1,7 @@
 // codechi:test rit
 //! decode_formatter: null is None, else exactly a non-empty command and a timeout.
 
-use oplog::JsonValue as V;
+use wuji_types::JsonValue as V;
 
 use super::{decode_formatter, FormatterConfig};
 

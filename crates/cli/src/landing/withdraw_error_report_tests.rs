@@ -1,9 +1,8 @@
 // codechi:test rit
 use std::path::PathBuf;
 
-use gitio::{GitError, Oid};
 use land::{LandingStateError, SquashError, WithdrawError};
-use oplog::{ChangeId, OpPhase, OpRecord, OpResult, OplogError};
+use wuji_types::{ChangeId, GitError, Oid, OpPhase, OpRecord, OpResult, OplogError};
 
 use super::withdraw_error_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, Report};

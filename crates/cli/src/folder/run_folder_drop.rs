@@ -2,8 +2,9 @@ use std::path::Path;
 
 use folders::{drop_attempts_set_aside, remake_orphans};
 use gitio::Git;
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use wuji_system::System;
+use wuji_types::LockName;
 
 use super::{
     attempts_saved, dropped_report, not_removed_report, remake_stopped_report, request_folder_refusal,

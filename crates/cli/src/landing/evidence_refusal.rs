@@ -1,7 +1,7 @@
 //! EvidenceRefusal: why land's evidence-checked entries refused a landing or a publish, as the cli reports it.
 //! A bare type; evidence_refusal_report_tests exercises each variant.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The refusals land_batch_checked_settling (EvidenceChecked) and publish_with_push_judged_recorded (CheckedPublish)
 /// give besides Done. NoRule: the config has no `evidence` key. EvidenceMissing: `commit` lacks `names`, in the

@@ -1,5 +1,6 @@
-use oplog::{acquire_lock, host_name, release_lock, KillPidProbe, LockName, LockRecord};
+use oplog::{acquire_lock, host_name, release_lock, KillPidProbe};
 use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Command, sync::mpsc};
+use wuji_types::{LockName, LockRecord};
 
 pub fn during_push<T>(repo: &Path, common: &Path, refuse: bool, work: impl FnOnce() -> T) -> T {
     let ready = repo.join("push-lock-ready");

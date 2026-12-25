@@ -8,7 +8,8 @@ fn path_item(report: &crate::json::Report, path: &str, added: bool, gap: bool) {
     assert!(item.contains(&("added".into(), Value::Bool(added))));
     assert!(item.contains(&("gap".into(), Value::Bool(gap))));
 }
-use oplog::{with_lock, KillPidProbe, LockName};
+use oplog::{with_lock, KillPidProbe};
+use wuji_types::LockName;
 use std::{fs, path::PathBuf, time::Duration};
 
 #[test]

@@ -2,8 +2,7 @@
 //! last_integration_old: the old value of the last done move that changed the integration ref; intent and failed
 //! records, other refs and moves that change nothing are skipped.
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, RefMove};
+use wuji_types::{Oid, OpPhase, OpRecord, RefMove};
 
 use super::last_integration_old;
 

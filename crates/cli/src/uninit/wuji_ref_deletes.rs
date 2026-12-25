@@ -1,4 +1,4 @@
-use gitio::{Oid, RefUpdate};
+use wuji_types::{Oid, RefUpdate};
 
 use super::is_wuji_ref;
 

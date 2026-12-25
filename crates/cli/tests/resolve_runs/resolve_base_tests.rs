@@ -53,12 +53,12 @@ fn resolve_recovers_after_rebase_ref_update_once() {
     let log = oplog::read_valued_log(&f.common).unwrap();
     let records: Vec<_> = log.records.iter().filter(|v| v.record.kind == "join-rebase").collect();
     assert_eq!(records.len(), 1);
-    assert_eq!(records[0].record.phase, oplog::OpPhase::Intent);
+    assert_eq!(records[0].record.phase, wuji_types::OpPhase::Intent);
     assert!(oplog::open_intent(&f.common, &records[0].record.op_id).unwrap().is_some());
     f.report(&["--json", "resolve"], "resolve", 0, "rebased");
     assert_eq!(f.head(), new);
     let log = oplog::read_valued_log(&f.common).unwrap();
-    assert_eq!(log.records.iter().filter(|v| v.record.kind == "join-rebase" && v.record.phase == oplog::OpPhase::Done).count(), 1);
+    assert_eq!(log.records.iter().filter(|v| v.record.kind == "join-rebase" && v.record.phase == wuji_types::OpPhase::Done).count(), 1);
     assert_eq!(oplog::open_intent(&f.common, &records[0].record.op_id).unwrap(), None);
 }
 
@@ -89,13 +89,13 @@ fi
     assert_eq!(f.head(), r.old);
     let state = fs::read_to_string(&r.state).unwrap();
     let (_, saved) = state.split_once("\"rebased_to\":\"").unwrap();
-    let saved = gitio::Oid::parse(&saved[..40]).unwrap();
+    let saved = wuji_types::Oid::parse(&saved[..40]).unwrap();
     assert_eq!(f.git.commit_info(&saved).unwrap().parents, vec![r.zone.clone()]);
     f.report(&["--json", "resolve"], "resolve", 0, "rebased");
     assert_eq!(f.head(), saved);
     let log = oplog::read_valued_log(&f.common).unwrap();
-    assert_eq!(log.records.iter().filter(|v| v.record.kind == "join-rebase" && v.record.phase == oplog::OpPhase::Done).count(), 1);
-    assert_eq!(log.records.iter().filter(|v| v.record.kind == "join-rebase" && v.record.phase == oplog::OpPhase::Intent).count(), 1);
+    assert_eq!(log.records.iter().filter(|v| v.record.kind == "join-rebase" && v.record.phase == wuji_types::OpPhase::Done).count(), 1);
+    assert_eq!(log.records.iter().filter(|v| v.record.kind == "join-rebase" && v.record.phase == wuji_types::OpPhase::Intent).count(), 1);
 }
 
 #[test]

@@ -3,9 +3,9 @@
 //! refused as an attempt folder before HEAD is read, disk lists its joined answer as unknown with no next of its own for that folder;
 //! each run as a child in a throwaway repository with a real Git worktree.
 use crate::{json::check, observe::before, support::{raw, setup, Fixture}};
-use oplog::{parse_json, JsonValue};
 use std::path::PathBuf;
 use std::time::Duration;
+use wuji_types::{parse_json, JsonValue};
 
 fn unborn_attempt(f: &Fixture) -> PathBuf {
     let dir = f.root.join("attempts");

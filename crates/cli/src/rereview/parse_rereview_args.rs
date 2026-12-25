@@ -1,6 +1,6 @@
 //! The words of `ccwuji rereview` after its globals, read into the reviewed squash and the new one.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// Exactly two words, the reviewed squash's full commit id then the new one's. The Err is the reason in the cli's
 /// own words (Oid::parse's refusal is never printed): fewer than two words, a word after the two, or, naming it, a

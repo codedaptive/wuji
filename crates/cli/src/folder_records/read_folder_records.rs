@@ -2,8 +2,10 @@ use wuji_system::System;
 use std::path::PathBuf;
 
 use folders::make::read_folder_record;
-use folders::FolderRecord;
+use folders::{folder_presence, FolderRecord};
 use gitio::Git;
+
+use super::skip_gone_folder;
 
 pub(crate) fn read_folder_records(
     git: &Git,
@@ -20,7 +22,7 @@ pub(crate) fn read_folder_records(
                 Ok(record) => Ok(record.map(|record| (git_dir, record))),
                 Err(_) => Err(format!("the folder record of {folder} cannot be read")),
             });
-        match read {
+        match skip_gone_folder(read, || folder_presence(git, &System, &worktree)) {
             Ok(Some((git_dir, record))) => {
                 let stops = stop(&record);
                 records.push((worktree.path, git_dir, record));
@@ -29,7 +31,6 @@ pub(crate) fn read_folder_records(
                 }
             }
             Ok(None) => {}
-            Err(_) if !worktree.path.exists() => {}
             Err(what) => return Err(what),
         }
     }

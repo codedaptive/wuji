@@ -5,9 +5,9 @@
 //! cut with and without `--with`, before and after a partner zone moves.
 
 use folders::RecordedBase;
-use gitio::{Git, Oid};
+use gitio::Git;
 use join::{partner_side, Joining, PartnerName, PartnerSide};
-use wuji_types::JoinRunError;
+use wuji_types::{JoinRunError, Oid};
 
 use super::{partner_moved, BaseStatus};
 use crate::context::FolderContext;

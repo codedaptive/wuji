@@ -2,8 +2,9 @@ use std::path::Path;
 
 use folders::{folder_presence, remove_set_aside, FolderError, Presence};
 use gitio::Git;
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use wuji_system::System;
+use wuji_types::LockName;
 
 use super::{
     folder_error_owner, folder_error_report, folder_removed_report, gone_unsaved_report, not_removed_report,

@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::moved_since_read_refusal;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, Report};

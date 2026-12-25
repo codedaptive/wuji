@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use gitio::GitError;
+use wuji_types::GitError;
 
 use crate::context::{repository_error, repository_report, ContextError};
 use crate::report::Report;

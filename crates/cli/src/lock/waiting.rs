@@ -1,4 +1,4 @@
-use oplog::{LockName, LockRecord};
+use wuji_types::{LockName, LockRecord};
 
 use super::wait_notice;
 

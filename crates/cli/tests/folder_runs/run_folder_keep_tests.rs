@@ -4,9 +4,8 @@ use std::process::Output;
 
 use crate::keep_fixture::{ops, text, Fixture, ACTOR, TRY_PREFIX};
 use folders::plan::TRYSNAP_REF_PREFIX;
-use gitio::Oid;
-use oplog::OpRecord;
 use testkit::{raw_git, RawGitOpts};
+use wuji_types::{Oid, OpRecord};
 #[cfg(unix)]
 use {
     crate::keep_fixture::REQUEST,
@@ -18,7 +17,7 @@ fn member(output: &Output, key: &str) -> String {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let tag = format!("\"{key}\":\"");
     let at = stdout.find(&tag).unwrap_or_else(|| panic!("no {key} in: {stdout}")) + tag.len();
-    oplog::parse_json_string(&stdout, at).unwrap().0
+    wuji_types::parse_json_string(&stdout, at).unwrap().0
 }
 
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
@@ -41,9 +40,9 @@ fn assert_ops_by_actor(records: &[OpRecord], out: &str) {
 fn assert_folderless_keep_recorded(fx: &Fixture) {
     let records = oplog::read_valued_log(&fx.common).unwrap().records;
     let done: Vec<_> = records.iter().filter(|r|
-        r.record.kind == "folder-keep" && r.record.phase == oplog::OpPhase::Done).collect();
+        r.record.kind == "folder-keep" && r.record.phase == wuji_types::OpPhase::Done).collect();
     assert_eq!(done.len(), 1);
-    assert!(done[0].record.moves.contains(&oplog::RefMove {
+    assert!(done[0].record.moves.contains(&wuji_types::RefMove {
         refname: "refs/heads/try/core/task/3".into(), old: Some(fx.request_tip.clone()),
         new: Oid::parse(&"0".repeat(fx.request_tip.as_str().len())).unwrap(),
     }));
@@ -144,8 +143,8 @@ fn keep_remake_busy_reports_remade_before_nothing_set_aside() {
     }
     let admin = fx.git.git_dir(&fx.try_folder(2)).unwrap();
     let id = admin.file_name().unwrap().to_str().unwrap();
-    let holder = oplog::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "test-held".into(), since: 1 };
-    let lock = oplog::acquire_lock(&fx.common, &oplog::LockName::Folder(id.into()), &holder, &oplog::KillPidProbe).unwrap();
+    let holder = wuji_types::LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "test-held".into(), since: 1 };
+    let lock = oplog::acquire_lock(&fx.common, &wuji_types::LockName::Folder(id.into()), &holder, &oplog::KillPidProbe).unwrap();
     let out = crate::keep_fixture::command(&fx.repo.path, &fx.tmp.0, &fx.request)
         .env("WUJI_FOLDERS_WAIT_SECS", "0").args(["--actor", ACTOR, "--json", "folder", "keep", "2"]).output().unwrap();
     oplog::release_lock(&lock).unwrap();

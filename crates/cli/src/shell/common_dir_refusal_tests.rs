@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::common_dir_refusal;
 use crate::report::{ExitCode, Report};

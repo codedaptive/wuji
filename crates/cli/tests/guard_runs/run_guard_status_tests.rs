@@ -39,7 +39,7 @@ fn write_config(root: &Path, origin: &str, integration: &str) {
 /// the form git prints its absolute paths in.
 fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
-    let root = gitio::git_path(&repo.path.canonicalize().unwrap());
+    let root = wuji_types::git_path(&repo.path.canonicalize().unwrap());
     write_config(&root, "main", "integration");
     (repo, root)
 }

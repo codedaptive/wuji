@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use ::join::JoinAnswer;
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::ResolveOutcome;
 use crate::join::{answer_part, finished_move_part, moved_before, AnswerPart};

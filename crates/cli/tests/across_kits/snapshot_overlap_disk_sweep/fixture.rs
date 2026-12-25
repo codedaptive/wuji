@@ -55,5 +55,5 @@ pub fn bytes_in_tree(path: &Path) -> u64 {
     if !metadata.is_dir() { return metadata.len(); }
     fs::read_dir(path).unwrap().map(|e| bytes_in_tree(&e.unwrap().path())).sum()
 }
-pub fn ref_at(w: &World, name: &str) -> Option<gitio::Oid> { w.s.f.git.read_ref(name).unwrap() }
+pub fn ref_at(w: &World, name: &str) -> Option<wuji_types::Oid> { w.s.f.git.read_ref(name).unwrap() }
 pub fn refs(w: &World) -> Vec<u8> { raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]) }

@@ -3,11 +3,12 @@ use std::time::Duration;
 
 use folders::plan::{attempt_branch, request_branch};
 use folders::{keep_set_aside, remake_orphans, FolderError, SetAside};
-use gitio::{Git, GitError};
-use oplog::{KillPidProbe, LockName};
+use gitio::Git;
+use oplog::KillPidProbe;
 use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
 use wuji_system::System;
 use wuji_api::LogOps;
+use wuji_types::{GitError, LockName};
 
 use super::{
     attempts_saved, folder_error_report, keep_move_refused_report, kept_report, move_folder_with_config,

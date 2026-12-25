@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::integration_folder_line;
 

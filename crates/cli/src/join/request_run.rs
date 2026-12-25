@@ -5,8 +5,8 @@
 use std::time::Duration;
 
 use gitio::Git;
-use oplog::LockName;
 use snapshot::SnapshotTarget;
+use wuji_types::LockName;
 
 use crate::config::{Config, SnapshotSettings};
 use crate::context::FolderContext;

@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// The integration folder at `folder` moved from `old`, where a stopped run left it, to `tip`, integration's tip.
 #[derive(Debug, Clone, PartialEq, Eq)]

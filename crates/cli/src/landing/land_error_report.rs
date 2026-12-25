@@ -7,7 +7,7 @@
 //! a lock error it has no words for (any other lock error).
 
 use land::LandError;
-use oplog::{OplogError, WUJI_ZONE_KEY};
+use wuji_types::{OplogError, WUJI_ZONE_KEY};
 
 use super::{landing_refusal, landing_state_error_report, oplog_failure_report, squash_error_report};
 use crate::lock::busy_lock_report;

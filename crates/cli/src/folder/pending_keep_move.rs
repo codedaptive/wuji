@@ -1,8 +1,7 @@
 //! The request folder's move a killed `ccwuji folder keep` left undone: its op moved the request branch and deleted
 //! the try branches, then the process died before the request folder moved.
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord};
+use wuji_types::{Oid, OpPhase, OpRecord};
 
 /// The last Done record in `records` (log order) holding any move of `request_ref` decides; Intent and Failed
 /// records moved nothing and are skipped. A keep whose kept tip equals the request tip moves the request ref from a

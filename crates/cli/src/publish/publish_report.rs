@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use gitio::Oid;
 use land::{LandRefs, PublishAnswer};
+use wuji_types::Oid;
 
 use super::origin_moved_report;
 use crate::report::{next_word, ExitCode, OutValue, Report};

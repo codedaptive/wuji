@@ -3,7 +3,7 @@
 
 use crate::stage::git_out;
 use crate::world::World;
-use oplog::{WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY};
+use wuji_types::{WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY};
 
 /// A change ID no squash of the drive draws (32 letters k..z), so the commit names a change of its own.
 const CHANGE_ID: &str = "kkkkllllmmmmnnnnooooppppqqqqrrrr";

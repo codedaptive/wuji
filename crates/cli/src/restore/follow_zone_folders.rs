@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use gitio::Git;
-use oplog::OpRecord;
+use wuji_types::OpRecord;
 
 use super::ref_moved_on;
 use crate::config::Config;

@@ -14,7 +14,7 @@ use crate::support::{Fixture, SNAP};
 // An exec bit: only the test whose formatter is a #!/bin/sh script uses it.
 #[cfg(unix)]
 use crate::support::script;
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// `ccwuji snapshot` in the request folder as the harness runs it (actor core/task): the folder's work goes to its
 /// snapshot ref without a save to the request branch. Returns its report's commit and whether it was written.

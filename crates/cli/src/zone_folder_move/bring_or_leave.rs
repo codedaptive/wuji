@@ -3,7 +3,7 @@ use std::path::Path;
 
 use folders::make::read_zone_merge;
 use gitio::Git;
-use oplog::OpRecord;
+use wuji_types::OpRecord;
 
 use super::{bring_zone_folder, FollowedFolder, ZoneFolderOutcome};
 use crate::config::Config;

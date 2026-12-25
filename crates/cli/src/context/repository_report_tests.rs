@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::{repository_report, ContextError};
 use crate::report::{ExitCode, Report};

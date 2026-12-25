@@ -4,8 +4,7 @@
 //! leaves the files untouched, puts the branch back at the tip before the resolve and sends the agent to ccwuji resolve.
 //! The --json fields are not pinned here.
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, OpResult, RefMove};
+use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 use super::{undo_report, UndoStep};
 use crate::report::{ExitCode, Report};

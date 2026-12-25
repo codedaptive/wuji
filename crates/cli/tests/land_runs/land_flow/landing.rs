@@ -2,7 +2,8 @@
 //! Joins the `ccwuji land` binary command with Land, Folders, Gitio and Oplog; shell refusals use real locks/config.
 use super::fixture::Landing;
 use crate::support::raw;
-use oplog::{KillPidProbe, LockName, LockRecord};
+use oplog::KillPidProbe;
+use wuji_types::{LockName, LockRecord};
 
 #[test]
 fn fast_forward_landing_without_a_folder_names_no_folder_and_repeats_without_another_op() { landing_repeats_without_another_op(false, false); }
@@ -36,7 +37,7 @@ fn landing_repeats_without_another_op(merge: bool, with_folder: bool) {
     assert_eq!(s.f.blob(&tip, "src/file"), b"zone work\n");
     if with_folder { assert_eq!(r.text("folder"), s.folder.to_str().unwrap()); s.assert_clean_at(&tip, b"zone work\n"); }
     else { assert!(r.is_null("folder")); }
-    assert_eq!(s.f.records().iter().filter(|r| r.kind == "land" && r.phase == oplog::OpPhase::Done).count(), 1);
+    assert_eq!(s.f.records().iter().filter(|r| r.kind == "land" && r.phase == wuji_types::OpPhase::Done).count(), 1);
     let before = s.observe(); s.land(); assert_eq!(s.observe(), before);
 }
 

@@ -2,9 +2,8 @@
 //! as_publish_hotfix: publish's reports told as publish-hotfix's, the repeat in their next naming the hotfix with the
 //! same push setting (SPEC-cli 06; an open hotfix push intent under --no-push, next `ccwuji publish-hotfix <commit>`).
 
-use gitio::Oid;
 use land::{LandRefs, PublishError};
-use oplog::OpPhase;
+use wuji_types::{Oid, OpPhase};
 
 use super::as_publish_hotfix;
 use crate::landing::publish_error_report;

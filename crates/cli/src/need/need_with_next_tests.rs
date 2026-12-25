@@ -2,7 +2,7 @@
 //! need_with_next: a read state gives status's next step and nothing else changes; a failed read keeps need's
 //! report, adds one line with the failure's reason and gives next "ccwuji status".
 
-use gitio::StatusPaths;
+use wuji_types::StatusPaths;
 
 use super::need_with_next;
 use crate::report::{ExitCode, OutValue, Report};

@@ -108,7 +108,7 @@ fn undo_finishes_an_existing_rebase_move_before_it_snapshots_and_reverses_the_br
     let w = World::new(); let (old, rebased, zone) = w.s.f.pending_rebase();
     assert!(!w.s.f.request.join("src/upstream").exists()); index_at(&w, &w.s.f.request, &old);
     let target = done(&w, "join-rebase").pop().unwrap(); let r = ours(&w, &["undo"], 0, "undone");
-    let snap = gitio::Oid::parse(r.text("snapshot")).unwrap();
+    let snap = wuji_types::Oid::parse(r.text("snapshot")).unwrap();
     assert_eq!(w.s.f.blob(&snap, "src/upstream"), b"upstream work\n", "snapshot must follow forward catch-up, not record the stale folder");
     assert_eq!(w.s.f.blob(&snap, "src/file"), b"topic work\n");
     assert_one_undo(&w, &target, &rebased, &old); assert_eq!(w.s.f.head(), old); assert_eq!(w.tip("core"), zone);

@@ -4,8 +4,7 @@
 //! keep that leaves the request ref where it was ends the search, an older op unread; a later save, a branch
 //! elsewhere, a keep deleting no attempt branch from its new tip, and an undo of a keep are none.
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord, RefMove, ValuedRecord};
+use wuji_types::{Oid, OpPhase, OpRecord, RefMove, ValuedRecord};
 
 use super::{find_pending_move, MoveCause, PendingMove};
 

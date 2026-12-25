@@ -4,7 +4,7 @@
 //! pending_base_tests.rs.
 
 use folders::RecordedBase;
-use oplog::ValuedRecord;
+use wuji_types::ValuedRecord;
 
 use super::{joined_zone_base, MoveCause, PendingMove};
 use crate::request_base::op_base;

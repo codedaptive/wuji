@@ -1,7 +1,7 @@
 // codechi:test rit
 use wuji_system::System;
 use crate::{json::{check, Report, Value}, need_fixture::Need, observe::before, support::raw};
-use oplog::{parse_json, JsonValue};
+use wuji_types::{parse_json, JsonValue};
 use std::{fs, path::PathBuf, process::Output};
 
 fn report_without_old_fields(output: Output, exit: i32, outcome: &str, old: &[&str]) -> Report {

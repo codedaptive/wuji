@@ -3,7 +3,8 @@
 //! tests crates/cli/tests/land_runs/land_flow/no_integration.rs, the other land_flow tests and
 //! crates/cli/tests/land_runs/run_publish_tests.rs reach it through the binary.
 
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 
 use super::{integration_tip_answer, TipRead};
 use crate::report::Report;

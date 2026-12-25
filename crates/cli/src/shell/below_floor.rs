@@ -1,6 +1,6 @@
 //! The below-floor git refusal the shell's tests feed to the floor check and its report.
 
-use gitio::GitError;
+use wuji_types::GitError;
 
 /// The refusal gitio gives for git 2.45.2, below the 2.46 floor.
 pub(super) fn below_floor() -> GitError {

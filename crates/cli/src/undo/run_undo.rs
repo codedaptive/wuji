@@ -1,6 +1,7 @@
-use oplog::{read_valued_log, KillPidProbe, ValuedRecord};
+use oplog::{read_valued_log, KillPidProbe};
 use wuji_api::LogOps;
 use wuji_system::System;
+use wuji_types::ValuedRecord;
 
 use super::folder_step::folder_step;
 use super::reverse_and_step::reverse_and_step;

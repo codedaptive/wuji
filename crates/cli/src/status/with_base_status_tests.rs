@@ -3,7 +3,7 @@
 //! partners and moved lines only for a request with partners.
 
 use folders::RequestPartner;
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{with_base_status, BaseStatus};
 use crate::report::{ExitCode, OutValue, Report};

@@ -4,8 +4,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::resolution_refusal_report;
 use crate::report::{ExitCode, OutValue, Report};

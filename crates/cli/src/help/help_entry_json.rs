@@ -1,6 +1,6 @@
 //! help_entry_json: one verb of the `--json` help object's "verbs" array.
 
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 use super::{usage_forms, HelpEntry, HelpGroup};
 use crate::json::write_json_strings;

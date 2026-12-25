@@ -1,11 +1,12 @@
 //! Disposable real-object setup; reuses the support module's isolated process/Git fixture rather than a fake kit
 //! boundary.
 use crate::{json::{check, Report}, support::{raw, set_identity, with_land_log, Fixture, ZONE}};
-use gitio::{Git, Oid};
+use gitio::Git;
 use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use std::{fs, path::{Path, PathBuf}, process::Command};
 use wuji_system::System;
+use wuji_types::{LockName, Oid};
 
 pub const REQUIRE_NONE: land::EvidenceRule = land::EvidenceRule { land: Vec::new(), publish: Vec::new() };
 /// The receipt matcher the setup passes: it matches nothing, so nothing settles.
@@ -100,7 +101,7 @@ impl Harness {
         }
         let common_entries: Vec<_> = fs::read_dir(&self.f.common).unwrap().map(|e| e.unwrap().file_name()).collect();
         assert!(!common_entries.iter().any(|n| n.to_string_lossy().starts_with("BISECT")), "left Git bisect state");
-        assert!(!oplog::lock_path(&self.f.common, &oplog::LockName::Land).unwrap().exists());
+        assert!(!oplog::lock_path(&self.f.common, &wuji_types::LockName::Land).unwrap().exists());
     }
     pub fn clone_store(&self) -> (PathBuf, Git) {
         let path = self.f.root.join("fresh-clone");

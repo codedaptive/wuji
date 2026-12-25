@@ -1,7 +1,8 @@
 // codechi:test rit
 use wuji_system::System;
 use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, REQUEST, ZONE}};
-use oplog::{KillPidProbe, LockName, LockRecord};
+use oplog::KillPidProbe;
+use wuji_types::{LockName, LockRecord};
 use std::fs;
 // A signal: only the tests that SIGKILL ccwuji at testkit's #!/bin/sh git shim use these.
 #[cfg(unix)]
@@ -176,7 +177,7 @@ fn partner_join_killed_before_folder_move_finishes_on_repeat() {
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
     // The op log proves the kill point: join's op that moves both refs had finished before the folder move began.
     assert_eq!(oplog::read_op_log(&common).unwrap().records.iter()
-        .filter(|r| r.kind == "join-zone-request" && r.phase == oplog::OpPhase::Done).count(), 1);
+        .filter(|r| r.kind == "join-zone-request" && r.phase == wuji_types::OpPhase::Done).count(), 1);
     let tip = f.zone();
     assert_ne!(tip, old); assert_eq!(f.tip(REQUEST), tip);
     assert_eq!(f.git.index_tree(&f.request).unwrap(), f.git.commit_info(&old).unwrap().tree);

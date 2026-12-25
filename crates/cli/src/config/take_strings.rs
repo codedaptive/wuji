@@ -1,6 +1,6 @@
 //! A config key whose value is an array of strings.
 
-use oplog::JsonValue;
+use wuji_types::JsonValue;
 
 /// The strings in `slot`, in order (empty strings kept); refused, naming `key`, when the key is missing,
 /// the value is not an array, or an item is not a string.

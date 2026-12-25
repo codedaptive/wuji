@@ -2,7 +2,7 @@
 use std::path::Path;
 
 use folders::{FolderKind, FolderRecord};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::force_removed_report;
 use crate::report::OutValue::{Null, Object, Text};

@@ -1,4 +1,4 @@
-use oplog::ProtectedRef;
+use wuji_types::ProtectedRef;
 
 use super::Config;
 

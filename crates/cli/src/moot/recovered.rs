@@ -5,7 +5,7 @@
 
 use std::sync::Mutex;
 
-use oplog::OpRecord;
+use wuji_types::OpRecord;
 
 /// Every record each start-up recover of this process returned, in the order they came back.
 pub static RECOVERED: Mutex<Vec<OpRecord>> = Mutex::new(Vec::new());

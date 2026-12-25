@@ -5,7 +5,8 @@
 //! land's own folder move does.
 use super::fixture::Landing;
 use crate::{json::Report, require_none_rule::require_none_rule, support::{raw, with_land_log, write}};
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 use wuji_system::System;
 
 #[test]

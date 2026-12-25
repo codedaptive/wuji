@@ -23,7 +23,8 @@ use std::path::{Path, PathBuf};
 
 use folders::plan::{request_branch, snap_ref, PlanError};
 use folders::{FolderKind, FolderRecord};
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 
 use super::NamedZone;
 use crate::folder_records::read_folder_records;

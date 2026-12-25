@@ -1,7 +1,6 @@
 //! pick_squash_ref: the squash ref under refs/wuji/squash/ that carries a change ID, from refs already read.
 
-use gitio::Oid;
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::SquashPick;
 

@@ -2,8 +2,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
-use oplog::{ApplyOutcome, OpResult, RefMove};
+use wuji_types::{ApplyOutcome, Oid, OpResult, RefMove};
 
 use crate::report::{next_word, ExitCode, OutValue, Report};
 use crate::zone_folder_move::{followed_folder_note, FollowedFolder, ZoneFolderOutcome};

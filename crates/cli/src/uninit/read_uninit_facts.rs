@@ -2,8 +2,9 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use folders::{FolderKind, FolderLeft, FolderRecord, Presence};
-use gitio::{Git, Oid, Worktree};
+use gitio::Git;
 use wuji_system::System;
+use wuji_types::{Oid, Worktree};
 
 use super::{
     failed, held_elsewhere, keeper_tips, read_unfinished, request_joined, BranchFact, Unfinished, UninitFacts,

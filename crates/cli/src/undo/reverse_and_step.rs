@@ -1,8 +1,9 @@
 use folders::FolderKind;
-use oplog::{undo, ApplyOutcome, OpRecord, ValuedRecord};
+use oplog::undo;
 use snapshot::{snapshot_folder, SnapshotError};
 use wuji_api::LogOps;
 use wuji_system::System;
+use wuji_types::{ApplyOutcome, OpRecord, ValuedRecord};
 
 use super::folder_step::folder_step;
 use super::{

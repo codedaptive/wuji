@@ -3,9 +3,9 @@
 //! No sleeps, elapsed-time oracle or fake land: all Git calls except the selected boundary run the real program.
 //! Joins run_land/run_back_out/run_publish, finish_stopped_move, Land operations and Oplog stale-lock recovery.
 use super::fixture::Landing;
-use oplog::OpPhase;
 use std::{fs, os::unix::process::ExitStatusExt};
 use testkit::{path_with_first, run_with_kill_gate, write_git_path_first_call_kill_shim, KillPoint};
+use wuji_types::OpPhase;
 
 #[test]
 fn a_killed_landing_is_finished_once_by_the_plain_repeat() { killed_verb_is_finished_once_by_the_plain_repeat("land"); }

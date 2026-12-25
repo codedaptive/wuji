@@ -8,8 +8,9 @@ use std::process::{Command, Output, Stdio};
 use crate::support::{oid, stdin, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV, FOLDER_USAGE};
 use folders::make::read_folder_record;
 use folders::{FolderKind, FolderRecord};
-use gitio::{Git, Oid};
-use oplog::{KillPidProbe, LockName, LockRecord, OpRecord};
+use gitio::Git;
+use wuji_types::{LockName, LockRecord, Oid, OpRecord};
+use oplog::KillPidProbe;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
@@ -92,7 +93,7 @@ fn member(output: &Output, key: &str) -> String {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let tag = format!("\"{key}\":\"");
     let at = stdout.find(&tag).unwrap_or_else(|| panic!("no {key} in: {stdout}")) + tag.len();
-    oplog::parse_json_string(&stdout, at).unwrap().0
+    wuji_types::parse_json_string(&stdout, at).unwrap().0
 }
 
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
@@ -240,7 +241,7 @@ fn precheck_scope_a_bare_zone_starts_at_the_origin_tip_not_the_callers_detached_
     assert_eq!(fx.git.read_ref("refs/heads/zone/core").unwrap(), Some(origin.clone()));
     assert_eq!(fx.record().base, origin); assert_eq!(files(&fx.path), ["Cargo.toml", "src/a/a.txt"]);
     let all = ops(&fx.common); let added = &all[before..]; assert_ops_by_actor(added, &out);
-    assert!(added.iter().any(|r| r.kind == "folder-branch" && r.phase == oplog::OpPhase::Done
+    assert!(added.iter().any(|r| r.kind == "folder-branch" && r.phase == wuji_types::OpPhase::Done
         && r.moves.iter().any(|m| m.refname == "refs/heads/zone/core" && m.old.is_none() && m.new == origin)));
 }
 
@@ -344,8 +345,8 @@ fn restart_keeps_two_unpublished_commits_and_the_next_request_starts_on_main() {
     let logged = ops(&fx.common);
     let added = &logged[before.len()..];
     assert_eq!(added.len(), 2);
-    assert_eq!(added[0].phase, oplog::OpPhase::Intent);
-    assert_eq!(added[1].phase, oplog::OpPhase::Done);
+    assert_eq!(added[0].phase, wuji_types::OpPhase::Intent);
+    assert_eq!(added[1].phase, wuji_types::OpPhase::Done);
     assert_eq!(added[1].op_id, member(&done, "op_id"));
     assert_eq!(added[1].moves.len(), 2);
     assert_eq!(added[1].key, "restart-core");

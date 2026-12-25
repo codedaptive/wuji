@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{zone_pause_part, ZonePauseOutcome};
 use crate::report::{fill_next_words, shell_word_for};

@@ -2,7 +2,7 @@
 //! covers each answer.
 
 use ::join::{AbsorbAnswer, Fold, Left};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::short_id;
 use crate::report::{ExitCode, OutValue, Report};

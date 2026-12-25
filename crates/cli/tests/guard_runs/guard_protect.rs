@@ -1,7 +1,7 @@
 // codechi:test rit
 use std::fs;
 
-use oplog::{parse_json, JsonValue};
+use wuji_types::{parse_json, JsonValue};
 
 use crate::{json, support::Fixture};
 

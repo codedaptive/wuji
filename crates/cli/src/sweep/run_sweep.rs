@@ -1,9 +1,10 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use wuji_api::LogOps;
 use wuji_system::System;
+use wuji_types::LockName;
 
 use super::{
     parse_sweep_args, sweep_build_failure_report, sweep_report, sweep_set_aside_failure_report, sweep_unreleased_report,

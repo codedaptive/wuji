@@ -2,8 +2,8 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
 use land::{Squash, WouldMergeWith};
+use wuji_types::Oid;
 
 use crate::landing::CHANGE_CONFLICT_NEXT;
 use crate::report::{ExitCode, OutValue, Report};

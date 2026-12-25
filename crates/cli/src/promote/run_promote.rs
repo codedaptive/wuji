@@ -2,8 +2,9 @@ use std::path::Path;
 
 use gitio::Git;
 use land::{read_guard_file, GuardError};
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use wuji_system::System;
+use wuji_types::LockName;
 
 use super::{guard_file_refusal, parse_promote_args, promote_error_report, promoted_report, VERB};
 use crate::args::{usage_report, UsageError};

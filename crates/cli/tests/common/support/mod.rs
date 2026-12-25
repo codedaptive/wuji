@@ -51,8 +51,9 @@ pub use write_fixture_config::write_fixture_config;
 #[allow(unused_imports)]
 pub use write_fixture_rule::write_fixture_rule;
 use folders::{FolderSetup, SweepEstimate};
-use gitio::{Git, Oid};
-use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
+use gitio::Git;
+use wuji_types::{HeldLockError, LockName, Oid};
+use oplog::{with_lock, KillPidProbe};
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, sync::atomic::{AtomicU64, Ordering}};
 use testkit::{raw_git, RawGitOpts};
 use std::time::Duration;
@@ -104,14 +105,14 @@ impl Fixture {
     /// Read the binary's status; each caller pins the relevant public fields and keeps its raw-state oracle.
     pub fn status(&self) -> Report { crate::json::read(self.app(&["--json", "status"]), "status", 0) }
     /// Audit the last real Done record moving this fixture's request, without cli's pending-move detector.
-    pub fn last_move(&self) -> oplog::ValuedRecord {
+    pub fn last_move(&self) -> wuji_types::ValuedRecord {
         oplog::read_valued_log(&self.common).unwrap().records.into_iter().rev().find(|r| {
-            r.record.phase == oplog::OpPhase::Done && r.record.moves.iter().any(|m| m.refname == REQUEST)
+            r.record.phase == wuji_types::OpPhase::Done && r.record.moves.iter().any(|m| m.refname == REQUEST)
         }).expect("a real request move in this fixture")
     }
     pub fn local(&self) -> Git { Git::new(self.request.clone()) }
     pub fn head(&self) -> Oid { self.git.read_ref(REQUEST).unwrap().unwrap() }
-    pub fn records(&self) -> Vec<oplog::OpRecord> { oplog::read_op_log(&self.common).unwrap().records }
+    pub fn records(&self) -> Vec<wuji_types::OpRecord> { oplog::read_op_log(&self.common).unwrap().records }
     pub fn log(&self) -> Option<Vec<u8>> { fs::read(oplog::oplog_path(&self.common)).ok() }
     pub fn lock_path(&self) -> PathBuf { self.common.join("wuji/locks/join-core.lock") }
     pub fn write(&self, path: &str, bytes: &[u8]) { write(&self.request, path, bytes); }
@@ -203,7 +204,7 @@ impl OwnDir {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         loop {
             let path = std::env::temp_dir().join(format!("wuji-cli-validation-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
-            match fs::create_dir(&path) { Ok(()) => return Self(gitio::git_path(&path.canonicalize().unwrap())), Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue, Err(e) => panic!("temp directory: {e}") }
+            match fs::create_dir(&path) { Ok(()) => return Self(wuji_types::git_path(&path.canonicalize().unwrap())), Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue, Err(e) => panic!("temp directory: {e}") }
         }
     }
 }

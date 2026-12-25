@@ -2,7 +2,7 @@
 //! resolve_move_refusal_report_tests covers it (it calls move_refusal_report, which is pure, directly).
 
 use folders::FolderError;
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::folder::OWN_FOLDER_OWNER;
 use crate::join::move_refusal_report;

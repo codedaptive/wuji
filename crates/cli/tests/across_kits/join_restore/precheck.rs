@@ -7,7 +7,7 @@ use join::{JoinAnswer, PausedJoin};
 use std::{fs, path::PathBuf};
 use wuji_types::JoinRunError;
 
-fn check(r: &Scenario, op: &oplog::ValuedRecord) -> Result<(), JoinRunError> {
+fn check(r: &Scenario, op: &wuji_types::ValuedRecord) -> Result<(), JoinRunError> {
     r.call(|_log| {
         join::check_restore_join_state(&r.f.git, &wuji_system::System, &r.f.repo.path, op)
     })

@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use oplog::{OpPhase, OpRecord};
+use wuji_types::{OpPhase, OpRecord};
 
 use super::{report_field, MootKind};
 use crate::after_publish::paused_zone_line;

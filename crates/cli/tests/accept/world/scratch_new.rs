@@ -19,7 +19,7 @@ impl Scratch {
             let path = std::env::temp_dir().join(format!("ccwuji-accept-{}-{n}", std::process::id()));
             match fs::create_dir(&path) {
                 Ok(()) => {
-                    return fs::canonicalize(&path).map(|path| Scratch { path: gitio::git_path(&path) }).inspect_err(|_| {
+                    return fs::canonicalize(&path).map(|path| Scratch { path: wuji_types::git_path(&path) }).inspect_err(|_| {
                         // The canonicalize error is the one reported; the folder is still empty.
                         let _ = fs::remove_dir(&path);
                     });

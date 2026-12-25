@@ -2,7 +2,7 @@
 //! partners_line: the partners line with full tips in order, and "partners: none" with none.
 
 use folders::RequestPartner;
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::partners_line;
 

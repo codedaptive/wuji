@@ -2,9 +2,8 @@
 
 use std::path::PathBuf;
 
-use gitio::{GitError, Oid, PushRefusal};
 use land::{HotfixRefusal, LandError, LandRefs, LandingStateError, PublishError, SquashError};
-use oplog::{LockError, LockRecord, OpPhase, OplogError};
+use wuji_types::{GitError, LockError, LockRecord, Oid, OpPhase, OplogError, PushRefusal};
 
 use super::publish_error_report;
 use crate::report::{ExitCode, OutValue, Report};

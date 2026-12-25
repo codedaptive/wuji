@@ -1,6 +1,6 @@
 //! The report of `ccwuji log`.
 
-use oplog::OpRecord;
+use wuji_types::OpRecord;
 
 use super::log_lines;
 use crate::report::{ExitCode, OutValue, Report};

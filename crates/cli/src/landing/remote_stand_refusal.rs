@@ -1,8 +1,8 @@
 //! remote_stand_refusal: the report of a remote whose origin branch stands away from the local one, behind it or
 //! diverged from it, shared by publish and publish-hotfix (SPEC-cli 06, their RemoteBehind and RemoteDiverged).
 
-use gitio::Oid;
 use land::LandRefs;
+use wuji_types::Oid;
 
 use crate::report::{ExitCode, OutValue, Report};
 

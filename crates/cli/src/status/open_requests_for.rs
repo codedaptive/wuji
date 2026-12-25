@@ -1,8 +1,7 @@
 //! open_requests_for: a zone's open requests as join's overlap takes them.
 
 use folders::{FolderKind, FolderRecord};
-use gitio::Oid;
-use wuji_types::OpenRequest;
+use wuji_types::{Oid, OpenRequest};
 
 /// For each folder as (its record, its request branch's tip, its snapshot ref's commit), in the order given: a
 /// Request folder of `zone` naming a request whose branch exists is open. Its tip is the snapshot commit when it

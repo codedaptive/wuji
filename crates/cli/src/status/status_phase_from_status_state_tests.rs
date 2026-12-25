@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use ::join::PausedJoin;
-use gitio::{Oid, StatusPaths};
+use wuji_types::{Oid, StatusPaths};
 
 use super::{StatusPhase, StatusState};
 use crate::join::{MoveCause, PendingMove};

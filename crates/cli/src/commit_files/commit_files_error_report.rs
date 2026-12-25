@@ -5,7 +5,7 @@
 //! commit_files_error_report_tests covers it.
 
 use land::{CommitFilesError, LandError};
-use oplog::OplogError;
+use wuji_types::OplogError;
 
 use super::commit_paths_error_report;
 use crate::landing::{land_error_report, landing_refusal};

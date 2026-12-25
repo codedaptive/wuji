@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use gitio::StatusPaths;
+use wuji_types::StatusPaths;
 
 use crate::report::{failure_report, Report};
 

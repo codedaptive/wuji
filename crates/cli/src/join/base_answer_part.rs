@@ -2,7 +2,7 @@
 //! Shell API: join_report calls it.
 
 use ::join::{BaseJoinAnswer, JoinAnswer};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{answer_part, AnswerPart};
 use crate::report::{ExitCode, OutValue};

@@ -2,8 +2,8 @@
 //! save step, any of which may follow an earlier step's move of the snapshot ref, or refused for a folder HEAD the verb
 //! cannot start from. It sits in report/, the lowest level covering save, join, resolve, absorb and folder release.
 
-use oplog::OplogError;
 use snapshot::SnapshotError;
+use wuji_types::OplogError;
 
 use crate::lock::scoped_lock_report;
 

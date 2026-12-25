@@ -1,5 +1,5 @@
 // codechi:test zut
-use gitio::{GitError, Oid};
+use wuji_types::{GitError, Oid};
 
 use super::origin_tip;
 

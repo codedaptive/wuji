@@ -1,10 +1,8 @@
 // codechi:test rit
 use std::path::PathBuf;
 
-use gitio::{GitError, Oid};
 use land::{AfterPublishError, LandError, SquashError};
-use oplog::{LockError, LockRecord, OplogError, WUJI_SQUASH_OF_KEY};
-use wuji_types::JoinError;
+use wuji_types::{GitError, JoinError, LockError, LockRecord, Oid, OplogError, WUJI_SQUASH_OF_KEY};
 
 use super::after_publish_error_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};

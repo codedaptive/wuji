@@ -1,6 +1,6 @@
-use gitio::{Git, Oid};
+use gitio::Git;
 use land::{read_squash, Squash};
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::{pick_squash_ref, squash_error_report, squash_pick_report, SquashName};
 use crate::report::{failure_report, Report};

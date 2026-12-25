@@ -1,6 +1,5 @@
 use land::{AfterPublishError, LandError};
-use oplog::{OplogError, WUJI_SQUASH_OF_KEY};
-use wuji_types::JoinError;
+use wuji_types::{JoinError, OplogError, WUJI_SQUASH_OF_KEY};
 
 use super::after_publish_failure;
 use crate::landing::{land_error_report, landing_refusal, squash_error_report};

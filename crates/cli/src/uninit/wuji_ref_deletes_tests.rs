@@ -1,5 +1,5 @@
 // codechi:test rit
-use gitio::{Oid, RefUpdate};
+use wuji_types::{Oid, RefUpdate};
 use super::wuji_ref_deletes;
 
 #[test]

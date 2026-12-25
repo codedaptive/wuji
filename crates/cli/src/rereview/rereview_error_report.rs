@@ -5,7 +5,7 @@
 //! checks the cli's words are printed, not gitio's or oplog's.
 
 use land::RereviewError;
-use oplog::{ChangeId, WUJI_CHANGE_ID_KEY};
+use wuji_types::{ChangeId, WUJI_CHANGE_ID_KEY};
 
 use crate::report::{failure_report, ExitCode, OutValue, Report};
 

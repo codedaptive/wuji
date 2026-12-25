@@ -7,8 +7,8 @@
 
 use std::path::PathBuf;
 
-use oplog::{LockError, LockRecord, OplogError};
 use snapshot::SnapshotError;
+use wuji_types::{LockError, LockRecord, OplogError};
 
 use super::snapshot_failure;
 use crate::report::{ExitCode, OutValue, Report};
@@ -104,7 +104,7 @@ fn a_held_op_log_lock_for_undo_is_busy_and_the_snapshot_did_not_run() {
 
 #[test]
 fn a_commit_that_could_not_be_signed_for_folder_keep_is_signing_failed() {
-    let signing = gitio::GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
+    let signing = wuji_types::GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
     let report = snapshot_failure("folder", SnapshotError::Git(signing));
     assert_eq!(report.verb, "folder");
     assert_eq!(report.outcome, "signing-failed");

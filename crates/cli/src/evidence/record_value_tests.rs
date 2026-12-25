@@ -1,8 +1,8 @@
 // codechi:test rit
 //! record_value: every member of the record, the file as an object or null.
 
-use gitio::Oid;
 use land::{EvidenceAttachment, EvidenceRecord};
+use wuji_types::Oid;
 
 use super::record_value;
 use crate::report::OutValue;

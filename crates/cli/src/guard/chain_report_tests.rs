@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use gitio::GitError;
 use land::ChainError;
+use wuji_types::GitError;
 
 use super::chain_report;
 use crate::report::{ExitCode, Report};

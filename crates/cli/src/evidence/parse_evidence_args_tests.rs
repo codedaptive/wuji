@@ -2,7 +2,7 @@
 //! parse_evidence_args: each sub-verb's words read, a change ID told from any other commit word, and each word it
 //! refuses.
 
-use oplog::ChangeId;
+use wuji_types::ChangeId;
 
 use super::{parse_evidence_args, EvidenceAddWords, EvidenceTarget, EvidenceWords};
 

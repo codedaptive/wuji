@@ -29,8 +29,8 @@
 
 use std::path::Path;
 
-use oplog::OpRecord;
 use gitio::Git;
+use wuji_types::OpRecord;
 
 use super::{move_zone_folder, zone_values, ZoneFolderOutcome};
 use crate::config::Config;

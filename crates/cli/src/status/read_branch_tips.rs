@@ -11,7 +11,8 @@
 //!   exit 3, nothing changed.
 
 use folders::plan::request_branch;
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 
 use super::{branchless_request_line, read_tips};
 use crate::report::{failure_report, Report};

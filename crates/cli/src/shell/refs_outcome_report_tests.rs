@@ -1,7 +1,7 @@
 // codechi:test rit
 //! refs_outcome_report: no old refs, done and repeated let the verb run; failed stops it with a failure (exit 5).
 
-use oplog::{ApplyOutcome, OpPhase, OpRecord};
+use wuji_types::{ApplyOutcome, OpPhase, OpRecord};
 
 use super::refs_outcome_report;
 use crate::report::{ExitCode, Report};

@@ -1,8 +1,7 @@
 //! last_integration_old: where the integration branch stood before the last op that moved it, the folder's
 //! tip a stopped run would have left behind.
 
-use gitio::Oid;
-use oplog::{OpPhase, OpRecord};
+use wuji_types::{Oid, OpPhase, OpRecord};
 
 /// The last Done record in `records` (log order) holding a move of `integration_ref` that changes it (old is not
 /// the new tip) decides: its move's old, or None when that move has no old. Intent and Failed records moved nothing

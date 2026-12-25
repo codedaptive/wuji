@@ -1,6 +1,6 @@
 // codechi:test zut
 use folders::{FolderError, SetAsideLeft};
-use gitio::GitError;
+use wuji_types::GitError;
 
 use super::uninit_set_aside_failure_report;
 use crate::report::ExitCode;

@@ -2,7 +2,7 @@
 //! parse_land_args: one full commit id, optionally `--resolution <commit>`, and each word or word count it refuses;
 //! a change ID is refused with the way to find its commit.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{parse_land_args, LandWords};
 

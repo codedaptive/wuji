@@ -1,10 +1,8 @@
 // codechi:test rit
 use std::path::PathBuf;
 
-use gitio::{HookedCommitRefusal, Oid};
 use land::{HookedCommitSquashError, LandingStateError, SquashPartError};
-use oplog::{OpPhase, OpRecord, OpResult, RefMove};
-use wuji_types::JoinError;
+use wuji_types::{HookedCommitRefusal, JoinError, Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 use super::{hooked_squash_error_report, squash_part_error_report};
 use crate::report::{ExitCode, Report};

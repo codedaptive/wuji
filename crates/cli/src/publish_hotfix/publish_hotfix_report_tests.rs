@@ -4,8 +4,8 @@
 
 use std::path::Path;
 
-use gitio::Oid;
 use land::{HotfixOutcome, LandRefs};
+use wuji_types::Oid;
 
 use super::publish_hotfix_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};

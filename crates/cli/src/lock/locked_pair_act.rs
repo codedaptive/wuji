@@ -1,7 +1,8 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
+use oplog::{with_lock, KillPidProbe};
+use wuji_types::{HeldLockError, LockName};
 
 use super::{lock_report, oplog_report};
 use super::locked_act_waiting;

@@ -3,7 +3,7 @@
 //! folder does not.
 
 use folders::{FolderKind, FolderRecord};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::request_folder_refusal;
 use crate::report::{ExitCode, Report};

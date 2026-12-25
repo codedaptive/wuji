@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// Found: the zone was already paused in `folder` (its pause file names `commit`), so it was left out of land's call
 /// and its folder untouched. The other four are for a zone land left in place (ZoneMove::Conflicted). Paused: its

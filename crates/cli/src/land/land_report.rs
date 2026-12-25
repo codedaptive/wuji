@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use ::land::{BatchLandAnswer, BatchMember, Squash};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use crate::integration_folder::integration_folder_line;
 use crate::landing::CHANGE_CONFLICT_NEXT;

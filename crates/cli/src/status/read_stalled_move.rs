@@ -1,10 +1,8 @@
-use gitio::{Git, IndexTreeError};
+use gitio::Git;
 use ::join::paused_join;
-use oplog::{
-    decide_recovery, read_marked_log, read_ref_value, recovery_close_valued, unix_now, OplogError, ValuedRecord,
-};
+use oplog::{read_marked_log, read_ref_value, recovery_close_valued, unix_now};
 use wuji_system::System;
-use wuji_types::MarkedRecord;
+use wuji_types::{decide_recovery, IndexTreeError, MarkedRecord, OplogError, ValuedRecord};
 
 use super::{move_stalled, recovered_records};
 use crate::context::FolderContext;

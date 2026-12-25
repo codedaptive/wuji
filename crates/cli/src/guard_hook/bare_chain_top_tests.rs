@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use gitio::Worktree;
+use wuji_types::Worktree;
 
 use super::bare_chain_top;
 

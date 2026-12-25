@@ -1,10 +1,11 @@
 use std::path::Path;
 use std::time::Duration;
 
-use gitio::{Git, Oid};
+use gitio::Git;
 use land::{CheckedPublish, HotfixOutcome, PublishError, PublishRecordedError};
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use wuji_system::System;
+use wuji_types::{LockName, Oid};
 
 use super::{
     as_publish_hotfix, hotfix_refusal_report, hotfix_remote_stand_report, parse_publish_hotfix_args,

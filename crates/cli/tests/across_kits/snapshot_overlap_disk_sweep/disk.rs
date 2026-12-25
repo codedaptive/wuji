@@ -2,7 +2,7 @@
 use super::fixture::*;
 use crate::json::Value;
 use crate::support::{raw, write, REQUEST};
-use oplog::{parse_json, JsonValue};
+use wuji_types::{parse_json, JsonValue};
 use std::{fs, path::{Path, PathBuf}, process::Command};
 use wuji_api::LogOps;
 use wuji_system::System;

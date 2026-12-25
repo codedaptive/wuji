@@ -2,7 +2,7 @@
 //! is_joined: a request is joined when the zone holds its tip, it has commits of its own, and the folder's tree is
 //! the tip's tree.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::is_joined;
 

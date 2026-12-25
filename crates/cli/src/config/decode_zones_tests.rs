@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use oplog::JsonValue as V;
+use wuji_types::JsonValue as V;
 
 use super::{decode_zones, ZoneConfig};
 

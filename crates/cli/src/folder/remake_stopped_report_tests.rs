@@ -2,7 +2,7 @@
 use std::path::PathBuf;
 
 use folders::{FolderError, RemakeStopped};
-use oplog::LockError;
+use wuji_types::LockError;
 
 use super::remake_stopped_report;
 use crate::report::{ExitCode, Report};

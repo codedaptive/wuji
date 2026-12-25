@@ -7,8 +7,8 @@
 use std::path::PathBuf;
 
 use folders::{FolderKind, FolderRecord};
-use gitio::Oid;
 use snapshot::SaveRule;
+use wuji_types::Oid;
 
 use super::save_rule_for;
 use super::DEFAULT_SAVE_REFUSE;

@@ -1,6 +1,6 @@
 //! A report with its savings added, its baseline counted from git reads.
 
-use gitio::{BaselineQuery, GitError};
+use wuji_types::{BaselineQuery, GitError};
 
 use super::{verb_baseline, with_savings, Savings};
 use crate::report::{ExitCode, Report};

@@ -2,13 +2,13 @@
 
 use super::caller::caller;
 use super::restore_support::{Scenario, ACTOR, REQUEST};
-use gitio::{Git, Oid};
-use oplog::{KillPidProbe, OpPhase, PidProbe};
+use gitio::Git;
+use oplog::{KillPidProbe, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
 use testkit::{
     path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint,
 };
-use wuji_types::JoinRunError;
+use wuji_types::{JoinRunError, Oid, OpPhase};
 
 #[test]
 fn restore_after_killed_resolve_and_real_undo_overwrites_only_that_resolves_finished_state() {
@@ -29,7 +29,7 @@ fn restore_after_killed_resolve_and_real_undo_overwrites_only_that_resolves_fini
     let pid: u32 = fs::read_to_string(pid_file).unwrap().parse().unwrap();
     assert_eq!(
         KillPidProbe.pid_state(pid),
-        oplog::PidState::Dead,
+        wuji_types::PidState::Dead,
         "actual worker reaped before releasing its git wrapper"
     );
     let leftover = r.state_bytes();

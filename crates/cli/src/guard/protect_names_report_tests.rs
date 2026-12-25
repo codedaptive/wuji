@@ -9,7 +9,7 @@ fn protect_names_report_maps_git_failure_usage_and_ok() {
         None,
     }
 
-    let error = gitio::GitError::refusal(vec![], "ref format check failed");
+    let error = wuji_types::GitError::refusal(vec![], "ref format check failed");
     let rows = [
         (Err(error), Expected::GitFailure),
         (

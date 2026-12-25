@@ -1,8 +1,9 @@
 // codechi:test rit
 use crate::{objects::{assert_one_rebase, tree}, paused::Paused, support::*};
-use oplog::{KillPidProbe, OpPhase, PidProbe};
+use oplog::{KillPidProbe, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt};
 use testkit::KillPoint;
+use wuji_types::OpPhase;
 
 #[test]
 fn killed_resolve_after_final_done_op_and_removed_state_is_finished_from_folder_tree_by_next_join_once() {
@@ -20,7 +21,7 @@ fn killed_resolve_after_final_done_op_and_removed_state_is_finished_from_folder_
     let killed = testkit::run_with_kill_gate(&mut command, &f.common).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
     let holder = oplog::decode_lock_record(&fs::read_to_string(f.lock_path()).unwrap()).unwrap();
-    assert_eq!(KillPidProbe.pid_state(holder.pid), oplog::PidState::Dead, "shared gate acknowledged kernel reaping before wrapper release");
+    assert_eq!(KillPidProbe.pid_state(holder.pid), wuji_types::PidState::Dead, "shared gate acknowledged kernel reaping before wrapper release");
     let new = f.head(); assert_ne!(new, r.old); assert!(!r.state.exists());
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![r.zone.clone()]);
     assert_eq!(f.blob(&new, "src/file"), b"chosen resolution\n");
@@ -31,7 +32,7 @@ fn killed_resolve_after_final_done_op_and_removed_state_is_finished_from_folder_
     let valued = oplog::read_valued_log(&f.common).unwrap();
     let done = valued.records.iter().find(|v| v.record.kind == "join-rebase" && v.record.phase == OpPhase::Done).unwrap();
     let folder_value = ("folder_tree".to_string(), expected_tree.as_str().to_string());
-    let base = |oid: &gitio::Oid| format!("{{\"base\":\"{oid}\",\"partners\":[]}}");
+    let base = |oid: &wuji_types::Oid| format!("{{\"base\":\"{oid}\",\"partners\":[]}}");
     let values: Vec<_> = done.values.iter().filter(|(key, _)| !key.starts_with("resolution ")).cloned().collect();
     assert_eq!(values, vec![folder_value, ("join_state".to_string(), state_before),
         ("base_before".to_string(), base(&f.base)), ("base_after".to_string(), base(&r.zone))]);

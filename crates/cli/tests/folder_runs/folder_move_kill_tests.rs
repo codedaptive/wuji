@@ -19,7 +19,10 @@ exec "$real_git" "$@"
 
 #[test]
 fn a_keep_killed_after_its_folder_read_tree_is_already_done_on_a_plain_repeat() {
-    use oplog::{OpPhase::{Done, Intent}, OpResult::Moved};
+    use wuji_types::{
+        OpPhase::{Done, Intent},
+        OpResult::Moved,
+    };
 
     let fx = Fixture::new();
     let before = ops(&fx.common).len();

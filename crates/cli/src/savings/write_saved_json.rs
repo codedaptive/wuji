@@ -1,6 +1,6 @@
 //! The --json object of an answer's savings.
 
-use oplog::write_json_string;
+use wuji_types::write_json_string;
 
 use super::Savings;
 

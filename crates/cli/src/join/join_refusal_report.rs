@@ -1,5 +1,4 @@
-use oplog::OplogError;
-use wuji_types::{JoinError, JoinRunError};
+use wuji_types::{JoinError, JoinRunError, OplogError};
 
 use super::join_signing_report;
 use crate::lock::lock_report;

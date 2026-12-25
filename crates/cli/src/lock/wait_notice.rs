@@ -1,6 +1,6 @@
 use std::io::Write;
 
-use oplog::{LockName, LockRecord};
+use wuji_types::{LockName, LockRecord};
 
 pub(super) fn wait_notice(name: &LockName, holder: &LockRecord) {
     let lock = match name {

@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 
 use folders::{SetAside, SetAsideLeft};
-use oplog::LockError;
+use wuji_types::LockError;
 
 use super::set_aside_answer;
 use crate::lock::lock_report;

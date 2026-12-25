@@ -4,9 +4,7 @@
 //! under an open intent is refused when the new commit lacks the rule's publish evidence, and with no rule at all;
 //! bad config refuses an origin move but does not prevent an unguarded ref from moving.
 use crate::{guard_fixture::Guard, json::check, support::write_fixture_rule};
-use gitio::Oid;
-use oplog::{Op, RefMove};
-use wuji_types::WUJI_OP_ENV;
+use wuji_types::{Oid, Op, RefMove, WUJI_OP_ENV};
 
 const MAIN: &str = "refs/heads/main";
 

@@ -2,7 +2,7 @@
 //! attempt_status_report: status_report with the attempt line second, attempt_status_next's step and the attempt and
 //! branch fields last; exit and outcome stay status_report's.
 
-use gitio::StatusPaths;
+use wuji_types::StatusPaths;
 
 use super::{attempt_status_report, status_report, StatusState};
 use crate::report::{ExitCode, OutValue};

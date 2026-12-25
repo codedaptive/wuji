@@ -1,5 +1,5 @@
 use land::{LandError, LandRefs, PublishError};
-use oplog::{OpPhase, OplogError};
+use wuji_types::{OpPhase, OplogError};
 
 use super::{
     git_failure_line, hotfix_refusal_words, land_error_report, landing_refusal, landing_state_error_report,

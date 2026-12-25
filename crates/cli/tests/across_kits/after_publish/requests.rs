@@ -1,7 +1,8 @@
 // codechi:test rit
 use super::fixture::World;
 use crate::support::{oid, raw, stdin, write};
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
+use wuji_types::LockName;
 use std::fs;
 use testkit::raw_git;
 

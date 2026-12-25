@@ -46,7 +46,7 @@ pub fn read(output: Output, verb: &str, exit: i32) -> Report {
 }
 fn string(text: &str, at: &mut usize) -> String {
     take(text, at, b'"');
-    let (s, end) = oplog::parse_json_string(text, *at).unwrap(); *at = end; s
+    let (s, end) = wuji_types::parse_json_string(text, *at).unwrap(); *at = end; s
 }
 fn take(text: &str, at: &mut usize, expected: u8) {
     assert_eq!(text.as_bytes().get(*at), Some(&expected), "invalid JSON at byte {at}: {text}"); *at += 1;

@@ -2,9 +2,9 @@ use std::path::Path;
 
 use gitio::Git;
 use land::Squash;
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
 use wuji_system::System;
-use wuji_types::Settled;
+use wuji_types::{LockName, Settled};
 
 use super::{parse_would_merge_args, would_merge_queries, would_merge_report, would_merge_with_report};
 use crate::args::{usage_report, UsageError};

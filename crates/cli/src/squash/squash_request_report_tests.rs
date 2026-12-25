@@ -1,9 +1,8 @@
 // codechi:test rit
 use std::path::PathBuf;
 
-use gitio::Oid;
 use land::{Squash, SquashAnswer, SquashRequestAnswer};
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::squash_request_report;
 use crate::report::{ExitCode, OutValue, Report};

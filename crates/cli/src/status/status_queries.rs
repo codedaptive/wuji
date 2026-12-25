@@ -1,6 +1,6 @@
 //! The git reads ccwuji status's answer replaces.
 
-use gitio::BaselineQuery;
+use wuji_types::BaselineQuery;
 
 /// `git status` then `git diff HEAD`, each over the whole folder (no paths).
 pub fn status_queries() -> Vec<BaselineQuery> {

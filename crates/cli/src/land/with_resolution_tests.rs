@@ -2,7 +2,7 @@
 //! with_resolution: a recorded resolution adds its line after the landed line and its text field; none adds a Null
 //! field and no line.
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::with_resolution;
 use crate::report::{ExitCode, OutValue, Report};

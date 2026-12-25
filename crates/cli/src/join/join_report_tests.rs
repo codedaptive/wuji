@@ -5,8 +5,8 @@
 use std::path::PathBuf;
 
 use ::join::{AsZone, BaseJoinAnswer, JoinAnswer};
-use gitio::Oid;
 use snapshot::SaveOutcome;
+use wuji_types::Oid;
 
 use super::{join_report, JoinOutcome};
 use crate::report::{ExitCode, OutValue, Report};

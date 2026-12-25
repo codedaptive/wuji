@@ -4,9 +4,8 @@
 
 use std::path::PathBuf;
 
-use gitio::Oid;
 use land::{Squash, SquashAnswer, SquashPart, SquashPartAnswer};
-use oplog::ChangeId;
+use wuji_types::{ChangeId, Oid};
 
 use super::squash_part_report;
 use crate::report::{ExitCode, OutValue, Report};

@@ -19,7 +19,7 @@ fn agent_usage_refusal(args: &[&str], unset_mode: bool) {
     assert_eq!(out.status.code(), Some(2), "{out:?}");
     let record = moot.one("positive", "refusal", "join", 2);
     let field = record.split_once("\"repo\":\"").expect("repo is a JSON string").1;
-    let (repo, _) = oplog::parse_json_string(field, 0).unwrap();
+    let (repo, _) = wuji_types::parse_json_string(field, 0).unwrap();
     assert_eq!(std::fs::canonicalize(repo).unwrap(), std::fs::canonicalize(&f.common).unwrap());
 }
 

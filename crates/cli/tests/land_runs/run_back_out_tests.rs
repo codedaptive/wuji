@@ -23,7 +23,8 @@ use gitio::Git;
 use crate::json::check;
 use crate::require_none_rule::require_none_rule;
 use land::{BatchLandAnswer, EvidenceChecked, LandRefs, Squash, SquashAnswer};
-use oplog::{KillPidProbe, LockName};
+use oplog::KillPidProbe;
+use wuji_types::LockName;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 use wuji_system::System;
 
@@ -37,7 +38,7 @@ const X_ZONE: &str = "zone edit of x1\nx2\nx3\n";
 /// canonical root.
 fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
-    let root = gitio::git_path(&repo.path.canonicalize().unwrap());
+    let root = wuji_types::git_path(&repo.path.canonicalize().unwrap());
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([
@@ -77,7 +78,7 @@ fn tip(root: &Path, refname: &str) -> String {
 
 /// The integration worktree, made at `<tmp>/int` (tmp a second throwaway directory); its canonical path.
 fn integration_worktree(root: &Path, tmp: &TestRepo) -> PathBuf {
-    let folder = gitio::git_path(&tmp.path.canonicalize().unwrap()).join("int");
+    let folder = wuji_types::git_path(&tmp.path.canonicalize().unwrap()).join("int");
     git(root, &["worktree", "add", "-q", folder.to_str().unwrap(), "integration"]);
     folder
 }

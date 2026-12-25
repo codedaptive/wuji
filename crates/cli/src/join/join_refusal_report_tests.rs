@@ -8,9 +8,7 @@
 use std::io::{Error, ErrorKind};
 use std::path::PathBuf;
 
-use gitio::Oid;
-use oplog::{LockError, LockRecord, OplogError};
-use wuji_types::{JoinError, JoinRunError};
+use wuji_types::{JoinError, JoinRunError, LockError, LockRecord, Oid, OplogError};
 
 use super::join_refusal_report;
 use crate::report::{ExitCode, OutValue, Report};
@@ -39,7 +37,7 @@ fn oid() -> Oid {
 
 #[test]
 fn a_protected_zone_move_is_the_zone_coordinators() {
-    let error = JoinRunError::Oplog(oplog::OplogError::Protected {
+    let error = JoinRunError::Oplog(wuji_types::OplogError::Protected {
         refname: "refs/heads/zone/core".to_string(),
         current: Some(oid()),
         new: Oid::parse("2222222222222222222222222222222222222222").unwrap(),
@@ -263,7 +261,7 @@ fn a_held_op_log_lock_is_busy_naming_its_holder_after_the_preceding_move() {
 
 #[test]
 fn a_commit_that_could_not_be_signed_is_signing_failed_after_the_preceding_move() {
-    let error = JoinRunError::Git(gitio::GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key"));
+    let error = JoinRunError::Git(wuji_types::GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key"));
     let report = join_refusal_report("folder", &error, Some("the snapshot ref moved as the work was saved first"));
     assert_eq!(report.verb, "folder");
     assert_eq!(report.outcome, "signing-failed");

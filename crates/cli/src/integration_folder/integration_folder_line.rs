@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use gitio::Oid;
+use wuji_types::Oid;
 
 /// "moved the integration folder <folder> to <new>" when a folder moved, else "no integration folder to move".
 pub fn integration_folder_line(moved: Option<&Path>, new: &Oid) -> String {

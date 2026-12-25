@@ -1,4 +1,5 @@
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 
 use crate::report::{failure_report, ExitCode, Report};
 

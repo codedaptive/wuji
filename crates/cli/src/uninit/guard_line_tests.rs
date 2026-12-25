@@ -1,11 +1,11 @@
 // codechi:test rit
-use gitio::{ConfigScope, HooksPathSetting};
 use land::{GuardRemoved, SharedHooksPath, SharedRemoval};
+use wuji_types::{ConfigScope, ConfigSetting};
 use super::guard_line;
 
 #[test]
 fn guard_line_cases() {
-    let local = HooksPathSetting { value: "/local/hooks".into(), scope: ConfigScope::Local, origin: "/repo/config".into() };
+    let local = ConfigSetting { value: "/local/hooks".into(), scope: ConfigScope::Local, origin: "/repo/config".into() };
     let shared = SharedHooksPath { value: "/shared".into(), scope: ConfigScope::Global, origin: "/home/config".into(), folder: "/shared".into() };
     let base = GuardRemoved { removed: vec![], chain: None, hooks_path: None, shared: None };
     let rows = [

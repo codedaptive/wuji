@@ -4,8 +4,7 @@
 
 use std::path::PathBuf;
 
-use gitio::{GitError, IndexTreeError, Oid, TreeWithPathsRefusal};
-use wuji_types::CommitPathsError;
+use wuji_types::{CommitPathsError, GitError, IndexTreeError, Oid, TreeWithPathsRefusal};
 
 use super::commit_paths_error_report;
 use crate::report::{ExitCode, OutValue, Report};

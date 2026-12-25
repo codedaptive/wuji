@@ -6,9 +6,8 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use gitio::Oid;
 use land::{BisectAnswer, BisectNotFound, BisectReport, Culprit, Probe, ProbeOutcome};
-use oplog::{ChangeId, WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
+use wuji_types::{ChangeId, Oid, WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
 
 use super::bisect_report;
 use crate::report::{fill_next_words, shell_word_for, ExitCode, OutValue, Report};

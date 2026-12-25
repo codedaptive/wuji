@@ -1,7 +1,7 @@
 // codechi:test zut
 
 use folders::FolderError;
-use oplog::{LockError, OplogError};
+use wuji_types::{LockError, OplogError};
 
 use super::folder_lock_fault_line;
 

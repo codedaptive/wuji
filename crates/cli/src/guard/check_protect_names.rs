@@ -1,5 +1,5 @@
-use gitio::GitError;
 use land::LandRefs;
+use wuji_types::GitError;
 
 pub fn check_protect_names(
     names: &[String],

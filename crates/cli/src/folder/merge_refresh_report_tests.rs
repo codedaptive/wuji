@@ -3,7 +3,7 @@
 //! and the partners already in the zone, each added after the report's first line in that order.
 
 use folders::{RecordedBase, RequestPartner};
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::merge_refresh_report;
 use crate::report::{ExitCode, OutValue, Report};

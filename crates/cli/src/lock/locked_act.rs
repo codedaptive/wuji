@@ -20,7 +20,8 @@
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{LockName, PidProbe};
+use oplog::PidProbe;
+use wuji_types::LockName;
 
 use super::{locked_act_waiting, FOLDERS_WAIT_DEFAULT};
 use crate::report::Report;

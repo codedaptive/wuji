@@ -1,12 +1,11 @@
 // codechi:test rit
 use std::path::PathBuf;
 
-use gitio::GitError;
-use oplog::{
-    ChangeIdError, LockError, LockRecord, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError,
+use snapshot::SnapshotError;
+use wuji_types::{
+    ChangeIdError, GitError, LockError, LockRecord, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError,
     WUJI_CHANGE_ID_KEY,
 };
-use snapshot::SnapshotError;
 
 use super::snapshot_step_failure;
 use crate::report::{ExitCode, OutValue, Report};
@@ -119,7 +118,7 @@ fn change_id_failure_for_join_describes_the_possible_snapshot_move() {
 fn missing_change_id_for_join_describes_the_possible_snapshot_move() {
     assert_eq!(
         snapshot_step_failure("join", &SnapshotError::ChangeIdMissing {
-            head: gitio::Oid::parse("1111111111111111111111111111111111111111").unwrap(),
+            head: wuji_types::Oid::parse("1111111111111111111111111111111111111111").unwrap(),
         }, None),
         expected_report(
             "join",
@@ -225,7 +224,7 @@ fn repeated_operation_reports_earlier_move_before_attempt_detail() {
 
 #[test]
 fn index_not_set_names_where_the_branch_stands_and_the_earlier_move() {
-    let commit = gitio::Oid::parse("2222222222222222222222222222222222222222").unwrap();
+    let commit = wuji_types::Oid::parse("2222222222222222222222222222222222222222").unwrap();
     assert_eq!(
         snapshot_step_failure("join", &SnapshotError::IndexNotSet { commit, error: git_error() }, Some(MOVED)),
         Report {

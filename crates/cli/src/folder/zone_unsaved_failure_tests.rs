@@ -1,7 +1,7 @@
 // codechi:test zut
 use std::path::PathBuf;
 
-use gitio::StatusPaths;
+use wuji_types::StatusPaths;
 
 use super::zone_unsaved_failure;
 use crate::report::{ExitCode, Report};

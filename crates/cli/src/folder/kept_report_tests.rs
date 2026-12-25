@@ -4,8 +4,7 @@
 use std::path::PathBuf;
 
 use folders::FolderError;
-use gitio::Oid;
-use oplog::{LockError, LockRecord};
+use wuji_types::{LockError, LockRecord, Oid};
 
 use super::{folder_error_report, kept_report, with_remade_lines};
 use crate::report::{ExitCode, OutValue, Report};

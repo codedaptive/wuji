@@ -3,7 +3,7 @@
 //! the way.
 
 use folders::FolderError;
-use gitio::Oid;
+use wuji_types::Oid;
 
 use super::{folder_error_report, OWN_FOLDER_OWNER};
 use crate::report::{ExitCode, Report};

@@ -48,7 +48,7 @@ fn set_aside_keep_move_refused_and_lock_release_failed() {
     let f = staged_request();
     let old = f.git.read_ref("refs/heads/req/core/task").unwrap().unwrap();
     let tip = f.git.read_ref("refs/heads/try/core/task/2").unwrap().unwrap();
-    let lock = oplog::lock_path(&f.common, &oplog::LockName::Join("core".into())).unwrap();
+    let lock = oplog::lock_path(&f.common, &wuji_types::LockName::Join("core".into())).unwrap();
     let out = f.run_lock_lost(&f.request, &["folder", "keep", "2"], &lock);
     let report = json::check(out, "folder", 3, "refused");
     assert_eq!(report.text("owner"), "this request's folder");

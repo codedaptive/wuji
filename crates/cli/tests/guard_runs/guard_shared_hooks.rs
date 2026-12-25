@@ -6,7 +6,7 @@ use testkit::{raw_git, RawGitOpts, TestRepo};
 
 fn repo() -> (TestRepo, PathBuf, PathBuf, PathBuf) {
     let repo = TestRepo::new().unwrap();
-    let root = gitio::git_path(&repo.path.canonicalize().unwrap());
+    let root = wuji_types::git_path(&repo.path.canonicalize().unwrap());
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src/a".into()] })]),
@@ -15,10 +15,10 @@ fn repo() -> (TestRepo, PathBuf, PathBuf, PathBuf) {
     }).unwrap();
     let folder = root.join("shared-hooks");
     fs::create_dir(&folder).unwrap();
-    let folder = gitio::git_path(&folder.canonicalize().unwrap());
+    let folder = wuji_types::git_path(&folder.canonicalize().unwrap());
     let global = root.join("global-config");
     fs::write(&global, format!("[core]\n\thooksPath = {}\n", folder.display())).unwrap();
-    let global = gitio::git_path(&global.canonicalize().unwrap());
+    let global = wuji_types::git_path(&global.canonicalize().unwrap());
     (repo, root, folder, global)
 }
 

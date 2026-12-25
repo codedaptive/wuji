@@ -15,10 +15,11 @@ use std::process::{Command, Output, Stdio};
 use std::time::Duration;
 
 use folders::{FolderSetup, SweepEstimate};
-use gitio::{Git, Oid};
+use gitio::Git;
+use wuji_types::Oid;
 // A signal: only the crash tests, which read the killed restore's op-log phases, use it.
 #[cfg(unix)]
-use oplog::OpPhase;
+use wuji_types::OpPhase;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 // A signal: only the crash tests, which SIGKILL the worker at testkit's #!/bin/sh git shim, use these.
 #[cfg(unix)]
