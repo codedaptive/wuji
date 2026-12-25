@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 use std::path::PathBuf;
 
 use wuji_types::{
@@ -136,6 +136,15 @@ fn zone_request_and_attempt_branch_missing() {
     why(
         FolderError::AttemptMissing { branch: "try/core/fix-1/3".to_string() },
         &["attempt branch try/core/fix-1/3 does not exist"],
+    );
+}
+
+#[test]
+fn checkout_parent_missing_and_checkout_folder() {
+    why(FolderError::ParentMissing { parent: "refs/heads/main".to_string() }, &["main does not exist"]);
+    why(
+        FolderError::CheckoutFolder { path: path("/w/a") },
+        &["/w/a is a Wuji checkout, which has no zone, request or attempt"],
     );
 }
 

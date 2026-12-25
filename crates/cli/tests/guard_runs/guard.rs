@@ -113,8 +113,6 @@ fn guard_missing_or_broken_config_fails_closed_naming_the_installer() {
 
 #[test]
 fn guard_land_and_publish_through_the_binary_pass_the_installed_hooks() {
-    // ccwuji land and ccwuji publish -> protected local transactions (apply_protected's open intent) and a marked remote push
-    // -> installed CLI hooks -> real remote.
     let g = Guard::new();
     check(g.ccwuji(&["--actor", "guard-validation", "--json", "land", g.new.as_str()]), "land", 0, "landed");
     check(g.ccwuji(&["--actor", "guard-validation", "--json", "publish"]), "publish", 0, "published");
@@ -127,7 +125,7 @@ fn guard_land_and_publish_through_the_binary_pass_the_installed_hooks() {
     for record in origin {
         assert_eq!(record.moves, vec![RefMove { refname: "refs/heads/main".into(), old: Some(g.f.base.clone()), new: g.new.clone() }]);
     }
-    let records = oplog::read_marked_log_in(oplog_files::Files::at(&g.f.common).store()).unwrap().records;
+    let records = crate::support::with_store(&g.f.common, oplog::read_marked_log_in).unwrap().records;
     let push: Vec<_> = records.iter().filter(|r| r.record.kind == "publish-push").collect();
     assert_eq!(push.len(), 2); assert_eq!(push[0].record.phase, OpPhase::Intent); assert_eq!(push[1].record.phase, OpPhase::Done);
     for marked in push { assert_eq!(marked.remote.as_deref(), Some("origin")); }

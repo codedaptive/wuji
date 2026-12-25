@@ -11,16 +11,15 @@ use verbs::report::{failure_report, ExitCode, Report};
 use wuji_api::GitFolder;
 use wuji_system::System;
 use wuji_types::{
-    Dropped, FolderError, FolderKind, FolderRecord, LockName, Presence, Removed, SnapshotTarget, Worktree,
+    Dropped, FolderError, FolderKind, FolderRecord, ListedRecord, LockName, Presence, Removed, SnapshotTarget, Worktree,
 };
 
 use super::{
-    branch_tip_tree, folder_removed_report, force_removed_report, force_saved_state_failure, not_removed_report,
-    set_aside_locked, zone_unsaved_failure,
+    branch_tip_tree, folder_removed_report, force_removed_report, force_saved_state_failure,
+    listed_snapshot_target, not_removed_report, removal_refused_report, set_aside_locked, zone_unsaved_failure,
 };
-use crate::lock::{folder_wait, wait_notice};
+use crate::lock::{folder_wait, join_lock_of, wait_notice};
 use crate::moot::note_recovered;
-use crate::save::snapshot_target_for;
 use crate::shell::ShellContext;
 use crate::status::is_saved;
 
@@ -32,22 +31,25 @@ pub fn run_folder_remove_force<L: wuji_api::LogOps>(
     git: &Git,
     log: &L,
     entry: Worktree,
-    record: &FolderRecord,
+    record: &ListedRecord,
     presence: Presence,
 ) -> Report {
     let folder = entry.path;
     let key = op_key(context.args.key.as_deref(), "folder-remove-force", &folder, &[]);
-    let lock = LockName::Join(record.zone.clone());
+    let lock = match join_lock_of(VERB, record) {
+        Ok(lock) => lock,
+        Err(refusal) => return refusal,
+    };
     set_aside_locked(log, &lock, &key, context.join_wait(), VERB, false, || {
         let present = presence == Presence::Present;
-        match (present, record.kind, snapshot_target_for(record, &context.actor)) {
-            (true, FolderKind::Zone, _) => {
+        match (present, record, listed_snapshot_target(record, &context.actor)) {
+            (true, ListedRecord::Folder(FolderRecord { kind: FolderKind::Zone, .. }), _) => {
                 let status = git.status_paths(&folder).map_err(|error| failure_report(VERB, &error.to_string()))?;
                 if let Some(report) = zone_unsaved_failure(&status) {
                     return Err(report);
                 }
             }
-            (true, _, Some(target)) => snapshot_if_unsaved(git, log, config, &folder, record, &target)?,
+            (true, _, Some(target)) => snapshot_if_unsaved(git, log, config, &folder, &target)?,
             _ => {}
         }
         let wait = context.folders_wait;
@@ -61,7 +63,7 @@ pub fn run_folder_remove_force<L: wuji_api::LogOps>(
             Some(NOTHING_SET_ASIDE),
             || {
                 force_remove_set_aside(git, log, &System, &folder, &context.actor, folder_wait(wait))
-                    .map_err(|error| set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("remove", &error)))
+                    .map_err(|error| set_aside_lock_fault(&error).unwrap_or_else(|| removal_refused_report(record, &error)))
             },
         ))?;
         let report = match dropped {
@@ -89,7 +91,6 @@ fn snapshot_if_unsaved<L: wuji_api::LogOps>(
     log: &L,
     config: &Config,
     folder: &Path,
-    record: &FolderRecord,
     target: &SnapshotTarget,
 ) -> Result<(), Report> {
     let settings = snapshot_settings_for(config);
@@ -109,7 +110,7 @@ fn snapshot_if_unsaved<L: wuji_api::LogOps>(
             )
         });
     }
-    let saved = match branch_tip_tree(git, &target.zone, &target.request, record.kind, VERB) {
+    let saved = match branch_tip_tree(git, target, VERB) {
         Ok(tree) => is_saved(&state.tree, &tree),
         Err(report) if report.exit == ExitCode::Refused => false,
         Err(report) => return Err(report),

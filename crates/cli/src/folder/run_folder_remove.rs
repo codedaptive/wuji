@@ -11,12 +11,12 @@ use wuji_system::System;
 use wuji_types::{FolderError, LockName, Presence};
 
 use super::{
-    folder_error_owner, folder_error_report, folder_removed_report, gone_unsaved_report, not_removed_report,
-    remove_saved_state, remove_target, run_folder_remove_drop, run_folder_remove_force, set_aside_locked,
+    folder_error_owner, folder_error_report, folder_removed_report, gone_unsaved_report, listed_snapshot_target,
+    record_name, removal_refused_report, remove_saved_state, remove_target, run_folder_remove_drop,
+    run_folder_remove_force, set_aside_locked,
 };
-use crate::lock::{folder_wait, wait_notice};
+use crate::lock::{folder_wait, join_lock_of, wait_notice};
 use crate::moot::note_recovered;
-use crate::save::snapshot_target_for;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -58,10 +58,13 @@ pub fn run_folder_remove(
         let settings = snapshot_settings_for(config);
         let actor = &context.actor;
         let key = op_key(context.args.key.as_deref(), "folder-remove", &folder, &[]);
-        let lock = LockName::Join(record.zone.clone());
+        let lock = match join_lock_of(VERB, &record) {
+            Ok(lock) => lock,
+            Err(refusal) => return refusal,
+        };
         set_aside_locked(log, &lock, &key, context.join_wait(), VERB, false, || {
-            let target = snapshot_target_for(&record, actor);
-            let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), record.kind, present, &settings)?;
+            let target = listed_snapshot_target(&record, actor);
+            let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), present, &settings)?;
             let wait = context.folders_wait;
             let (removed, set_aside) = with_receipts(config, |receipts| {
                 note_recovered(locked_act_waiting(
@@ -86,11 +89,11 @@ pub fn run_folder_remove(
                             actor,
                             folder_wait(wait),
                         )
-                        .map_err(|error| match (&error, &record.request) {
-                            (FolderError::NotRemovedUnsaved { .. }, Some(request)) if !present => {
-                                gone_unsaved_report(&folder, &record.zone, request)
+                        .map_err(|error| match &error {
+                            FolderError::NotRemovedUnsaved { .. } if !present && target.is_some() => {
+                                gone_unsaved_report(&folder, record_name(&record))
                             }
-                            _ => set_aside_lock_fault(&error).unwrap_or_else(|| not_removed_report("remove", &error)),
+                            _ => set_aside_lock_fault(&error).unwrap_or_else(|| removal_refused_report(&record, &error)),
                         })
                     },
                 ))

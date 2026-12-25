@@ -33,28 +33,17 @@ use verbs::report::{failure_report, Report};
 use verbs::zone_pause::read_zone_pause;
 use wuji_api::GitRepo;
 use wuji_system::System;
-use wuji_types::FolderKind;
+use wuji_types::{FolderKind, ListedRecord};
 
 use super::{
-    attempt_status_report, progress_branch, read_base_status, read_status, status_queries, status_report,
-    with_base_status, zone_status_report, StatusState,
+    attempt_status_report, checkout_status_report, progress_branch, read_base_status, read_checkout_status,
+    read_status, status_queries, status_report, with_base_status, zone_status_report, StatusState,
 };
 use crate::args::no_arguments_report;
+use crate::record_for_verb;
 use crate::savings::with_counted_savings;
 use crate::shell::ShellContext;
 
-/// Any argument is no_arguments_report's usage report. The shell gives an agent verb its folder and a verb that
-/// needs the config its config; a missing one is a failure here. A zone folder (actor_for lets status run there)
-/// is zone_status: read_status needs a request, which a zone folder has none of. Otherwise read_status with
-/// the config's snapshot settings, reported by status_report, which in a request folder gains what the folder stands
-/// on (report_for); in attempt folder k it reports attempt k's own branch
-/// and snapshot by attempt_status_report, whose next is ccwuji save or the wait for the harness, never join. A Done
-/// report gets its savings by with_counted_savings, after its own fields: two more git reads of the whole folder
-/// (status_queries: git status and git diff HEAD), their output characters summed by Git::output_chars, whose
-/// read-only runs set GIT_OPTIONAL_LOCKS=0 and keep diff.autoRefreshIndex off, so the count leaves the folder's index
-/// as it was. A count that fails drops the savings, so the answer goes out without the line; any other report runs
-/// no count.
-/// No lock: status reads the repository only.
 pub fn run_status(context: &ShellContext) -> Report {
     let args = &context.args;
     if let Some(usage) = no_arguments_report("status", &args.rest, args.json) {
@@ -65,32 +54,34 @@ pub fn run_status(context: &ShellContext) -> Report {
         return failure_report("status", what);
     };
     let git = Git::new(&folder.toplevel);
-    let report = match folder.record.kind {
-        FolderKind::Zone => zone_status(folder),
+    if let ListedRecord::Checkout(record) = &folder.record {
+        return read_checkout_status(&git, record)
+            .map_or_else(|refusal| refusal, |status| checkout_status_report(&status));
+    }
+    let record = match record_for_verb("status", folder) {
+        Ok(record) => record,
+        Err(refusal) => return refusal,
+    };
+    let report = match record.kind {
+        FolderKind::Zone => zone_status(folder, &record.zone),
         _ => match read_status(folder, &snapshot_settings_for(config), &context.actor, "status") {
             Err(refusal) => return refusal,
-            Ok(state) => report_for(&git, folder, &state),
+            Ok(state) => report_for(&git, folder, record.kind, &state),
         },
     };
     with_counted_savings(report, &status_queries(), &|query| git.output_chars(&folder.toplevel, query))
 }
 
-/// zone_status_report over the pause read from the zone folder's own git dir (read_zone_pause); a pause file that
-/// cannot be read is failure_report naming it and why.
-fn zone_status(folder: &FolderContext) -> Report {
+fn zone_status(folder: &FolderContext, zone: &str) -> Report {
     read_zone_pause(&System, &folder.git_dir, &folder.toplevel).map_or_else(
         |why| failure_report("status", &why),
-        |paused| zone_status_report(&folder.record.zone, paused.as_ref()),
+        |paused| zone_status_report(zone, paused.as_ref()),
     )
 }
 
-/// attempt_status_report on attempt k's branch (progress_branch) for an attempt folder. For a request folder,
-/// status_report with what it stands on (read_base_status, then with_base_status), whose base, partners and
-/// partner_moved members follow the report's own fields, so they sit before the savings; a read that fails is
-/// failure_report. A zone folder never reaches it (run_status sends it to zone_status); its arm is status_report.
-fn report_for(git: &Git, folder: &FolderContext, state: &StatusState) -> Report {
-    match folder.record.kind {
-        FolderKind::Attempt(k) => progress_branch(&state.zone, &state.request, folder.record.kind).map_or_else(
+fn report_for(git: &Git, folder: &FolderContext, kind: FolderKind, state: &StatusState) -> Report {
+    match kind {
+        FolderKind::Attempt(k) => progress_branch(&state.zone, &state.request, kind).map_or_else(
             |error| failure_report("status", &error.reason),
             |branch| attempt_status_report(k, &branch, state),
         ),

@@ -1,5 +1,5 @@
 // codechi:test rit
-use crate::{evidence::Guarded, json::check, support::{raw, set_identity, write_fixture_rule, ZONE}};
+use crate::{evidence::Guarded, json::check, support::{raw, set_identity, with_store, write_fixture_rule, ZONE}};
 use gitio::Git;
 use std::{fs, path::Path};
 use wuji_api::{GitRefs, GitRepo};
@@ -58,7 +58,7 @@ impl Batch {
 
     fn received_once(&self, origin: &Git) {
         self.publish(origin);
-        let log = oplog::read_op_log_in(oplog_files::Files::at(&origin.common_dir().unwrap()).store()).unwrap();
+        let log = with_store(&origin.common_dir().unwrap(), oplog::read_op_log_in).unwrap();
         let done = |kind: &str| log.records.iter().filter(|r| r.phase == OpPhase::Done && r.kind == kind).collect::<Vec<_>>();
         let received = done("publish-received");
         assert_eq!(received.len(), 1);

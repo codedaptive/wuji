@@ -143,6 +143,56 @@
 - Unreachable and unreadable folders share one next — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases
 - An unreadable folder's next comes before a held folder's drop, the held line still printed — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases
 - End to end, sweep leaves a folder it cannot read and names it unreadable — tests/across_kits/snapshot_overlap_disk_sweep/sweep.rs::sweep_leaves_a_folder_it_cannot_read_and_names_it_unreadable
+- Each present checkout is listed first with the line `<path> is a checkout of <parent> on <branch>`, the rest of the answer unchanged — src/sweep/with_listed_checkouts_tests.rs::each_checkout_is_listed_first_and_the_rest_of_the_answer_stands
+- `--ref` takes a kept ref and a dropped ref by full name — src/sweep/parse_sweep_args_tests.rs::a_kept_ref_and_a_dropped_ref_are_taken_by_name
+
+## folder remove, in a checkout
+
+- Take the parent's join lock where a request folder takes its zone's — src/lock/join_lock_of_tests.rs::a_checkout_takes_its_parents_join_lock_and_a_folder_its_zones
+- Removed: name the parent and branch, and the kept ref with JSON `kept` {ref, on `parent`}; JSON `branch` and `parent` in place of `zone` and `request` — src/folder/folder_removed_report_tests.rs::a_checkout_removed_names_its_parent_and_its_kept_ref
+- `--drop`: name the kept refs under refs/wuji/kept/ — src/folder/request_dropped_report_tests.rs::a_checkout_dropped_names_its_kept_refs
+- `--force`: name the kept refs under refs/wuji/kept/ — src/folder/force_removed_report_tests.rs::a_checkout_removed_by_force_names_its_kept_refs
+- Refused as not joined, or with its HEAD elsewhere: owner this checkout, a next that names its parent or branch — src/folder/removal_refused_report_tests.rs::a_checkout_refused_removal_is_told_of_its_parent_and_never_of_a_request
+
+## the agent verbs in a checkout
+
+- `--with` is exit 2, usage, `a checkout has no partners; --with is not a checkout verb`, and only in a checkout — src/shell/checkout_with_refusal_tests.rs::partners_are_a_usage_error_in_a_checkout_only
+- A usage answer names its own verb's forms only — src/shell/with_own_usage_tests.rs::only_an_agent_verbs_usage_answer_in_a_checkout_loses_the_verb_list
+- A refusal's owner and next name the checkout, its lines unchanged — src/checkout_words_tests.rs::a_checkouts_owner_and_next_name_the_checkout_and_its_lines_stay
+- Lock join-<parent>, the parent without refs/heads/ — src/save/checkout_lock_tests.rs::a_checkout_locks_its_parents_short_name
+- Refuse a parent whose name the lock name rule does not take, naming the parent — src/save/checkout_lock_tests.rs::a_checkout_whose_parent_cannot_name_a_lock_is_refused_naming_the_parent
+- save and snapshot target the full branch ref and act as its short name — src/save/checkout_target_tests.rs::a_checkout_target_holds_the_full_branch_and_acts_as_its_short_name
+- save checks the refuse list and no path as outside — src/save/whole_tree_save_rule_tests.rs::a_checkout_save_keeps_the_refuse_list_and_has_no_outside_check
+- A path the refuse list stops names no request — src/save/checkout_paths_refused_report_tests.rs::a_checkouts_refused_path_names_no_request
+- save names the commit and the branch, with no change ID — src/save/checkout_save_report_tests.rs::a_checkout_save_names_its_branch_and_no_change_id_or_request
+- save says first that it finished a move a join left — src/save/checkout_save_report_tests.rs::a_checkout_save_says_first_that_it_finished_the_move
+- Only a join that was the last op to move the branch leaves the folder behind — src/save/find_checkout_move_tests.rs::a_checkout_is_left_behind_only_by_a_join_that_moved_its_branch_last
+- A move that cannot finish is exit 3, left-behind, one line per file in the way — src/save/left_behind_report_tests.rs::a_checkout_left_behind_names_its_branch_and_each_file_in_the_way
+- need takes `.`, and each cleaned path once in the order given — src/need/checkout_need_paths_tests.rs::a_checkouts_need_paths_are_cleaned_once_each_in_order_and_take_the_whole_tree
+- status is one line per fact with its JSON members — src/status/checkout_status_report_tests.rs::a_checkouts_status_is_one_line_per_fact
+- request_of_target refuses a checkout by its kind: exit 3, `<path> is a Wuji checkout, which has no zone, request or attempt` — src/save/request_of_target_tests.rs::a_request_target_gives_its_names_and_a_checkout_target_is_refused_by_its_kind
+- join checks who has the parent checked out only when it would move the parent: the parent's tip is in the branch and the checkout has work of its own, unsaved work included — src/join/checkout/checkout_join_moves_parent_tests.rs::a_checkouts_join_moves_its_parent_only_forward_onto_work_of_its_own
+- The parent checked out in a worktree that is not a checkout of it is exit 3, `checked-out`, one line per path — src/join/checkout/parent_checked_out_report_tests.rs::a_checkouts_parent_checked_out_elsewhere_is_one_line_per_path
+- A checkout on the parent with unsaved changes is exit 3, `checked-out`, next `cd <path> && ccwuji save, then repeat the same command` — src/join/checkout/parent_unsaved_report_tests.rs::a_checkout_on_the_parent_with_unsaved_changes_is_told_to_save
+- A checkout on the parent is locked by its worktree name; a name that cannot name a lock refuses the join — src/join/checkout/parent_follower_lock_tests.rs::a_checkout_on_the_parent_is_locked_by_its_worktree_name_or_refused_by_it
+- A checkout on the parent that did not follow the move is `checkout <path> not moved: <why>` — src/join/checkout/not_followed_line_tests.rs::a_checkout_that_did_not_follow_its_branch_is_named_with_why
+- join's answers (moved forward, repeat, rebased, conflicted) name the branch and the parent — src/join/checkout/checkout_answer_part_tests.rs::each_checkout_answer_names_the_branch_and_its_parent
+- An answer only a partners' join gives is none of a checkout's — src/join/checkout/checkout_answer_part_tests.rs::an_answer_only_a_partners_join_gives_is_no_checkout_answer
+- join's report has JSON `branch` and `parent`, and ends with each checkout that was not moved — src/join/checkout/checkout_join_report_tests.rs::a_checkouts_join_names_branch_and_parent_and_ends_with_each_checkout_not_moved
+- Nothing to join names the branch, the parent and the base — src/join/checkout/checkout_nothing_to_join_report_tests.rs::a_checkout_with_nothing_of_its_own_names_its_branch_and_parent
+- join's refusals name the checkout, its branch and its parent; a missing parent is `<parent> does not exist` — src/join/checkout/checkout_join_refusal_report_tests.rs::each_checkout_refusal_names_the_checkout_its_branch_and_its_parent
+- A parent moved by someone else is exit 3, next the log of that ref — src/join/checkout/checkout_join_refusal_report_tests.rs::a_parent_moved_by_someone_else_is_read_from_the_log_by_the_checkout
+- A folder move refused after a rebase names the checkout's branch — src/join/checkout/checkout_move_refusal_report_tests.rs::a_checkouts_refused_move_names_the_checkouts_branch
+- resolve's finished replay is rebased onto the parent, with the snapshot in JSON — src/resolve/checkout_resolve_report_tests.rs::a_checkouts_finished_resolve_is_rebased_onto_its_parent
+- resolve's first run lists the files it wrote — src/resolve/checkout_resolve_report_tests.rs::a_checkouts_first_resolve_lists_the_files_it_wrote
+- resolve's refusals name the checkout and its branch — src/resolve/checkout_resolve_refusal_report_tests.rs::a_checkouts_resolve_refusal_names_the_checkout_and_its_branch
+- Edits in the way after a resolve name the parent and the snapshot that keeps them — src/resolve/checkout_resolve_move_refusal_report_tests.rs::a_checkouts_edits_in_the_way_after_a_resolve_name_the_parent_and_the_snapshot_that_keeps_them
+- undo of a completed join is exit 3: the parent holds it — src/undo/checkout_joined_refusal_tests.rs::a_checkouts_completed_join_belongs_to_its_parent
+- undo's owner and next ask whoever made the checkout, its lines unchanged — src/undo/checkout_undo_words_tests.rs::a_checkouts_undo_asks_whoever_made_the_checkout_and_keeps_its_lines
+
+## uninit
+
+- Name each ref under refs/wuji/kept/ not held elsewhere as check 5, `<ref> keeps a removed checkout's work`, with a dropped ref's next — src/uninit/uninit_findings_tests.rs::uninit_findings_cases
 
 ## folder drop
 

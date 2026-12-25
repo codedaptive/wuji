@@ -7,7 +7,7 @@ use wuji_types::{BatchBackOutAnswer, ChangeId, CommitFilesAnswer, Oid, OpPhase, 
 use std::{fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
 
 fn records(b: &Batch, kind: &str) -> Vec<OpRecord> {
-    oplog::read_op_log_in(oplog_files::Files::at(&b.f.common).store()).unwrap().records.into_iter().filter(|r| r.kind == kind).collect()
+    crate::support::with_store(&b.f.common, oplog::read_op_log_in).unwrap().records.into_iter().filter(|r| r.kind == kind).collect()
 }
 fn assert_pair(pair: &[OpRecord], kind: &str, refname: &str, old: &Oid, new: &Oid, cid: &str) {
     assert_eq!(pair.len(), 2); assert!(!pair[0].op_id.is_empty()); assert_eq!(pair[0].op_id, pair[1].op_id);
@@ -65,7 +65,7 @@ fn rit_publish_logs_each_member_cleanup_in_order_and_the_newest_id_on_push_and_o
     }
     assert_pair(&records(&b, "publish-push"), "publish-push", MAIN, &b.origin, &b.landed[1], IDS[1]);
     assert_pair(&records(&b, "publish-origin"), "publish-origin", MAIN, &b.origin, &b.landed[1], IDS[1]);
-    let marked = oplog::read_marked_log_in(oplog_files::Files::at(&b.f.common).store()).unwrap().records.into_iter()
+    let marked = crate::support::with_store(&b.f.common, oplog::read_marked_log_in).unwrap().records.into_iter()
         .filter(|m| m.record.kind == "publish-push").collect::<Vec<_>>();
     assert_eq!(marked.len(), 2); assert!(marked.iter().all(|m| m.remote.as_deref() == Some("origin")));
     let remote = gitio::Git::new(remote_path);

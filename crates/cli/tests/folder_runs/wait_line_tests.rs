@@ -1,7 +1,7 @@
 // codechi:test zit
 use std::{fs, process::{Command, Stdio}};
 
-use crate::{json, support::CHILD_ENV};
+use crate::{json, support::{with_store, CHILD_ENV}};
 use super::set_aside_support::Fixture;
 use wuji_api::GitFolder;
 
@@ -25,9 +25,9 @@ fn remove_drop_reports_folder_lock_wait() {
                 pid: std::process::id(), host: oplog_files::host_name().unwrap(),
                 key: "remove-drop-folder-id-holder".into(), start: None, since: 456,
             };
-            let held = oplog::acquire_lock_in(
-                oplog_files::Files::at(&f.common).store(), &wuji_types::LockName::Folder(id.to_owned()), &holder,
-            ).unwrap();
+            let held = with_store(&f.common, |store| {
+                oplog::acquire_lock_in(store, &wuji_types::LockName::Folder(id.to_owned()), &holder)
+            }).unwrap();
             let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
             command.current_dir(&f.repo.path).env_clear().envs(CHILD_ENV)
                 .env("PATH", std::env::var_os("PATH").unwrap())

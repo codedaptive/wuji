@@ -4,7 +4,7 @@ use std::fs;
 
 use wuji_api::GitRepo;
 use wuji_types::{JsonValue, LockName, LockRecord};
-use crate::{json::{self, Value}, support::{Fixture, ZoneConfig}};
+use crate::{json::{self, Value}, support::{with_store, Fixture, ZoneConfig}};
 
 struct Case {
     name: &'static str,
@@ -61,7 +61,7 @@ fn zone_set_cases() {
             let before_count = f.records().len();
             let lock = if case.name == "busy" {
                 let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "zone-set-held".into(), since: 1700000000 };
-                Some(oplog::acquire_lock_in(oplog_files::Files::at(&f.common).store(), &LockName::Folders, &holder).unwrap())
+                Some(with_store(&f.common, |store| oplog::acquire_lock_in(store, &LockName::Folders, &holder).unwrap()))
             } else { None };
             let mut args = vec!["--json", "--actor", "test", "zone", "set"];
             args.extend_from_slice(case.args);

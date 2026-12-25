@@ -4,12 +4,15 @@ mod fixture;
 mod with_land_log;
 #[path = "../common/support/with_op_log.rs"]
 mod with_op_log;
+#[path = "../common/support/with_store.rs"]
+mod with_store;
 
 use fixture::{bytes, Fixture, ZONE};
 use join::Join;
 use std::{fs, path::{Path, PathBuf}};
 use testkit::{raw_git, RawGitOpts};
 use with_op_log::with_op_log;
+use with_store::with_store;
 use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, LogOps};
 use wuji_system::System;
 use wuji_types::{LandRefs, LockName, Receipts, ZoneMove, ZoneRequests, ZoneResolved};

@@ -1,9 +1,4 @@
-// codechi:test rit
-//! folders_error_report: a FolderError from disk or sweep, under the verb it came from. Lock, and an op log Lock, are
-//! lock_report's; Git and every other Oplog are failures in the cli's own words, never gitio's or oplog's Display;
-//! DiskProbe names the path and reason; ExtraRefRefused names the --ref to drop; every other arm is folder_error_why's
-//! lines with folder_refusal's exit and next, and folder_error_owner's owner. The ref to drop is a fill-in word: its
-//! rows compare the next as a POSIX shell prints it (fill_next_words with shell_word_for for POSIX).
+// codechi:test zut
 
 use std::path::PathBuf;
 
@@ -133,6 +128,25 @@ fn a_missing_zone_branch_is_refused_with_folder_refusals_next_owned_by_the_zones
             )
         }
     );
+}
+
+#[test]
+fn checkout_errors_are_refused_with_folder_refusals_next() {
+    let rows = [
+        (
+            FolderError::ParentMissing { parent: "refs/heads/main".to_string() },
+            "main does not exist",
+            "repeat once the parent branch exists",
+        ),
+        (
+            FolderError::CheckoutFolder { path: PathBuf::from("/w/a") },
+            "/w/a is a Wuji checkout, which has no zone, request or attempt",
+            "widen, narrow or remove it, or run its own verbs",
+        ),
+    ];
+    for (error, line, next) in rows {
+        assert_eq!(folders_error_report("sweep", &error), refused("sweep", &[line], next), "{error:?}");
+    }
 }
 
 /// Disk and sweep have no folder of their own, so a NotAFolder is a path in the way: its why, the

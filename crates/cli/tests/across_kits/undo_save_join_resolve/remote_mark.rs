@@ -1,5 +1,5 @@
 use super::fixture::*;
-use crate::support::{with_land_log, REQUEST};
+use crate::support::{with_land_log, with_store, REQUEST};
 use land::{push_checkpoint, Checkpoint};
 use testkit::{raw_git, RawGitOpts};
 use wuji_types::{Oid, OpPhase};
@@ -12,7 +12,7 @@ fn checkpoint(w: &World, tip: &Oid) {
         with_land_log(&w.s.f.git, |log| push_checkpoint(&w.s.f.git, log, remote, REQUEST, tip, "core/task")),
         Checkpoint::Pushed { id: tip.clone(), kept: None }
     );
-    assert!(oplog::read_marked_log_in(oplog_files::Files::at(&w.s.f.common).store()).unwrap().records.iter().any(|r| {
+    assert!(with_store(&w.s.f.common, oplog::read_marked_log_in).unwrap().records.iter().any(|r| {
         r.remote.as_deref() == Some(remote) && r.record.phase == OpPhase::Done
             && r.record.moves.iter().any(|m| m.refname == REQUEST && m.new == *tip)
     }));

@@ -1,4 +1,4 @@
-use wuji_types::{FolderKind, FolderLeft};
+use wuji_types::FolderLeft;
 
 use super::{unreachable_folder, BranchFact, UninitFacts, UninitFinding};
 
@@ -9,9 +9,10 @@ pub fn uninit_findings(facts: &UninitFacts) -> Vec<UninitFinding> {
         findings.push(UninitFinding {
             check: 1,
             line: format!("{name} has work that is not saved"),
-            next: match folder.kind {
-                FolderKind::Zone => format!("git -C {name} stash push --include-untracked"),
-                FolderKind::Request | FolderKind::Attempt(_) => format!("cd {name}, then ccwuji save"),
+            next: if folder.zone {
+                format!("git -C {name} stash push --include-untracked")
+            } else {
+                format!("cd {name}, then ccwuji save")
             },
             name,
         });
@@ -35,6 +36,7 @@ pub fn uninit_findings(facts: &UninitFacts) -> Vec<UninitFinding> {
         (3, &facts.attempts, "has work its request does not hold"),
         (4, &facts.zones, "has joined work that origin does not hold"),
         (5, &facts.dropped, "keeps a dropped request's work"),
+        (5, &facts.kept_checkouts, "keeps a removed checkout's work"),
     ] {
         for branch in branches.iter().filter(|b| !b.kept && !b.held) {
             findings.push(UninitFinding {

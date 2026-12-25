@@ -32,6 +32,8 @@ pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
         | FolderError::BranchCheckedOut { .. }
         | FolderError::BranchExists { .. }
         | FolderError::ZoneBranchMissing { .. }
+        | FolderError::ParentMissing { .. }
+        | FolderError::CheckoutFolder { .. }
         | FolderError::RequestBranchMissing { .. }
         | FolderError::AttemptMissing { .. }
         | FolderError::AttemptsUnsaved { .. }

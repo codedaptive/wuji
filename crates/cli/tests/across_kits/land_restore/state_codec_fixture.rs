@@ -74,7 +74,7 @@ impl State {
             assert_eq!(self.f.git.read_ref(zone_ref).unwrap(), None);
             assert_eq!(self.f.git.read_ref("refs/wuji/squash/decoy").unwrap(), Some(self.squash.commit.clone()));
             assert!(!self.path.exists());
-            assert!(oplog::read_op_log_in(oplog_files::Files::at(&self.f.common).store()).unwrap().records.iter().all(|r| r.kind != "publish-push"));
+            assert!(crate::support::with_store(&self.f.common, oplog::read_op_log_in).unwrap().records.iter().all(|r| r.kind != "publish-push"));
         }
     }
     pub(super) fn refusal(&self, text: &str) -> String {

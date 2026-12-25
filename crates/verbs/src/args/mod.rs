@@ -13,6 +13,7 @@ mod install_spec;
 mod join_spec;
 mod lock_need;
 mod overlap_spec;
+mod own_usage_report;
 mod promote_spec;
 mod publish_hotfix_spec;
 mod restore_backup_spec;
@@ -26,6 +27,7 @@ mod uninstall_spec;
 mod usage_error;
 mod usage_report;
 mod verb_kind;
+mod verb_names;
 mod verb_spec;
 mod verbs;
 mod withdraw_spec;
@@ -33,6 +35,8 @@ mod zone_spec;
 
 #[cfg(test)]
 mod find_verb_tests;
+#[cfg(test)]
+mod own_usage_report_tests;
 #[cfg(test)]
 mod split_usage_forms_tests;
 #[cfg(test)]
@@ -57,6 +61,7 @@ pub use install_spec::INSTALL_SPEC;
 pub use join_spec::JOIN_SPEC;
 pub use lock_need::LockNeed;
 pub use overlap_spec::OVERLAP_SPEC;
+pub use own_usage_report::own_usage_report;
 pub use promote_spec::PROMOTE_SPEC;
 pub use publish_hotfix_spec::PUBLISH_HOTFIX_SPEC;
 pub use restore_backup_spec::RESTORE_BACKUP_SPEC;
@@ -70,6 +75,7 @@ pub use uninstall_spec::UNINSTALL_SPEC;
 pub use usage_error::UsageError;
 pub use usage_report::usage_report;
 pub use verb_kind::VerbKind;
+pub(crate) use verb_names::verb_names;
 pub use verb_spec::VerbSpec;
 pub use verbs::VERBS;
 pub use withdraw_spec::WITHDRAW_SPEC;

@@ -16,15 +16,23 @@ fn cone_verb_error_answers_not_a_folder_by_kind_and_passes_the_rest_on() {
     let rows = [
         (
             gone(),
-            FolderKind::Zone,
+            Some(FolderKind::Zone),
             "not-a-folder",
             "/w/cli is not a Wuji folder: git lists no worktree there",
             Some("the zone's coordinator"),
             "ask the zone coordinator to make the zone folder again",
         ),
         (
+            gone(),
+            None,
+            "not-a-folder",
+            "/w/cli is not a Wuji folder: git lists no worktree there",
+            Some("whoever gave the path"),
+            "give ccwuji folder widen a folder Wuji made",
+        ),
+        (
             FolderError::Plan(PlanError { reason: "path \"nope\" is not in the repository".to_string() }),
-            FolderKind::Zone,
+            Some(FolderKind::Zone),
             "refused",
             "folder plan: path \"nope\" is not in the repository",
             None,
@@ -33,7 +41,7 @@ fn cone_verb_error_answers_not_a_folder_by_kind_and_passes_the_rest_on() {
     ];
     for (error, kind, outcome, why, owner, next) in rows {
         assert_eq!(
-            cone_verb_error("widen", &error, &kind),
+            cone_verb_error("widen", &error, kind.as_ref()),
             Report {
                 verb: "folder".to_string(),
                 exit: ExitCode::Refused,

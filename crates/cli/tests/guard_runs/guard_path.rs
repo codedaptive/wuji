@@ -311,7 +311,7 @@ fn a_missing_or_unknown_sub_verb_is_usage_before_the_floor_with_no_git_on_path()
         (
             &["folder"][..],
             "folder",
-            "folder needs a sub-verb: zone, restart, request, remove, refresh, attempts, keep, drop, release, widen or narrow",
+            "folder needs a sub-verb: new, zone, restart, request, remove, refresh, attempts, keep, drop, release, widen or narrow",
             FOLDER_USAGE,
         ),
     ] {

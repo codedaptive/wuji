@@ -8,7 +8,7 @@ use super::{force_saved_state_failure, saved_state_failure};
 
 #[test]
 fn force_saved_state_failure_reports_each_snapshot_error() {
-    let target = SnapshotTarget {
+    let target = SnapshotTarget::Request {
         zone: "core".into(), request: "task".into(), attempt: None, actor: "harness".into(),
     };
     let rows: [(&str, fn() -> SnapshotError); 3] = [

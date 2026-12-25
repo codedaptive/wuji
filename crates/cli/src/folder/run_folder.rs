@@ -2,9 +2,10 @@ use std::iter::once;
 use std::path::Path;
 
 use super::{
-    first_unknown_zone, parse_folder_args, request_folder_paths, run_folder_attempts, run_folder_drop, run_folder_keep,
-    run_folder_narrow, run_folder_refresh, run_folder_release, run_folder_remove, run_folder_request, run_folder_widen,
-    run_folder_zone, unknown_zone_report, zone_folder_paths, FolderCommand,
+    first_unknown_zone, new_usage_report, parse_folder_args, request_folder_paths, run_folder_attempts,
+    run_folder_drop, run_folder_keep, run_folder_narrow, run_folder_new, run_folder_refresh, run_folder_release,
+    run_folder_remove, run_folder_request, run_folder_widen, run_folder_zone, unknown_zone_report, zone_folder_paths,
+    FolderCommand,
 };
 use verbs::args::{usage_report, UsageError};
 use verbs::report::{failure_report, Report};
@@ -16,6 +17,7 @@ pub fn run_folder(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let command = match parse_folder_args(&args.rest) {
         Ok(command) => command,
+        Err(reason) if args.rest.first().is_some_and(|sub| sub == "new") => return new_usage_report(reason),
         Err(reason) => {
             return usage_report(&UsageError { verb: Some(VERB.to_string()), reason, json: args.json });
         }
@@ -24,6 +26,9 @@ pub fn run_folder(context: &ShellContext, cwd: &Path) -> Report {
         return failure_report(VERB, "no config for a verb that needs it; the shell loads it before folder runs");
     };
     match command {
+        FolderCommand::New { path, parent, branch, paths } => {
+            run_folder_new(context, config, cwd, &path, &parent, &branch, &paths)
+        }
         FolderCommand::Zone { zone, path, start } => match zone_folder_paths(config, &zone) {
             Some(paths) => run_folder_zone(context, config, cwd, &zone, &path, start.as_deref(), &paths),
             None => unknown_zone_report(&zone, config),

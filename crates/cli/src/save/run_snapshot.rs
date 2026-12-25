@@ -3,18 +3,21 @@ use std::path::Path;
 use gitio::Git;
 use snapshot::snapshot_folder_formatted;
 use verbs::config::snapshot_settings_for;
-use verbs::context::context_report;
+use verbs::context::{context_report, FolderContext};
 use verbs::lock::{lock_name_for, locked_act_waiting};
 use verbs::opkey::op_key;
 use verbs::report::{failure_report, Report};
 use wuji_system::System;
+use wuji_types::{ListedRecord, LockName, SnapshotTarget};
 
-use super::{snapshot_error_report, snapshot_report, snapshot_target_for, zone_folder_refusal};
+use super::{
+    checkout_lock, checkout_target, snapshot_error_report, snapshot_report, snapshot_target_for, zone_folder_refusal,
+};
 use crate::args::no_arguments_report;
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
-use crate::with_op_log;
+use crate::{checkout_words, record_for_verb, with_op_log};
 
 const VERB: &str = "snapshot";
 
@@ -30,15 +33,13 @@ pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
         Ok(folder) => folder,
         Err(error) => return context_report(VERB, &error),
     };
-    let Some(target) = snapshot_target_for(&folder.record, &context.actor) else {
-        return zone_folder_refusal(&folder.toplevel);
+    let (target, lock) = match target_and_lock(context, &folder) {
+        Ok(read) => read,
+        Err(refusal) => return refusal,
     };
     let settings = snapshot_settings_for(config);
     let git = Git::new(&folder.toplevel);
     let key = op_key(args.key.as_deref(), VERB, &folder.toplevel, &[]);
-    let Some(lock) = lock_name_for(args.verb.lock, &folder.record.zone) else {
-        return failure_report(VERB, "the verb table gives snapshot no lock; it moves a ref and needs join-<zone>");
-    };
     with_op_log(&git, &folder.common, |log| {
         note_recovered(locked_act_waiting(log, &lock, &key, context.join_wait(), &wait_notice, VERB, None, || {
             snapshot_folder_formatted(
@@ -55,5 +56,21 @@ pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
             .map_err(|error| snapshot_error_report(&error))
         }))
     })
-    .unwrap_or_else(|report| report)
+    .unwrap_or_else(|report| match &target {
+        SnapshotTarget::Checkout { .. } => checkout_words(report),
+        SnapshotTarget::Request { .. } => report,
+    })
+}
+
+fn target_and_lock(context: &ShellContext, folder: &FolderContext) -> Result<(SnapshotTarget, LockName), Report> {
+    if let ListedRecord::Checkout(record) = &folder.record {
+        return Ok((checkout_target(record), checkout_lock(VERB, record)?));
+    }
+    let record = record_for_verb(VERB, folder)?;
+    let target =
+        snapshot_target_for(record, &context.actor).ok_or_else(|| zone_folder_refusal(&folder.toplevel))?;
+    let lock = lock_name_for(context.args.verb.lock, &record.zone).ok_or_else(|| {
+        failure_report(VERB, "the verb table gives snapshot no lock; it moves a ref and needs join-<zone>")
+    })?;
+    Ok((target, lock))
 }

@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV, FOLDER_USAGE};
+use crate::support::{Config, OwnDir, ZoneConfig, with_store, write_fixture_config, CHILD_ENV, FOLDER_USAGE};
 use folders::make::read_folder_record;
 use gitio::Git;
 use wuji_api::{GitFolder, GitRefs, GitRepo};
@@ -179,7 +179,7 @@ fn built_target(zone: &Path) {
 }
 
 fn ops(common: &Path) -> Vec<OpRecord> {
-    oplog::read_op_log_in(oplog_files::Files::at(common).store()).unwrap().records
+    with_store(common, oplog::read_op_log_in).unwrap().records
 }
 
 fn assert_ops_by_actor(records: &[OpRecord], out: &str) {

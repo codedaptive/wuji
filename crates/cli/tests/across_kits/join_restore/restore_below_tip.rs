@@ -4,6 +4,7 @@ use super::git_out::git_out;
 use super::restore_support::{ACTOR, REQUEST, ZONE};
 use super::support::Fixture;
 use super::tree::tree;
+use crate::support::{with_op_log, with_store};
 use wuji_types::OpCaller;
 use wuji_api::LogOps;
 use std::{fs, path::PathBuf};
@@ -78,7 +79,7 @@ fn restore_of_a_pause_below_the_request_tip_answers_the_paused_commit_and_the_re
     fs::write(f.repo.path.join("ok.txt"), b"resolved\n").unwrap();
     assert!(matches!(resolve().unwrap(), JoinAnswer::Rebased { .. }));
     let common = f.repo.path.join(".git");
-    let log = oplog::read_valued_log_in(oplog_files::Files::at(&common).store()).unwrap();
+    let log = with_store(&common, oplog::read_valued_log_in).unwrap();
     let mut records = log
         .records
         .into_iter()
@@ -91,7 +92,7 @@ fn restore_of_a_pause_below_the_request_tip_answers_the_paused_commit_and_the_re
         reason: "undo resolve".into(),
     };
     let undone = caller(&f.git, &f.repo.path, |_log| {
-        oplog::Log::new(&f.git, oplog_files::Files::at(&common).store()).undo(&[REQUEST.into()], &undo_caller, &[])
+        with_op_log(&f.git, &common, |log| log.undo(&[REQUEST.into()], &undo_caller, &[]))
             .map_err(JoinRunError::Oplog)
     })
     .unwrap();

@@ -25,9 +25,9 @@ use crate::join::{
 };
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
-use crate::save::{paths_refused_report, save_rule_for};
+use crate::save::{paths_refused_report, request_of_target, save_rule_for};
 use crate::shell::ShellContext;
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "folder";
 
@@ -40,10 +40,14 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
         Ok(folder) => folder,
         Err(error) => return context_report(VERB, &error),
     };
-    if let Some(report) = folder_kind_refusal("release", &folder.toplevel, &folder.record) {
+    let record = match record_for_verb(VERB, &folder) {
+        Ok(record) => record,
+        Err(refusal) => return refusal,
+    };
+    if let Some(report) = folder_kind_refusal("release", &folder.toplevel, record) {
         return report;
     }
-    let (zone, Some(request)) = (folder.record.zone.clone(), folder.record.request.clone()) else {
+    let (zone, Some(request)) = (record.zone.clone(), record.request.clone()) else {
         return failure_report(VERB, "this folder's record names no request");
     };
     let branch = match request_branch(&zone, &request) {
@@ -56,12 +60,12 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
         folders_wait: context.folders_wait,
         config,
         settings: snapshot_settings_for(config),
-        target: SnapshotTarget { zone: zone.clone(), request, attempt: None, actor: context.actor.clone() },
+        target: SnapshotTarget::Request { zone: zone.clone(), request, attempt: None, actor: context.actor.clone() },
         request_ref: format!("refs/heads/{branch}"),
         lock: LockName::Join(zone),
         key: op_key(context.args.key.as_deref(), "folder-release", &folder.toplevel, &[]),
     };
-    let rule = save_rule_for(&folder.record, config.save_refuse.as_deref(), &[]);
+    let rule = save_rule_for(record, config.save_refuse.as_deref(), &[]);
     with_op_log(&run.git, &run.folder.common, |log| {
         note_recovered(locked_act_waiting(log, &run.lock, &run.key, context.join_wait(), &wait_notice, VERB, None, || {
             release(&run, log, &rule)
@@ -71,12 +75,13 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
 }
 
 fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Report, Report> {
-    let (git, folder, target) = (&run.git, run.folder, &run.target);
+    let (git, folder) = (&run.git, run.folder);
+    let (zone, request, actor) = request_of_target(&run.target, &run.folder.toplevel, VERB)?;
     let failed = |why: String| failure_report(VERB, &why);
     if paused_join(&System, &folder.git_dir).map_err(|error| failed(error.to_string()))?.is_some() {
         return Err(release_paused_report(&folder.toplevel));
     }
-    let attempts = attempts_left(git, &target.zone, &target.request).map_err(|error| failed(error.to_string()))?;
+    let attempts = attempts_left(git, zone, request).map_err(|error| failed(error.to_string()))?;
     if !attempts.is_empty() {
         let remain = FolderError::AttemptsRemain { path: folder.toplevel.clone(), attempts };
         return Err(folder_error_report("release", &remain));
@@ -84,22 +89,22 @@ fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Repo
     let (_, finish_written) = finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
     let recorded = read_request_base(&Folders::new(git, log, &System), folder).map_err(failed)?;
     if recorded.partners.is_empty() {
-        return Ok(with_settled(release_report(&target.request, &ReleaseAnswer::NotOnPartners, None), &[], "zone"));
+        return Ok(with_settled(release_report(request, &ReleaseAnswer::NotOnPartners, None), &[], "zone"));
     }
     let moved = save_work(run, log, rule, finish_written)?;
     let moved = moved.as_deref();
     let base = request_base_of(&recorded);
     let Settled { answer, settled } = with_receipts(run.config, |receipts| {
-        release_partners_settling(git, log, &System, &run.request_ref, &base, &target.actor, receipts)
+        release_partners_settling(git, log, &System, &run.request_ref, &base, actor, receipts)
     })
     .map_err(|error| join_refusal_report(VERB, &error, moved))?;
     if let ReleaseAnswer::Released { from, to, base } = &answer {
         let done = format!("released: {} moved from {from} to {to}, replayed onto {}", run.request_ref, base.base);
         rewrite_record_to(run, VERB, Ok(Some(recorded_base_of(base))), Some(&done), moved)?;
-        move_folder_with_config(git, log, run.config, &folder.toplevel, from, to, None, &target.actor, run.folders_wait)
+        move_folder_with_config(git, log, run.config, &folder.toplevel, from, to, None, actor, run.folders_wait)
             .map_err(|error| Report { verb: VERB.to_string(), ..move_refusal_report(&error, vec![done], moved) })?;
     }
-    Ok(with_settled(release_report(&target.request, &answer, moved), &settled, "zone"))
+    Ok(with_settled(release_report(request, &answer, moved), &settled, "zone"))
 }
 
 fn save_work<L: LogOps>(
@@ -108,7 +113,8 @@ fn save_work<L: LogOps>(
     rule: &SaveRule,
     finish_written: bool,
 ) -> Result<Option<String>, Report> {
-    let subject = format!("{}: work saved at release", run.target.request);
+    let (_, request, _) = request_of_target(&run.target, &run.folder.toplevel, VERB)?;
+    let subject = format!("{request}: work saved at release");
     let (saved, _, written) = save_from_formatted(&run.git, log, &run.target, &subject, &run.settings, rule)
         .map_err(|(error, written)| {
             let moved = moved_before(false, finish_written || written, &run.request_ref);

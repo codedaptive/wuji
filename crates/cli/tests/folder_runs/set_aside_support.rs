@@ -1,6 +1,6 @@
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, time::Duration};
 use wuji_system::System;
-use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_rule, CHILD_ENV};
+use crate::support::{Config, OwnDir, ZoneConfig, with_op_log, write_fixture_rule, CHILD_ENV};
 use folders::FolderSetup;
 use gitio::Git;
 use testkit::{raw_git, RawGitOpts, TestRepo};
@@ -45,10 +45,10 @@ impl Fixture {
         let tries = repo.path.join("tries");
         let setup = FolderSetup { git: &git, path: request.clone(), floor_bytes: 0,
             sweep: SweepEstimate { bytes: 0, reason: None }, fs: &System, actor: "fixture".into() };
-        let files = oplog_files::Files::at(&common);
-        let log = oplog::Log::new(&git, files.store());
-        log.recover().unwrap();
-        folders::make_request_folder_waiting(&setup, &log, "core", "task", &paths(), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        with_op_log(&git, &common, |log| {
+            log.recover().unwrap();
+            folders::make_request_folder_waiting(&setup, log, "core", "task", &paths(), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        });
         let f = Self { repo, tmp, git, common, request, tries };
         let saved = f.run(&f.request, &["save", "Start task"]);
         assert!(saved.status.success(), "{saved:?}");
@@ -58,10 +58,10 @@ impl Fixture {
     pub fn attempts(&self) {
         let setup = FolderSetup { git: &self.git, path: self.tries.clone(), floor_bytes: 0,
             sweep: SweepEstimate { bytes: 0, reason: None }, fs: &System, actor: "fixture".into() };
-        let files = oplog_files::Files::at(&self.common);
-        let log = oplog::Log::new(&self.git, files.store());
-        log.recover().unwrap();
-        folders::make_attempts_waiting(&setup, &log, "core", "task", &paths(), 2, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        with_op_log(&self.git, &self.common, |log| {
+            log.recover().unwrap();
+            folders::make_attempts_waiting(&setup, log, "core", "task", &paths(), 2, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        });
         for n in 1..=2 {
             let dir = self.tries.join(format!("try-{n}"));
             fs::write(dir.join("src/file"), format!("attempt {n}\n")).unwrap();

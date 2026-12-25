@@ -24,15 +24,10 @@ use super::run_commit_files_zone::run_commit_files_zone;
 use super::{commit_files_folder_refusal, default_commit_message, parse_commit_files_args};
 use crate::integration_folder::integration_folder;
 use crate::shell::ShellContext;
-use crate::with_op_log;
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "commit-files";
 
-/// The paths and --message text read by parse_commit_files_args (an Err is commit-files' usage report, exit 2,
-/// before any git); the message is the --message text, else default_commit_message. Then the top of `cwd`'s
-/// worktree: when it is the integration folder (integration_folder, both paths canonicalized), the integration run;
-/// else the folder record (read_folder_context; none is context_report), a request or attempt folder refused by
-/// commit_files_folder_refusal, and a zone folder's run.
 pub fn run_commit_files(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let (paths, message) = match parse_commit_files_args(&args.rest) {
@@ -64,7 +59,9 @@ pub fn run_commit_files(context: &ShellContext, cwd: &Path) -> Report {
         Ok(folder) => folder,
         Err(error) => return context_report(VERB, &error),
     };
-    if let Some(refusal) = commit_files_folder_refusal(&folder.toplevel, &folder.record.kind) {
+    let refusal = record_for_verb(VERB, &folder)
+        .map_or_else(Some, |record| commit_files_folder_refusal(&folder.toplevel, &record.kind));
+    if let Some(refusal) = refusal {
         return refusal;
     }
     run_commit_files_zone(context, &folder, &paths, &message)

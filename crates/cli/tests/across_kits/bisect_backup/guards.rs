@@ -1,6 +1,7 @@
 // codechi:test rit
 //! CLI shell/locked_act joined to real Oplog land locks and config loading for bisect, backup and restore-backup.
 use super::fixture::Harness;
+use crate::support::with_store;
 use std::fs;
 use wuji_types::{LockName, LockRecord};
 
@@ -17,7 +18,7 @@ fn words<'a>(s: &'a Harness, verb: &'a str) -> Vec<&'a str> {
 fn all_three_verbs_refuse_a_real_live_land_lock_and_name_its_holder_without_running_the_act() {
     let s = Harness::new();
     let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "bisect-backup-live-land".into(), since: 1700000000 };
-    let lock = oplog::acquire_lock_in(oplog_files::Files::at(&s.f.common).store(), &LockName::Land, &holder).unwrap();
+    let lock = with_store(&s.f.common, |store| oplog::acquire_lock_in(store, &LockName::Land, &holder)).unwrap();
     let before = s.observe();
     for verb in ["bisect", "backup", "restore-backup"] {
         let r = s.app(&words(&s, verb), 4, "busy");

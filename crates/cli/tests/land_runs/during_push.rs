@@ -3,6 +3,8 @@ use oplog_files::{host_name, Files};
 use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Command, sync::mpsc};
 use wuji_types::{LockName, LockRecord};
 
+use crate::support::with_store;
+
 pub fn during_push<T>(repo: &Path, common: &Path, refuse: bool, work: impl FnOnce() -> T) -> T {
     let ready = repo.join("push-lock-ready");
     let held = repo.join("push-lock-held");
@@ -21,7 +23,7 @@ pub fn during_push<T>(repo: &Path, common: &Path, refuse: bool, work: impl FnOnc
             if fs::read_to_string(ready_file).unwrap() != "ready\n" { return; }
             started.send(()).unwrap();
             let holder = LockRecord { start: None, pid: std::process::id(), host: host_name().unwrap(), key: "push-close-test".into(), since: 100 };
-            let lock = acquire_lock_in(Files::at(common).store(), &LockName::Oplog, &holder).unwrap();
+            let lock = with_store(common, |store| acquire_lock_in(store, &LockName::Oplog, &holder)).unwrap();
             fs::write(held_file, "held\n").unwrap();
             released.recv().unwrap();
             release_lock_in(Files::of_lock(&lock.path).store(), &lock).unwrap();

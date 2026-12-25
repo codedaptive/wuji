@@ -26,7 +26,7 @@ use testkit::{raw_git, RawGitOpts, TestRepo};
 #[cfg(unix)]
 use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
 use wuji_system::System;
-use crate::support::{OwnDir, CHILD_ENV};
+use crate::support::{with_op_log, with_store, OwnDir, CHILD_ENV};
 // Exec: only the worker, which execs ccwuji, uses it.
 #[cfg(unix)]
 use crate::support::pass_testkit_real_git;
@@ -74,12 +74,12 @@ impl Fixture {
             sweep: SweepEstimate { bytes: 0, reason: None }, fs: &System,
             actor: "fixture".into(),
         };
-        let files = oplog_files::Files::at(&common);
-        let log = oplog::Log::new(&git, files.store());
-        log.recover().unwrap();
-        folders::make_zone_folder_waiting(&setup(&zone), &log, "core", &paths, Some(&base), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
-        log.recover().unwrap();
-        folders::make_request_folder_waiting(&setup(&request), &log, "core", "task", &paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        with_op_log(&git, &common, |log| {
+            log.recover().unwrap();
+            folders::make_zone_folder_waiting(&setup(&zone), log, "core", &paths, Some(&base), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+            log.recover().unwrap();
+            folders::make_request_folder_waiting(&setup(&request), log, "core", "task", &paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
+        });
         let output = command(&repo.path, &tmp.0, &repo.path).args([
             "--actor", "harness", "init", "--origin", "main", "--integration", "integration", "--remote", "origin",
             "--zone", "core=src", "--floor-bytes", "0",
@@ -88,13 +88,13 @@ impl Fixture {
         fs::write(request.join("src/file"), b"checkpoint\n").unwrap();
         let output = command(&repo.path, &tmp.0, &request).args(["save", "Checkpoint"]).output().unwrap();
         assert!(output.status.success(), "checkpoint save: {output:?}");
-        let checkpoint = oplog::read_op_log_in(oplog_files::Files::at(&common).store()).unwrap().records.last().unwrap().op_id.clone();
+        let checkpoint = with_store(&common, oplog::read_op_log_in).unwrap().records.last().unwrap().op_id.clone();
         let branch_at_checkpoint = git.read_ref(REQUEST).unwrap().unwrap();
         let snap_at_checkpoint = git.read_ref(&snap()).unwrap().unwrap();
         fs::write(request.join("src/file"), b"saved later\n").unwrap();
         let output = command(&repo.path, &tmp.0, &request).args(["save", "Later work"]).output().unwrap();
         assert!(output.status.success(), "later save: {output:?}");
-        let later = oplog::read_op_log_in(oplog_files::Files::at(&common).store()).unwrap().records.last().unwrap().op_id.clone();
+        let later = with_store(&common, oplog::read_op_log_in).unwrap().records.last().unwrap().op_id.clone();
         let branch_saved = git.read_ref(REQUEST).unwrap().unwrap();
         let snap_saved = git.read_ref(&snap()).unwrap().unwrap();
         assert_ne!(branch_at_checkpoint, branch_saved);
@@ -130,22 +130,23 @@ fn restore_preview_plans_past_a_remote_done() {
     raw_git(&fx.request, &["read-tree", "--reset", "-u", fx.branch_saved.as_str()], &RawGitOpts::default());
     raw_git(&fx.request, &["update-ref", REQUEST, fx.branch_saved.as_str()], &RawGitOpts::default());
     raw_git(&fx.request, &["update-ref", &snap(), fx.snap_saved.as_str()], &RawGitOpts::default());
-    let files = oplog_files::Files::at(&fx.common);
-    let log = oplog::Log::new(&fx.git, files.store());
-    let remote = Op {
-        op_id: log.new_op_id(), key: "remote-plan-key".into(), kind: "save-push".into(),
-        actor: "harness".into(), reason: "checkpoint".into(), at: 1,
-        moves: vec![RefMove {
-            refname: REQUEST.into(), old: Some(fx.branch_at_checkpoint.clone()), new: fx.branch_saved.clone(),
-        }],
-    };
-    assert!(matches!(log.open_remote_intent(&remote, "origin").unwrap(), RemoteIntentOutcome::Opened(_)));
-    assert_eq!(log.close_intent(&remote.op_id, IntentClose::Done).unwrap().remote.as_deref(), Some("origin"));
-    let pivot = Op {
-        op_id: log.new_op_id(), key: "local-pivot-key".into(), kind: "checkpoint".into(),
-        actor: "harness".into(), reason: "checkpoint".into(), at: 2, moves: vec![],
-    };
-    assert!(matches!(log.apply(&pivot).unwrap(), ApplyOutcome::Done(_)));
+    let pivot = with_op_log(&fx.git, &fx.common, |log| {
+        let remote = Op {
+            op_id: log.new_op_id(), key: "remote-plan-key".into(), kind: "save-push".into(),
+            actor: "harness".into(), reason: "checkpoint".into(), at: 1,
+            moves: vec![RefMove {
+                refname: REQUEST.into(), old: Some(fx.branch_at_checkpoint.clone()), new: fx.branch_saved.clone(),
+            }],
+        };
+        assert!(matches!(log.open_remote_intent(&remote, "origin").unwrap(), RemoteIntentOutcome::Opened(_)));
+        assert_eq!(log.close_intent(&remote.op_id, IntentClose::Done).unwrap().remote.as_deref(), Some("origin"));
+        let pivot = Op {
+            op_id: log.new_op_id(), key: "local-pivot-key".into(), kind: "checkpoint".into(),
+            actor: "harness".into(), reason: "checkpoint".into(), at: 2, moves: vec![],
+        };
+        assert!(matches!(log.apply(&pivot).unwrap(), ApplyOutcome::Done(_)));
+        pivot
+    });
 
     let output = command(&fx.repo.path, &fx.tmp.0, &fx.request).args([
         "--json", "--actor", "harness", "--key", "local-restore-key", "restore", &pivot.op_id, REQUEST, &snap(),
@@ -161,17 +162,17 @@ fn restore_preview_skips_a_remote_done_with_the_same_key() {
     use wuji_types::{IntentClose, Op, RefMove, RemoteIntentOutcome};
 
     let fx = Fixture::new();
-    let files = oplog_files::Files::at(&fx.common);
-    let log = oplog::Log::new(&fx.git, files.store());
-    let op = Op {
-        op_id: log.new_op_id(), key: "remote-restore-key".into(), kind: "save-push".into(),
-        actor: "harness".into(), reason: "checkpoint".into(), at: 1,
-        moves: vec![RefMove {
-            refname: REQUEST.into(), old: Some(fx.branch_saved.clone()), new: fx.branch_at_checkpoint.clone(),
-        }],
-    };
-    assert!(matches!(log.open_remote_intent(&op, "origin").unwrap(), RemoteIntentOutcome::Opened(_)));
-    assert_eq!(log.close_intent(&op.op_id, IntentClose::Done).unwrap().remote.as_deref(), Some("origin"));
+    with_op_log(&fx.git, &fx.common, |log| {
+        let op = Op {
+            op_id: log.new_op_id(), key: "remote-restore-key".into(), kind: "save-push".into(),
+            actor: "harness".into(), reason: "checkpoint".into(), at: 1,
+            moves: vec![RefMove {
+                refname: REQUEST.into(), old: Some(fx.branch_saved.clone()), new: fx.branch_at_checkpoint.clone(),
+            }],
+        };
+        assert!(matches!(log.open_remote_intent(&op, "origin").unwrap(), RemoteIntentOutcome::Opened(_)));
+        assert_eq!(log.close_intent(&op.op_id, IntentClose::Done).unwrap().remote.as_deref(), Some("origin"));
+    });
 
     let output = command(&fx.repo.path, &fx.tmp.0, &fx.request).args([
         "--json", "--actor", "harness", "--key", "remote-restore-key", "restore", &fx.checkpoint, REQUEST, &snap(),
@@ -200,7 +201,7 @@ fn repeat_after_ref_transaction_finishes_the_folder_move_once() {
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_at_checkpoint.clone()));
     assert_eq!(fx.git.read_ref(&snap()).unwrap(), Some(fx.snap_at_checkpoint.clone()));
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"saved later\n");
-    let records = oplog::read_op_log_in(oplog_files::Files::at(&fx.common).store()).unwrap().records;
+    let records = with_store(&fx.common, oplog::read_op_log_in).unwrap().records;
     let intent = records.iter().find(|r| r.kind == "restore" && r.phase == OpPhase::Intent).unwrap();
     let key = intent.key.clone();
     assert!(!records.iter().any(|r| r.key == key && r.phase == OpPhase::Done));
@@ -208,7 +209,7 @@ fn repeat_after_ref_transaction_finishes_the_folder_move_once() {
     assert_eq!(repeated.status.code(), Some(0), "repeat stdout: {}\nstderr: {}", String::from_utf8_lossy(&repeated.stdout), String::from_utf8_lossy(&repeated.stderr));
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_at_checkpoint.clone()));
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"checkpoint\n");
-    let records = oplog::read_op_log_in(oplog_files::Files::at(&fx.common).store()).unwrap().records;
+    let records = with_store(&fx.common, oplog::read_op_log_in).unwrap().records;
     assert_eq!(records.iter().filter(|r| r.kind == "restore" && r.key == key && r.phase == OpPhase::Done).count(), 1);
 }
 
@@ -233,14 +234,12 @@ fn crash_repeat_with_work_added_after_the_kill_refuses_and_moves_nothing() {
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_at_checkpoint.clone()));
     assert_eq!(fx.git.read_ref(&snap()).unwrap(), Some(fx.snap_at_checkpoint.clone()));
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"saved later\n");
-    let records = oplog::read_op_log_in(oplog_files::Files::at(&fx.common).store()).unwrap().records;
+    let records = with_store(&fx.common, oplog::read_op_log_in).unwrap().records;
     let intent = records.iter().find(|r| r.kind == "restore" && r.phase == OpPhase::Intent).unwrap();
     let key = intent.key.clone();
     assert!(!records.iter().any(|r| r.key == key && r.phase == OpPhase::Done));
-    // A new file, not an edit to src/file: git's own folder move refuses to overwrite an edited tracked file, but
-    // carries an untracked one over silently, so only the saved check can stop this repeat.
     fs::write(fx.request.join("src/added"), b"added after the kill\n").unwrap();
-    let folder_moves = || oplog::read_op_log_in(oplog_files::Files::at(&fx.common).store()).unwrap().records.iter().filter(|r| r.kind == "folder-move").count();
+    let folder_moves = || with_store(&fx.common, oplog::read_op_log_in).unwrap().records.iter().filter(|r| r.kind == "folder-move").count();
     let moves_before = folder_moves();
     let repeated = fx.restore();
     let out = format!("{}{}", String::from_utf8_lossy(&repeated.stdout), String::from_utf8_lossy(&repeated.stderr));
@@ -253,7 +252,7 @@ fn crash_repeat_with_work_added_after_the_kill_refuses_and_moves_nothing() {
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"saved later\n", "repeat: {out}");
     assert_eq!(fs::read(fx.request.join("src/added")).unwrap(), b"added after the kill\n", "repeat: {out}");
     assert_eq!(folder_moves(), moves_before, "repeat: {out}");
-    let records = oplog::read_op_log_in(oplog_files::Files::at(&fx.common).store()).unwrap().records;
+    let records = with_store(&fx.common, oplog::read_op_log_in).unwrap().records;
     assert_eq!(records.iter().filter(|r| r.kind == "restore" && r.key == key && r.phase == OpPhase::Done).count(), 1, "repeat: {out}");
 }
 
@@ -273,7 +272,7 @@ fn repeat_after_a_later_restore_leaves_the_folder_and_its_ref() {
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_saved.clone()));
     assert_eq!(fx.git.read_ref(&snap()).unwrap(), Some(fx.snap_saved.clone()));
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"saved later\n");
-    let folder_moves = || oplog::read_op_log_in(oplog_files::Files::at(&fx.common).store()).unwrap().records.iter().filter(|r| r.kind == "folder-move").count();
+    let folder_moves = || with_store(&fx.common, oplog::read_op_log_in).unwrap().records.iter().filter(|r| r.kind == "folder-move").count();
     let moves_before = folder_moves();
     let repeated = fx.restore();
     let out = text(&repeated);

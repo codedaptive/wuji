@@ -42,6 +42,8 @@ fn folder_is_its_forms_its_line_then_its_note() {
     assert_eq!(
         help_of("folder"),
         vec![
+            "ccwuji folder new <path> --parent <branch> --branch <branch> --paths <path>... --actor <name> [--key <operation key>] \
+             [--json]",
             "ccwuji folder zone <zone> <path> [--start <commit>] --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder restart <zone> --start <commit> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>|<zone>/<request>|<zone>@<commit>]... \

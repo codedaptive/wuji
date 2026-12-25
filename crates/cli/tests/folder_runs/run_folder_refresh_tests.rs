@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::json::{check, Report};
-use crate::support::{raw, write, Fixture, ZoneConfig, ZONE};
+use crate::support::{raw, with_store, write, Fixture, ZoneConfig, ZONE};
 use gitio::Git;
 use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo};
 use wuji_types::{LockName, LockRecord, Oid};
@@ -234,7 +234,9 @@ fn refresh_with_the_join_lock_held_by_a_live_pid_is_busy_and_changes_nothing() {
     s.widen();
     let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "refresh-live-holder".into(), since: 456 };
     crate::support::join_wait(&s.f.common, 0);
-    let held = oplog::acquire_lock_in(oplog_files::Files::at(&s.f.common).store(), &LockName::Join("core".into()), &holder).unwrap();
+    let held = with_store(&s.f.common, |store| {
+        oplog::acquire_lock_in(store, &LockName::Join("core".into()), &holder)
+    }).unwrap();
     let before = s.state(&s.zone);
     let r = s.refresh(s.f.git.repo(), s.zone.to_str().unwrap(), 4, "busy");
     assert_eq!(r.number("holder_pid"), u64::from(holder.pid));

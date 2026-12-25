@@ -1,6 +1,6 @@
 // codechi:test rit
 //! A zone moved during the real join is protected and reported through the CLI as refused.
-use crate::{json, support::{fixture_partners::Partners, oid, stdin, CHILD_ENV, REQUEST, ZONE}};
+use crate::{json, support::{fixture_partners::Partners, oid, stdin, with_store, CHILD_ENV, REQUEST, ZONE}};
 use std::{fs, process::{Command, Stdio}};
 use wuji_api::{GitObjects, GitRepo};
 
@@ -13,9 +13,8 @@ fn zone_moved_sideways_reports_the_protected_join_refused() {
     let tree = f.git.commit_info(&f.base).unwrap().tree;
     let sideways = oid(&testkit::raw_git(&f.repo.path, &["commit-tree", tree.as_str(), "-p", f.base.as_str()], &stdin(b"sideways\n")).stdout);
     let common = f.git.common_dir().unwrap();
-    let files = oplog_files::Files::at(&common);
-    let before = oplog::read_valued_log_in(files.store()).unwrap().records.iter()
-        .filter(|entry| entry.record.kind == "join-zone-request").count();
+    let before = with_store(&common, |store| oplog::read_valued_log_in(store).unwrap().records.iter()
+        .filter(|entry| entry.record.kind == "join-zone-request").count());
     let dir = common.join("sideways-git");
     fs::create_dir(&dir).unwrap();
     let marker = common.join("sideways-fired");
@@ -55,7 +54,7 @@ exec "$real_git" "$@"
     assert_eq!(r.text("next"), "ask the zone's coordinator why refs/heads/zone/core moved, then ccwuji join");
     assert_eq!(f.tip(ZONE), sideways);
     assert_eq!(f.tip(REQUEST), request);
-    let after = oplog::read_valued_log_in(files.store()).unwrap().records.iter()
-        .filter(|entry| entry.record.kind == "join-zone-request").count();
+    let after = with_store(&common, |store| oplog::read_valued_log_in(store).unwrap().records.iter()
+        .filter(|entry| entry.record.kind == "join-zone-request").count());
     assert_eq!(after, before);
 }

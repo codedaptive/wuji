@@ -2,6 +2,7 @@
 //! and guard-hook), the rename's move it makes next (for every verb that reads the store), the context it builds,
 //! the config it loads, the repeat it fills into a next, and the one entry point.
 
+mod checkout_with_refusal;
 mod checks_git_floor;
 mod common_dir_refusal;
 mod dispatch;
@@ -19,9 +20,12 @@ mod run;
 mod run_in;
 mod shell_context;
 mod shell_io;
+mod with_own_usage;
 
 #[cfg(test)]
 mod below_floor;
+#[cfg(test)]
+mod checkout_with_refusal_tests;
 #[cfg(test)]
 mod checks_git_floor_tests;
 #[cfg(test)]
@@ -46,7 +50,10 @@ mod refs_outcome_report_tests;
 mod rename_error_report_tests;
 #[cfg(test)]
 mod run_in_tests;
+#[cfg(test)]
+mod with_own_usage_tests;
 
+pub(crate) use checkout_with_refusal::checkout_with_refusal;
 pub(crate) use checks_git_floor::checks_git_floor;
 pub(crate) use common_dir_refusal::common_dir_refusal;
 pub(crate) use dispatch::dispatch;
@@ -64,3 +71,4 @@ pub(crate) use run::run;
 pub(crate) use run_in::run_in;
 pub(crate) use shell_context::ShellContext;
 pub(crate) use shell_io::ShellIo;
+pub(crate) use with_own_usage::with_own_usage;

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use wuji_types::{FolderKind, FolderRecord, Oid};
+use wuji_types::{FolderKind, FolderRecord, ListedRecord, Oid};
 
 use super::run_resolve;
 use crate::args::ParsedArgs;
@@ -56,7 +56,7 @@ fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
             toplevel: PathBuf::from("/w/fix-1"),
             git_dir: PathBuf::from("/r/.git/worktrees/fix-1"),
             common: PathBuf::from("/r/.git"),
-            record,
+            record: ListedRecord::Folder(record),
         }),
         config: Some(config),
         protected: Vec::new(),

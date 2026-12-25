@@ -1,4 +1,4 @@
-use wuji_types::{SkipKind, SkippedFolder, UnsavedCounts};
+use wuji_types::{ListedRecord, SkipKind, SkippedFolder, UnsavedCounts};
 
 use super::disk_report_tests::{disk, gone};
 use super::{split_skipped, FolderHolds, JoinedAnswer};
@@ -8,7 +8,8 @@ fn reads_keep_holds_aligned_and_append_skips_after_listing_skips() {
     let mut report = disk(0);
     let mut last = report.folders[1].clone();
     last.path = "/w/fix-2".into();
-    last.record.request = Some("fix-2".into());
+    let ListedRecord::Folder(record) = &mut last.record else { panic!("disk() lists a request folder second") };
+    record.request = Some("fix-2".into());
     report.folders.push(last);
     report.skipped.push(gone());
     let held = |joined| FolderHolds { unsaved: UnsavedCounts::default(), joined };

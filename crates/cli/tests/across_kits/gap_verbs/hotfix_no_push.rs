@@ -2,7 +2,7 @@
 //! SPEC-land 11 push-off RIT: CLI publish-hotfix --no-push -> Land open-intent refusal -> real Oplog/Gitio state.
 //! Public Oplog opens the durable remote intent; no fabricated result and no kill/sleep/platform restriction.
 use wuji_api::LogOps;
-use crate::{evidence::Guarded, support::write_fixture_rule};
+use crate::{evidence::Guarded, support::{with_op_log, with_store, write_fixture_rule}};
 use gitio::Git;
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{Op, RefMove, RemoteIntentOutcome};
@@ -27,10 +27,10 @@ fn hotfix_no_push_refuses_an_open_hotfix_intent_without_changing_state_then_push
         ],
     };
     g.h.locked(|| {
-        let opened = oplog::Log::new(&g.h.f.git, oplog_files::Files::at(&g.h.f.common).store()).open_remote_intent(&op, "origin").unwrap();
+        let opened = with_op_log(&g.h.f.git, &g.h.f.common, |log| log.open_remote_intent(&op, "origin")).unwrap();
         assert!(matches!(opened, RemoteIntentOutcome::Opened(_)), "{opened:?}");
     });
-    let log = oplog::read_marked_log_in(oplog_files::Files::at(&g.h.f.common).store()).unwrap().records;
+    let log = with_store(&g.h.f.common, oplog::read_marked_log_in).unwrap().records;
     let intent = log.iter().find(|item| item.record.op_id == op.op_id).unwrap();
     assert_eq!(intent.remote.as_deref(), Some("origin"));
     assert_eq!(intent.record.phase, wuji_types::OpPhase::Intent);
@@ -40,7 +40,7 @@ fn hotfix_no_push_refuses_an_open_hotfix_intent_without_changing_state_then_push
     assert!(refused.text("next").contains(&format!("ccwuji publish-hotfix {fix}")));
     assert!(!refused.text("next").contains("--no-push"));
     assert_eq!(g.observe(), before, "no ref, intent, remote, index, landing state or file may change");
-    let records = oplog::read_op_log_in(oplog_files::Files::at(&g.h.f.common).store()).unwrap().records;
+    let records = with_store(&g.h.f.common, oplog::read_op_log_in).unwrap().records;
     assert!(wuji_types::open_intents(&records).iter().any(|record| record.op_id == op.op_id));
     let remote = Git::new(&g.h.bare);
     assert_eq!(remote.read_ref("refs/heads/main").unwrap(), Some(g.h.f.base.clone()));
@@ -50,6 +50,6 @@ fn hotfix_no_push_refuses_an_open_hotfix_intent_without_changing_state_then_push
     assert_eq!(remote.read_ref(&evidence_ref).unwrap(), Some(evidence));
     assert_eq!(g.h.f.git.read_ref("refs/heads/main").unwrap(), Some(fix.clone()));
     assert_eq!(g.h.f.git.read_ref("refs/heads/integration").unwrap(), Some(fix));
-    let records = oplog::read_op_log_in(oplog_files::Files::at(&g.h.f.common).store()).unwrap().records;
+    let records = with_store(&g.h.f.common, oplog::read_op_log_in).unwrap().records;
     assert!(!wuji_types::open_intents(&records).iter().any(|record| record.op_id == op.op_id));
 }

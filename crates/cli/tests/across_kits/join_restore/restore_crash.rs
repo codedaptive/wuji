@@ -2,6 +2,7 @@
 
 use super::caller::caller;
 use super::restore_support::{Scenario, ACTOR, REQUEST};
+use crate::support::with_store;
 use gitio::Git;
 use oplog_files::KillPidProbe;
 use wuji_api::PidProbe;
@@ -44,7 +45,7 @@ fn restore_after_killed_resolve_and_real_undo_overwrites_only_that_resolves_fini
     let text = std::str::from_utf8(&leftover).unwrap();
     assert!(text.contains(&format!("\"rebased_to\":\"{to}\"")));
     assert!(text.contains(&format!("\"folder_tree\":\"{}\"", r.folder_tree)));
-    let log = oplog::read_valued_log_in(oplog_files::Files::at(&r.common()).store()).unwrap();
+    let log = with_store(&r.common(), oplog::read_valued_log_in).unwrap();
     assert_eq!(
         log.records.len(),
         1,
@@ -75,7 +76,7 @@ fn restore_after_killed_resolve_and_real_undo_overwrites_only_that_resolves_fini
     );
     r.assert_git_committer(&again);
     r.assert_git_committer(&to);
-    let records = oplog::read_op_log_in(oplog_files::Files::at(&r.common()).store()).unwrap().records;
+    let records = with_store(&r.common(), oplog::read_op_log_in).unwrap().records;
     let phases: Vec<_> = records.iter().map(|v| (v.kind.as_str(), v.phase)).collect();
     assert_eq!(
         phases,

@@ -1,5 +1,5 @@
 // codechi:test rit
-use wuji_types::{FolderKind, FolderLeft, Oid};
+use wuji_types::{FolderLeft, Oid};
 use super::{uninit_findings, BranchFact, Unfinished, UninitFacts, UninitFinding, UnsavedFolder};
 
 fn finding(check: u8, name: &str, line: &str, next: &str) -> UninitFinding {
@@ -14,9 +14,9 @@ fn branch(name: &str, folder: Option<&str>, kept: bool, held: bool) -> BranchFac
 fn uninit_findings_cases() {
     let rows = vec![
         (UninitFacts { unsaved: vec![
-            UnsavedFolder { path: "/z".into(), kind: FolderKind::Zone },
-            UnsavedFolder { path: "/r".into(), kind: FolderKind::Request },
-            UnsavedFolder { path: "/a".into(), kind: FolderKind::Attempt(2) },
+            UnsavedFolder { path: "/z".into(), zone: true },
+            UnsavedFolder { path: "/r".into(), zone: false },
+            UnsavedFolder { path: "/a".into(), zone: false },
         ], folders_left: vec![
             FolderLeft::Unreachable { path: "/u".into(), why: "offline".into() },
             FolderLeft::GoneSnapshot { path: "/g".into(), snapshot_ref: "refs/wuji/snap/z/r".into(), snapshot: Oid::parse("1111111111111111111111111111111111111111").unwrap() },
@@ -43,6 +43,19 @@ fn uninit_findings_cases() {
             finding(5, "refs/wuji/dropped/z/r", "refs/wuji/dropped/z/r keeps a dropped request's work", "git branch <a name of yours> refs/wuji/dropped/z/r, or ccwuji sweep --ref refs/wuji/dropped/z/r once you no longer want it"),
             finding(6, "a unfinished", "a unfinished", "next a"),
             finding(6, "z unfinished", "z unfinished", "next z"),
+        ]),
+        (UninitFacts {
+            dropped: vec![branch("refs/wuji/dropped/z/r/op-1/branch", None, false, false)],
+            kept_checkouts: vec![
+                branch("refs/wuji/kept/fix/a/op-1/snapshot", None, false, false),
+                branch("refs/wuji/kept/fix/a/op-1/branch", None, false, false),
+                branch("refs/wuji/kept/held/op-2/branch", None, false, true),
+            ],
+            ..Default::default()
+        }, vec![
+            finding(5, "refs/wuji/dropped/z/r/op-1/branch", "refs/wuji/dropped/z/r/op-1/branch keeps a dropped request's work", "git branch <a name of yours> refs/wuji/dropped/z/r/op-1/branch, or ccwuji sweep --ref refs/wuji/dropped/z/r/op-1/branch once you no longer want it"),
+            finding(5, "refs/wuji/kept/fix/a/op-1/branch", "refs/wuji/kept/fix/a/op-1/branch keeps a removed checkout's work", "git branch <a name of yours> refs/wuji/kept/fix/a/op-1/branch, or ccwuji sweep --ref refs/wuji/kept/fix/a/op-1/branch once you no longer want it"),
+            finding(5, "refs/wuji/kept/fix/a/op-1/snapshot", "refs/wuji/kept/fix/a/op-1/snapshot keeps a removed checkout's work", "git branch <a name of yours> refs/wuji/kept/fix/a/op-1/snapshot, or ccwuji sweep --ref refs/wuji/kept/fix/a/op-1/snapshot once you no longer want it"),
         ]),
         (UninitFacts::default(), vec![]),
     ];
