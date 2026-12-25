@@ -27,6 +27,13 @@ pub(crate) fn clear_dead_locks<G: ?Sized + GitRefs + GitHistory>(
     }
     let mut state = log.lock();
     unheld.retain(|(_, dn, dh)| state.locks.iter().any(|(n, h)| dn == n && dh == h));
+    for (file, _, holder) in &unheld {
+        if !is_dead(holder, &state.host, state.pid_state(holder.pid)) {
+            return Err(LockError::Held {
+                path: file.into(), holder: holder.clone(), removed_guards: vec![],
+            });
+        }
+    }
     state.locks.retain(|(n, h)| !unheld.iter().any(|(_, dn, dh)| dn == n && dh == h));
     Ok(unheld.into_iter().map(|(file, _, _)| file).collect())
 }
