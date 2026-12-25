@@ -9,6 +9,7 @@ mod apply_with_values;
 mod apply_with_values_in;
 mod close_after_update;
 mod find_done_record;
+mod find_local_done;
 mod folders_wait_default;
 mod guard_removal_op;
 mod guard_removal_ops;
@@ -33,6 +34,8 @@ mod with_lock_waiting_in;
 
 #[cfg(test)]
 mod find_done_record_tests;
+#[cfg(test)]
+mod find_local_done_tests;
 #[cfg(test)]
 mod takeover_op_tests;
 
@@ -60,6 +63,7 @@ pub use with_lock_waiting_in::with_lock_waiting_in;
 pub use join_wait_default::JOIN_WAIT_DEFAULT;
 
 pub(crate) use close_after_update::close_after_update;
+pub(crate) use find_local_done::find_local_done;
 pub(crate) use guard_removal_op::guard_removal_op;
 pub(crate) use hold_oplog::hold_oplog;
 pub(crate) use op_id_from_parts::op_id_from_parts;

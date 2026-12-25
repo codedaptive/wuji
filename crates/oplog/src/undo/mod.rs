@@ -18,6 +18,8 @@ mod value_as_of_op;
 #[cfg(test)]
 mod find_undo_target_tests;
 #[cfg(test)]
+mod local_records_in_tests;
+#[cfg(test)]
 mod plan_restore_tests;
 
 pub use check_restore_ref_names::check_restore_ref_names;

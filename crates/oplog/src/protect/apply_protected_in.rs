@@ -1,7 +1,7 @@
 use wuji_api::OplogStore;
 use wuji_types::{check_ref_moves, ApplyOutcome, Op, OplogError, ProtectedRef};
-use crate::apply::find_done_record;
-use crate::store::read_op_log_in;
+use crate::apply::find_local_done;
+use crate::store::read_marked_log_in;
 
 pub fn apply_protected_in<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(
     git: &G,
@@ -9,8 +9,8 @@ pub fn apply_protected_in<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(
     op: &Op,
     protected: &[ProtectedRef],
 ) -> Result<ApplyOutcome, OplogError> {
-    if let Some(done) = find_done_record(&read_op_log_in(store)?.records, &op.key) {
-        return Ok(ApplyOutcome::Repeated(done.clone()));
+    if let Some(done) = find_local_done(&read_marked_log_in(store)?.records, &op.key) {
+        return Ok(ApplyOutcome::Repeated(done.record.clone()));
     }
     check_ref_moves(&op.moves)?;
     wuji_types::check_protected_moves(

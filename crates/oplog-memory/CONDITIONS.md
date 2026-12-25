@@ -66,6 +66,7 @@ Setter and reader names: set_log_bytes, set_lock_text, set_pid_state, set_pid, s
 
 - Move refs and record Done — wuji-api contract::log_ops::apply_moves_its_refs_and_reads_back_done
 - Return Repeated for a done key — wuji-api contract::log_ops::same_key_again_answers_repeated
+- Pass over a remote-marked done record with the same key; Repeated answers only for the first local done record — tests/remote_done_not_repeated.rs::remote_done_not_repeated
 - Report Stale without moving any ref — wuji-api contract::log_ops::stale_old_value_moves_nothing
 - Refuse under a held Oplog lock without logging — src/log_memory_hold_lock_tests.rs::hold_lock
 

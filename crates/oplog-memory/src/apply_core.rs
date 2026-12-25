@@ -11,8 +11,10 @@ pub(crate) fn apply_core<G: ?Sized + GitRefs + GitHistory>(
 ) -> Result<ValuedOutcome, OplogError> {
     log.check_failure(method)?;
     held_oplog(log, &op.key, || {
-        let done = log.lock().records.iter().rev().find(|entry| {
-            entry.record.key == op.key && entry.record.phase == OpPhase::Done
+        let done = log.lock().records.iter().find(|entry| {
+            !entry.is_remote_marked()
+                && entry.record.key == op.key
+                && entry.record.phase == OpPhase::Done
         }).cloned();
         if let Some(entry) = done {
             return Ok(ValuedOutcome {

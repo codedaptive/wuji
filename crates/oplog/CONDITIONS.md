@@ -115,6 +115,10 @@
 - Pick the first done for the exact key — src/apply/find_done_record_tests.rs::finds_the_done_record_with_the_key[5]
 - Empty log, other keys, intents and failures yield none — src/apply/find_done_record_tests.rs::finds_the_done_record_with_the_key[3]
 
+## find_local_done
+
+- Answer the first done record with the key and no remote mark, passing over remote, failed, intent and other-key records — src/apply/find_local_done_tests.rs
+
 ## new_op_id_in
 
 - Include clock and pid as 0-1-; distinguish successive calls at one instant — tests/oplog/apply.rs::ids[0]
@@ -332,6 +336,10 @@
 - Refuse an unknown id even without refs — src/undo/plan_restore_tests.rs::unknown_op_even_with_nothing_current
 - Name a ref with no known value — src/undo/plan_restore_tests.rs::value_unknown_for_one_ref
 
+## local_records_in
+
+- Drop remote-marked records, open and closed, and keep local records in log order — src/undo/local_records_in_tests.rs::local_records_in_keeps_local_records_in_log_order
+
 ## undo_in
 
 - Reverse the last done op touching the scope as one repeat-safe operation — tests/oplog/undo_restore.rs::undo_reverses_create_update_and_delete_as_one_op_and_repeat_does_not_redo_it
@@ -349,7 +357,7 @@
 - Refuse to undo evidence ref movement by join before writing — tests/oplog/evidence_refs.rs::undo_refuses_an_op_that_created_an_evidence_ref_whatever_its_kind[("join", (true, true))]
 - Allow a similar prefix outside evidence — tests/oplog/undo_restore.rs::undo_reverses_create_update_and_delete_as_one_op_and_repeat_does_not_redo_it
 - Refuse a protected backward move — tests/oplog/undo_restore.rs::undo_reverses_create_update_and_delete_as_one_op_and_repeat_does_not_redo_it
-- Pass over remote-marked records when choosing the op, checking for a repeat and naming a later mover — tests/oplog/undo_restore.rs::undo_and_restore_pass_over_a_remote_marked_record_of_the_same_ref
+- Pass over remote-marked records when choosing the op, checking for a repeat and naming a later mover — tests/oplog/undo_restore_remote.rs::undo_and_restore_pass_over_a_remote_marked_record_of_the_same_ref
 - Keep the undone op's values on its Done record and write no values on the undo's own record — tests/oplog/values.rs::undo_keeps_the_ops_values_on_its_done_record
 
 ## restore_in
@@ -359,8 +367,8 @@
 - Refuse evidence ref deletion during restore before writing — tests/oplog/evidence_refs.rs::restore_refuses_to_delete_an_evidence_ref_created_after_the_checkpoint[(false, true)]
 - Refuse evidence ref creation during restore before writing — tests/oplog/evidence_refs.rs::restore_refuses_to_delete_an_evidence_ref_created_after_the_checkpoint[(true, false)]
 - Refuse evidence ref movement during restore before writing — tests/oplog/evidence_refs.rs::restore_refuses_to_delete_an_evidence_ref_created_after_the_checkpoint[(true, true)]
-- Read a ref's value as of the op only from records without the remote mark, leaving the remote-marked record unchanged — tests/oplog/undo_restore.rs::undo_and_restore_pass_over_a_remote_marked_record_of_the_same_ref
-- Answer UnknownOp for an op id that only a remote-marked record names — tests/oplog/undo_restore.rs::undo_and_restore_pass_over_a_remote_marked_record_of_the_same_ref
+- Read a ref's value as of the op only from records without the remote mark, leaving the remote-marked record unchanged — tests/oplog/undo_restore_remote.rs::undo_and_restore_pass_over_a_remote_marked_record_of_the_same_ref
+- Answer UnknownOp for an op id that only a remote-marked record names — tests/oplog/undo_restore_remote.rs::undo_and_restore_pass_over_a_remote_marked_record_of_the_same_ref
 - Refuse a protected backward move — tests/oplog/undo_restore.rs::restore_updates_creates_and_deletes_to_the_checkpoint_as_one_repeat_safe_op
 
 ## move_old_refs_in
@@ -379,6 +387,7 @@
 
 - Move refs and record Done — tests/log_ops.rs::log_ops::apply_moves_its_refs_and_reads_back_done
 - Return Repeated for a completed key — tests/log_ops.rs::log_ops::same_key_again_answers_repeated
+- Pass over a remote-marked done record with the same key, so the op moves its refs and answers Done — tests/oplog/remote_done_not_repeated.rs::remote_done_not_repeated
 - Move no refs when an old value is stale — tests/log_ops.rs::log_ops::stale_old_value_moves_nothing
 
 ## LogOps::apply_with_values (Log)

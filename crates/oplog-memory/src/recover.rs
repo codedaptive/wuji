@@ -7,8 +7,8 @@ pub(crate) fn recover<G: ?Sized + GitRefs + GitHistory>(
 ) -> Result<Vec<OpRecord>, OplogError> {
     log.check_failure("recover")?;
     held_oplog(log, "recover", || {
-        let open: Vec<MarkedRecord> = wuji_types::open_intents_in(&log.lock().records, |m| &m.record)
-            .into_iter().filter(|m| m.remote.is_none()).cloned().collect();
+        let open: Vec<MarkedRecord> = wuji_types::open_unremoted_intents(&log.lock().records)
+            .into_iter().cloned().collect();
         let settled: Vec<_> = open.into_iter().map(|entry| settle(log, entry)).collect();
         settled.into_iter().collect()
     })
