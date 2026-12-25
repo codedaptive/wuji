@@ -1,9 +1,4 @@
-//! The text of needs.jsonl as its records and a count of the lines that are not one.
-//! Pure; parse_need_log_tests exercises it.
-
-use wuji_types::{parse_json, JsonValue};
-
-use super::{NeedLog, NeedRecord};
+use wuji_types::{JsonValue, NeedLog, NeedRecord, parse_json};
 
 /// Each line of `text` that is not blank (empty or only whitespace) is one record or one unreadable line. A line
 /// reads only as a JSON object with exactly the keys time (a number), zone, path, actor (strings), request (a

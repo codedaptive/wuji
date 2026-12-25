@@ -1,8 +1,6 @@
-use wuji_types::{Oid, OpRecord};
+use wuji_types::{FolderRecord, Oid, OpRecord, RestartZone};
 
 use super::restart_repeat_key::restart_repeat_key;
-use super::RestartZone;
-use crate::FolderRecord;
 
 pub(super) fn restart_repeat_guard<E>(
     request: &RestartZone<'_>,

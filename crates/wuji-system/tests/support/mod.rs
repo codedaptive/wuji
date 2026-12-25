@@ -9,6 +9,8 @@ use wuji_system::System;
 pub struct Owner {
     pub root: PathBuf,
     pub system: System,
+    #[cfg(windows)]
+    detached: std::cell::Cell<bool>,
 }
 
 impl Owner {
@@ -17,12 +19,26 @@ impl Owner {
         getrandom::fill(&mut random).unwrap();
         let root = std::env::temp_dir().join(format!("wuji-system-{:032x}", u128::from_le_bytes(random)));
         fs::create_dir(&root).unwrap();
-        Self { root, system: System }
+        Self {
+            root,
+            system: System,
+            #[cfg(windows)]
+            detached: std::cell::Cell::new(false),
+        }
     }
 }
 
 impl Drop for Owner {
     fn drop(&mut self) {
+        #[cfg(windows)]
+        if self.detached.get() {
+            for _ in 0..100 {
+                if fs::remove_dir_all(&self.root).is_ok() {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        }
         fs::remove_dir_all(&self.root).unwrap();
     }
 }
@@ -76,6 +92,37 @@ impl RunnerOwner for Owner {
         #[cfg(windows)]
         let script = format!("[Console]::Error.Write('{}'); exit {code}", stderr.replace('\'', "''"));
         shell(script.into())
+    }
+
+    #[cfg(unix)]
+    fn sleeps_then_marks(&self, secs: u64, marker: &Path) -> (PathBuf, Vec<OsString>) {
+        let (program, mut argv) = shell(format!("sleep {secs}; : > \"$0\"").into());
+        argv.push(marker.as_os_str().to_owned());
+        (program, argv)
+    }
+
+    #[cfg(windows)]
+    fn sleeps_then_marks(&self, secs: u64, marker: &Path) -> (PathBuf, Vec<OsString>) {
+        self.detached.set(true);
+        let script = format!(
+            "[Environment]::CurrentDirectory = [IO.Path]::GetTempPath(); \
+             Start-Sleep -Seconds {secs}; New-Item -ItemType File -Path '{}'",
+            marker.to_str().unwrap().replace('\'', "''"),
+        );
+        shell(script.into())
+    }
+
+    fn exits_with_input(&self) -> (PathBuf, Vec<OsString>) {
+        #[cfg(unix)]
+        let script = "read n; exit \"$n\"";
+        #[cfg(windows)]
+        let script = "exit ([int][Console]::In.ReadLine())";
+        shell(script.into())
+    }
+
+    #[cfg(unix)]
+    fn ends_by_signal(&self, signal: i32) -> (PathBuf, Vec<OsString>) {
+        shell(format!("kill -{signal} $$").into())
     }
 
     fn runs_past(&self, _limit: Duration) -> (PathBuf, Vec<OsString>) {

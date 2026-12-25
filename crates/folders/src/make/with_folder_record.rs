@@ -2,7 +2,8 @@ use std::path::Path;
 
 use wuji_api::{FileSystem, LogOps};
 
-use super::{folder_id, read_record_and_partners, with_folder_lock, FolderError, LockWait};
+use super::{folder_id, read_record_and_partners, with_folder_lock};
+use wuji_types::{FolderError, LockWait};
 use crate::record::RecordRead;
 
 #[allow(clippy::too_many_arguments)]

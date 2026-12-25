@@ -2,8 +2,8 @@ use std::path::Path;
 
 use wuji_api::FileSystem;
 
-use super::{encode_need_line, needs_path, NeedRecord};
-use crate::make::FolderError;
+use super::{encode_need_line, needs_path};
+use wuji_types::{FolderError, NeedRecord};
 
 pub(crate) fn append_need_line(fs: &dyn FileSystem, common: &Path, r: &NeedRecord) -> Result<(), FolderError> {
     let path = needs_path(common);

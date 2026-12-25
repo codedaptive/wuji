@@ -4,10 +4,10 @@ use crate::support::{commit, folder_log, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
-use folders::{make_zone_folder_waiting, restart_zone_waiting, FolderError, RestartZone};
+use folders::{make_zone_folder_waiting, restart_zone_waiting};
+use wuji_types::{FolderError, Oid, OpPhase, RestartZone};
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo};
-use wuji_types::{Oid, OpPhase};
 
 const ORIGIN_BRANCH: &str = "main";
 

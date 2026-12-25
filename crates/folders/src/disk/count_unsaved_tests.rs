@@ -1,12 +1,10 @@
 // codechi:test rit
-//! count_unsaved: changed and conflicted paths count as tracked, untracked files as untracked.
 
 use std::path::PathBuf;
 
-use wuji_types::StatusPaths;
+use wuji_types::{StatusPaths, UnsavedCounts};
 
 use super::count_unsaved::count_unsaved;
-use super::UnsavedCounts;
 
 fn paths(names: &[&str]) -> Vec<PathBuf> {
     names.iter().map(PathBuf::from).collect()

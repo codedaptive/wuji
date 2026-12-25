@@ -1,10 +1,9 @@
 use wuji_api::{GitHistory, GitObjects};
-use wuji_types::{GitError, Oid, PatchId, TreeEntryError};
+use wuji_types::{FolderError, GitError, Oid, PatchId, TreeEntryError};
 
 use super::joined_by_patch_ids::joined_by_patch_ids;
 use super::own_commits_base::own_commits_base;
 use super::same_at_paths::same_at_paths;
-use crate::make::FolderError;
 
 pub(crate) fn joined_by_content<G: GitHistory + GitObjects + ?Sized>(
     git: &G,

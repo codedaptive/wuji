@@ -1,13 +1,13 @@
 // codechi:test zit
 use crate::maintenance_support::records;
 use crate::support::{folder_log, set_ref, setup, Fixture};
-use folders::{gaps, make_request_folder_waiting, make_zone_folder_waiting, need_waiting, need_records, sweep_build, FolderError};
+use folders::{make_request_folder_waiting, make_zone_folder_waiting, need_waiting, need_records, sweep_build};
+use wuji_types::{FolderError, GitError, gaps};
 use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitRepo};
-use wuji_types::GitError;
 
 #[test]
 fn need_widens_cone_and_record_repeat_is_inert_and_repeated_make_keeps_needed_paths() {

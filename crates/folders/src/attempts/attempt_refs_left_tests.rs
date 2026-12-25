@@ -1,12 +1,10 @@
 // codechi:test rit
-//! attempt_refs_left: RefMoved becomes AttemptRefsLeft with the removed folders; any other error passes unchanged.
 
 use std::path::PathBuf;
 
-use wuji_types::Oid;
+use wuji_types::{FolderError, Oid};
 
 use super::attempt_refs_left::attempt_refs_left;
-use crate::make::FolderError;
 
 #[test]
 fn ref_moved_becomes_attempt_refs_left_with_the_removed_folders() {

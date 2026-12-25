@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
 use wuji_api::FileSystem;
-use wuji_types::Worktree;
+use wuji_types::{FolderError, Worktree};
 
-use crate::make::{not_a_folder, FolderError};
+use crate::make::not_a_folder;
 use crate::teardown::{teardown_for, Teardown};
 
 pub(crate) fn attempt_teardowns<G: ?Sized>(

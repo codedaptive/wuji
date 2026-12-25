@@ -2,7 +2,7 @@ use std::path::Path;
 
 use wuji_api::FileSystem;
 
-use super::FolderError;
+use wuji_types::FolderError;
 use crate::record::{encode_record_and_partners, record_path, RecordRead};
 
 pub(crate) fn write_folder_record(fs: &dyn FileSystem, git_dir: &Path, read: &RecordRead) -> Result<(), FolderError> {

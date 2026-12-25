@@ -5,12 +5,12 @@ use crate::support::{commit_paths, folder_log, set_ref, setup, Fixture};
 use crate::{FOLDERS_WAIT, NO_WAIT};
 use folders::make::read_folder_record;
 use folders::{
-    make_attempts_waiting, make_request_folder_waiting, make_zone_folder_waiting, move_folder_with_receipts, need_records,
-    need_waiting, remake_orphans, set_zone_paths_waiting, AttemptsStopped, FolderError, LockWait, RemakeStopped,
+    make_attempts_waiting, make_request_folder_waiting, make_zone_folder_waiting, move_folder_with_receipts,
+    need_records, need_waiting, remake_orphans, set_zone_paths_waiting,
 };
+use wuji_types::{AttemptsStopped, FolderError, LockError, LockName, LockRecord, LockWait, RemakeStopped};
 use std::{cell::RefCell, path::{Path, PathBuf}, rc::Rc, time::Duration};
 use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo, LogOps};
-use wuji_types::{LockError, LockName, LockRecord};
 
 type Notice = (LockName, LockRecord, bool);
 
@@ -129,8 +129,8 @@ fn need_with_its_record_removed_before_the_locked_checkout_is_removed_meanwhile_
     f.files.vanish_before_read(&record, 2);
     let answer = need_waiting(f.git, folder_log!(f), &*f.files, &a, &["needed".into()], "test", FOLDERS_WAIT);
     assert!(matches!(answer, Err(FolderError::RemovedMeanwhile { folder }) if folder == a));
-    assert_eq!(need_records(f.git, &*f.files).unwrap(), folders::NeedLog {
-        records: vec![folders::NeedRecord {
+    assert_eq!(need_records(f.git, &*f.files).unwrap(), wuji_types::NeedLog {
+        records: vec![wuji_types::NeedRecord {
             time: 1234,
             zone: "red".into(),
             request: Some("one".into()),

@@ -1,6 +1,4 @@
-//! The cone set for a zone folder, which may be empty.
-
-use super::{sparse_paths, PlanError};
+use wuji_types::{sparse_paths, PlanError};
 
 /// For a zone folder: both lists empty is the empty list, git's empty cone, which holds the top-level files only
 /// (SPEC-folders, "A zone may have no paths"); otherwise exactly sparse_paths' answer, each refusal included.

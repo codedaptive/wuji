@@ -1,9 +1,9 @@
 // codechi:test zit
 use std::{cell::RefCell, time::Duration};
 
-use folders::{make_request_folder_waiting, FolderError, LockWait};
+use folders::make_request_folder_waiting;
+use wuji_types::{FolderError, LockError, LockName, LockRecord, LockWait};
 use wuji_api::{FileSystem, GitFolder};
-use wuji_types::{LockError, LockName, LockRecord};
 
 use super::maintenance_support::{records, refs};
 use crate::support::{folder_log, set_ref, setup, Fixture};

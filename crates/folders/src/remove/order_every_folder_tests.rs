@@ -1,10 +1,8 @@
 // codechi:test rit
-//! order_every_folder: attempts, then requests, then zones, each kind kept in the order it came in.
 
-use wuji_types::Oid;
+use wuji_types::{FolderKind, FolderRecord, Oid};
 
 use super::order_every_folder::order_every_folder;
-use crate::record::{FolderKind, FolderRecord};
 
 fn record(kind: FolderKind) -> FolderRecord {
     FolderRecord {

@@ -2,8 +2,8 @@ use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder};
 
-use crate::make::FolderError;
-use crate::teardown::{set_aside_unchecked, SetAside, Teardown};
+use wuji_types::{FolderError, SetAside};
+use crate::teardown::{set_aside_unchecked, Teardown};
 
 pub(crate) fn tear_down_dropped<G: GitFolder + ?Sized>(
     git: &G,

@@ -1,15 +1,16 @@
 use std::path::PathBuf;
 
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
-use wuji_types::{pick_wuji_trailers, wuji_trailer_pairs, Oid, Person};
+use wuji_types::{
+    FolderError, FolderRecord, LockWait, Oid, Person, RemakeStopped, TRYSNAP_REF_PREFIX, attempt_branch,
+    pick_wuji_trailers, request_branch, wuji_trailer_pairs,
+};
 
-use super::{orphan_attempts, remade_message, remade_trailers, remake_plan, Remake, RemakeStopped, Snap};
+use super::{orphan_attempts, remade_message, remade_trailers, remake_plan, Remake, Snap};
 use crate::make::{
     git_cone_at, make_branch, not_a_folder, read_folder_record, refill_cone, with_folder_record, with_folders_lock,
-    FolderError, LockWait,
 };
-use crate::plan::{attempt_branch, is_whole, request_branch, TRYSNAP_REF_PREFIX};
-use crate::record::FolderRecord;
+use crate::plan::is_whole;
 
 struct Prepared {
     remake: Remake,

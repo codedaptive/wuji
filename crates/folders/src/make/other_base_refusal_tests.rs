@@ -1,8 +1,7 @@
 // codechi:test rit
 use std::path::Path;
-use wuji_types::Oid;
-use super::{FolderError, other_base_refusal::other_base_refusal};
-use crate::record::{FolderKind, FolderRecord, RecordedBase, RequestPartner};
+use wuji_types::{FolderError, FolderKind, FolderRecord, Oid, RecordedBase, RequestPartner};
+use super::other_base_refusal::other_base_refusal;
 
 #[test]
 fn other_base_refusal_cases() {

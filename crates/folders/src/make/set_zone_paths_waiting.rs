@@ -4,11 +4,12 @@ use wuji_api::{FileSystem, GitFolder, GitRepo, LogOps};
 
 use super::skip_refill::skip_refill;
 use super::{
-    not_a_folder, read_record_and_partners, set_zone_cone, with_folder_record, with_folders_lock,
-    write_folder_record, zone_paths_record, FolderError, LockWait,
+    not_a_folder, read_record_and_partners, set_zone_cone, with_folder_record, with_folders_lock, write_folder_record,
+    zone_paths_record,
 };
+use wuji_types::{FolderError, FolderRecord, LockWait};
 use crate::plan::zone_sparse_paths;
-use crate::record::{FolderRecord, RecordRead};
+use crate::record::RecordRead;
 
 pub fn set_zone_paths_waiting<G: GitRepo + GitFolder + ?Sized, L: LogOps>(
     git: &G,

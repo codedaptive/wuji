@@ -1,10 +1,10 @@
 use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder};
-use wuji_types::Worktree;
+use wuji_types::{FolderError, GoneEvidence, Presence, Worktree};
 
-use crate::make::{not_a_folder, FolderError};
-use crate::presence::{folder_presence, GoneEvidence, Presence};
+use crate::make::not_a_folder;
+use crate::presence::folder_presence;
 use crate::remove::listed_worktree;
 
 pub(crate) fn locate_folder<G: GitFolder + ?Sized>(git: &G, fs: &dyn FileSystem, folder: &Path) -> Result<(Worktree, Option<GoneEvidence>), FolderError> {

@@ -1,12 +1,8 @@
 // codechi:test rit
-//! refill_cone: the record's paths as one sorted, deduplicated cone; no paths is the empty cone for a zone folder
-//! and refused for a request folder; "." is kept.
 
-use wuji_types::Oid;
+use wuji_types::{FolderError, FolderKind, FolderRecord, Oid};
 
 use super::refill_cone::refill_cone;
-use super::FolderError;
-use crate::record::{FolderKind, FolderRecord};
 
 fn record(work_order_paths: &[&str], needed_paths: &[&str]) -> FolderRecord {
     record_of(FolderKind::Zone, work_order_paths, needed_paths)

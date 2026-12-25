@@ -2,10 +2,10 @@
 use super::maintenance_support::{records, refs};
 use crate::support::{folder_log, set_ref, setup, Fixture};
 use crate::{FOLDERS_WAIT, NO_WAIT};
-use folders::{make_request_folder_waiting, make_zone_folder_waiting, FolderError};
+use folders::{make_request_folder_waiting, make_zone_folder_waiting};
+use wuji_types::{FolderError, LockError, LockName, LockRecord};
 use std::time::Duration;
 use wuji_api::{FileSystem, GitFolder, LogOps};
-use wuji_types::{LockError, LockName, LockRecord};
 
 fn assert_unlocked(f: &Fixture) {
     f.log.with_lock_waiting(&LockName::Folders, "check-release", Duration::ZERO, || Ok::<_, ()>(())).unwrap();

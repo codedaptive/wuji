@@ -1,14 +1,12 @@
 use std::path::{Path, PathBuf};
 
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRepo, LogOps};
-use wuji_types::Oid;
+use wuji_types::{Dropped, FolderError, FolderKind, FolderRecord, LockWait, Oid, SetAside, snap_ref};
 
-use super::{apply_drop, gone_snapshot_differs, kept_refs, locate_folder, partner_holders, DropRefs, Dropped, KeepFacts};
-use crate::make::{not_a_folder, FolderError, LockWait};
-use crate::plan::snap_ref;
-use crate::record::{FolderKind, FolderRecord};
+use super::{apply_drop, gone_snapshot_differs, kept_refs, locate_folder, partner_holders, DropRefs, KeepFacts};
+use crate::make::not_a_folder;
 use crate::remove::{attempts_refusal, folder_state, head_refusal, step_check, unsaved_refusal, JoinReads, Joined};
-use crate::teardown::{FolderLocks, name_set_aside, SetAside, Teardown};
+use crate::teardown::{FolderLocks, name_set_aside, Teardown};
 
 #[allow(clippy::too_many_arguments)]
 pub fn drop_request_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + ?Sized, L: LogOps>(

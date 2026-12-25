@@ -4,10 +4,10 @@ use crate::support::{folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
-use folders::{make_request_folder_waiting, make_zone_folder_waiting, narrow_waiting, need_waiting, widen_waiting, ConeSet, FolderError};
+use folders::{make_request_folder_waiting, make_zone_folder_waiting, narrow_waiting, need_waiting, widen_waiting};
+use wuji_types::{ConeSet, FolderError, GitError};
 use std::path::Path;
 use wuji_api::{FileSystem, GitFolder, GitRepo};
-use wuji_types::GitError;
 
 fn paths(given: &[&str]) -> Vec<String> { given.iter().map(|s| (*s).into()).collect() }
 

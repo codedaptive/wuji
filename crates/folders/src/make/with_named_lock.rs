@@ -1,7 +1,5 @@
 use wuji_api::LogOps;
-use wuji_types::{HeldLockError, LockName};
-
-use super::{FolderError, LockWait};
+use wuji_types::{FolderError, HeldLockError, LockName, LockWait};
 
 pub(crate) fn with_named_lock<T, L: LogOps>(
     log: &L,

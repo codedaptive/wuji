@@ -3,11 +3,11 @@ use super::maintenance_support::Removal;
 use crate::support::{folder_log, setup};
 use crate::FOLDERS_WAIT;
 use folders::record::record_path;
-use folders::{disk, folder_unsaved, make_zone_folder_waiting, FolderError, FolderKind, Presence, SkipKind, UnsavedCounts, UnsavedOrSkipped};
+use folders::{disk, folder_unsaved, make_zone_folder_waiting};
+use wuji_types::{FolderError, FolderKind, GitError, Presence, SkipKind, UnsavedCounts, UnsavedOrSkipped};
 use std::io::ErrorKind;
 use system_memory::Method;
 use wuji_api::{FileSystem, GitFolder};
-use wuji_types::GitError;
 
 const NOW: u64 = 1_500_000_000;
 

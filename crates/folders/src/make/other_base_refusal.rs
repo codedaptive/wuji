@@ -1,9 +1,6 @@
-//! Does a repeat of make_request_folder_on_waiting ask for another base or other partners than the folder records?
-
 use std::path::Path;
 
-use super::FolderError;
-use crate::record::{FolderRecord, RecordedBase, RequestPartner};
+use wuji_types::{FolderError, FolderRecord, RecordedBase, RequestPartner};
 
 /// The refusal for a repeat that wants `wanted` where the folder at `path` records `existing` with
 /// `existing_partners`; the caller has found the two records the same folder (repeat_decision). Another base is

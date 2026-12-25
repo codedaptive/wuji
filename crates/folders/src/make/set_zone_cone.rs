@@ -1,11 +1,10 @@
 use std::path::Path;
 
 use wuji_api::GitFolder;
-use wuji_types::Oid;
+use wuji_types::{FolderError, FolderRecord, Oid};
 
-use super::{git_cone, git_cone_at, refill_cone, FolderError};
+use super::{git_cone, git_cone_at, refill_cone};
 use crate::plan::is_whole;
-use crate::record::FolderRecord;
 
 pub(crate) fn set_zone_cone<G: GitFolder + ?Sized>(
     git: &G,

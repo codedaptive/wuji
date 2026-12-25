@@ -1,12 +1,11 @@
 use super::maintenance_support::{caller, records, refs, removed_finished, ACTOR, ORIGIN};
 use crate::support::{commit, folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
-use folders::plan::attempt_path;
-use folders::{make_attempts_waiting, make_request_folder_waiting, FolderError, FolderRecord};
+use wuji_types::{FolderError, FolderRecord, Oid, OpRecord, Person, attempt_path};
+use folders::{make_attempts_waiting, make_request_folder_waiting};
 use git_memory::GitMemory;
 use std::{collections::BTreeMap, path::{Path, PathBuf}};
 use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo};
-use wuji_types::{Oid, OpRecord, Person};
 
 pub const REQ_REF: &str = "refs/heads/req/red/one";
 
@@ -68,7 +67,7 @@ impl Attempts {
         set_ref(&local, &name, previous.as_ref(), &snap);
         snap
     }
-    pub fn remake(&self) -> Result<Vec<PathBuf>, folders::RemakeStopped> {
+    pub fn remake(&self) -> Result<Vec<PathBuf>, wuji_types::RemakeStopped> {
         folders::remake_orphans(self.f.git, folder_log!(self.f), &*self.f.files, "red", "one", ACTOR, FOLDERS_WAIT)
     }
     pub fn keep_set_aside(&self, git: &GitMemory, k: u32, saved: &[(u32, bool)]) -> Result<(Oid, Oid), FolderError> {
@@ -77,7 +76,7 @@ impl Attempts {
             (before, kept)
         })
     }
-    pub fn remove_request_set_aside(&self) -> Result<folders::Removed, FolderError> {
+    pub fn remove_request_set_aside(&self) -> Result<wuji_types::Removed, FolderError> {
         removed_finished(&self.f, caller(&self.f, || {
             folders::remove_set_aside(self.f.git, folder_log!(self.f), &*self.f.files, &self.request, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR, crate::FOLDERS_WAIT)
         }))

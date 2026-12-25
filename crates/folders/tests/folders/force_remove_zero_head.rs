@@ -2,9 +2,8 @@
 use super::maintenance_support::{caller, records, Removal, ACTOR, BRANCH, SNAP};
 use super::set_aside::gone;
 use crate::support::{folder_log, set_ref};
-use folders::Dropped;
+use wuji_types::{Dropped, Oid, OpPhase};
 use wuji_api::{GitFolder, GitRefs};
-use wuji_types::{Oid, OpPhase};
 
 #[test]
 fn force_remove_zero_head() {
@@ -25,7 +24,7 @@ fn force_remove_zero_head() {
             assert!(listed.detached, "{row}");
 
             let (dropped, aside) = caller(&m.f, || folders::force_remove_set_aside(
-                m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, saved, ACTOR, crate::FOLDERS_WAIT
+                m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, ACTOR, crate::FOLDERS_WAIT
             )).unwrap_or_else(|error| panic!("{row}: force refused {error:?}"));
             let op = records(&m.f).into_iter()
                 .find(|r| r.kind == "folder-drop" && r.phase == OpPhase::Intent).unwrap();

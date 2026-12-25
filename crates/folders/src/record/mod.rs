@@ -1,24 +1,16 @@
-//! The folder record: its type, its one-line JSON form, and where it lives.
-
 mod decode_folder_record;
 mod decode_record_and_partners;
 mod encode_folder_record;
 mod encode_record_and_partners;
-mod folder_kind;
-mod folder_record;
 mod parse_record_json;
 mod partner_item;
 mod partner_text;
-mod record_error;
-mod record_error_display;
 mod record_json_value;
 mod record_merge;
 mod record_partners;
 mod record_volume;
 mod record_path;
 mod record_read;
-mod recorded_base;
-mod request_partner;
 mod utf8_text;
 
 #[cfg(test)]
@@ -36,8 +28,6 @@ mod partner_item_tests;
 #[cfg(test)]
 mod partner_text_tests;
 #[cfg(test)]
-mod record_error_display_tests;
-#[cfg(test)]
 mod record_merge_tests;
 #[cfg(test)]
 mod record_path_tests;
@@ -51,12 +41,7 @@ pub(crate) use decode_record_and_partners::decode_record_and_partners;
 pub(crate) use record_read::RecordRead;
 pub(crate) use encode_folder_record::encode_folder_record;
 pub(crate) use encode_record_and_partners::encode_record_and_partners;
-pub use folder_kind::FolderKind;
-pub use folder_record::FolderRecord;
-pub use record_error::RecordError;
 pub use record_path::record_path;
-pub use recorded_base::RecordedBase;
-pub use request_partner::RequestPartner;
 
 pub(crate) use wuji_types::JsonError;
 pub(crate) use parse_record_json::parse_record_json;

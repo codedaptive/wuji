@@ -1,13 +1,10 @@
 // codechi:test rit
-//! zone_paths_record: a zone record gets the new paths and no needed paths; any other record is refused.
 
 use std::path::{Path, PathBuf};
 
-use wuji_types::Oid;
+use wuji_types::{FolderError, FolderKind, FolderRecord, Oid};
 
 use super::zone_paths_record::zone_paths_record;
-use super::FolderError;
-use crate::record::{FolderKind, FolderRecord};
 
 fn strings(given: &[&str]) -> Vec<String> {
     given.iter().map(|s| s.to_string()).collect()

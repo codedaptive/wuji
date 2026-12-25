@@ -3,10 +3,9 @@ use super::attempt_support::{worktrees, Attempts};
 use super::maintenance_support::{caller, Removal, ACTOR, ORIGIN};
 use super::set_aside_support::{set_aside_files, siblings};
 use crate::support::{folder_log, write, Fixture};
-use folders::{FolderError, Removed, SetAside};
+use wuji_types::{FolderError, FsEntryKind, GitError, Op, OpPhase, Removed, SetAside};
 use std::path::{Path, PathBuf};
 use wuji_api::{FileSystem, LogOps};
-use wuji_types::{FsEntryKind, GitError, Op, OpPhase};
 
 pub(super) fn gone(f: &Fixture, path: &Path) -> bool {
     f.files.entry(path).unwrap().is_none()

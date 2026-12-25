@@ -3,7 +3,7 @@ use std::path::Path;
 use wuji_api::FileSystem;
 
 use super::{encode_set_aside_record, set_aside_file, SetAsideRecord};
-use crate::make::FolderError;
+use wuji_types::FolderError;
 
 pub(crate) fn write_set_aside_record(
     fs: &dyn FileSystem,

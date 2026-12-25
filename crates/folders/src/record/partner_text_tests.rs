@@ -1,8 +1,7 @@
 // codechi:test rit
-use wuji_types::Oid;
+use wuji_types::{Oid, RequestPartner};
 use super::partner_item::partner_item;
 use super::partner_text::partner_text;
-use super::RequestPartner;
 
 #[test]
 fn partner_text_cases() {

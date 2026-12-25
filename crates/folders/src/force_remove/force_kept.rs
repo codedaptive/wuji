@@ -1,6 +1,6 @@
-use wuji_types::Oid;
+use wuji_types::{Oid, PlanError};
 
-use crate::plan::{dropped_ref, dropped_zone_ref, PlanError};
+use crate::plan::{dropped_ref, dropped_zone_ref};
 
 pub(super) fn force_kept(
     zone: &str,

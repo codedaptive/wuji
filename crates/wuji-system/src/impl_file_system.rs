@@ -14,6 +14,14 @@ impl wuji_api::FileSystem for System {
         crate::write_whole::write_whole(path, bytes)
     }
 
+    fn write_new(&self, path: &Path, bytes: &[u8], mode: Option<u32>) -> io::Result<()> {
+        crate::write_new::write_new(path, bytes, mode)
+    }
+
+    fn write_whole_synced(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        crate::write_replaced::write_replaced(path, bytes, fs::File::sync_data)
+    }
+
     fn append_line(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
         crate::append_line::append_line(path, bytes)
     }
@@ -28,6 +36,18 @@ impl wuji_api::FileSystem for System {
 
     fn create_dir_all(&self, path: &Path) -> io::Result<()> {
         fs::create_dir_all(path)
+    }
+
+    fn create_dir(&self, path: &Path) -> io::Result<()> {
+        fs::create_dir(path)
+    }
+
+    fn remove_dir(&self, path: &Path) -> io::Result<()> {
+        fs::remove_dir(path)
+    }
+
+    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
+        fs::canonicalize(path)
     }
 
     fn list(&self, dir: &Path) -> io::Result<Option<Vec<OsString>>> {

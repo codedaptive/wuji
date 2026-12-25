@@ -1,9 +1,4 @@
-//! The attempt folders make_attempts_waiting makes for a request.
-
-use wuji_types::Oid;
-
-use crate::plan::{attempt_branch, request_branch, PlanError};
-use crate::record::{FolderKind, FolderRecord};
+use wuji_types::{FolderKind, FolderRecord, Oid, PlanError, attempt_branch, request_branch};
 
 use super::PlannedAttempt;
 

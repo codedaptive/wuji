@@ -1,6 +1,7 @@
 use std::path::Path;
 
-use super::{not_a_folder, FolderError};
+use super::not_a_folder;
+use wuji_types::FolderError;
 
 pub(crate) fn folder_id(admin_dir: &Path) -> Result<String, FolderError> {
     let name = admin_dir

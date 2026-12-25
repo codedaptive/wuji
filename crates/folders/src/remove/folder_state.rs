@@ -1,10 +1,9 @@
 use std::path::{Path, PathBuf};
 
 use wuji_api::{FileSystem, GitFolder, GitRepo};
-use wuji_types::{Oid, Worktree};
+use wuji_types::{FolderError, FolderRecord, Oid, Worktree};
 
-use crate::make::{not_a_folder, read_folder_record, FolderError};
-use crate::record::FolderRecord;
+use crate::make::{not_a_folder, read_folder_record};
 
 pub(crate) fn folder_state<G: GitRepo + GitFolder + ?Sized>(
     git: &G,

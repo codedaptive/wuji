@@ -1,7 +1,6 @@
 use std::path::Path;
 
-use super::ContentOn;
-use crate::make::FolderError;
+use wuji_types::{ContentOn, FolderError};
 
 pub(crate) struct JoinReads<'a> {
     pub(crate) origin: Option<&'a str>,

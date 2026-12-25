@@ -1,9 +1,7 @@
-//! presence_decision: the whole presence rule as data, from the root's answer and the record's volume.
-//! Covered by presence_decision_tests.
-
 use std::path::Path;
 
-use super::{GoneEvidence, Presence, RootAnswer, WalkAnswer};
+use super::{RootAnswer, WalkAnswer};
+use wuji_types::{GoneEvidence, Presence};
 
 /// Present for a folder; Gone only when the root is not found and its nearest answering ancestor is on the
 /// record's volume; Unreachable for everything else, with why naming the root, the failing path or both volumes.

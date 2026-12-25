@@ -1,7 +1,4 @@
-//! The folder record with one more needed path, or None when the record already needs it.
-//! Pure; add_needed_tests exercises it.
-
-use crate::record::FolderRecord;
+use wuji_types::FolderRecord;
 
 /// None when `record.needed_paths` already holds `path`; else a copy of `record` with `path` added to
 /// needed_paths, sorted and deduplicated. `path` is already clean (sparse_paths). A work-order path is still

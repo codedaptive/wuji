@@ -2,10 +2,10 @@
 use super::maintenance_support::{records, refs, Removal, SNAP};
 use crate::support::{folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
-use folders::{disk, folder_unsaved, make_request_folder_waiting, make_zone_folder_waiting, sweep_build, FolderKind, UnsavedCounts, UnsavedOrSkipped};
+use folders::{disk, folder_unsaved, make_request_folder_waiting, make_zone_folder_waiting, sweep_build};
+use wuji_types::{FolderKind, FsEntryKind, UnsavedCounts, UnsavedOrSkipped};
 use std::path::{Path, PathBuf};
 use wuji_api::{FileSystem, GitFolder};
-use wuji_types::FsEntryKind;
 
 const NOW: u64 = 1_500_000_000;
 

@@ -1,7 +1,7 @@
 // codechi:test zit
 use super::attempt_support::{trysnap_ref, try_ref, Attempts};
 use folders::record::record_path;
-use folders::{FolderError, RemakeStopped};
+use wuji_types::{FolderError, RemakeStopped};
 use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo};
 
 #[test]

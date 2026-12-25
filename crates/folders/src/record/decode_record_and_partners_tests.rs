@@ -1,6 +1,6 @@
 // codechi:test rit
-use wuji_types::Oid;
-use super::{FolderKind, FolderRecord, RecordRead, RecordedBase, RequestPartner};
+use wuji_types::{FolderKind, FolderRecord, Oid, RecordedBase, RequestPartner};
+use super::RecordRead;
 use super::decode_record_and_partners::decode_record_and_partners;
 use super::encode_record_and_partners::encode_record_and_partners;
 

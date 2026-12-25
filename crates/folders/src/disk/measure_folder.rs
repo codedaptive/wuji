@@ -2,8 +2,7 @@ use std::path::Path;
 use wuji_api::FileSystem;
 
 use super::FolderMeasure;
-use crate::make::FolderError;
-use crate::sweep::DEFAULT_BUILD_DIR;
+use wuji_types::{DEFAULT_BUILD_DIR, FolderError};
 
 pub(crate) fn measure_folder(fs: &dyn FileSystem, path: &Path) -> Result<FolderMeasure, FolderError> {
     let files = fs.measure_tree(path, &[".git", DEFAULT_BUILD_DIR])

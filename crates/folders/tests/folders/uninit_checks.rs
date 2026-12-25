@@ -3,9 +3,8 @@ use super::attempt_support::trysnap_ref;
 use super::every_support::Every;
 use super::maintenance_support::{edit_volume, BRANCH, SNAP};
 use crate::support::{commit_paths, set_ref};
-use folders::FolderLeft;
+use wuji_types::{FolderLeft, Oid};
 use wuji_api::{FileSystem, GitRefs, GitRepo};
-use wuji_types::Oid;
 
 #[test]
 fn uninit_checks_report_only_unreachable_or_gone_snapshots_with_work() {

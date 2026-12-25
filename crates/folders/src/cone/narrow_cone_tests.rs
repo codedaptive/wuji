@@ -1,14 +1,10 @@
 // codechi:test rit
-//! narrow_cone: a request narrows to its record's paths, a zone to the caller's (an empty list or "." included), and
-//! an attempt is refused.
 
 use std::path::{Path, PathBuf};
 
-use wuji_types::Oid;
+use wuji_types::{FolderError, FolderKind, FolderRecord, Oid};
 
 use super::narrow_cone;
-use crate::make::FolderError;
-use crate::record::{FolderKind, FolderRecord};
 
 fn strings(given: &[&str]) -> Vec<String> {
     given.iter().map(|s| s.to_string()).collect()

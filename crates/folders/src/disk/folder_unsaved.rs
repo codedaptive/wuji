@@ -2,9 +2,9 @@ use std::path::Path;
 
 use wuji_api::{FileSystem, GitFolder};
 
-use super::{count_unsaved, UnsavedOrSkipped};
-use crate::make::FolderError;
-use crate::presence::{presence_at, Presence};
+use super::count_unsaved;
+use wuji_types::{FolderError, Presence, UnsavedOrSkipped};
+use crate::presence::presence_at;
 
 pub fn folder_unsaved<G: ?Sized + GitFolder>(
     git: &G, fs: &dyn FileSystem, folder: &Path, volume: Option<u64>,

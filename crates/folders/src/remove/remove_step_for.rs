@@ -1,7 +1,6 @@
-use wuji_types::Oid;
+use wuji_types::{FolderKind, Oid};
 
 use super::{kind_head_step, RemoveStep};
-use crate::record::FolderKind;
 
 pub(crate) fn remove_step_for(
     kind: FolderKind,

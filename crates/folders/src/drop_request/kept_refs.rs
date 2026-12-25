@@ -1,7 +1,7 @@
-use wuji_types::Oid;
+use wuji_types::{Oid, PlanError};
 
 use super::KeepFacts;
-use crate::plan::{dropped_ref, PlanError};
+use crate::plan::dropped_ref;
 
 pub(crate) fn kept_refs(
     zone: &str,

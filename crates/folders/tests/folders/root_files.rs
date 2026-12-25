@@ -3,7 +3,8 @@ use super::attempt_support::{try_ref, Attempts};
 use crate::support::{folder_log, set_ref, setup, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
-use folders::{make_attempts_waiting, make_request_folder_waiting, make_zone_folder_waiting, need_waiting, FolderError, FolderKind, RemakeStopped};
+use folders::{make_attempts_waiting, make_request_folder_waiting, make_zone_folder_waiting, need_waiting};
+use wuji_types::{FolderError, FolderKind, RemakeStopped};
 use std::path::{Path, PathBuf};
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
 

@@ -1,9 +1,7 @@
-//! A folder record and what its file keeps beside it, its volume, partners and merge, as one line of JSON.
-
-use wuji_types::write_json_string;
+use wuji_types::{RequestPartner, write_json_string};
 
 use super::partner_text::partner_text;
-use super::{encode_folder_record, RecordRead, RequestPartner};
+use super::{encode_folder_record, RecordRead};
 
 /// encode_folder_record's line for read.record, byte for byte when there is no volume, no partners and no merge;
 /// otherwise that line with keys appended after "parent": "volume", the volume as a decimal string, when there is

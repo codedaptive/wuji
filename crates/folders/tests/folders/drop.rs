@@ -3,10 +3,9 @@ use super::attempt_support::worktrees;
 use super::maintenance_support::{caller, observe, records, refs, Removal, ACTOR, BRANCH, SNAP};
 use crate::support::{commit, commit_paths, folder_log, set_ref, setup, write};
 use crate::FOLDERS_WAIT;
-use folders::{Dropped, RecordedBase, RequestPartner};
+use wuji_types::{Dropped, Oid, OpPhase, RecordedBase, RequestPartner};
 use std::path::Path;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
-use wuji_types::{Oid, OpPhase};
 
 fn unjoined(m: &Removal) -> Oid {
     write(&m.f, &m.folder, "kit/zone/file", b"request work\n");
@@ -25,7 +24,7 @@ fn assert_snapshot(m: &Removal, snap: &Oid, path: &str, bytes: &[u8]) {
     assert_eq!(m.f.git.object_bytes(&[blob]).unwrap(), [bytes]);
 }
 
-fn drop_folder(m: &Removal, saved: bool) -> (Dropped, Vec<folders::SetAside>) {
+fn drop_folder(m: &Removal, saved: bool) -> (Dropped, Vec<wuji_types::SetAside>) {
     caller(&m.f, || folders::drop_request_set_aside(
         m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, saved, &[], None, &|_| false, ACTOR, crate::FOLDERS_WAIT)).unwrap()
 }
@@ -47,7 +46,7 @@ fn assert_kept(m: &Removal, dropped: Dropped, branch: Option<&Oid>, snap: Option
     assert!(m.f.files.entry(&m.folder).unwrap().is_none());
 }
 
-fn finish(m: &Removal, aside: &[folders::SetAside]) {
+fn finish(m: &Removal, aside: &[wuji_types::SetAside]) {
     assert_eq!(aside.len(), 1);
     assert!(m.f.files.entry(&aside[0].path).unwrap().is_some());
     assert!(folders::finish_set_aside(&*m.f.files, aside).is_empty());
@@ -248,7 +247,7 @@ fn zone_folder_drop_with_refused_file_leaves_everything_unchanged() {
     assert_eq!(observe(&zone_m), before);
     assert_eq!(records(&zone_m.f).len(), count);
     assert_eq!(zone_m.f.git.worktree_list().unwrap(), worktrees);
-    assert!(matches!(&error, folders::FolderError::ZoneFolder { path, zone } if path == &zone_m.folder && zone == "red"), "{error:?}");
+    assert!(matches!(&error, wuji_types::FolderError::ZoneFolder { path, zone } if path == &zone_m.folder && zone == "red"), "{error:?}");
 }
 
 #[test]

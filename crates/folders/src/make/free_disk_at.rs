@@ -1,7 +1,7 @@
 use std::path::Path;
 use wuji_api::FileSystem;
 
-use super::FolderError;
+use wuji_types::FolderError;
 
 pub(crate) fn free_disk_at(fs: &dyn FileSystem, path: &Path) -> Result<u64, FolderError> {
     let probe = path

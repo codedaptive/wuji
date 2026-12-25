@@ -1,15 +1,13 @@
 use std::path::Path;
 
 use wuji_api::{GitHistory, GitObjects, GitRefs};
-use wuji_types::Oid;
+use wuji_types::{ContentOn, FolderError, FolderRecord, Oid};
 
 use super::joined_by_content::joined_by_content;
 use super::merged_into_zone::merged_into_zone;
 use super::remove_step_for::remove_step_for;
 use super::step_refusal::step_refusal;
-use super::{head_refs_for, kind_head_step, ContentOn, HeadRefs, JoinReads, Joined, RemoveStep};
-use crate::make::FolderError;
-use crate::record::FolderRecord;
+use super::{head_refs_for, kind_head_step, HeadRefs, JoinReads, Joined, RemoveStep};
 
 pub(crate) fn step_check<G: GitRefs + GitHistory + GitObjects + ?Sized>(
     git: &G,

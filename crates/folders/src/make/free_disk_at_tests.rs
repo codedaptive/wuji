@@ -1,5 +1,6 @@
 // codechi:test zut
-use super::{free_disk_at, FolderError};
+use super::free_disk_at;
+use wuji_types::FolderError;
 use std::{io, path::Path};
 use system_memory::{Memory, Method};
 use wuji_api::FileSystem;

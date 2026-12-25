@@ -1,13 +1,8 @@
-//! The refs one sweep deletes: closed requests' snapshot refs (attempts' included), replay-record refs of zones the
-//! caller no longer lists, joined leftover branches with their snapshot refs, and the
-//! caller's extra refs.
-
 use std::collections::HashSet;
 
-use wuji_types::{Oid, ProtectedRef};
+use wuji_types::{FolderError, Oid, ProtectedRef};
 
 use super::{closed_snap_refs, extra_ref_verdict, snapshot_of, stale_replayed_refs, ExtraRef, Leftover};
-use crate::make::FolderError;
 
 /// The first of `extra_refs` that extra_ref_verdict refuses is ExtraRefRefused, and nothing is picked. Otherwise
 /// (refname, id) pairs, de-duplicated by refname with the first kept, in this order: closed_snap_refs(refs); the

@@ -1,8 +1,4 @@
-//! step_why: the OplogError a refused folders step gives the op log, whose Display is the step-refused record's why.
-
-use wuji_types::OplogError;
-
-use crate::make::FolderError;
+use wuji_types::{FolderError, OplogError};
 
 /// The OplogError for a step's refusal `e`: git's error and a file error as they are (a file error keeps its path,
 /// kind and text, since io::Error is not Clone), anything else (MoveRefused among them) as StepRefused with the

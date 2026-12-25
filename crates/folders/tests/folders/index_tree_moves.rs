@@ -5,10 +5,10 @@ use super::move_support::{assert_move_op, assert_step_refused, caller_move, ACTO
 use crate::support::{folder_log, write};
 use crate::FOLDERS_WAIT;
 use folders::record::record_path;
-use folders::{move_folder_with_receipts, FolderError};
+use folders::move_folder_with_receipts;
+use wuji_types::{FolderError, HeldLockError};
 use std::path::{Path, PathBuf};
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
-use wuji_types::HeldLockError;
 
 const LOCAL_EDIT: &[u8] = b"local edit outside the zone and the resolve\n";
 const LOCAL_ONLY: &str = "kit/zone/local-only";

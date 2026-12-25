@@ -1,8 +1,6 @@
-//! What remake_orphans re-makes, or why it refuses, before anything is touched.
-
 use std::path::PathBuf;
 
-use crate::make::FolderError;
+use wuji_types::FolderError;
 
 use super::{Remake, Snap};
 

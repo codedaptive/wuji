@@ -1,9 +1,8 @@
 use wuji_api::{FileSystem, GitFolder, GitRepo};
-use wuji_types::FsEntryKind;
+use wuji_types::{DEFAULT_BUILD_DIR, FolderError, FsEntryKind, SweepBuildOutcome};
 
-use super::{idle_folders, FolderAge, SweepBuildOutcome, DEFAULT_BUILD_DIR};
+use super::{idle_folders, FolderAge};
 use crate::disk::{measure_folder, wuji_folders};
-use crate::make::FolderError;
 
 pub fn sweep_build<G: GitRepo + GitFolder + ?Sized>(git: &G, fs: &dyn FileSystem, now: u64, idle_days: u64) -> Result<SweepBuildOutcome, FolderError> {
     let mut measured = Vec::new();

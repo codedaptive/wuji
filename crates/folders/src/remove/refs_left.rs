@@ -1,13 +1,9 @@
-//! refs_left: the refusal for a folder-remove or folder-drop op whose record is Failed.
-//! No unit test: it reads the branch with git. failed_op_refusal_tests covers the failed record; tests/folders/
-//! removal.rs covers it through remove_set_aside.
-
 use std::path::Path;
 
 use wuji_api::GitRefs;
-use wuji_types::OpRecord;
+use wuji_types::{FolderError, OpRecord};
 
-use crate::make::{failed_op_refusal, FolderError};
+use crate::make::failed_op_refusal;
 
 pub(crate) fn refs_left<G: GitRefs + ?Sized>(git: &G, folder: &Path, branch: &str, record: &OpRecord) -> Result<FolderError, FolderError> {
     let (moved, at) = match failed_op_refusal(record) {

@@ -3,9 +3,8 @@ use super::attempt_support::{make, try_ref, Attempts, REQ_REF};
 use super::maintenance_support::records;
 use crate::support::{assert_branch_op, assert_ordinary, folder_log, setup, Fixture};
 use folders::make::read_folder_record;
-use folders::{FolderError, FolderKind, FolderRecord};
+use wuji_types::{FolderError, FolderKind, FolderRecord, LockError, LockName, LockRecord};
 use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo};
-use wuji_types::{LockError, LockName, LockRecord};
 
 fn expected(a: &Attempts, k: u32) -> FolderRecord {
     FolderRecord {
@@ -80,7 +79,7 @@ fn a_folders_lock_held_by_a_live_pid_is_lock_with_nothing_made_and_the_holder_un
     let before = a.state();
     for _ in 0..2 {
         match folders::make_attempts_waiting(&setup(&a.f, &a.dir), folder_log!(a.f), "red", "one", &["kit/zone".into()], 2, crate::NO_WAIT) {
-            Err(folders::AttemptsStopped {
+            Err(wuji_types::AttemptsStopped {
                 refusal: Some(FolderError::Lock(LockError::Held { holder: actual, .. })),
                 checkouts,
                 made: 0,

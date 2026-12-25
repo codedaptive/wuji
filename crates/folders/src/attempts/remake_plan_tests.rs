@@ -1,13 +1,10 @@
 // codechi:test rit
-//! remake_plan: one Remake per orphan in k order at its snapshot's tree and first parent; every orphan with no
-//! snapshot, a None one or a parentless one refused in k order and nothing planned; no orphans plan nothing.
 
 use std::path::PathBuf;
 
-use wuji_types::Oid;
+use wuji_types::{FolderError, Oid};
 
 use super::{remake_plan, Remake, Snap};
-use crate::make::FolderError;
 
 const T1: &str = "1111111111111111111111111111111111111111";
 const P1: &str = "2222222222222222222222222222222222222222";

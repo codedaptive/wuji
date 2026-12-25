@@ -3,12 +3,14 @@ use super::maintenance_support::*;
 use crate::support::{commit, commit_paths, folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
 use folders::record::record_path;
-use folders::{make_request_folder_waiting, make_zone_folder_waiting, ContentOn, FolderError, Kept, Removed};
+use folders::{make_request_folder_waiting, make_zone_folder_waiting};
+use wuji_types::{
+    ApplyOutcome, ContentOn, FolderError, GitError, Kept, Oid, Op, OpPhase, OpResult, OplogError, RefMove, Removed,
+};
 use std::io;
 use std::path::{Path, PathBuf};
 use system_memory::Method;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
-use wuji_types::{ApplyOutcome, GitError, Oid, Op, OpPhase, OpResult, OplogError, RefMove};
 
 const ZONE: &str = "refs/heads/zone/red";
 const NO_RECEIPTS: fn(&Path) -> bool = |_| false;

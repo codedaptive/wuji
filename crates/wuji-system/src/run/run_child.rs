@@ -12,7 +12,7 @@ use super::read_capped::read_capped;
 use std::ffi::OsString;
 use std::io;
 use std::path::Path;
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::{Child, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -26,10 +26,8 @@ pub(crate) fn run_child(
     folder: &Path,
     limit: Duration,
 ) -> io::Result<ChildExit> {
-    let mut command = Command::new(program);
-    command.args(argv).current_dir(folder).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let mut command = super::group_command::group_command(program, argv, folder);
+    command.stderr(Stdio::piped());
     #[cfg(not(windows))]
     let mut child = command.spawn()?;
     #[cfg(unix)]

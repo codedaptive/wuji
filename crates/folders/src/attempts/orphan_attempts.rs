@@ -1,10 +1,6 @@
-//! A request's attempt folders whose attempt branch is gone.
-
 use std::path::PathBuf;
 
-use wuji_types::{Oid, Worktree};
-
-use crate::plan::attempt_number;
+use wuji_types::{Oid, Worktree, attempt_number};
 
 /// Each worktree in `worktrees` whose branch is named exactly `refs/heads/try/<zone>/<request>/<k>` with
 /// attempt_number(k) Some, and is not one of the full refnames in `refs` (list_refs' shape: id, then full refname),

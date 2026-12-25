@@ -2,10 +2,9 @@
 use super::maintenance_support::{caller, records, refs, Removal, ACTOR, BRANCH, SNAP};
 use super::set_aside::gone;
 use crate::support::{commit, folder_log, set_ref, write};
-use folders::Dropped;
+use wuji_types::{Dropped, Oid, OpPhase};
 use std::path::Path;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs};
-use wuji_types::{Oid, OpPhase};
 
 fn save_snapshot(m: &Removal, tip: &Oid) -> Oid {
     let tree = m.local.snapshot_tree_excluding(tip, &[]).unwrap();
@@ -22,7 +21,7 @@ fn remove_content_force_unsaved_unjoined_keeps_branch_and_snapshot() {
     write(&m.f, &m.folder, "kit/zone/unsaved", b"unsaved work\n");
     let snap = save_snapshot(&m, &tip);
     let (dropped, aside) = caller(&m.f, || folders::force_remove_set_aside(
-        m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, false, ACTOR, crate::FOLDERS_WAIT)).unwrap();
+        m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, ACTOR, crate::FOLDERS_WAIT)).unwrap();
     let Dropped::Kept { branch: Some(branch), snapshot: Some(snapshot) } = dropped else {
         panic!("force must keep branch and snapshot");
     };
@@ -57,7 +56,7 @@ fn force_keeps_snapshot(gone_folder: bool, branch_present: bool, snapshot_presen
     }
     if gone_folder { m.f.files.remove_tree(&m.folder).unwrap(); }
     let (dropped, aside) = caller(&m.f, || folders::force_remove_set_aside(
-        m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, true, ACTOR, crate::FOLDERS_WAIT)).unwrap();
+        m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, ACTOR, crate::FOLDERS_WAIT)).unwrap();
     if snapshot_present {
         let op = records(&m.f).into_iter().find(|r| r.kind == "folder-drop" && r.phase == OpPhase::Intent).unwrap();
         let prefix = format!("refs/wuji/dropped/red/one/{}", op.op_id);
@@ -93,7 +92,7 @@ fn remove_content_force_through_symlinked_parent() {
     let link = m.f.top.join("parent-link");
     m.f.files.make_link(&m.f.top, &link);
     let (dropped, aside) = caller(&m.f, || folders::force_remove_set_aside(
-        m.f.git, folder_log!(m.f), &*m.f.files, &link.join("removable"), true, ACTOR, crate::FOLDERS_WAIT)).unwrap();
+        m.f.git, folder_log!(m.f), &*m.f.files, &link.join("removable"), ACTOR, crate::FOLDERS_WAIT)).unwrap();
     let Dropped::Kept { branch: Some(branch), snapshot: None } = dropped else {
         panic!("force must keep the branch");
     };

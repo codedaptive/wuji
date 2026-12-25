@@ -1,10 +1,9 @@
 // codechi:test zit
-//! unsaved_refusal: only saved with no refused file goes ahead; unsaved, refused files, or both, refuse.
 
 use std::path::{Path, PathBuf};
 
 use super::unsaved_refusal::unsaved_refusal;
-use crate::make::FolderError;
+use wuji_types::FolderError;
 
 const FOLDER: &str = "/wt/req-a";
 

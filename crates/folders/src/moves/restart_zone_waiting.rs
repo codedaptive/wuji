@@ -1,5 +1,8 @@
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitRefs, GitRepo, LogOps};
-use wuji_types::{ApplyOutcome, Op, RefMove, Worktree};
+use wuji_types::{
+    ApplyOutcome, FolderError, FolderKind, FolderRecord, LockWait, Op, Presence, RefMove, RestartZone, Restarted,
+    UnsavedCounts, UnsavedOrSkipped, Worktree, zone_branch,
+};
 
 use super::apply_with_files::apply_with_files;
 use super::move_files::move_files;
@@ -7,14 +10,14 @@ use super::refused::refused;
 use super::restart_done_check::restart_done_check;
 use super::restart_head_moved::restart_head_moved;
 use super::restart_repeat_guard::restart_repeat_guard;
-use super::{move_op, RestartZone, Restarted};
+use super::move_op;
 use crate::make::{
     failed_op_refusal, folder_id, read_record_and_partners, set_zone_cone, with_folder_lock, with_folders_lock,
-    write_folder_record, zone_paths_record, FolderError, LockWait,
+    write_folder_record, zone_paths_record,
 };
-use crate::plan::{zone_branch, zone_sparse_paths, DROPPED_REF_PREFIX};
+use crate::plan::{zone_sparse_paths, DROPPED_REF_PREFIX};
 use crate::remove::listed_wuji_folders;
-use crate::{folder_unsaved, FolderKind, FolderRecord, Presence, UnsavedCounts, UnsavedOrSkipped};
+use crate::folder_unsaved;
 
 pub fn restart_zone_waiting<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Sized, L: LogOps>(
     git: &G, log: &L, fs: &dyn FileSystem, request: &RestartZone<'_>, wait: LockWait<'_>,

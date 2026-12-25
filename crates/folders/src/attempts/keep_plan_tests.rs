@@ -1,13 +1,10 @@
 // codechi:test zit
-//! keep_plan: a missing attempt (an orphan k included) refused, then any orphan folder, then unsaved dropped attempt
-//! folders; the kept tip, the folders to remove (dropped attempts', the kept one last) and every branch to delete,
-//! in k order. Attempts without folders need no saved entry.
 
 use std::path::PathBuf;
 
-use super::{keep_plan, Attempt, Kept};
+use super::{keep_plan, Kept};
+use wuji_types::{Attempt, FolderError};
 use crate::test_ref_pairs::oid;
-use crate::FolderError;
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";

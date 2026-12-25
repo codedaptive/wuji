@@ -47,12 +47,13 @@ mod root_files;
 mod whole;
 mod zone_paths;
 mod widen_narrow;
+mod folders_ops;
 
-pub(crate) const FOLDERS_WAIT: folders::LockWait<'static> = folders::LockWait {
+pub(crate) const FOLDERS_WAIT: wuji_types::LockWait<'static> = wuji_types::LockWait {
     bound: std::time::Duration::from_secs(120),
     notify: &|_, _| {},
 };
-pub(crate) const NO_WAIT: folders::LockWait<'static> = folders::LockWait {
+pub(crate) const NO_WAIT: wuji_types::LockWait<'static> = wuji_types::LockWait {
     bound: std::time::Duration::ZERO,
     ..FOLDERS_WAIT
 };

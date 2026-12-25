@@ -1,8 +1,7 @@
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitRefs, GitRepo, LogOps};
 
 use super::drop_with::drop_with;
-use crate::make::{FolderError, LockWait};
-use crate::teardown::SetAside;
+use wuji_types::{FolderError, LockWait, SetAside};
 
 #[allow(clippy::too_many_arguments)]
 pub fn drop_attempts_set_aside<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Sized, L: LogOps>(

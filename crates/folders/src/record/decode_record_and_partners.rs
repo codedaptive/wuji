@@ -1,14 +1,10 @@
-//! A folder record's JSON text back to the record, its volume, its partners and its merge.
-
-use wuji_types::Oid;
-
-use crate::plan::attempt_number;
+use wuji_types::{FolderKind, FolderRecord, Oid, RecordError, attempt_number};
 
 use super::record_merge::record_merge;
 use super::record_partners::record_partners;
 use super::record_volume::record_volume;
 use super::RecordRead;
-use super::{parse_record_json, FolderKind, FolderRecord, JsonError, RecordError, RecordJsonValue};
+use super::{parse_record_json, JsonError, RecordJsonValue};
 
 /// The keys of a record, in the order encode_record_and_partners writes them; "attempt" is present on attempt
 /// records only, "volume" on records with a volume only, "partners" on request records with partners only, "merge"
