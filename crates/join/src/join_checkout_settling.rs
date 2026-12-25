@@ -30,8 +30,9 @@ pub fn join_checkout_settling<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHi
         let answer = BaseJoinAnswer::NothingToJoin { base: RequestBase { base: base.clone(), partners: vec![] } };
         return Ok(Settled { answer, settled: Vec::new() });
     }
+    let before = RequestBase { base: base.clone(), partners: vec![] };
     let joined =
-        join_recording(git, log, fs, folder, parent_ref, branch_ref, actor, Some(base), None, None, receipts)?;
+        join_recording(git, log, fs, folder, parent_ref, branch_ref, actor, Some(base), Some(&before), None, receipts)?;
     let answer = match joined.answer {
         JoinAnswer::Rebased { request_ref, from, to, .. } => BaseJoinAnswer::Rebased {
             request_ref,

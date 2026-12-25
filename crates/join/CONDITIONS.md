@@ -113,8 +113,8 @@
 
 ## join_checkout_settling
 
-- Move the parent forward from the base to the checkout tip when the parent stands at the base, leaving every other ref — src/join_checkout_settling_tests.rs::join_checkout_rows["parent at base"]
-- Replay the checkout onto a moved parent, move only the checkout branch, answer the parent tip as the new base and record no base values — src/join_checkout_settling_tests.rs::join_checkout_rows["parent moved"]
+- Move the parent forward from the base to the checkout tip when the parent stands at the base, leaving every other ref and recording no base values — src/join_checkout_settling_tests.rs::join_checkout_rows["parent at base"]
+- Replay the checkout onto a moved parent, move only the checkout branch, answer the parent tip as the new base, and record base_before (the base given, no partners) and base_after (the parent tip, no partners) on the rebase op — src/join_checkout_settling_tests.rs::join_checkout_rows["parent moved"]
 - Pause on a conflict listing its files without moving a ref — src/join_checkout_settling_tests.rs::join_checkout_rows["conflict"]
 - Answer joined and move nothing when the parent already holds the checkout tip — src/join_checkout_settling_tests.rs::join_checkout_rows["repeat"]
 - Refuse a checkout with nothing of its own without moving anything — src/join_checkout_settling_tests.rs::join_checkout_rows["nothing to join"]
@@ -123,7 +123,7 @@
 - Fast-forward the parent, then answer joined on a repeat, leaving the grandparent and a sibling unmoved — tests/checkout/main.rs::parent_at_base_fast_forwards_and_repeat_is_already_joined
 - Rebase onto a moved parent, then fast-forward the parent on the next join, leaving the grandparent and a sibling unmoved — tests/checkout/main.rs::moved_parent_replays_checkout_then_fast_forwards_parent
 - Start the replay at the later of the base and the merge base — tests/checkout/main.rs::replay_starts_at_the_later_merge_base
-- Finish a conflict with resolve on the parent tip, then fast-forward the parent — tests/checkout/main.rs::conflict_resolves_on_parent_then_fast_forwards_parent
+- Finish a conflict with resolve on the parent tip, recording base_before (the base given) and base_after (the parent tip) on resolve's final op, then fast-forward the parent — tests/checkout/main.rs::conflict_resolves_on_parent_then_fast_forwards_parent
 
 ## join_on_base_with_origin_settling
 
