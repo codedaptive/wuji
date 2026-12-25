@@ -1,9 +1,4 @@
-// codechi:test rit
-//! folders_error_report: a FolderError from disk or sweep, under the verb it came from. Lock, and an op log Lock, are
-//! lock_report's; Git and every other Oplog are failures in the cli's own words, never gitio's or oplog's Display;
-//! DiskProbe names the path and reason; ExtraRefRefused names the --ref to drop; every other arm is folder_error_why's
-//! lines with folder_refusal's exit and next, and folder_error_owner's owner. The ref to drop is a fill-in word: its
-//! rows compare the next as a POSIX shell prints it (fill_next_words with shell_word_for for POSIX).
+// codechi:test zut
 
 use std::path::PathBuf;
 
@@ -140,7 +135,7 @@ fn checkout_errors_are_refused_with_folder_refusals_next() {
     let rows = [
         (
             FolderError::ParentMissing { parent: "refs/heads/main".to_string() },
-            "refs/heads/main does not exist",
+            "main does not exist",
             "repeat once the parent branch exists",
         ),
         (

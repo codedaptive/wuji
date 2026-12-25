@@ -21,7 +21,7 @@ pub fn save_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<Request
     let Some(target) = snapshot_target_for(record, &context.actor) else {
         return Err(failure_report(verb, "this folder's record names no request; actor_for refuses a zone folder"));
     };
-    let (zone, request, _) = request_of_target(&target, verb)?;
+    let (zone, request, _) = request_of_target(&target, &folder.toplevel, verb)?;
     let branch = match record.kind {
         FolderKind::Attempt(k) => attempt_branch(zone, request, k),
         FolderKind::Request | FolderKind::Zone => request_branch(zone, request),

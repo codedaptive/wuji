@@ -69,7 +69,7 @@ fn act<L: LogOps>(context: &ShellContext, run: &RequestRun, log: &L, rule: &Save
         return Ok(nothing_to_absorb_report(cap_lines, &next_as_status(context, run, VERB)));
     }
     let (fold, rule_left) = absorb_paths(&saved, &refused_paths(rule, &saved));
-    let (zone, _, actor) = request_of_target(&run.target, VERB)?;
+    let (zone, _, actor) = request_of_target(&run.target, &run.folder.toplevel, VERB)?;
     let base = &record_for_verb(VERB, run.folder)?.base;
     let answer = ::join::absorb(git, log, zone, &run.request_ref, base, &taken.tree, &fold, actor)
         .map_err(|error| absorb_join_refusal(&error, moved.as_deref()))?;
@@ -95,6 +95,6 @@ fn paused(run: &RequestRun) -> Result<bool, Report> {
 }
 
 fn attempts(run: &RequestRun) -> Result<Vec<String>, Report> {
-    let (zone, request, _) = request_of_target(&run.target, VERB)?;
+    let (zone, request, _) = request_of_target(&run.target, &run.folder.toplevel, VERB)?;
     attempts_left(&run.git, zone, request).map_err(|error| failure_report(VERB, &error.to_string()))
 }

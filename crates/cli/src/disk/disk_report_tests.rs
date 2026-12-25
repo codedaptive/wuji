@@ -133,7 +133,7 @@ fn an_attempt_folder_is_named_with_its_number() {
 }
 
 #[test]
-fn a_checkout_is_listed_with_its_parent_and_branch() {
+fn a_checkout_is_listed_on_one_line_with_its_parent_and_branch() {
     let mut report = disk(0);
     report.folders = vec![FolderDisk {
         record: ListedRecord::Checkout(CheckoutRecord {
@@ -153,7 +153,7 @@ fn a_checkout_is_listed_with_its_parent_and_branch() {
         disk_report(&report, &held).lines[..2],
         [
             "/w/a is a checkout of main on work-a",
-            "/w/a: files 10 bytes, build 20 bytes; unsaved 1 tracked, 2 untracked",
+            "object store: 50000 bytes, counted once",
         ]
     );
 }

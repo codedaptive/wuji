@@ -1,7 +1,4 @@
-// codechi:test rit
-//! folder_refusal: the exit code and next step of each FolderError variant, built as data; Lock, Git, Oplog and
-//! DiskProbe are left to the cli's lock and failure reports. FolderUnreachable's path is a word of its next, compared
-//! as a POSIX shell prints it (fill_next_words with shell_word_for for POSIX).
+// codechi:test zut
 
 use std::path::PathBuf;
 

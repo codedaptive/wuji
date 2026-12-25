@@ -56,20 +56,18 @@ pub fn disk_report(report: &DiskReport, holds: &[FolderHolds]) -> Report {
     }
 }
 
-fn folder_lines(folder: &FolderDisk, held: &FolderHolds) -> [String; 2] {
-    let path = folder.path.display();
-    let bytes = format!("files {} bytes, build {} bytes", folder.files_bytes, folder.build_bytes);
+fn folder_lines(folder: &FolderDisk, held: &FolderHolds) -> Vec<String> {
     match &folder.record {
-        ListedRecord::Folder(record) => [
-            format!("{path}: {}; {bytes}", folder_kind_text(record)),
+        ListedRecord::Folder(record) => vec![
+            format!(
+                "{}: {}; files {} bytes, build {} bytes",
+                folder.path.display(),
+                folder_kind_text(record),
+                folder.files_bytes,
+                folder.build_bytes
+            ),
             holds_line(&folder.path, record, held),
         ],
-        ListedRecord::Checkout(checkout) => [
-            checkout_line(&folder.path, checkout),
-            format!(
-                "{path}: {bytes}; unsaved {} tracked, {} untracked",
-                held.unsaved.tracked, held.unsaved.untracked
-            ),
-        ],
+        ListedRecord::Checkout(checkout) => vec![checkout_line(&folder.path, checkout)],
     }
 }

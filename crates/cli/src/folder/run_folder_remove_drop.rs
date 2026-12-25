@@ -121,7 +121,7 @@ fn drop_under_lock<L: wuji_api::LogOps>(
     })?;
     let report = match dropped {
         Dropped::PartnerOf { folders } => {
-            let (zone, request, _) = request_of_target(target, VERB)?;
+            let (zone, request, _) = request_of_target(target, folder, VERB)?;
             let holders = holders_present(git, folders).map_err(|report| Report {
                 lines: snapshot_moved_lines(moved.as_deref(), report.lines, true),
                 ..report

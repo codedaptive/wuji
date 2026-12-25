@@ -1,6 +1,6 @@
 use verbs::lock::locked_act_waiting;
 use verbs::report::{ExitCode, Report};
-use wuji_types::FolderKind;
+use wuji_types::{FolderKind, SnapshotTarget};
 
 use super::{
     local_push_run, no_remote_report, push_answer_for, save_push_args, save_push_attempt_refusal, save_push_report,
@@ -53,7 +53,8 @@ pub fn run_save_push(context: &ShellContext) -> Report {
             Ok(Err(report)) => return report,
             Err(report) => return stopped_report(report, &facts(Some(run.request_ref.as_str()))),
         };
-        let answer = land::push_checkpoint(&run.git, log, remote, &run.request_ref, &push_run.tip, &context.actor);
+        let (SnapshotTarget::Request { actor, .. } | SnapshotTarget::Checkout { actor, .. }) = &run.target;
+        let answer = land::push_checkpoint(&run.git, log, remote, &run.request_ref, &push_run.tip, actor);
         let pushed = push_answer_for(&answer, remote, &run.request_ref);
         let done_next =
             if pushed.exit == ExitCode::Done { next_as_status(context, &run, VERB) } else { String::new() };

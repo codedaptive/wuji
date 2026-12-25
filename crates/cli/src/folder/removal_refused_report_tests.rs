@@ -62,6 +62,6 @@ fn a_checkout_refused_removal_is_told_of_its_parent_and_never_of_a_request() {
     }
     let parent_gone = FolderError::ParentMissing { parent: "refs/heads/topic".to_string() };
     let report = removal_refused_report(&checkout, &parent_gone);
-    assert_eq!(report.lines, ["refs/heads/topic does not exist"]);
+    assert_eq!(report.lines, ["topic does not exist"]);
     assert_eq!(report.exit, ExitCode::Refused);
 }

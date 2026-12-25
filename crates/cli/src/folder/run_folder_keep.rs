@@ -63,7 +63,7 @@ fn keep_under_lock<L: LogOps>(
     key: &str,
     folders_wait: Duration,
 ) -> Result<(Report, Vec<SetAside>), Report> {
-    let (zone, request, actor) = request_of_target(target, VERB)?;
+    let (zone, request, actor) = request_of_target(target, &folder.toplevel, VERB)?;
     let refused = |error: FolderError| folder_error_report("keep", &error);
     let git_failed = |error: GitError| failure_report(VERB, &error.to_string());
     let settings = snapshot_settings_for(config);

@@ -12,6 +12,7 @@ mod scratch_path;
 #[path = "accept/world/scratch_drop.rs"]
 mod scratch_drop;
 use scratch::Scratch;
+use verbs::args::{find_verb, VerbKind};
 
 fn run(program: &str, cwd: &Path, home: &Path, args: &[&str]) -> Output {
     Command::new(program)
@@ -33,7 +34,9 @@ fn git(cwd: &Path, home: &Path, args: &[&str]) -> String {
 }
 
 fn ccwuji(cwd: &Path, home: &Path, args: &[&str], exit: i32, outcome: &str) -> serde_json::Value {
-    let output = run(env!("CARGO_BIN_EXE_ccwuji"), cwd, home, &[&["--json", "--actor", "t"][..], args].concat());
+    let agent = find_verb(args[0]).is_some_and(|verb| verb.kind == VerbKind::Agent);
+    let actor: &[&str] = if agent { &[] } else { &["--actor", "t"] };
+    let output = run(env!("CARGO_BIN_EXE_ccwuji"), cwd, home, &[&["--json"][..], actor, args].concat());
     assert_eq!(output.status.code(), Some(exit), "{output:?}");
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["outcome"], outcome, "{report}");

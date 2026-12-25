@@ -76,7 +76,7 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
 
 fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Report, Report> {
     let (git, folder) = (&run.git, run.folder);
-    let (zone, request, actor) = request_of_target(&run.target, VERB)?;
+    let (zone, request, actor) = request_of_target(&run.target, &run.folder.toplevel, VERB)?;
     let failed = |why: String| failure_report(VERB, &why);
     if paused_join(&System, &folder.git_dir).map_err(|error| failed(error.to_string()))?.is_some() {
         return Err(release_paused_report(&folder.toplevel));
@@ -113,7 +113,7 @@ fn save_work<L: LogOps>(
     rule: &SaveRule,
     finish_written: bool,
 ) -> Result<Option<String>, Report> {
-    let (_, request, _) = request_of_target(&run.target, VERB)?;
+    let (_, request, _) = request_of_target(&run.target, &run.folder.toplevel, VERB)?;
     let subject = format!("{request}: work saved at release");
     let (saved, _, written) = save_from_formatted(&run.git, log, &run.target, &subject, &run.settings, rule)
         .map_err(|(error, written)| {
