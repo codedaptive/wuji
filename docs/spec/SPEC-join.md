@@ -110,7 +110,10 @@ still come through the caller. Join stops after a rebase.
   in a landing: where the work goes. In a replay chain each commit settles to the running tip (ADR 0064).
   Partner merges always take conflicted receipts from the original requesting zone tip, including when
   a preceding partner changed the same path cleanly.
-  A merge whose conflicts all settle is clean; one with others left is Conflicted with those only.
+  A merge whose conflicts all settle is clean; one with others left is Conflicted with those only. A conflict git
+  names no path for never reaches join as Conflicted: gitio answers it as a GitError (SPEC-gitio, ADR 0152). So the
+  partner merge, a replay step and every other merge join makes answer it as their Git failure: nothing moved, no
+  paused state, never PartnersConflicted or a pause with no files.
   Each answer lists the settled paths (JSON `settled`, one line `settled <n> receipt paths to <onto>`). Paths that
   merge clean are not touched. No pattern, nothing settles: every merge is as before.
   - join takes a matcher (a predicate on paths), never raw patterns: the caller builds it from the config's list
