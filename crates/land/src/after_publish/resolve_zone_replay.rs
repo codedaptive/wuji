@@ -53,23 +53,24 @@ where
             Ok(unsettled(ZoneResolved::FilesWritten { written, skipped, gitlinks }))
         }
         (ZoneResolveStep::Continue { tree }, Some(state)) => {
-            let Settled { answer: next, settled } = continue_zone_replay(git, join, state, &tree, receipts)?;
+            let Settled { answer: (next, not_replayed), settled } =
+                continue_zone_replay(git, join, state, &tree, receipts)?;
             save(git, fs, folder, &next)?;
             let answer = match next.new_tip.clone().zip(next.folder_tree.clone()) {
                 Some((new_tip, folder_tree)) => {
                     move_resolved_zone(git, log, &next, &new_tip, &path, actor)?;
-                    finished(fs, &path, &next.pause, new_tip, folder_tree, open_requests)?
+                    finished(fs, &path, &next.pause, new_tip, folder_tree, not_replayed, open_requests)?
                 }
-                None => ZoneResolved::Paused(next.pause),
+                None => ZoneResolved::Paused { pause: next.pause, not_replayed },
             };
             Ok(Settled { answer, settled })
         }
         (ZoneResolveStep::Apply { new_tip, folder_tree }, Some(state)) => {
             move_resolved_zone(git, log, &state, &new_tip, &path, actor)?;
-            finished(fs, &path, &state.pause, new_tip, folder_tree, open_requests).map(unsettled)
+            finished(fs, &path, &state.pause, new_tip, folder_tree, Vec::new(), open_requests).map(unsettled)
         }
         (ZoneResolveStep::Finish { new_tip, folder_tree }, Some(state)) => {
-            finished(fs, &path, &state.pause, new_tip, folder_tree, open_requests).map(unsettled)
+            finished(fs, &path, &state.pause, new_tip, folder_tree, Vec::new(), open_requests).map(unsettled)
         }
     }
 }
@@ -97,10 +98,11 @@ fn finished(
     pause: &ZoneReplayPause,
     new_tip: Oid,
     folder_tree: Oid,
+    not_replayed: Vec<Oid>,
     open_requests: &[OpenRequest],
 ) -> Result<ZoneResolved, ZoneResolveError> {
     remove_zone_replay_state(fs, path)?;
     let rebase = requests_to_rebase(open_requests, &new_tip);
     let zone_move = ZoneMove::Moved { zone: pause.zone.clone(), old: pause.tip.clone(), new: new_tip, rebase };
-    Ok(ZoneResolved::Moved { zone_move, folder_tree })
+    Ok(ZoneResolved::Moved { zone_move, folder_tree, not_replayed })
 }

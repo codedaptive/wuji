@@ -229,3 +229,9 @@
 
 - Keep a role named by --from Given and a defaulted role at its default's own source — src/release/plan/settled_starts_tests.rs::settled_starts_are_the_ids_known_before_any_branch_is_read["a role named by --from is Given; a defaulted role keeps its default's source"]
 - Give a role the plan lacks base's id with base as its source when its default starts at base — src/release/plan/settled_starts_tests.rs::settled_starts_are_the_ids_known_before_any_branch_is_read["a role the plan lacks starts at base when its default does"]
+
+## resolve_zone_replay
+
+- Continue a paused zone replay only over the paused commit's first-parent line (join's continue_line), answering the commits left out as not_replayed on Moved or Paused — tests/after_publish_zit/bridge_continue.rs::resolve_zone_replay_continues_only_the_first_parent_line
+- A retry after a failed zone move answers Moved with not_replayed empty and the state file keeps no not_replayed list — tests/after_publish_zit/bridge_continue.rs::resolve_zone_replay_retry_after_failed_move_answers_empty_not_replayed
+- Refuse a pause off that line with ZoneResolveError::Join(PausedOffLine), leaving the state file, folder files and zone ref unchanged — tests/after_publish_zit/bridge_continue.rs::resolve_zone_replay_refuses_off_line_pause_and_fresh_replay_recovers
