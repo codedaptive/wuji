@@ -32,7 +32,7 @@ fn commit_receipt(git: &Git) -> Result<CommitFilesAnswer, HookedCommitFilesCommi
 fn named_commit_is_published_without_the_unnamed_edit() {
     let (fx, squash, git) = with_receipt();
     write(git.repo(), "a.txt", b"uncommitted\n");
-    let before = oplog::read_op_log_in(oplog_files::Files::at(&fx.common).store()).unwrap().records;
+    let before = crate::support::with_store(&fx.common, oplog::read_op_log_in).unwrap().records;
     let CommitFilesAnswer::Committed { commit } = commit_receipt(&git).unwrap() else {
         panic!("named receipt must be committed");
     };
@@ -43,7 +43,7 @@ fn named_commit_is_published_without_the_unnamed_edit() {
         assert_eq!(raw(&git, &["show", &format!("{commit}:{path}")]), content.as_bytes());
     }
     assert_eq!(fs::read(git.repo().join("a.txt")).unwrap(), b"uncommitted\n");
-    let after = oplog::read_op_log_in(oplog_files::Files::at(&fx.common).store()).unwrap().records;
+    let after = crate::support::with_store(&fx.common, oplog::read_op_log_in).unwrap().records;
     assert_eq!(after.len(), before.len() + 2);
     let phases: Vec<_> = after.iter().filter(|r| r.kind == "land-commit-files").map(|r| r.phase).collect();
     assert_eq!(phases, [OpPhase::Intent, OpPhase::Done]);

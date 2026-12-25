@@ -31,7 +31,7 @@ fn pre_receive_refusal_closes_the_intent_failed() {
     );
 
     assert_eq!(git.ls_remote(remote, &[REFNAME.into()]).unwrap(), vec![]);
-    let log = oplog::read_marked_log_in(oplog_files::Files::at(&common).store()).unwrap().records;
+    let log = crate::support::with_store(&common, oplog::read_marked_log_in).unwrap().records;
     let ours: Vec<_> = log.iter().filter(|r| r.record.kind == "save-push").collect();
     assert_eq!(ours.len(), 2);
     assert_eq!(ours[0].record.phase, OpPhase::Intent);

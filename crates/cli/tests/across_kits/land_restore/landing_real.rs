@@ -112,7 +112,7 @@ fn non_blob_resolution_at_conflicted_path_is_refused_without_state() {
         );
         assert_eq!(world.integration(), origin, "attempt {attempt}");
         assert!(!world.fx.common().join("wuji").join("landing.json").exists(), "attempt {attempt}");
-        assert!(oplog::read_op_log_in(oplog_files::Files::at(&world.fx.common()).store()).unwrap().records.is_empty(), "attempt {attempt}");
+        assert!(crate::support::with_store(&world.fx.common(), oplog::read_op_log_in).unwrap().records.is_empty(), "attempt {attempt}");
         assert_eq!(world.fx.observe(), before, "attempt {attempt}");
     }
 }
