@@ -688,6 +688,9 @@
 - Leave refs and the op log unchanged — tests/folders/disk_cases.rs::disk_sweep_figure_matches_exact_idle_build_deletion_while_recent_folder_main_and_other_files_survive
 - A repeat with no idle build directory removes nothing and frees zero bytes — tests/folders/disk_cases.rs::disk_sweep_figure_matches_exact_idle_build_deletion_while_recent_folder_main_and_other_files_survive
 - Neither follow nor delete a symlink at target or count its bytes as freed — tests/folders/disk_cases.rs::sweep_never_follows_or_deletes_a_symlink_build_dir_even_when_selected_as_idle
+- Skip a present folder it cannot measure, name it in unreadable with the system's error text, and sweep the rest — tests/folders/disk_cases.rs::sweep_build_skips_a_present_folder_it_cannot_read_and_sweeps_the_rest
+- Skip a Gone or Unreachable folder git lists as live without measuring it, and report nothing unreadable — tests/folders/disk_cases.rs::sweep_build_skips_gone_and_unreachable_folders_git_lists_as_live_without_measuring_them
+- Remove a present folder's idle build directory and leave folder records, worktrees, refs and the op log unchanged — tests/folders/disk_cases.rs::sweep_build_removes_live_idle_build_and_leaves_records_refs_and_worktrees
 - Select idle folders in input order — src/sweep/idle_folders_tests.rs::input_order_is_kept
 - Treat a folder with no measured time as idle — src/sweep/idle_folders_tests.rs::nothing_found_is_idle
 - Count a folder idle exactly at the requested number of 86400-second days — src/sweep/idle_folders_tests.rs::exactly_at_the_boundary_is_idle
@@ -1524,7 +1527,6 @@
 - sweep_build: Sum bytes across removed directories saturating at u64::MAX
 - sweep_build: Return Git if listing worktrees or finding a worktree's git directory fails
 - sweep_build: Stop before deleting anything if a folder record cannot be read or decoded
-- sweep_build: Return Io naming the failing path before any deletion if measuring a folder fails
 - sweep_build: Report Io at the build path if inspecting it fails for a reason other than absence
 - sweep_build: Stop on a failed directory removal with Io naming the build path
 - sweep_refs: Pick a closed trysnap with a nonempty nonnumeric final component

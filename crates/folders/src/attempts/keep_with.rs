@@ -40,7 +40,7 @@ pub(crate) fn keep_with<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Sized, 
     if !request_held(&request_tip, merge_base.as_ref()) {
         return Err(FolderError::RequestMovedOn { branch: rb, attempt: ab });
     }
-    let teardowns = name_set_aside(log, attempt_teardowns(git, fs, &worktrees, &kept.remove)?);
+    let teardowns = name_set_aside(log, attempt_teardowns(fs, &worktrees, &kept.remove)?);
     let aside = apply_keep(git, log, fs, &request_ref, &request_tip, &kept, &teardowns, actor, locks)
         .map_err(|e| attempt_refs_left(e, &kept.remove))?;
     Ok((request_tip, kept.tip, aside))

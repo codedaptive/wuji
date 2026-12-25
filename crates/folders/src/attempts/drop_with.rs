@@ -28,7 +28,7 @@ pub(crate) fn drop_with<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Sized, 
         return Ok((Vec::new(), Vec::new()));
     }
     let dropped = drop_plan(&attempts, &orphans, saved)?;
-    let teardowns = name_set_aside(log, attempt_teardowns(git, fs, &worktrees, &dropped.remove)?);
+    let teardowns = name_set_aside(log, attempt_teardowns(fs, &worktrees, &dropped.remove)?);
     let aside = match dropped.delete.first() {
         Some((first, _)) => apply_drop(
             git,

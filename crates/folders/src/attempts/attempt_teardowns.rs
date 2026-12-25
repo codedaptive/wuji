@@ -6,8 +6,7 @@ use wuji_types::{FolderError, Worktree};
 use crate::make::not_a_folder;
 use crate::teardown::{teardown_for, Teardown};
 
-pub(crate) fn attempt_teardowns<G: ?Sized>(
-    git: &G,
+pub(crate) fn attempt_teardowns(
     fs: &dyn FileSystem,
     worktrees: &[Worktree],
     remove: &[PathBuf],
@@ -23,7 +22,7 @@ pub(crate) fn attempt_teardowns<G: ?Sized>(
                     worktrees.iter().find(|w| fs.realpath_forgiving(&w.path) == wanted)
                 })
                 .ok_or_else(|| not_a_folder(folder, "git lists no worktree there"))?;
-            teardown_for(git, fs, entry)
+            teardown_for(fs, entry)
         })
         .collect()
 }

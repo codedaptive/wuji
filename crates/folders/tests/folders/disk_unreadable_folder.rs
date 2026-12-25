@@ -1,5 +1,5 @@
 // codechi:test zit
-use super::maintenance_support::Removal;
+use super::maintenance_support::{caller, edit_volume, Removal, ACTOR, BRANCH, SNAP};
 use crate::support::{folder_log, setup};
 use crate::FOLDERS_WAIT;
 use folders::record::record_path;
@@ -7,9 +7,37 @@ use folders::{disk, folder_unsaved, make_zone_folder_waiting};
 use wuji_types::{FolderError, FolderKind, GitError, Presence, SkipKind, UnsavedCounts, UnsavedOrSkipped};
 use std::io::ErrorKind;
 use system_memory::Method;
-use wuji_api::{FileSystem, GitFolder};
+use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo};
 
 const NOW: u64 = 1_500_000_000;
+
+#[test]
+fn disk_sweep_figure_counts_refs_of_gone_and_unmounted_joined_folders() {
+    for (unmounted, expected_reason, expected_deleted, refs_remain) in [
+        (false, "the 2 refs a ref sweep deletes", vec![BRANCH.to_string(), SNAP.to_string()], false),
+        (true, "the 0 refs a ref sweep deletes", vec![], true),
+    ] {
+        let m = Removal::new();
+        m.snapshot();
+        if unmounted {
+            let volume = m.f.files.volume_of(&m.folder).unwrap();
+            let record = record_path(&m.f.git.git_dir(&m.folder).unwrap());
+            edit_volume(&m.f, &record, volume, Some(volume.checked_add(1).unwrap()));
+        }
+        m.f.files.remove_tree(&m.folder).unwrap();
+        let report = disk(m.f.git, &*m.f.files, NOW, 1, &[], &[], &[]).unwrap();
+        let reason = report.sweep.reason.as_deref().unwrap();
+        assert!(reason.contains(expected_reason), "unmounted={unmounted}: {reason}");
+        let skipped = report.skipped.iter().find(|skip| skip.path == m.folder).unwrap();
+        assert_eq!(matches!(skipped.kind, SkipKind::Unreachable { .. }), unmounted, "unmounted={unmounted}: {:?}", skipped.kind);
+        let swept = caller(&m.f, || folders::sweep_refs(m.f.git, folder_log!(m.f), &*m.f.files, ACTOR, &[], &[], &[], FOLDERS_WAIT)).unwrap();
+        assert_eq!(swept.deleted, expected_deleted, "unmounted={unmounted}");
+        let unreachable = swept.unreachable.iter().map(|folder| folder.path.clone()).collect::<Vec<_>>();
+        assert_eq!(unreachable, if unmounted { vec![m.folder.clone()] } else { vec![] }, "unmounted={unmounted}");
+        assert_eq!(m.f.git.read_ref(BRANCH).unwrap().is_some(), refs_remain, "unmounted={unmounted}");
+        assert_eq!(m.f.git.read_ref(SNAP).unwrap().is_some(), refs_remain, "unmounted={unmounted}");
+    }
+}
 
 #[test]
 fn disk_skips_a_listed_folder_that_answers_gone() {

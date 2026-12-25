@@ -2,15 +2,17 @@ use std::path::PathBuf;
 
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
 use wuji_types::{
-    FolderError, FolderRecord, LockWait, Oid, Person, RemakeStopped, TRYSNAP_REF_PREFIX, attempt_branch,
-    pick_wuji_trailers, request_branch, wuji_trailer_pairs,
+    FolderError, FolderRecord, LockWait, Oid, Person, Presence, RemakeStopped, TRYSNAP_REF_PREFIX, attempt_branch,
+    request_branch,
 };
 
-use super::{orphan_attempts, remade_message, remade_trailers, remake_plan, Remake, Snap};
+use super::remade_commit::remade_commit;
+use super::{orphan_attempts, remake_plan, Remake, Snap};
 use crate::make::{
     git_cone_at, make_branch, not_a_folder, read_folder_record, refill_cone, with_folder_record, with_folders_lock,
 };
 use crate::plan::is_whole;
+use crate::presence::folder_presence;
 
 struct Prepared {
     remake: Remake,
@@ -100,6 +102,11 @@ fn prepare<G: GitRepo + GitRefs + GitFolder + GitObjects + ?Sized>(git: &G, fs: 
     let remakes = remake_plan(&orphans, &snaps)?;
     let mut checked = Vec::new();
     for remake in remakes {
+        if let Some(worktree) = worktrees.iter().find(|w| w.path == remake.folder) {
+            if let Presence::Unreachable { why } = folder_presence(fs, worktree)? {
+                return Err(FolderError::FolderUnreachable { path: remake.folder.clone(), why });
+            }
+        }
         let git_dir = git.git_dir(&remake.folder).map_err(FolderError::Git)?;
         let record = read_folder_record(fs, &git_dir)?
             .ok_or_else(|| not_a_folder(&remake.folder, "a worktree with no Wuji folder record"))?;
@@ -121,30 +128,4 @@ fn folder_cone<G: GitFolder + ?Sized>(git: &G, remake: &Remake, record: &FolderR
     }
     git.sparse_list(folder).map_err(FolderError::Git)?;
     git_cone_at(git, &remake.tree, &remake.tree, &cone)
-}
-
-fn remade_commit<G: GitObjects + ?Sized>(
-    git: &G,
-    zone: &str,
-    request: &str,
-    remake: &Remake,
-    author: Option<&Person>,
-) -> Result<Oid, FolderError> {
-    let parent = git.commit_info(&remake.parent).map_err(FolderError::Git)?;
-    let parent_trailers = git
-        .trailers(&parent.message)
-        .ok()
-        .and_then(|pairs| pick_wuji_trailers(&pairs).ok());
-    let trailers = remade_trailers(zone, request, parent_trailers.as_ref());
-    let message = git
-        .with_trailers(&remade_message(request, remake.k), &wuji_trailer_pairs(&trailers))
-        .map_err(FolderError::Git)?;
-    git.commit_tree(
-        &remake.tree,
-        std::slice::from_ref(&remake.parent),
-        &message,
-        author,
-        author,
-    )
-    .map_err(FolderError::Git)
 }

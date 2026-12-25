@@ -10,7 +10,11 @@ pub fn existing_folder<G: GitRepo + GitFolder + ?Sized>(
     fs: &dyn FileSystem,
     path: &Path,
 ) -> Result<Option<FolderRecord>, FolderError> {
-    let kind = fs.entry(path).ok().flatten().map(|entry| entry.kind);
+    let kind = match fs.entry(path) {
+        Ok(entry) => entry.map(|e| e.kind),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(source) => return Err(FolderError::Io { path: path.to_path_buf(), source }),
+    };
     if kind == Some(FsEntryKind::Link) {
         return Err(not_a_folder(path, "a link is at this path"));
     }

@@ -6,11 +6,24 @@ use folders::make::read_folder_record;
 use folders::record::record_path;
 use folders::{make_request_folder_waiting, make_zone_folder_waiting};
 use wuji_types::{FolderError, FolderKind, FolderRecord, LockName};
-use std::time::Duration;
+use std::{io::ErrorKind, time::Duration};
 use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo, LogOps};
 
 fn assert_unlocked(f: &Fixture) {
     f.log.with_lock_waiting(&LockName::Folders, "check-release", Duration::ZERO, || Ok::<_, ()>(())).unwrap();
+}
+
+#[test]
+fn make_request_refuses_an_unreadable_destination_without_making_a_worktree() {
+    let f = Fixture::new();
+    set_ref(f.git, "refs/heads/zone/red", None, &f.head);
+    let path = f.top.join("unreadable");
+    f.files.fail_entry_at(&path, ErrorKind::PermissionDenied);
+    let result = make_request_folder_waiting(&setup(&f, &path), folder_log!(f), "red", "one", &["kit/zone".into()], FOLDERS_WAIT);
+    assert!(matches!(result, Err(FolderError::Io { path: ref at, ref source })
+        if *at == path && source.kind() == ErrorKind::PermissionDenied), "{result:?}");
+    assert!(f.git.worktree_list().unwrap().iter().all(|worktree| worktree.path != path));
+    assert_eq!(f.git.read_ref("refs/heads/req/red/one").unwrap(), None);
 }
 
 #[test]

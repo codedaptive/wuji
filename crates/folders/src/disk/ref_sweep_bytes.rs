@@ -1,17 +1,17 @@
-use wuji_api::{GitFolder, GitHistory, GitObjects};
+use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects};
 use wuji_types::{FolderError, Oid, ProtectedRef};
 
-use crate::sweep::{joined_leftovers, leftover_branches, sweep_pick};
+use crate::sweep::{hold_differing, joined_leftovers, leftover_branches, sweep_folders, sweep_pick};
 
 pub(crate) fn ref_sweep_bytes<G: ?Sized + GitFolder + GitHistory + GitObjects>(
     git: &G,
+    fs: &dyn FileSystem,
     refs: &[(Oid, String)],
     zones: &[String],
     extra_refs: &[String],
     protected: &[ProtectedRef],
 ) -> Result<(usize, u64), FolderError> {
-    let checked_out: Vec<String> =
-        git.worktree_list().map_err(FolderError::Git)?.into_iter().filter_map(|w| w.branch).collect();
+    let (checked_out, gone, _) = sweep_folders(fs, git.worktree_list().map_err(FolderError::Git)?)?;
     let candidates = leftover_branches(refs, &checked_out)
         .into_iter()
         .map(|leftover| {
@@ -19,7 +19,9 @@ pub(crate) fn ref_sweep_bytes<G: ?Sized + GitFolder + GitHistory + GitObjects>(
             Ok((leftover, base))
         })
         .collect::<Result<Vec<_>, FolderError>>()?;
-    let refnames: Vec<String> = sweep_pick(refs, zones, &joined_leftovers(candidates), extra_refs, protected)?
+    let mut joined = joined_leftovers(candidates);
+    hold_differing(git, refs, gone, &mut joined)?;
+    let refnames: Vec<String> = sweep_pick(refs, zones, &joined, extra_refs, protected)?
         .into_iter()
         .map(|(refname, _)| refname)
         .collect();
