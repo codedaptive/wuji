@@ -45,3 +45,26 @@ fn hotfix(attached: bool) {
 fn checked_out_hotfix_attached() { hotfix(true); }
 #[test]
 fn checked_out_hotfix_detached() { hotfix(false); }
+
+#[test]
+fn checked_out_hotfix_repeat() {
+    let fx = Fixture::new();
+    let h = fx.hotfix();
+    fx.set_ref("refs/heads/main", &h);
+    fx.set_ref("refs/heads/integration", &h);
+    fx.push_remote_main(&h);
+    let files = Arc::new(Memory::new());
+    let top = PathBuf::from(if cfg!(windows) { r"C:\repo" } else { "/repo" });
+    files.create_dir_all(&top).unwrap();
+    let git = fx.git.clone().with_files(files);
+    git.put_on_branch(&top, "refs/heads/integration", None).unwrap();
+    let path = top.join("linked");
+    git.worktree_add(&path, &h, None).unwrap();
+    git.put_on_branch(&path, "refs/heads/main", None).unwrap();
+    let log = LogMemory::new(&git);
+    record(&git, &log, "hotfix-proof", &h);
+    let before = log.read_op_log().unwrap().records;
+    let answer = publish_hotfix_recorded(&git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, Some(&rule()), Some(&hotfix_rule()), &h);
+    assert!(matches!(answer, Err(PublishRecordedError::Publish(PublishError::CheckedOut { branch, paths })) if branch == "main" && paths == vec![path]));
+    assert_eq!(log.read_op_log().unwrap().records, before);
+}

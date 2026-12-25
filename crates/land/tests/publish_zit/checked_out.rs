@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitFolder, LogOps};
-use wuji_types::{PublishAnswer, PublishError, PublishRecordedError};
+use wuji_types::{GitError, PublishAnswer, PublishError, PublishRecordedError};
 
 fn publish(push: bool, attached: bool) {
     let (fx, squash) = Fixture::landed();
@@ -69,4 +69,39 @@ fn checked_out_nothing_to_publish() {
     assert_eq!(require_publish_done(answer.unwrap()).answer, PublishAnswer::NothingToPublish);
     assert_eq!(fx.remote_main(), Some(fx.base.clone()));
     assert_eq!(fx.branch("main"), fx.base);
+}
+
+#[test]
+fn checked_out_publish_repeat() {
+    let (fx, squash) = Fixture::landed();
+    fx.set_ref("refs/heads/main", &squash.commit);
+    fx.push_remote_main(&squash.commit);
+    let files = Arc::new(Memory::new());
+    let top = PathBuf::from(if cfg!(windows) { r"C:\repo" } else { "/repo" });
+    files.create_dir_all(&top).unwrap();
+    let git = fx.git.clone().with_files(files);
+    git.put_on_branch(&top, "refs/heads/integration", None).unwrap();
+    let path = top.join("linked");
+    git.worktree_add(&path, &squash.commit, None).unwrap();
+    git.put_on_branch(&path, "refs/heads/main", None).unwrap();
+    let log = LogMemory::new(&git);
+    let before = log.read_op_log().unwrap().records;
+    let landing = fx.landing_json();
+    let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE));
+    assert!(matches!(answer, Err(PublishRecordedError::Publish(PublishError::CheckedOut { branch, paths })) if branch == "main" && paths == vec![path]));
+    assert_eq!(log.read_op_log().unwrap().records, before);
+    assert_eq!(fx.landing_json(), landing);
+}
+
+#[test]
+fn checked_out_worktree_list_fails() {
+    let (fx, _) = Fixture::landed();
+    let log = LogMemory::new(&fx.git);
+    let error = GitError { args: vec!["worktree".into(), "list".into()], code: Some(1), stderr: "worktree list failed".into() };
+    fx.git.fail_once("worktree_list", error.clone());
+    let answer = publish_with_push_judged_recorded(&fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE));
+    assert!(matches!(answer, Err(PublishRecordedError::Publish(PublishError::Git(found))) if found == error));
+    assert_eq!(fx.remote_main(), Some(fx.base.clone()));
+    assert_eq!(fx.branch("main"), fx.base);
+    assert!(log.read_op_log().unwrap().records.is_empty());
 }

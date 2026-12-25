@@ -42,17 +42,23 @@
 - Leave out the bare entry and a prunable one — src/checkout/attached_paths_tests.rs::checked_out_attached_paths
 - A detached worktree is not attached — src/checkout/attached_paths_tests.rs::checked_out_attached_paths
 
+## attached_checkouts
+
+- A worktree_list failure is the verb's Git error, with nothing pushed or moved — tests/publish_zit/checked_out.rs::checked_out_worktree_list_fails
+
 ## publish_with_push_judged_recorded
 
 - With push on and with push off, a worktree attached to the origin branch answers CheckedOut naming the branch and its path, with nothing pushed or moved, no intent opened and the landing in flight — tests/publish_zit/checked_out.rs::checked_out_push_attached, tests/publish_zit/checked_out.rs::checked_out_no_push_attached
 - The same worktree detached lets the publish through, with the main folder attached to integration — tests/publish_zit/checked_out.rs::checked_out_push_detached, tests/publish_zit/checked_out.rs::checked_out_no_push_detached
 - NothingToPublish makes no check, even with the origin branch checked out — tests/publish_zit/checked_out.rs::checked_out_nothing_to_publish
-- Into a guarded origin on this machine, a worktree of the origin attached to its branch answers CheckedOut with the path in the origin, nothing written in either repository — tests/publish_zit/guarded_origin.rs::checked_out_guarded_origin_publish
+- Into a guarded origin on this machine, a worktree of the origin attached to its branch answers CheckedOut with the path in the origin, nothing written in either repository — tests/publish_zit/guarded_origin.rs::checked_out_guarded_publish
+- A repeat makes the check too: a landing whose origin already holds the squash answers CheckedOut with the op log and the landing unchanged — tests/publish_zit/checked_out.rs::checked_out_publish_repeat
 
 ## publish_hotfix_recorded
 
 - A worktree attached to the origin branch answers CheckedOut naming the branch and its path, with nothing pushed or moved and no intent opened; the same worktree detached lets the hotfix through — tests/hotfix_zit/checked_out.rs::checked_out_hotfix_attached, tests/hotfix_zit/checked_out.rs::checked_out_hotfix_detached
-- Into a guarded origin on this machine, a worktree of the origin attached to its branch answers CheckedOut with the path in the origin, nothing written in either repository — tests/hotfix_zit/guarded_origin.rs::checked_out_guarded_origin_hotfix
+- Into a guarded origin on this machine, a worktree of the origin attached to its branch answers CheckedOut with the path in the origin, nothing written in either repository — tests/hotfix_zit/guarded_origin.rs::checked_out_hotfix_guarded_origin
+- A repeat makes the check too: a hotfix already on the origin answers CheckedOut with the op log unchanged — tests/hotfix_zit/checked_out.rs::checked_out_hotfix_repeat
 
 ## promote
 

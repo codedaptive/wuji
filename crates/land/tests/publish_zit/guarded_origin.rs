@@ -52,10 +52,15 @@ fn publish_to_guarded_origin_obeys_its_rule_and_lock(case: &str) {
             origin.put_on_branch(checkout, "refs/heads/main", None).unwrap();
         }
         let before = log.read_op_log().unwrap().records;
+        let branches = ["refs/heads/main", "refs/heads/integration"];
+        let local_before = branches.map(|name| git.read_ref(name).unwrap());
+        let origin_before = branches.map(|name| origin.read_ref(name).unwrap());
         let answer = publish_with_push_judged_recorded(&git, &log, Some((&origin, &origin_log)), &fs, &refs, "zit@host", true, false, Some(&rule));
         if case == "checked-out" {
             assert!(matches!(answer, Err(PublishRecordedError::Publish(PublishError::CheckedOut { branch, paths })) if branch == "main" && paths == vec![checkout.to_path_buf()]));
             assert_eq!(log.read_op_log().unwrap().records, before);
+            assert_eq!(branches.map(|name| git.read_ref(name).unwrap()), local_before);
+            assert_eq!(branches.map(|name| origin.read_ref(name).unwrap()), origin_before);
             assert!(origin_log.read_op_log().unwrap().records.is_empty());
             assert!(origin.list_refs("refs/wuji/incoming/").unwrap().is_empty());
         } else if case.starts_with("held") {

@@ -1,4 +1,4 @@
-use crate::attached_paths;
+use super::attached_paths;
 use std::path::PathBuf;
 use wuji_api::GitFolder;
 use wuji_types::GitError;
