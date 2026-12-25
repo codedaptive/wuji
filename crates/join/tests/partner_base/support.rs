@@ -1,7 +1,7 @@
 use crate::commit_tree::committer;
 use git_memory::GitMemory;
 use join::{
-    BaseJoinAnswer, BaseJoinWith, JoinAnswer, Partner, PartnerMerge, PartnerName, ReleaseAnswer, RequestBase,
+    BaseJoinAnswer, BaseJoinWith, JoinAnswer, Partner, PartnerMerge, PartnerName, ReleaseAnswer, RequestBase, ResolvedBase,
 };
 use oplog_memory::LogMemory;
 use std::{path::Path, sync::Arc};
@@ -98,7 +98,7 @@ impl Fixture {
         .answer
     }
 
-    pub fn resolve(&self, log: &Log<'_>, tree: &Oid) -> (JoinAnswer, Option<RequestBase>) {
+    pub fn resolve(&self, log: &Log<'_>, tree: &Oid) -> (JoinAnswer, Option<ResolvedBase>) {
         join::resolve_on_base_settling(&self.git, log, &*self.files, top(), tree, ACTOR, &Receipts(&|_: &Path| false))
             .unwrap()
             .answer

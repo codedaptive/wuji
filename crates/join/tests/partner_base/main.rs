@@ -8,6 +8,7 @@ mod recorded_base;
 mod empty_names;
 mod partner_side;
 mod set_partners;
+mod resolve_keeps_partners;
 mod release;
 mod partner_order;
 mod partner_remerge_order;
@@ -15,7 +16,7 @@ use support::*;
 use author_name::AUTHOR_NAME;
 use author_email::AUTHOR_EMAIL;
 use author_date::AUTHOR_DATE;
-use join::{BaseJoinAnswer, JoinAnswer, PartnerMerge, RequestBase};
+use join::{BaseJoinAnswer, JoinAnswer, LeftPartner, PartnerMerge, RecordedBase, RequestBase, ResolvedBase};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitHistory, GitObjects, GitRefs, LogOps};
@@ -134,7 +135,8 @@ fn moved_partner_replay_conflict_resolves_with_new_base() {
     s.f.write_folder_file("shared", b"resolved\n");
     let (answer, base) = s.f.resolve(&log, &tree);
     let JoinAnswer::Rebased { request_ref, from, to, .. } = answer else { panic!("expected resolved rebase") };
-    assert_eq!(request_ref, REQUEST_REF); assert_eq!(from, s.request); assert_eq!(base, Some(expected.clone()));
+    assert_eq!(request_ref, REQUEST_REF); assert_eq!(from, s.request);
+    assert_eq!(base, Some(ResolvedBase { base: expected.clone(), left_partners: vec![] }));
     let replayed = s.f.git.commit_info(&to).unwrap();
     assert_eq!(replayed.parents, vec![expected.base]);
     assert_eq!(replayed.tree, s.f.tree(&[("shared", b"resolved\n"), ("zone", b"own\n"), ("partner", b"p1\n")]));
@@ -143,7 +145,7 @@ fn moved_partner_replay_conflict_resolves_with_new_base() {
 }
 
 #[test]
-fn unchanged_base_replay_conflict_resolves_onto_the_zone_tip() {
+fn unchanged_base_resolve_conflicting_on_the_rebuilt_merge_leaves_the_partners() {
     let f = Fixture::new();
     let log = LogMemory::new(&f.git);
     let root = f.commit(&[("shared", b"base\n")], None, "root\n");
@@ -170,7 +172,13 @@ fn unchanged_base_replay_conflict_resolves_onto_the_zone_tip() {
     assert_eq!(f.git.commit_info(&to).unwrap().parents, vec![zone.clone()]);
     assert_eq!(f.git.commit_info(&to).unwrap().tree,
         f.tree(&[("shared", b"base\n"), ("zone", b"zone\n"), ("partner", b"resolved\n")]));
-    assert_eq!(answered_base, Some(RequestBase { base: zone, partners: vec![] }));
+    assert_eq!(answered_base, Some(ResolvedBase {
+        base: RequestBase { base: zone.clone(), partners: vec![] },
+        left_partners: vec![LeftPartner { zone: "p1".into(), files: vec![PathBuf::from("partner")] }],
+    }));
+    assert_eq!(join::recorded_base(&done(&log, "join-rebase")), RecordedBase::Recorded {
+        before: base, after: RequestBase { base: zone, partners: vec![] },
+    });
 }
 
 #[test]

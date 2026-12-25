@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::support::*;
-use join::{BaseJoinAnswer, JoinAnswer, RecordedBase, RequestBase};
+use join::{BaseJoinAnswer, JoinAnswer, RecordedBase, RequestBase, ResolvedBase};
 use oplog_memory::LogMemory;
 use wuji_api::GitRefs;
 use wuji_types::Oid;
@@ -60,7 +60,7 @@ fn finish_conflict(f: &Fixture, log: &Log<'_>, tree: &Oid, after: &RequestBase) 
     f.write_folder_file("shared", b"resolved\n");
     let (answer, base) = f.resolve(log, tree);
     assert!(matches!(answer, JoinAnswer::Rebased { .. }));
-    assert_eq!(base, Some(after.clone()));
+    assert_eq!(base, Some(ResolvedBase { base: after.clone(), left_partners: vec![] }));
     let op = done(log, "join-rebase");
     assert_eq!(op.values.iter().take(2).map(|(key, _)| key.as_str()).collect::<Vec<_>>(),
         vec!["folder_tree", "join_state"]);

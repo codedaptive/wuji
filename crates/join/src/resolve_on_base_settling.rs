@@ -1,19 +1,19 @@
 use wuji_api::{FileSystem, GitRepo, GitRefs, GitObjects, GitHistory, GitFolder, LogOps};
+use crate::accumulate_paths::accumulate_paths;
 use crate::after_replay_step::AfterReplayStep;
 use crate::continue_replay::continue_replay;
 use crate::decide_resolve::decide_resolve;
-use crate::finish_resolve::finish_resolve;
 use crate::join_state_path::join_state_path;
 use crate::read_join_state::read_join_state;
 use crate::read_marked_files::read_marked_files;
 use crate::record_and_finish::record_and_finish;
 use crate::record_and_pause::record_and_pause;
-use crate::remove_join_state::remove_join_state;
 use crate::resolve_step::ResolveStep;
+use crate::resume_finish::resume_finish;
+use crate::resume_rebase::resume_rebase;
 use crate::save_join_state::save_join_state;
-use crate::state_base_after::state_base_after;
 use crate::write_conflicted_files::write_conflicted_files;
-use crate::{JoinAnswer, RequestBase};
+use crate::{JoinAnswer, ResolvedBase};
 use wuji_types::{JoinRunError, Oid, Receipts, Settled};
 use std::path::Path;
 
@@ -28,7 +28,7 @@ pub fn resolve_on_base_settling<
     tree: &Oid,
     actor: &str,
     receipts: &Receipts,
-) -> Result<Settled<(JoinAnswer, Option<RequestBase>)>, JoinRunError> {
+) -> Result<Settled<(JoinAnswer, Option<ResolvedBase>)>, JoinRunError> {
     let git_dir = git.git_dir(folder).map_err(JoinRunError::Git)?;
     let path = join_state_path(&git_dir);
     let state = read_join_state(fs, &path)?;
@@ -54,24 +54,24 @@ pub fn resolve_on_base_settling<
         (ResolveStep::Continue { tree }, Some(state)) => {
             let continued = continue_replay(git, fs, &state, &tree, receipts)?;
             let (step, resolved_tree) = continued.answer;
-            let answer = match step {
+            let finished = match step {
                 AfterReplayStep::Rebase { from, to } => {
-                    record_and_finish(git, log, fs, &git_dir, &path, state, &tree, &resolved_tree, from, to, actor)?
+                    record_and_finish(
+                        git, log, fs, &git_dir, &path, state, &tree, &resolved_tree, from, to, actor, receipts,
+                    )?
                 }
                 AfterReplayStep::Pause(next) => {
-                    record_and_pause(git, fs, &git_dir, folder, state, &resolved_tree, next)?
+                    unsettled(record_and_pause(git, fs, &git_dir, folder, state, &resolved_tree, next)?)
                 }
             };
-            Ok(Settled { answer, settled: continued.settled })
+            let settled = accumulate_paths(&continued.settled, &finished.settled);
+            Ok(Settled { answer: finished.answer, settled })
         }
         (ResolveStep::Rebase { from, to, folder_tree }, Some(state)) => {
-            finish_resolve(log, fs, &path, &state, from, to, folder_tree, actor)
-                .map(|answer| unsettled((answer, Some(state_base_after(&state)))))
+            resume_rebase(git, log, fs, &git_dir, &path, state, from, to, folder_tree, actor, receipts)
         }
         (ResolveStep::Finish { from, to, folder_tree }, Some(state)) => {
-            remove_join_state(fs, &path)?;
-            let base = state_base_after(&state);
-            Ok(unsettled((JoinAnswer::Rebased { request_ref: state.request_ref, from, to, folder_tree }, Some(base))))
+            resume_finish(git, fs, &path, state, from, to, folder_tree, receipts)
         }
     }
 }
