@@ -1,9 +1,9 @@
 // codechi:test zut
 use crate::seeded::{line, movement, record};
 use crate::support::StandIns;
-use oplog::{encode_marked_record, read_op_log_in};
+use oplog::read_op_log_in;
 use wuji_api::{GitRefs, OplogStore};
-use wuji_types::{open_intents, ApplyOutcome, Oid, OpPhase::*, OplogError, RenameError};
+use wuji_types::{encode_marked_record, open_intents, ApplyOutcome, Oid, OpPhase::*, OplogError, RenameError};
 
 const OLD: &str = "refs/mortar/zone/a";
 const NEW: &str = "refs/wuji/zone/a";

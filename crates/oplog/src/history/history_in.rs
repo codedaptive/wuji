@@ -1,7 +1,7 @@
 use wuji_api::OplogStore;
 
-use super::{filter_history, HistoryFilter};
-use wuji_types::{OpRecord, OplogError};
+use super::filter_history;
+use wuji_types::{HistoryFilter, OpRecord, OplogError};
 use crate::store::read_op_log_in;
 
 pub fn history_in(store: OplogStore<'_>, f: &HistoryFilter) -> Result<Vec<OpRecord>, OplogError> {

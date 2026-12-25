@@ -1,9 +1,8 @@
 // codechi:test zut
 use super::local_records_in;
-use crate::store::encode_marked_record;
 use oplog_memory::Memory;
 use std::path::Path;
-use wuji_types::{OpPhase, OpRecord, OpResult};
+use wuji_types::{encode_marked_record, OpPhase, OpRecord, OpResult};
 
 #[test]
 fn local_records_in_keeps_local_records_in_log_order() {

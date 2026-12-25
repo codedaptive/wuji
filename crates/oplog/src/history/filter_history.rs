@@ -1,5 +1,4 @@
-use super::{history_matches, HistoryFilter};
-use wuji_types::OpRecord;
+use wuji_types::{history_matches, HistoryFilter, OpRecord};
 
 /// Every matching record, in log order: Ref matches a record with any move of that refname, Key and
 /// Actor match the record's field exactly.

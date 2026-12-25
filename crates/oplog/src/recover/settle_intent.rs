@@ -1,6 +1,5 @@
 use wuji_api::OplogStore;
-use super::recovery_close_valued;
-use wuji_types::{decide_recovery, OpRecord, OplogError, ValuedRecord};
+use wuji_types::{decide_recovery, recovery_close_valued, OpRecord, OplogError, ValuedRecord};
 use crate::store::{append_marked_record, read_ref_value, unix_seconds};
 
 pub(crate) fn settle_intent<G: ?Sized + wuji_api::GitRefs>(

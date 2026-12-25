@@ -1,5 +1,4 @@
-use super::find_done_record;
-use wuji_types::{OpPhase, OpRecord, OpResult};
+use wuji_types::{find_done_in, OpPhase, OpRecord, OpResult};
 
 fn rec(op_id: &str, key: &str, phase: OpPhase) -> OpRecord {
     let result = match phase {
@@ -30,6 +29,6 @@ fn finds_the_done_record_with_the_key() {
         rec("4", "k", OpPhase::Done),
     ];
     for (len, expected) in [(0, None), (3, None), (4, Some("3")), (5, Some("3"))] {
-        assert_eq!(find_done_record(&rows[..len], "k").map(|r| r.op_id.as_str()), expected, "{len}");
+        assert_eq!(find_done_in(&rows[..len], "k", |r| r).map(|r| r.op_id.as_str()), expected, "{len}");
     }
 }

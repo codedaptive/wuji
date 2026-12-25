@@ -1,7 +1,10 @@
 use wuji_api::OplogStore;
-use super::{caller_op, find_undo_target, local_records_in, plan_undo, refuse_evidence_moves, OpCaller};
-use wuji_types::{ApplyOutcome, OplogError, ProtectedRef};
-use crate::apply::{find_done_record, new_op_id_in};
+use super::{local_records_in, OpCaller};
+use wuji_types::{
+    caller_op, find_done_in, find_undo_target, plan_undo, refuse_evidence_moves, ApplyOutcome, OplogError,
+    ProtectedRef,
+};
+use crate::apply::new_op_id_in;
 use crate::protect::apply_protected_in;
 use crate::store::{read_ref_value, unix_seconds};
 
@@ -13,7 +16,7 @@ pub fn undo_in<G: ?Sized + wuji_api::GitRefs + wuji_api::GitHistory>(
     protected: &[ProtectedRef],
 ) -> Result<ApplyOutcome, OplogError> {
     let records = local_records_in(store)?;
-    if let Some(done) = find_done_record(&records, &caller.key) {
+    if let Some(done) = find_done_in(&records, &caller.key, |r| r) {
         return Ok(ApplyOutcome::Repeated(done.clone()));
     }
     let target = find_undo_target(&records, scope)
