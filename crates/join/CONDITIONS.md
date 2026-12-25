@@ -874,6 +874,7 @@
 - Propagate an overlay Git failure unchanged — src/settle_in_tests.rs::settle_in_takes_matched_conflicted_paths_from_onto["a git failure is Git"]
 - Use the actual receipt bytes from onto — tests/receipts/main.rs::settle_receipts_takes_onto
 - Delete a receipt absent from onto — tests/receipts/main.rs::settle_receipts_removes_deleted_onto
+- Keep the original conflict and settle nothing when onto holds a folder at a matched path — tests/receipts/main.rs::settle_receipts_keeps_conflict_when_onto_holds_a_folder
 - Propagate failure to read the onto tree for a matched conflict — src/settle_receipts_tests.rs::matched_conflict_reports_onto_commit_read_failure
 
 ## write_conflicted_files
@@ -895,9 +896,9 @@
 
 ## Join::replay_mapped
 
-- Answer OntoMissing for an onto the git lacks, before the tip is looked at — wuji-api contract::join_ops::replay_mapped_checks_onto_before_tip
-- Answer TipMissing naming a tip ref the git lacks — wuji-api contract::join_ops::replay_mapped_refuses_a_missing_tip
-- Answer Clean(onto) with nothing mapped or settled when the tip is the base — wuji-api contract::join_ops::replay_mapped_empty_range_is_clean
+- Answer OntoMissing for an onto the git lacks, before the tip is looked at — crates/wuji-api/src/contract/join_ops/replay_mapped_checks_onto_before_tip.rs::replay_mapped_checks_onto_before_tip
+- Answer TipMissing naming a tip ref the git lacks — crates/wuji-api/src/contract/join_ops/replay_mapped_refuses_a_missing_tip.rs::replay_mapped_refuses_a_missing_tip
+- Answer Clean(onto) with nothing mapped or settled when the tip is the base — crates/wuji-api/src/contract/join_ops/replay_mapped_empty_range_is_clean.rs::replay_mapped_empty_range_is_clean
 - Map each commit to its replayed commit, oldest first, the last to the Clean tip — tests/replay_mapped/main.rs::clean_range_of_two_maps_each_commit_to_its_replayed_commit_and_the_last_to_the_tip
 - Map only the commits before a conflict and name the conflicted commit and the remaining range — tests/replay_mapped/main.rs::conflict_at_the_second_of_three_maps_only_the_first_and_matches_replays_conflict
 - Settle a receipt conflict from onto and map the source to the Clean tip — tests/receipts/mapped.rs::replay_mapped_settling_conflict
@@ -905,9 +906,9 @@
 
 ## Join::replay_mapped_by_id
 
-- Answer OntoMissing for an onto the git lacks, before the tip is looked at — wuji-api contract::join_ops::replay_mapped_by_id_checks_onto_before_tip
-- Answer TipMissing naming a tip id the git lacks — wuji-api contract::join_ops::replay_mapped_by_id_refuses_a_missing_tip
-- Answer Clean(onto) with nothing mapped or settled when the tip is the base — wuji-api contract::join_ops::replay_mapped_by_id_empty_range_is_clean
+- Answer OntoMissing for an onto the git lacks, before the tip is looked at — crates/wuji-api/src/contract/join_ops/replay_mapped_by_id_checks_onto_before_tip.rs::replay_mapped_by_id_checks_onto_before_tip
+- Answer TipMissing naming a tip id the git lacks — crates/wuji-api/src/contract/join_ops/replay_mapped_by_id_refuses_a_missing_tip.rs::replay_mapped_by_id_refuses_a_missing_tip
+- Answer Clean(onto) with nothing mapped or settled when the tip is the base — crates/wuji-api/src/contract/join_ops/replay_mapped_by_id_empty_range_is_clean.rs::replay_mapped_by_id_empty_range_is_clean
 - Map each source to its running tip and keep a commit that was empty at its source — tests/replay_mapped/main.rs::by_id_chain_keeps_source_empty_and_maps_each_running_tip
 - Map only the commits before a conflict and name the conflicted commit and the remaining range — tests/replay_mapped/main.rs::by_id_conflict_maps_only_preceding_commits
 - Settle a receipt conflict from onto and map the source to the Clean tip — tests/receipts/mapped.rs::replay_mapped_by_id_settling_conflict
@@ -915,7 +916,7 @@
 
 ## Join::settle_receipts
 
-- Answer a Clean outcome as given with nothing settled — wuji-api contract::join_ops::clean_receipts_are_unchanged
+- Answer a Clean outcome as given with nothing settled — crates/wuji-api/src/contract/join_ops/clean_receipts_are_unchanged.rs::clean_receipts_are_unchanged
 
 ## Join::absorb
 
@@ -1280,10 +1281,9 @@ These rows name tests of restore_join_state and of the helpers it calls; none ru
 ## Conditions no test checks
 
 - cut_partner_side: Accept a reachable full 64-hex commit pin (owner gitio: git-memory makes only 40-hex ids)
-- replay_mapped_by_id_settling: Propagate a failed tip lookup as Git rather than TipMissing (owner gitio: git-memory fail_once on a later call)
-- replay_settling: Do not fill a conflicted entry other than a plain or executable file (owner gitio: git-memory entries other than files)
+- replay_mapped_by_id_settling: Propagate a failed tip lookup as Git rather than TipMissing (unnamed error path)
+- replay_settling: Do not fill a conflicted entry other than a plain or executable file (unnamed guard)
 - replay_settling: Skip unavailable native replay and use the fallback tip (owner: the program's end-to-end tests, SPEC-join Wave 3)
-- settle_receipts: Keep the original conflict and settle nothing on an unreadable answer (owner gitio: git-memory Unreadable answer)
 - write_conflicted_files: Reject a non-blob commit error naming a different path (owner gitio: git-memory NotABlob naming another path)
 - Join::replay_mapped_continued: Answer as replay_mapped_continued_settling (owner join: no join_ops case, SPEC-api wave 4 real only; replay_mapped_continued_settling's own tests)
 - Join::resolved_commit_of: Answer as resolved_commit_of (owner join: no join_ops case, SPEC-api wave 4 real only; resolved_commit_of's own tests)
