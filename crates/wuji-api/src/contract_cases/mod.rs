@@ -89,7 +89,7 @@ macro_rules! contract_cases {
     (remote, $factory:ident) => {
         $crate::contract_cases_remote!($factory);
     };
-    (folder, $factory:ident, $gone:ident, $link:ident, $unmerge:ident, $ignore:ident, $typed:ident, $place:ident, $runnable:ident, $link_target:ident) => {
-        $crate::contract_cases_folder!($factory, $gone, $link, $unmerge, $ignore, $typed, $place, $runnable, $link_target);
+    (folder, $factory:ident, $gone:ident, $link:ident, $unmerge:ident, $ignore:ident, $typed:ident, $place:ident, $runnable:ident, $link_target:ident, $pin:ident) => {
+        $crate::contract_cases_folder!($factory, $gone, $link, $unmerge, $ignore, $typed, $place, $runnable, $link_target, $pin);
     };
 }

@@ -146,4 +146,12 @@ fn link_target(_: &TestRepo, path: &Path) -> Option<Vec<u8>> {
     is_link.then(|| fs::read_link(path).unwrap().as_os_str().as_bytes().to_vec())
 }
 
-wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target);
+fn pin(_: &Git, folder: &Path, path: &str, commit: &Oid) {
+    raw_git(
+        folder,
+        &["update-index", "--add", "--cacheinfo", "160000", commit.as_str(), path],
+        &RawGitOpts::default(),
+    );
+}
+
+wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target, pin);

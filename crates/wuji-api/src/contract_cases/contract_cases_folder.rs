@@ -1,7 +1,7 @@
 #[doc(hidden)]
 #[macro_export]
 macro_rules! contract_cases_folder {
-    ($factory:ident, $gone:ident, $link:ident, $unmerge:ident, $ignore:ident, $typed:ident, $place:ident, $runnable:ident, $link_target:ident) => {
+    ($factory:ident, $gone:ident, $link:ident, $unmerge:ident, $ignore:ident, $typed:ident, $place:ident, $runnable:ident, $link_target:ident, $pin:ident) => {
         $crate::contract_cases!(@tests folder, $factory,
             head_names_the_branch_and_commit,
             #[cfg(unix)] a_folder_through_a_symlinked_parent_answers_as_its_real_path($link),
@@ -22,7 +22,8 @@ macro_rules! contract_cases_folder {
             is_sparse_after_set_and_off, is_sparse_false_when_the_cone_covers_every_path,
             sparse_set_refuses_an_empty_path, sparse_set_refuses_a_tracked_file,
             sparse_set_normalizes_the_paths,
-            nested_pins_none_is_empty, worktree_add_list_remove,
+            nested_pins_none_is_empty, nested_pins_answers_a_pinned_folder($pin),
+            worktree_add_list_remove,
             worktree_add_leaves_the_folder_empty, worktree_fill_writes_the_whole_tree,
             worktree_list_marks_a_gone_folder_prunable($gone),
             #[cfg(unix)] worktree_list_judges_prunable_through_links($gone, $link),
