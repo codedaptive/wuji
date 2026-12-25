@@ -1,8 +1,8 @@
 // codechi:test zut
 
-use wuji_types::{ChangeId, Oid, WujiTrailers};
+use wuji_types::{ChangeId, Oid, RereviewError, WujiTrailers};
 
-use super::{same_change, RereviewError};
+use super::same_change;
 
 const REVIEWED: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";

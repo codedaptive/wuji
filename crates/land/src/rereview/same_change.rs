@@ -1,6 +1,4 @@
-use wuji_types::{ChangeId, Oid, WujiTrailers};
-
-use super::RereviewError;
+use wuji_types::{ChangeId, Oid, RereviewError, WujiTrailers};
 
 pub(crate) fn same_change(
     reviewed: &Oid,

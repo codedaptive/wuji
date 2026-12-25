@@ -1,8 +1,9 @@
 use crate::squash::{
-    caller_squash_message, choose_change_id, hooked_squash_commit, same_squash, squash_trailer_pairs,
-    HookedCommitSquashError, NewSquash, Squash, SquashAnswer, SquashError, SquashInputs, SquashStep,
+    caller_squash_message, choose_change_id, hooked_squash_commit, same_squash, squash_trailer_pairs, NewSquash,
+    SquashInputs, SquashStep,
 };
 use wuji_api::{GitFolder, GitObjects, LogOps};
+use wuji_types::{HookedCommitSquashError, Squash, SquashAnswer, SquashError};
 
 pub(crate) fn commit_squash<G: ?Sized + GitObjects + GitFolder, L: ?Sized + LogOps>(
     git: &G,

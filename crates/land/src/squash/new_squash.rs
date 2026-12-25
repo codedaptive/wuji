@@ -1,5 +1,4 @@
-use crate::squash::Squash;
-use wuji_types::Oid;
+use wuji_types::{Oid, Squash};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct NewSquash {

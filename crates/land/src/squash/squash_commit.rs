@@ -1,9 +1,9 @@
 use crate::squash::{
     check_attr_source, commit_squash, git_error_from_join, read_prior_squash, request_commits, squash_ref,
-    squash_requests, HookedCommitSquashError, SquashAnswer, SquashError, SquashInputs, SquashStep,
+    squash_requests, SquashInputs, SquashStep,
 };
 use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, JoinOps, LogOps};
-use wuji_types::{MergeTreeOutcome, Oid, Receipts, Settled};
+use wuji_types::{HookedCommitSquashError, MergeTreeOutcome, Oid, Receipts, Settled, SquashAnswer, SquashError};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn squash_commit<

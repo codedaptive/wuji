@@ -1,7 +1,7 @@
 use super::decode_release_policy::decode_release_policy;
 use super::release_sample::release_sample;
 use super::{LineBranch, ReleasePolicy, VersionSource};
-use crate::squash::LandRefs;
+use wuji_types::LandRefs;
 
 #[test]
 fn release_sample_rows() {

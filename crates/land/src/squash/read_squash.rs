@@ -1,6 +1,6 @@
-use crate::squash::{read_wuji_trailer_pairs, squash_from_parts, Squash, SquashError};
+use crate::squash::{read_wuji_trailer_pairs, squash_from_parts};
 use wuji_api::GitObjects;
-use wuji_types::{Oid, WujiTrailerError};
+use wuji_types::{Oid, Squash, SquashError, WujiTrailerError};
 
 pub fn read_squash<G: ?Sized + GitObjects>(git: &G, commit: &Oid) -> Result<Squash, SquashError> {
     let message = git.commit_info(commit).map_err(SquashError::Git)?.message;

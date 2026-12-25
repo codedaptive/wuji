@@ -1,7 +1,6 @@
-use crate::after_publish::ZoneResolveError;
-use crate::guard::GuardError;
 use std::path::Path;
 use wuji_api::FileSystem;
+use wuji_types::{GuardError, ZoneResolveError};
 
 pub(crate) fn remove_zone_replay_state(fs: &dyn FileSystem, path: &Path) -> Result<(), ZoneResolveError> {
     fs.remove_file(path)

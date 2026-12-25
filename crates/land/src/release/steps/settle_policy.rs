@@ -1,10 +1,9 @@
 use wuji_api::{GitObjects, GitRefs, GitRemote};
-use wuji_types::{GitError, Oid};
+use wuji_types::{GitError, LandRefs, Oid};
 
 use super::ReleaseRun;
 use crate::release::plan::ReleaseOutcome;
 use crate::release::policy::{read_release_policy, ReleasePolicy};
-use crate::squash::LandRefs;
 
 pub(crate) fn settle_policy<G: ?Sized + GitObjects + GitRefs + GitRemote>(
     git: &G,

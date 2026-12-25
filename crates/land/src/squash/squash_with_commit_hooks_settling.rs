@@ -1,8 +1,6 @@
-use crate::squash::{
-    record_squash, squash_bounds, squash_commit, HookedCommitSquashError, LandRefs, SquashAnswer, SquashStep,
-};
+use crate::squash::{record_squash, squash_bounds, squash_commit, SquashStep};
 use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, JoinOps, LogOps};
-use wuji_types::{Receipts, Settled};
+use wuji_types::{HookedCommitSquashError, LandRefs, Receipts, Settled, SquashAnswer};
 
 #[allow(clippy::too_many_arguments)]
 pub fn squash_with_commit_hooks_settling<

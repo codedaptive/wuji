@@ -2,7 +2,7 @@ use wuji_api::{GitHistory, GitObjects, GitRefs, GitRemote, LogOps};
 
 use super::{finish_run, open_line, settle_line, sweep_scratch, ReleaseRun};
 use crate::release::plan::{AddReleaseAnswer, AddReleaseRequest, ReleaseError};
-use crate::squash::LandRefs;
+use wuji_types::LandRefs;
 
 pub fn add_release<G, L>(
     git: &G,

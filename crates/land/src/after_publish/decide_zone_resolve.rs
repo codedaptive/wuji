@@ -1,5 +1,5 @@
-use crate::after_publish::{ZoneReplayState, ZoneResolveStep};
-use wuji_types::{MarkedFile, Oid};
+use crate::after_publish::ZoneResolveStep;
+use wuji_types::{MarkedFile, Oid, ZoneReplayState};
 
 pub(crate) fn decide_zone_resolve<E>(
     state: Option<&ZoneReplayState>,

@@ -1,5 +1,4 @@
-use crate::squash::SquashError;
-use wuji_types::{ApplyOutcome, OplogError};
+use wuji_types::{ApplyOutcome, OplogError, SquashError};
 
 pub(crate) fn squash_applied(outcome: Result<ApplyOutcome, OplogError>) -> Result<(), SquashError> {
     match outcome.map_err(SquashError::Oplog)? {

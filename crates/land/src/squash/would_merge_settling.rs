@@ -1,8 +1,6 @@
-use crate::squash::{
-    check_attr_source, git_error_from_join, read_tip, would_merge_from, LandRefs, Squash, SquashError, WouldMerge,
-};
+use crate::squash::{check_attr_source, git_error_from_join, read_tip, would_merge_from};
 use wuji_api::{GitHistory, GitRefs, JoinOps};
-use wuji_types::{Receipts, Settled};
+use wuji_types::{LandRefs, Receipts, Settled, Squash, SquashError, WouldMerge};
 
 pub fn would_merge_settling<G: ?Sized + GitRefs + GitHistory, J: ?Sized + JoinOps>(
     git: &G,

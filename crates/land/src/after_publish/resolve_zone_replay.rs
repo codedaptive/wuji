@@ -1,11 +1,13 @@
 use crate::after_publish::{
     continue_zone_replay, decide_zone_resolve, move_resolved_zone, read_zone_replay_state, remove_zone_replay_state,
-    requests_to_rebase, write_zone_replay_state, ZoneMove, ZonePauseError, ZoneReplayPause, ZoneReplayState,
-    ZoneResolveError, ZoneResolveStep, ZoneResolved, PAUSE_FILE,
+    requests_to_rebase, write_zone_replay_state, ZoneResolveStep, PAUSE_FILE,
 };
 use std::path::Path;
 use wuji_api::{FileSystem, GitObjects, GitRefs, GitRepo, JoinOps, LogOps};
-use wuji_types::{Oid, OpenRequest, Receipts, Settled};
+use wuji_types::{
+    Oid, OpenRequest, Receipts, Settled, ZoneMove, ZonePauseError, ZoneReplayPause, ZoneReplayState, ZoneResolveError,
+    ZoneResolved,
+};
 
 #[allow(clippy::too_many_arguments)]
 pub fn resolve_zone_replay<G, L, J>(

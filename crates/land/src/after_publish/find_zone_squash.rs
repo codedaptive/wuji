@@ -1,6 +1,6 @@
-use crate::after_publish::{squash_of_in, AfterPublishError};
+use crate::after_publish::squash_of_in;
 use wuji_api::GitObjects;
-use wuji_types::Oid;
+use wuji_types::{AfterPublishError, Oid};
 
 pub(crate) fn find_zone_squash<'a, G: ?Sized + GitObjects>(
     git: &G,

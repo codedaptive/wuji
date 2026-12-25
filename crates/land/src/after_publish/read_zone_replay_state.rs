@@ -1,6 +1,6 @@
-use crate::after_publish::{decode_zone_replay_state, ZoneReplayState, ZoneResolveError};
 use std::path::Path;
 use wuji_api::FileSystem;
+use wuji_types::{decode_zone_replay_state, ZoneReplayState, ZoneResolveError};
 
 pub(crate) fn read_zone_replay_state(
     fs: &dyn FileSystem,

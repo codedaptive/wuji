@@ -1,8 +1,6 @@
-use crate::after_publish::{
-    read_earlier_squash, read_held, read_squash_of, source_behind, AfterPublishError, SquashOfRead,
-};
+use crate::after_publish::{read_earlier_squash, read_held, read_squash_of, source_behind, SquashOfRead};
 use wuji_api::{GitHistory, GitObjects, GitRefs};
-use wuji_types::Oid;
+use wuji_types::{AfterPublishError, Oid};
 
 pub(crate) fn read_publishing<G: ?Sized + GitRefs + GitObjects + GitHistory>(
     git: &G,

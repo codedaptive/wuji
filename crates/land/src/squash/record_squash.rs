@@ -1,5 +1,6 @@
-use crate::squash::{squash_applied, squash_op, HookedCommitSquashError, NewSquash, SquashAnswer};
+use crate::squash::{squash_applied, squash_op, NewSquash};
 use wuji_api::LogOps;
+use wuji_types::{HookedCommitSquashError, SquashAnswer};
 
 pub(crate) fn record_squash<L: ?Sized + LogOps>(
     log: &L,

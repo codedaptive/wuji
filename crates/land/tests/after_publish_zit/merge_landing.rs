@@ -2,11 +2,11 @@
 use crate::fixture::{commit, refs, set_ref, zone, ACTOR};
 use git_memory::GitMemory;
 use join_memory::JoinMemory;
-use land::{after_publish_settling, ZoneMove};
+use land::after_publish_settling;
 use oplog_memory::LogMemory;
 use std::path::Path;
 use wuji_api::GitRefs;
-use wuji_types::Receipts;
+use wuji_types::{Receipts, ZoneMove};
 
 #[test]
 fn after_publish_settling_finds_squash_on_merge_second_parent() {

@@ -1,6 +1,5 @@
-use crate::squash::SquashError;
 use wuji_api::GitHistory;
-use wuji_types::Oid;
+use wuji_types::{Oid, SquashError};
 
 pub(crate) fn squash_base<G: ?Sized + GitHistory>(git: &G, origin: &Oid, source: &Oid) -> Result<Oid, SquashError> {
     git.merge_base(origin, source)

@@ -2,10 +2,12 @@
 use crate::fixture::{refs, Fixture};
 use crate::tree_with_files::tree_with_files;
 use join_memory::{JoinMemory, JoinMemoryAnswer};
-use land::{would_merge_with_settling, Squash, WouldMergeWith};
+use land::would_merge_with_settling;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{ChangeId, MergeTreeOutcome, Receipts, RefUpdate, Settled, UpdateRefsOutcome};
+use wuji_types::{
+    ChangeId, MergeTreeOutcome, Receipts, RefUpdate, Settled, Squash, UpdateRefsOutcome, WouldMergeWith,
+};
 
 #[test]
 fn would_merge_with_settling_previews_ordered_squashes() {

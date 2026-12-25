@@ -1,13 +1,13 @@
 // codechi:test zit
 use crate::fixture::{commit, pause, publishing_setup, refs, set_ref, setup, zone, ACTOR};
 use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
-use land::{after_publish_pausing, pause_zone_replay, ZoneMove};
+use land::{after_publish_pausing, pause_zone_replay};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
-use wuji_types::{MappedCommit, MappedReplay, Receipts, RefMove, ReplayResult, Settled};
+use wuji_types::{MappedCommit, MappedReplay, Receipts, RefMove, ReplayResult, Settled, ZoneMove};
 
 #[test]
 fn after_publish_pausing_keeps_conflicted_zone_and_returns_pause() {

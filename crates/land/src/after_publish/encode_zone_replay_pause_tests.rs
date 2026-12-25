@@ -1,13 +1,7 @@
 // codechi:test zut
-//! encode_zone_replay_pause: the contract's layout as literal text, with every array empty and with every array
-//! filled (an old None and an old Some, escapes in zone, a file and a resolved path), and on unix the refusal of a
-//! non-UTF-8 path in files and in resolved.
-
-use super::{encode_zone_replay_pause, ZoneReplayPause};
-use wuji_types::Oid;
-use wuji_types::MappedCommit;
-use wuji_types::RefMove;
+use super::encode_zone_replay_pause;
 use std::path::PathBuf;
+use wuji_types::{MappedCommit, Oid, RefMove, ZoneReplayPause};
 
 fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).unwrap()

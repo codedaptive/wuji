@@ -1,5 +1,7 @@
-use crate::squash::{squash_message_requests, Squash, SquashError};
-use wuji_types::{squash_of_value, ChangeIdError, Oid, WujiTrailers, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY};
+use crate::squash::squash_message_requests;
+use wuji_types::{
+    squash_of_value, ChangeIdError, Oid, Squash, SquashError, WujiTrailers, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY,
+};
 
 pub(crate) fn squash_from_parts(
     commit: Oid,

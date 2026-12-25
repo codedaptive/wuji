@@ -1,7 +1,7 @@
 use git_memory::GitMemory;
-use land::{AddReleaseRequest, LandRefs, LineVersion, ReleaseAsk};
+use land::{AddReleaseRequest, LineVersion, ReleaseAsk};
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{GitError, Oid, RefUpdate, UpdateRefsOutcome};
+use wuji_types::{GitError, LandRefs, Oid, RefUpdate, UpdateRefsOutcome};
 
 pub const POLICY: &str = r#"version = 1
 [version_source]
