@@ -6,6 +6,8 @@ mod contract_cases_clock;
 mod contract_cases_entropy;
 mod contract_cases_join_ops;
 mod contract_cases_snapshot_ops;
+mod contract_cases_folders_ops;
+mod contract_cases_land_ops;
 mod contract_cases_log_ops;
 mod contract_cases_file_system;
 mod contract_cases_runner;
@@ -52,6 +54,12 @@ macro_rules! contract_cases {
     };
     (snapshot_ops, $factory:ident, $git:ident) => {
         $crate::contract_cases_snapshot_ops!($factory, $git);
+    };
+    (folders_ops, $factory:ident) => {
+        $crate::contract_cases_folders_ops!($factory);
+    };
+    (land_ops, $factory:ident) => {
+        $crate::contract_cases_land_ops!($factory);
     };
     (log_ops, $factory:ident, $git:ident, $hold:ident) => {
         $crate::contract_cases_log_ops!($factory, $git, $hold);

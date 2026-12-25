@@ -1,5 +1,7 @@
 mod canonical;
+mod canonicalize;
 mod copy_tree;
+mod create_dir;
 mod guards;
 mod has_children;
 mod impl_file_system;
@@ -7,7 +9,9 @@ mod is_folder;
 mod lock;
 mod make_link;
 mod move_entry;
+mod new_path;
 mod parents;
+mod remove_dir;
 mod repo;
 mod resolve;
 mod runnable;
@@ -18,6 +22,8 @@ mod test_files;
 mod tree_size;
 mod write_file;
 mod write_link;
+mod write_new;
+mod write_whole_synced;
 
 pub(crate) use test_files::TestFiles;
 
@@ -25,7 +31,13 @@ pub(crate) use test_files::TestFiles;
 mod canonical_tests;
 
 #[cfg(test)]
+mod canonicalize_tests;
+
+#[cfg(test)]
 mod copy_tree_tests;
+
+#[cfg(test)]
+mod create_dir_tests;
 
 #[cfg(test)]
 mod has_children_tests;
@@ -43,7 +55,13 @@ mod make_link_tests;
 mod move_entry_tests;
 
 #[cfg(test)]
+mod new_path_tests;
+
+#[cfg(test)]
 mod parents_tests;
+
+#[cfg(test)]
+mod remove_dir_tests;
 
 #[cfg(test)]
 mod resolve_tests;
@@ -59,3 +77,9 @@ mod stamp_tests;
 
 #[cfg(test)]
 mod tree_size_tests;
+
+#[cfg(test)]
+mod write_new_tests;
+
+#[cfg(test)]
+mod write_whole_synced_tests;

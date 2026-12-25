@@ -17,11 +17,16 @@ impl FileSystem for TestFiles {
         }
     }
 
+    fn write_new(&self, path: &Path, bytes: &[u8], _mode: Option<u32>) -> io::Result<()> {
+        self.lock().write_new(path, bytes)
+    }
+
     fn write_whole(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
-        let mut g = self.lock();
-        let path = g.write_file(path, bytes)?;
-        g.marks.remove(&path);
-        Ok(())
+        self.write_whole_synced(path, bytes)
+    }
+
+    fn write_whole_synced(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        self.lock().write_whole_synced(path, bytes)
     }
 
     fn write_whole_executable(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
@@ -37,9 +42,7 @@ impl FileSystem for TestFiles {
         Ok(())
     }
 
-    fn runnable(&self, path: &Path) -> bool {
-        self.lock().runnable(path)
-    }
+    fn runnable(&self, path: &Path) -> bool { self.lock().runnable(path) }
 
     fn append_line(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
         let mut g = self.lock();
@@ -68,9 +71,10 @@ impl FileSystem for TestFiles {
         Ok(g.files.remove(&path).is_some() || link.is_some())
     }
 
-    fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
-        self.lock().move_entry(from, to)
-    }
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()> { self.lock().move_entry(from, to) }
+    fn create_dir(&self, path: &Path) -> io::Result<()> { self.lock().create_dir(path) }
+    fn remove_dir(&self, path: &Path) -> io::Result<()> { self.lock().remove_dir(path) }
+    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> { self.lock().canonicalize(path) }
 
     fn create_dir_all(&self, path: &Path) -> io::Result<()> {
         self.lock().dirs.extend(path.ancestors().map(Path::to_owned));

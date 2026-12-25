@@ -21,4 +21,9 @@ pub trait FileSystem {
     fn write_whole_executable(&self, path: &Path, bytes: &[u8]) -> io::Result<()>;
     fn write_link(&self, path: &Path, target: &[u8]) -> io::Result<()>;
     fn runnable(&self, path: &Path) -> bool;
+    fn write_new(&self, path: &Path, bytes: &[u8], mode: Option<u32>) -> io::Result<()>;
+    fn write_whole_synced(&self, path: &Path, bytes: &[u8]) -> io::Result<()>;
+    fn create_dir(&self, path: &Path) -> io::Result<()>;
+    fn remove_dir(&self, path: &Path) -> io::Result<()>;
+    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf>;
 }

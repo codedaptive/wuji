@@ -19,6 +19,10 @@ macro_rules! contract_cases_file_system {
             missing_folder_and_broken_link_are_not_runnable,
             ordinary_file_runnable_depends_on_platform,
             write_link_makes_a_link_replacing_what_was_there,
+            write_new_creates_once_and_keeps_the_first_bytes,
+            write_whole_synced_replaces_the_whole_file,
+            create_dir_makes_one_new_level, remove_dir_removes_only_an_empty_folder,
+            canonicalize_resolves_a_link_and_refuses_a_missing_part,
         );
     };
 }
