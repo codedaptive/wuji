@@ -59,6 +59,9 @@
 - Name the partners, or the zone at the base's short id when there are none, with the moved line first when given — src/join/nothing_to_join_report_tests.rs::nothing_to_join_report_cases[two partners, one a request; no partners, a save moved the branch first]
 - Give no answer part for NothingToJoin, since follow_answer refuses it — src/join/base_answer_part_tests.rs::base_answer_part_cases[nothing to join gives none]
 - Report NothingToJoin reaching join_report as a failure naming it a refusal, not files-written — src/join/join_report_tests.rs::refusal_answers_are_failures[nothing-to-join]
+- Answer Joined with next `nothing to do: the request is on the zone` — src/join/answer_part_tests.rs::joined_names_the_tip_already_in_the_zone
+- Answer a plain Rebased with the move line alone and next `ccwuji join`, no line about tests — src/join/answer_part_tests.rs::rebased_says_only_the_move_and_joins_next
+- Answer ZoneJoined with next `nothing to do: the request is on the zone`, and a partner Rebased with the merge line alone and next `ccwuji join` — src/join/base_answer_part_tests.rs::base_answer_part_cases
 
 ## undo
 
