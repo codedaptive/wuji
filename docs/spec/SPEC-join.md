@@ -76,9 +76,15 @@ still come through the caller. Join stops after a rebase.
   - its message, author (date unchanged) and trailers are kept.
 
   It merges nothing, so it never conflicts and settles no receipt. replay_mapped maps it like any commit. Every
-  other merge commit, and a root commit, is refused before anything is written, as before. gitio's native replay
-  refuses every merge (SPEC-api git-memory "Merges"), so a range that holds a bridge merge replays by the
-  fallback. The rule holds wherever join's replay runs: join, resolve's continued replay, and land's zone replay
+  other merge commit, and a root commit, is refused before any ref moves, as before. The fallback may already
+  have made objects for the commits ahead of it, and those are left unreachable, as git leaves them (ADR 0154).
+  gitio's native replay refuses every merge (SPEC-api git-memory "Merges"), so a range that holds a bridge merge
+  replays by the fallback.
+  - **A range that holds a merge is walked by first parent** (ADR 0154): gitio first_parent_list(base, tip),
+    oldest first, in place of rev_list. With no merge in the range that is every commit, so nothing else changes.
+    A bridge's other parents, and the commits only they reach, are kept as they are and never replayed, even
+    when they also lie inside base..tip. Replaying them would copy the partner's commits, change IDs included,
+    into the replayed line beside the originals the bridge still names. The rule holds wherever join's replay runs: join, resolve's continued replay, and land's zone replay
   after a publish with its continue. A zone replay paused before this rule continues across its bridge merges,
   and the resolutions it already staged are kept (SPEC-land 05).
 - Native replay is used only where it keeps that rule (ADR 0015). git 2.46.0's replay keeps a commit the replay made
