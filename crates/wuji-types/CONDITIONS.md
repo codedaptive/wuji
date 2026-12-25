@@ -1016,6 +1016,11 @@
 - Reject an empty attempt request — src/snapshot/snapshot_ref_name_tests.rs::refuses_an_empty_request_with_an_attempt_naming_it
 - Reject a slash in an attempt request and include its value — src/snapshot/snapshot_ref_name_tests.rs::refuses_a_request_with_a_slash_with_an_attempt_naming_it_and_its_text
 - Reject attempt zero by name and value — src/snapshot/snapshot_ref_name_tests.rs::refuses_attempt_zero_naming_it_and_its_value
+- For a Checkout, checked for shape only, use refs/wuji/checkout-snap/<branch without refs/heads/> — src/snapshot/snapshot_ref_name_tests.rs::names_a_checkout_ref_from_its_branch
+- Keep the slashes of a Checkout branch's name — src/snapshot/snapshot_ref_name_tests.rs::names_a_checkout_ref_whose_branch_holds_a_slash
+- Return BadTarget naming an empty Checkout branch — src/snapshot/snapshot_ref_name_tests.rs::refuses_an_empty_checkout_branch_naming_it
+- Return BadTarget naming a Checkout branch not under refs/heads/ and its value — src/snapshot/snapshot_ref_name_tests.rs::refuses_a_checkout_branch_without_refs_heads_naming_it_and_its_text
+- Return BadTarget naming the Checkout branch when it is refs/heads/ alone — src/snapshot/snapshot_ref_name_tests.rs::refuses_refs_heads_alone_naming_the_branch
 
 ## left_out_by_folder
 
