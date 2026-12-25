@@ -40,7 +40,7 @@ pub fn run_folder_remove(
             Ok(found) => found,
             Err(report) => return report,
         };
-        let presence = match folder_presence(&git, &System, &entry) {
+        let presence = match folder_presence(&System, &entry) {
             Ok(Presence::Unreachable { why }) => {
                 return folder_error_report("remove", &FolderError::FolderUnreachable { path: entry.path, why })
             }

@@ -21,7 +21,7 @@ pub fn folders_on_refs(git: &Git, refs: &[String]) -> Result<Vec<FolderOnRef>, S
                 format!("the folder record of {} cannot be read: {error}", worktree.path.display())
             })
         });
-        match skip_gone_folder(record, || folder_presence(git, &System, &worktree)) {
+        match skip_gone_folder(record, || folder_presence(&System, &worktree)) {
             Ok(Some(record)) => found.push(FolderOnRef { path: worktree.path, refname, record }),
             Ok(None) => {}
             Err(reason) => return Err(reason),

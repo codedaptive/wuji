@@ -135,6 +135,32 @@ fn a_request_folder_with_unsaved_work_is_refused_and_nothing_runs() {
     assert_eq!(fs::read(fx.request.join("src/a/a.txt")).unwrap(), b"request, unsaved\n", "{out}");
 }
 
+#[cfg(unix)]
+#[test]
+fn run_folder_keep_answers_an_unreachable_orphan_attempt_folder() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let fx = Fixture::new();
+    let folder = fs::canonicalize(fx.try_folder(1)).unwrap();
+    let parent = folder.parent().unwrap();
+    raw_git(fx.git.repo(), &["update-ref", "-d", &format!("{TRY_PREFIX}1")], &RawGitOpts::default());
+    let refs = raw_git(fx.git.repo(), &["for-each-ref", "--format=%(refname) %(objectname)"], &RawGitOpts::default()).stdout;
+    let permissions = fs::metadata(parent).unwrap().permissions();
+    fs::set_permissions(parent, fs::Permissions::from_mode(0o000)).unwrap();
+    let inaccessible = fs::metadata(&folder).err().map(|e| e.kind());
+    let output = crate::keep_fixture::command(&fx.repo.path, &fx.tmp.0, &fx.request)
+        .args(["--actor", ACTOR, "--json", "folder", "keep", "2"]).output();
+    fs::set_permissions(parent, permissions).unwrap();
+    assert_eq!(inaccessible, Some(std::io::ErrorKind::PermissionDenied));
+    let report = crate::json::check(output.unwrap(), "folder", 3, "refused");
+    let prefix = format!("{} cannot be reached: ", folder.display());
+    assert!(report.strings("lines").iter().any(|line| line.strip_prefix(&prefix).is_some_and(|why| !why.is_empty())));
+    assert!(report.strings("lines").iter().any(|line| line == "nothing changed"));
+    assert_eq!(report.text("next"), format!("reach the volume it was on, then repeat; if it was deleted from a volume that came back under another identity, unlock and prune it by hand (git worktree unlock {}, git worktree prune) and the next ccwuji sweep --actor <name> deletes its joined branch", folder.display()));
+    assert!(folder.exists());
+    assert_eq!(raw_git(fx.git.repo(), &["for-each-ref", "--format=%(refname) %(objectname)"], &RawGitOpts::default()).stdout, refs);
+}
+
 #[test]
 fn keep_remake_busy_reports_remade_before_nothing_set_aside() {
     let fx = Fixture::new();

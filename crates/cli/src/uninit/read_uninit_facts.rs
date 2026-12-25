@@ -100,7 +100,7 @@ fn unsaved(
     settings: &SnapshotSettings,
     actor: &str,
 ) -> Result<bool, Report> {
-    if folders::folder_presence(git, &System, entry).map_err(failed)? != Presence::Present {
+    if folders::folder_presence(&System, entry).map_err(failed)? != Presence::Present {
         return Ok(false);
     }
     if record.kind == FolderKind::Zone {

@@ -13,7 +13,7 @@ fn sweep_set_aside_failure_report_cases() {
         unreachable: vec![],
         held: vec![],
     };
-    let build = SweepBuildOutcome { removed: vec!["/w/target".into()], freed_bytes: 2048 };
+    let build = SweepBuildOutcome { removed: vec!["/w/target".into()], freed_bytes: 2048, unreadable: Vec::new() };
     for (case, build, lines, removed, freed) in [
         (
             "with build",
@@ -53,6 +53,7 @@ fn sweep_set_aside_failure_report_cases() {
                 ("held".into(), OutValue::List(vec![])),
                 ("removed".into(), OutValue::Texts(removed)),
                 ("freed_bytes".into(), freed),
+                ("unreadable".into(), OutValue::List(vec![])),
                 ("set_aside".into(), OutValue::Texts(vec![])),
                 ("set_aside_left".into(), OutValue::List(vec![])),
             ],

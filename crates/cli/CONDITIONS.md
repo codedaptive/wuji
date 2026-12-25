@@ -106,3 +106,19 @@
 - Refuse an extra top-level section — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused[7]
 - Refuse a non-string union_tables value — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused[8]
 - Refuse malformed TOML — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused
+
+## sweep
+
+- Each folder sweep_build could not read is a `left unreadable folder <path>: <why>` line and a JSON `unreadable` {path, why} entry, changing neither exit nor outcome, with a removed build dir — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases[an unreadable folder beside a removed build dir is swept, named after the build dir line]
+- The same with only an unreadable folder — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases[only an unreadable folder is nothing to sweep]
+- Unreachable and unreadable folders share one next — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases[unreachable and unreadable folders share one next]
+- The unreadable next comes before a held folder's drop — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases[an unreadable folder's next comes before a held folder's drop, the held line still printed]
+- End to end, sweep leaves a folder it cannot read and names it unreadable — tests/across_kits/snapshot_overlap_disk_sweep/sweep.rs::sweep_leaves_a_folder_it_cannot_read_and_names_it_unreadable
+
+## folder drop
+
+- An orphan attempt folder that cannot be reached is answered as folder remove answers one: exit 3, refused, the folder named as one that cannot be reached, nothing changed, remove's next — tests/folder_runs/run_folder_drop_tests.rs::run_folder_drop_answers_an_unreachable_orphan_attempt_folder
+
+## folder keep
+
+- An orphan attempt folder that cannot be reached is answered as folder remove answers one: exit 3, refused, the folder named as one that cannot be reached, nothing changed, remove's next — tests/folder_runs/run_folder_keep_tests.rs::run_folder_keep_answers_an_unreachable_orphan_attempt_folder
