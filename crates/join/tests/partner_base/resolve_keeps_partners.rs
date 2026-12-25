@@ -1,13 +1,15 @@
 // codechi:test zit
 use super::commit_tree::committer;
 use super::support::*;
-use join::{BaseJoinAnswer, JoinAnswer, LeftPartner, PartnerName, RecordedBase, RequestBase, ResolvedBase};
+use wuji_types::{
+    BaseJoinAnswer, JoinAnswer, LeftPartner, PartnerName, OpBase, RequestBase, ResolvedBase, GitError, JoinRunError,
+    Oid, OpPhase, OplogError, Receipts, RefMove,
+};
 use oplog_memory::LogMemory;
 use std::io::{Error, ErrorKind};
 use std::path::{Path, PathBuf};
 use system_memory::Method;
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{GitError, JoinRunError, Oid, OpPhase, OplogError, Receipts, RefMove};
 
 fn paused_unchanged(f: &Fixture, log: &Log<'_>) -> (Oid, Oid, RequestBase, Oid, Oid) {
     let root = f.commit(&[("shared", b"base\n")], None, "root\n");
@@ -45,7 +47,7 @@ fn unchanged_resolve_puts_the_resolved_work_on_the_rebuilt_merge() {
     assert_eq!(f.git.read_ref(REQUEST_REF).unwrap(), Some(to.clone()));
     assert_eq!(f.git.read_ref(ZONE_REF).unwrap(), Some(zone));
     let op = done(&log, "join-rebase");
-    assert_eq!(join::recorded_base(&op), RecordedBase::Recorded { before: base.clone(), after: base });
+    assert_eq!(wuji_types::recorded_base(&op), OpBase::Recorded { before: base.clone(), after: base });
     assert_eq!(op.record.moves, vec![RefMove { refname: REQUEST_REF.into(), old: Some(request), new: to }]);
 }
 
@@ -62,7 +64,7 @@ fn next_join_with_unchanged_inputs_after_the_resolve_is_zone_joined() {
     assert_eq!(info.parents, vec![zone.clone()]);
     assert_eq!(info.tree, f.tree(&[("shared", b"base\n"), ("zone", b"zone\n"), ("own", b"own\n")]));
     assert_eq!(f.git.read_ref(ZONE_REF).unwrap(), Some(joined));
-    assert_eq!(join::recorded_base(&done(&log, "join-zone-request")), RecordedBase::Recorded {
+    assert_eq!(wuji_types::recorded_base(&done(&log, "join-zone-request")), OpBase::Recorded {
         before: base, after: RequestBase { base: zone, partners: vec![] },
     });
 }
@@ -132,7 +134,7 @@ fn resolve_resumed_after_a_kill_answers_the_rebuilt_merge() {
         assert_eq!(f.git.read_ref(REQUEST_REF).unwrap(), Some(to.clone()), "{row}");
         assert!(!f.state_exists(), "{row}");
         let op = done(&log, "join-rebase");
-        assert_eq!(join::recorded_base(&op), RecordedBase::Recorded { before: base.clone(), after: base }, "{row}");
+        assert_eq!(wuji_types::recorded_base(&op), OpBase::Recorded { before: base.clone(), after: base }, "{row}");
         assert_eq!(op.record.moves, vec![RefMove { refname: REQUEST_REF.into(), old: Some(request), new: to }], "{row}");
         assert_eq!(log.read_valued_log().unwrap().records.iter()
             .filter(|op| op.record.kind == "join-rebase" && op.record.phase == OpPhase::Done).count(), 1, "{row}");
@@ -193,7 +195,7 @@ fn rebuilt_merge_conflicting_leaves_the_partners_then_the_named_join_is_partners
     }));
     assert_eq!(f.git.commit_info(&to).unwrap().parents, vec![zone]);
     assert_eq!(f.git.read_ref(REAL_REQUEST_REF).unwrap(), Some(to));
-    assert_eq!(join::recorded_base(&done(&log, "join-rebase")), RecordedBase::Recorded { before: record, after: after.clone() });
+    assert_eq!(wuji_types::recorded_base(&done(&log, "join-rebase")), OpBase::Recorded { before: record, after: after.clone() });
     let before = f.refs();
     let names = [PartnerName { zone: "p1".into(), request: None }];
     assert_eq!(f.join_with(&log, &after, &names).answer,
@@ -227,5 +229,5 @@ fn remerge_that_dropped_every_partner_resolves_onto_the_zone_with_none() {
     let after = RequestBase { base: zone2.clone(), partners: vec![] };
     assert_eq!(answered, Some(ResolvedBase { base: after.clone(), left_partners: vec![] }));
     assert_eq!(f.git.commit_info(&to).unwrap().parents, vec![zone2]);
-    assert_eq!(join::recorded_base(&done(&log, "join-rebase")), RecordedBase::Recorded { before: base, after });
+    assert_eq!(wuji_types::recorded_base(&done(&log, "join-rebase")), OpBase::Recorded { before: base, after });
 }

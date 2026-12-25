@@ -1,5 +1,4 @@
-use crate::folder_tree_name::FOLDER_TREE;
-use wuji_types::Oid;
+use wuji_types::{FOLDER_TREE, Oid};
 
 /// Answers the op's values for `folder_tree`: one pair, FOLDER_TREE and the tree's hex. With no folder_tree it
 /// refuses with the reason: an op without the value would carry none, Rebased would answer None and the caller

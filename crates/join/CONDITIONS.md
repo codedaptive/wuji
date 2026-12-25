@@ -474,49 +474,6 @@
 
 - Order partners as the record's first in record order, then new ones in caller order — src/record_first_partners_tests.rs::orders_record_first_then_caller_order
 
-## recorded_base
-
-- Read both bases on a completed rebase — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["join-rebase, done"]
-- Read both bases on a combined move — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["join-zone-request, done"]
-- Read bases even on rebase intent — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["join-rebase, intent"]
-- Read bases even on a failed combined move — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["join-zone-request, failed"]
-- Find bases after the resolve values — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["a resolve's final op, the bases after folder_tree and join_state"]
-- Take the first occurrence of each key — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["the first of repeated values taken"]
-- Return NotRecorded without values — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["no values"]
-- Return NotRecorded for a resolve with no bases — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["an older resolve op with only folder_tree and join_state"]
-- Return NotRecorded without base_after — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["only base_before"]
-- Return NotRecorded without base_before — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["only base_after"]
-- Ignore other operation kinds even with both values — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["another kind carrying both"]
-- Prefix an unreadable prior base reason with base_before — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["a garbled base_before"]
-- Prefix an unreadable new base reason with base_after — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["a garbled base_after"]
-- Accept a plain base — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["no partners"]
-- Preserve partner order and decode escaped names — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["two partners in order, a zone name escaped"]
-- Read a request between zone and tip — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a request partner between zone and tip"]
-- Reject empty text — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["empty text"]
-- Reject truncated JSON — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["cut short"]
-- Reject invalid JSON with its byte offset — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["not JSON"]
-- Reject a top-level array — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["an array"]
-- Reject missing partners — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["partners missing"]
-- Reject a missing base — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["base missing"]
-- Reject extra members — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["an extra member"]
-- Reject partners before base — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["members reordered"]
-- Reject an invalid base ID — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a bad base id"]
-- Reject a numeric base — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a base that is a number"]
-- Reject non-array partners — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["partners not an array"]
-- Reject a missing partner tip — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a partner missing its tip"]
-- Reject reordered fields in the second partner — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a second partner reordered"]
-- Reject an invalid partner tip — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a bad partner tip"]
-- Reject a non-string zone — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a zone that is not a string"]
-- Reject a request after the tip — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a request after the tip"]
-- Reject a non-string request — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else["a request that is not a string"]
-- Round-trip a partnerless base — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(TWO), partners: vec![] }]
-- Round-trip a long base ID — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(LONG), partners: vec![partner("join", ONE)] }]
-- Round-trip control bytes and Unicode in names — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(ONE), partners: vec![partner("a\nb\u{1}\"", TWO), partner("ünï", LONG)] }]
-- Round-trip empty and repeated zone names — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(THREE), partners: vec![partner("", ONE), partner("x", ONE), partner("x", TWO)] }]
-- Round-trip an escaped request beside a zone partner — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else[RequestBase { base: oid(ONE), partners: vec![request_partner("a", "r\"\n", TWO), partner("a", THREE)] }]
-- Round-trip empty and Unicode requests — src/decode_request_base_tests.rs::decode_request_base_reads_the_layout_and_refuses_anything_else
-- Report base_before first when both values are unreadable — src/recorded_base_tests.rs::recorded_base_reads_the_two_values_of_a_join_op["both bases garbled"]
-
 ## release_partners_settling
 
 - Record a release operation with its key, actor, time, zone side and request move — src/release_op_tests.rs::every_field_is_set
@@ -645,9 +602,9 @@
 - Reject an empty author date before merge or commit — src/replay_commit_tests.rs::empty_author_date_is_refused_before_any_merge_and_writes_no_commit
 - Use the running receipt even with remembering off — src/replay_commit_tests.rs::receipt_paths_settle_to_the_running_tip_before_remembered_resolutions[Remembering::Off]
 - Settle receipts before looking up the remaining conflicts — src/replay_commit_tests.rs::receipt_paths_settle_to_the_running_tip_before_remembered_resolutions[Remembering::On]
-- Drop a changed source whose result matches the running tree — crates/wuji-types/src/dropped_as_emptied_tests.rs::dropped_as_emptied
-- Keep a matching result when the source matched its parent — crates/wuji-types/src/dropped_as_emptied_tests.rs::dropped_as_emptied
-- Avoid the parent lookup when the result differs from the running tree — crates/wuji-types/src/dropped_as_emptied_tests.rs::dropped_as_emptied
+- Drop a changed source whose result matches the running tree — crates/wuji-types/src/dropped_as_emptied_tests.rs::dropped_as_emptied["emptied by the replay"]
+- Keep a matching result when the source matched its parent — crates/wuji-types/src/dropped_as_emptied_tests.rs::dropped_as_emptied["already empty at its source"]
+- Avoid the parent lookup when the result differs from the running tree — crates/wuji-types/src/dropped_as_emptied_tests.rs::dropped_as_emptied["differs from the running tip, source changed its parent"]
 - Read all three blobs for a complete key — src/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["full key"]
 - Stop at a missing base blob — src/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["base missing"]
 - Stop at a non-blob on our side — src/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["ours a folder"]
@@ -735,6 +692,9 @@
 - Finish a resolve killed before or after its final op with the rebuilt merge, recorded once — tests/partner_base/resolve_keeps_partners.rs::resolve_resumed_after_a_kill_answers_the_rebuilt_merge
 - Finish a resumed resolve whose saved tip is on onto without the merge on the rebuilt merge with the partners — src/resume_rebase_tests.rs::resolve_resuming_a_pre_merge_rebased_to_finishes_on_the_rebuilt_merge
 - Save the rebuilt tip before the op so a resume killed after it finishes there — src/resume_rebase_tests.rs::resolve_resuming_a_pre_merge_rebased_to_finishes_on_the_rebuilt_merge
+- Finish on the rebuilt merge with its partners and remove the state file when the saved tip stands on that merge — src/resume_finish_tests.rs::resume_finish_answers_the_saved_tip_and_the_base_it_stands_on["tip on the merge"]
+- Finish on the saved base with no partners, moving no ref, when the saved tip is not on the rebuilt merge — src/resume_finish_tests.rs::resume_finish_answers_the_saved_tip_and_the_base_it_stands_on["tip off the merge"]
+- Answer a failed state file removal as its error — src/resume_finish_tests.rs::resume_finish_answers_a_failed_state_removal_as_its_error
 - Record absence for a new resolution — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after["new key with none"]
 - Remember the old blob on the first change — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after["new key with a blob"]
 - Update only the after blob for a repeated key — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after["listed key written again"]
@@ -753,7 +713,9 @@
 - Record a resolution-prefixed key with the two IDs — src/encode_resolution_value_tests.rs::a_pair_is_its_key_after_the_prefix_and_its_two_blobs[ResolutionPair { key: "0123abcd".to_string(), before: Some(oid("1111111111111111111111111111111111111111")), after: oid("2222222222222222222222222222222222222222"), }]
 - Use none for a missing prior value — src/encode_resolution_value_tests.rs::a_pair_is_its_key_after_the_prefix_and_its_two_blobs[ResolutionPair { key: "k".to_string(), before: None, after: oid("3333333333333333333333333333333333333333"), }]
 - Preserve long IDs in operation values — src/encode_resolution_value_tests.rs::a_pair_is_its_key_after_the_prefix_and_its_two_blobs[ResolutionPair { key: "long".to_string(), before: Some(oid(&sha256)), after: oid(&sha256) }]
+- Record the saved tree as one folder_tree value — src/folder_tree_values_tests.rs::a_folder_tree_is_one_pair_named_folder_tree
 - Reject a saved rebased_to without folder_tree and name both fields — src/folder_tree_values_tests.rs::no_folder_tree_is_refused_naming_rebased_to_and_folder_tree
+- Record base_before then base_after as encoded request bases — src/base_values_tests.rs::base_values_is_base_before_then_base_after
 - Record the pause without a trailing newline and clear the final tip and folder tree — src/join_state_value_tests.rs::a_rebased_state_is_recorded_with_rebased_to_and_folder_tree_null_and_no_newline
 - Preserve the recorded text when both final fields were already clear — src/join_state_value_tests.rs::a_state_already_without_them_gives_the_same_text
 - Recover the pre-move pause from a finished state — src/join_state_value_tests.rs::the_value_decodes_to_the_state_with_both_cleared
@@ -864,20 +826,6 @@
 - Delete a receipt absent from onto — tests/receipts/main.rs::settle_receipts_removes_deleted_onto
 - Propagate failure to read the onto tree for a matched conflict — src/settle_receipts_tests.rs::matched_conflict_reports_onto_commit_read_failure
 
-## tree_refusal
-
-- Name the folder in the source tree — src/tree_refusal_tests.rs::a_folder_refusal_is_conflicted_path_is_folder_naming_its_path[TreeWithPathsRefusal::FolderInFrom { path: p("src/a.rs") }]
-- Name the folder in the base tree — src/tree_refusal_tests.rs::a_folder_refusal_is_conflicted_path_is_folder_naming_its_path[TreeWithPathsRefusal::FolderInBase { path: p("lib") }]
-- Preserve spaces and quotes in the folder path — src/tree_refusal_tests.rs::a_folder_refusal_is_conflicted_path_is_folder_naming_its_path[TreeWithPathsRefusal::FolderInFrom { path: p("my \"odd\" file.txt") }]
-- Report the first overlap path in input order with the refusal reason — src/tree_refusal_tests.rs::a_path_refusal_or_unreadable_answer_is_conflicted_path_refused[TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::Overlap { folder: p("lib"), inner: p("lib/x") })]
-- Name no path when neither overlap path is present — src/tree_refusal_tests.rs::a_path_refusal_or_unreadable_answer_is_conflicted_path_refused[TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::Overlap { folder: p("doc"), inner: p("doc/y") })]
-- Keep the original path and reason for a non-stored spelling — src/tree_refusal_tests.rs::a_path_refusal_or_unreadable_answer_is_conflicted_path_refused[TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::NotAsStored { path: p("/abs") })]
-- Name even an empty unusable path — src/tree_refusal_tests.rs::a_path_refusal_or_unreadable_answer_is_conflicted_path_refused[TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::Unusable { path: p("") })]
-- Keep an unreadable answer’s message without naming a path — src/tree_refusal_tests.rs::a_path_refusal_or_unreadable_answer_is_conflicted_path_refused[TreeWithPathsAnswerError::Unreadable { message: "write-tree answered no tree id".to_string() }]
-- Preserve Git arguments, status and stderr — src/tree_refusal_tests.rs::every_git_failure_passes_through_equal_even_with_no_code_and_no_args
-- Keep a missing exit code unchanged — src/tree_refusal_tests.rs::every_git_failure_passes_through_equal_even_with_no_code_and_no_args
-- Keep a failure with neither arguments nor status — src/tree_refusal_tests.rs::every_git_failure_passes_through_equal_even_with_no_code_and_no_args
-
 ## write_conflicted_files
 
 - Select blob paths for writing — src/classify_conflicted_tests.rs::a_blob_is_written
@@ -890,25 +838,10 @@
 - Keep the failed lookup’s exit status and stderr — tests/resolution/unusual_paths.rs::a_non_gitlink_git_error_is_not_swallowed_by_first_write_classification
 - Propagate a blob write failure as Git — src/write_conflicted_files_tests.rs::blob_write_failure_is_a_git_error
 
-## JOIN_STATE
-
-- Name the recorded pause join_state — src/join_state_value_tests.rs::the_name_is_join_state
-
-## BASE_BEFORE
-
-- Name the first base value base_before — src/base_values_tests.rs::base_values_is_base_before_then_base_after
-
-## BASE_AFTER
-
-- Name the second base value base_after — src/base_values_tests.rs::base_values_is_base_before_then_base_after
-
-## FOLDER_TREE
-
-- Name the single saved tree value folder_tree — src/folder_tree_values_tests.rs::a_folder_tree_is_one_pair_named_folder_tree
-
 ## Join::new
 
 - Keep the git and the file system it was given — src/join_new_tests.rs::keeps_the_git_and_the_file_system_it_was_given
+- Keep the log it was given — src/join_new_tests.rs::keeps_the_git_and_the_file_system_it_was_given
 
 ## Join::replay_mapped
 
@@ -934,19 +867,350 @@
 
 - Answer a Clean outcome as given with nothing settled — wuji-api contract::join_ops::clean_receipts_are_unchanged
 
-## JoinAnswer::fmt
+## Join::absorb
 
-- Name the joined request tip and zone and say nothing moved — src/join_answer_display_tests.rs::joined_names_the_tip_and_zone_and_says_nothing_moved
-- Show the fast-forwarded zone ref and both tips — src/join_answer_display_tests.rs::fast_forwarded_names_the_zone_ref_and_both_ids
-- Show the rebased request ref and tips and require tests before joining again — src/join_answer_display_tests.rs::rebased_names_the_request_ref_ids_tests_and_next_join
-- Do not imply the zone moved on rebase — src/join_answer_display_tests.rs::rebased_says_nothing_about_the_zone_moving
-- Omit the folder tree on a plain rebase — src/join_answer_display_tests.rs::rebased_from_a_plain_join_is_the_whole_text_with_no_folder_tree
-- Show the tree to move from after resolve — src/join_answer_display_tests.rs::rebased_from_a_resolve_names_the_folder_tree_to_move_from
-- Show the conflicted commit, state path, each file on its own line and the resolve command — src/join_answer_display_tests.rs::conflicted_names_commit_state_each_file_on_its_own_line_and_resolve
-- Show the source commit, written files and next edit and resolve step — src/join_answer_display_tests.rs::files_written_names_the_commit_each_file_and_the_next_step
-- List skipped paths separately — src/join_answer_display_tests.rs::files_written_lists_the_skipped_paths_under_their_own_line
-- List submodules with checkout instructions — src/join_answer_display_tests.rs::files_written_lists_the_submodules_with_their_step
-- List skipped paths before submodules — src/join_answer_display_tests.rs::files_written_lists_the_skipped_paths_then_the_submodules
+These rows name tests of absorb and of the helpers it calls; none runs through Join::absorb, which is listed under Conditions no test checks.
+
+- Record the actor, time, key and one move from the old request tip to the rewritten tip — src/absorbing/absorb_op_tests.rs::every_field_is_set
+- Fold a replacement into the one commit that last touched its lines, and this test's other rows under absorb — src/absorbing/hunk_home_tests.rs::each_hunk_goes_to_its_one_rewritable_commit_or_is_left_with_why
+- Consider individual hunks for two files, and this test's other rows under absorb — src/absorbing/kind_why_tests.rs::only_two_files_or_two_executable_files_are_not_left_whole
+- Keep the original bytes when no hunks apply — src/absorbing/lines/apply_hunks_tests.rs::apply_hunks_none_is_old
+- Applying all selected changes yields the new bytes — src/absorbing/lines/apply_hunks_tests.rs::apply_hunks_all_is_new
+- Applying only the first hunk leaves the second unchanged — src/absorbing/lines/apply_hunks_tests.rs::apply_hunks_first_of_two
+- Applying only the second hunk leaves the first unchanged — src/absorbing/lines/apply_hunks_tests.rs::apply_hunks_second_of_two
+- Remove only the deleted lines — src/absorbing/lines/apply_hunks_tests.rs::apply_hunks_deletion
+- Append an insertion at end of file — src/absorbing/lines/apply_hunks_tests.rs::apply_hunks_insertion_at_end
+- Preserve an unterminated final line — src/absorbing/lines/apply_hunks_tests.rs::apply_hunks_last_line_without_newline
+- Include a newly added final newline — src/absorbing/lines/apply_hunks_tests.rs::apply_hunks_last_line_gains_newline
+- Base lines have no request owner without later versions — src/absorbing/lines/line_origins_tests.rs::line_origins_no_versions_is_base
+- Inserting lines leaves surviving base lines unowned — src/absorbing/lines/line_origins_tests.rs::line_origins_base_line_keeps_none
+- Track each surviving line across successive versions — src/absorbing/lines/line_origins_tests.rs::line_origins_three_versions
+- Give a replacement to its latest editor — src/absorbing/lines/line_origins_tests.rs::line_origins_replaced_line_takes_later_commit
+- Discard deleted line origins — src/absorbing/lines/line_origins_tests.rs::line_origins_deleted_line_is_gone
+- Attribute recreated lines to the recreating commit — src/absorbing/lines/line_origins_tests.rs::line_origins_deleted_then_recreated
+- Keep numbered commit identities on both sides of an untouched base line — src/absorbing/lines/line_origins_tests.rs::line_origins_numbered_commits
+- Report a replacement at its one-based new line — src/absorbing/lines/new_side_tests.rs::new_side_replace
+- Report the new start and inserted line count — src/absorbing/lines/new_side_tests.rs::new_side_insertion
+- Report deletion at the top as zero start and zero count — src/absorbing/lines/new_side_tests.rs::new_side_deletion_at_top
+- Report an interior deletion after the preceding line with zero count — src/absorbing/lines/new_side_tests.rs::new_side_deletion_in_middle
+- Matching trees pass verification, and this test's other rows under absorb — src/absorbing/mismatch_answer_tests.rs::only_differing_trees_answer_mismatch_with_their_paths
+- Allow text on both sides, and this test's other rows under absorb — src/absorbing/text_why_tests.rs::a_nul_byte_in_the_first_8000_bytes_of_either_side_is_not_text
+- Rewrite the three commits as a chain and report their folds, and this test's other rows under absorb — tests/absorb/main.rs::absorb_rewrites_three_commits_preserving_metadata_and_records_one_op
+- Leave an insertion between distinct owners without moving the request — tests/absorb/main.rs::absorb_leaves_insertion_between_different_commit_origins
+- Retry without a conflicting earlier fix and fold the independent one — tests/absorb/main.rs::absorb_leaves_conflicting_earlier_fix_but_folds_another
+- Return OwnMerge without moving either ref or logging — tests/absorb/main.rs::absorb_refuses_an_own_merge_without_moving_refs_or_logging
+- Never rewrite a commit already held by the zone — tests/absorb/main.rs::absorb_does_not_fold_into_commits_already_in_zone
+- Return RequestMissing for an absent request, and this test's other rows under absorb — tests/absorb/main.rs::absorb_refuses_a_missing_request_or_zone_ref_without_logging
+- Return a replay error for a parentless commit during rewrite — src/absorbing/absorb_tests.rs::absorb_refuses_a_parentless_home_during_rewrite
+- Propagate Git failures during selection, and this test's other rows under absorb — src/absorbing/absorb_tests.rs::absorb_propagates_selection_and_planning_git_failures
+- Propagate a refused operation without reporting a successful fold — tests/absorb/main.rs::absorb_refused_by_the_op_log_moves_no_ref_and_logs_nothing
+
+## Join::check_restore_join_state
+
+These rows name tests of check_restore_join_state and of the helpers it calls; none runs through Join::check_restore_join_state, which is listed under Conditions no test checks.
+
+- Reject a non-resolve operation before reading state — src/restore_refusal_tests.rs::not_a_resolve_op_from_the_record_passes_through_before_any_read_or_step
+- Reject corrupt recorded state before reading the file — src/restore_refusal_tests.rs::recorded_state_corrupt_from_the_record_passes_through_before_any_read_or_step
+- Validate the supplied operation rather than another record — src/restore_refusal_tests.rs::the_record_decider_receives_the_op_passed
+- Read the file once when the decision is Write, and this test's other rows under check_restore_join_state — src/restore_refusal_tests.rs::the_state_file_is_read_exactly_once_for_each_step
+- Propagate StateRead without deciding a restore step — src/restore_refusal_tests.rs::a_state_read_error_passes_through_before_any_step
+- Propagate StateCorrupt without deciding a restore step — src/restore_refusal_tests.rs::a_state_corrupt_error_passes_through_before_any_step
+- Compare the recorded state against an absent file, and this test's other rows under check_restore_join_state — src/restore_refusal_tests.rs::the_step_gets_the_state_read_as_existing_and_the_records_state_as_recorded
+- Name the file that blocks restoration — src/restore_refusal_tests.rs::state_present_is_refused_at_the_path_read
+- Allow a restore that would write — src/restore_refusal_tests.rs::write_is_ok
+- Allow a restore that would change nothing — src/restore_refusal_tests.rs::already_restored_is_ok
+- An absent file permits writing — src/restore_state_step_tests.rs::no_file_is_write
+- An exact match is already restored — src/restore_state_step_tests.rs::a_file_holding_the_recorded_state_is_already_restored
+- Allow replacement of this resolve’s finished state — src/restore_state_step_tests.rs::the_undone_resolves_own_finished_state_is_write
+- Allow replacement with only the final tip saved, and this test's other rows under check_restore_join_state — src/restore_state_step_tests.rs::only_rebased_to_or_only_folder_tree_set_is_write
+- Protect another pause with a different paused commit, and this test's other rows under check_restore_join_state — src/restore_state_step_tests.rs::another_paused_join_is_state_present
+- Protect the finished state of a different join — src/restore_state_step_tests.rs::another_joins_finished_state_is_state_present
+- Ignore stored resolutions only when the cleared state matches the record — src/restore_state_step_tests.rs::a_finished_state_holding_resolutions_is_write_for_the_undone_resolve_only
+- Return Git when the folder’s git directory cannot be located — src/check_restore_join_state_tests.rs::missing_git_directory_is_a_git_error
+
+## Join::join_on_base_with_origin
+
+These rows name tests of join_on_base_with_origin_settling and of the helpers it calls; none runs through Join::join_on_base_with_origin, which is listed under Conditions no test checks.
+
+- Already joined takes priority over replay, and this test's other rows under join_on_base_with_origin_settling — src/decide_base_join_tests.rs::decides_each_rule_in_order
+- Record the zone move before the request move with both original tips — src/zone_request_op_tests.rs::every_field_is_set_with_the_zone_move_first
+- Move only the request when the zone already equals the result — src/zone_request_op_tests.rs::zone_already_at_to_moves_only_the_request
+- Distinct operation IDs give distinct combined move keys — src/zone_request_op_tests.rs::calls_differing_only_in_op_id_have_different_keys
+- Use recorded partners when names are empty and tips unchanged — tests/partner_base/empty_names.rs::empty_names_join_unchanged_recorded_partners
+- Refresh moved recorded partners even when names are empty — tests/partner_base/empty_names.rs::empty_names_rebase_with_moved_recorded_partner
+- Join to the zone with no remerge when names come in another order, and record the base before with partners in record order — tests/partner_base/partner_order.rs::partner_order_reordered_names_zone_join
+- Remerge with the record's partners first in record order, then new ones in caller order — tests/partner_base/partner_remerge_order.rs::partner_remerge_order_keeps_record_order
+- Join own commits to an unchanged zone and move both refs in one operation — tests/partner_base/main.rs::unchanged_base_joins_own_commits_to_zone_in_one_operation
+- Rebase onto the rebuilt base after a partner moves, and this test's other rows under join_on_base_with_origin_settling — tests/partner_base/main.rs::moved_partner_rebases_or_refuses_conflicting_partners
+- Pause a conflicting replay on the rebuilt partner base — tests/partner_base/main.rs::moved_partner_replay_conflict_resolves_with_new_base
+- Drop a set partner that holds own work and is in the zone from the base — tests/partner_base/set_partners.rs::set_partner_holding_own_work_and_in_the_zone_is_dropped_from_the_base
+- Remerge a set request its resolve left on the next named join, and keep the partners at that pause's resolve — tests/partner_base/set_partners.rs::set_request_left_by_its_resolve_remerges_and_its_next_resolve_keeps_the_partners
+- Join only the request's own diff onto the zone, sole parent the zone tip, when its set partner is unmoved — tests/partner_base/set_partners.rs::set_request_partner_unmoved_join_takes_only_own_diff_onto_the_zone
+- Pause a conflicting replay of an unchanged base onto the zone tip without moving a ref — tests/partner_base/main.rs::unchanged_base_resolve_conflicting_on_the_rebuilt_merge_leaves_the_partners
+- Without partners return the plain fast-forward answer — tests/partner_base/main.rs::no_partners_returns_the_plain_join_fast_forward_answer
+- Report the substitution of a zone for a partner holding own work and retain every commit — tests/partner_base/partner_side.rs::join_with_own_work_in_partner_keeps_every_commit
+- Add a named partner to a plain recorded base — tests/partner_base/partner_side.rs::join_with_adds_partner_to_plain_record
+- Record both bases after a partner rebase — tests/partner_base/recorded_base.rs::partner_rebase_records_bases
+- Record both bases after a plain rebase with a known base — tests/partner_base/recorded_base.rs::plain_rebase_records_bases
+- Record both bases after a combined move — tests/partner_base/recorded_base.rs::zone_join_records_bases
+- Use the zone receipt when rebuilding a moved partner and list the settled path — tests/receipts/partners.rs::join_on_base_with_origin_settling_remerges_moved_partner
+- Exclude origin commits and replay only request work — tests/replay_origin/main.rs::join_on_base_with_origin_settling_replays_only_request_commits
+- Do not replay published zone work below the recorded base — tests/replay_range/main.rs::published_zone_commits_below_record_base_are_not_replayed
+- Do not replay fast-forwarded work a second time — tests/replay_range/main.rs::fast_forwarded_request_commits_are_not_replayed_twice
+- Use the merge base when the recorded base is unrelated — tests/replay_range/main.rs::unrelated_record_base_falls_back_to_merge_base
+- Write a compact base followed by an empty partner list, and this test's other rows under join_on_base_with_origin_settling — src/encode_request_base_tests.rs::encode_request_base_writes_base_then_partners_with_no_whitespace
+- Name a missing zone before reading partner sides, and this test's other rows under join_on_base_with_origin_settling — src/join_on_base_with_origin_settling_tests.rs::join_on_base_errors
+
+## Join::make_partner_merge
+
+These rows name tests of make_partner_merge_settling and of the helpers it calls; none runs through Join::make_partner_merge, which is listed under Conditions no test checks.
+
+- Settle a later receipt from the zone and retain other conflicts — src/merge_partner_in_tests.rs::later_conflict_takes_receipts_from_the_zone_and_leaves_other_conflicts
+- Identical inputs give the same partner merge, and this test's other rows under make_partner_merge_settling — tests/partner_base/main.rs::partner_merge_is_deterministic_and_omits_ancestors
+- Report the conflicting partner and files without moving refs or writing state — tests/partner_base/main.rs::partner_merge_conflict_refuses_without_moving_refs_or_writing_state
+- Keep the zone receipt when merging p1 then p2 — tests/receipts/partners.rs::make_partner_merge_zone_then_p1_p2
+- Keep the zone receipt when merging p2 then p1 — tests/receipts/partners.rs::make_partner_merge_zone_then_p2_p1
+- Restore the zone receipt on a later conflict even after a clean first merge — tests/receipts/partners.rs::make_partner_merge_restores_zone_after_clean_first_partner
+- Reject a missing zone tip before inspecting partners, and this test's other rows under make_partner_merge_settling — src/make_partner_merge_settling_tests.rs::make_partner_merge_cases
+
+## Join::overlap
+
+These rows name tests of overlap and of the helpers it calls; none runs through Join::overlap, which is listed under Conditions no test checks.
+
+- No requests give no pairs — src/pair_overlaps_tests.rs::no_requests_give_no_pairs
+- One request gives no pair — src/pair_overlaps_tests.rs::one_request_gives_no_pairs
+- Disjoint changes give no pairs — src/pair_overlaps_tests.rs::two_disjoint_requests_give_no_pairs
+- Return one pair with the shared path — src/pair_overlaps_tests.rs::two_requests_sharing_one_path_give_one_pair_with_that_path
+- Exclude the non-overlapping third request — src/pair_overlaps_tests.rs::of_three_requests_only_the_overlapping_pair_is_listed
+- Emit all three pairs in name order for a shared path — src/pair_overlaps_tests.rs::a_path_changed_by_all_three_gives_three_pairs_in_name_order
+- Exclude requests without changed paths — src/pair_overlaps_tests.rs::a_request_with_no_changed_files_never_appears
+- Sort shared paths and remove duplicates — src/pair_overlaps_tests.rs::shared_paths_come_out_ascending_and_each_once
+- Order a slash before a dash — src/pair_overlaps_tests.rs::a_slash_path_comes_before_a_dash_path_in_path_order
+- Order pair members by name even for reversed input — src/pair_overlaps_tests.rs::input_in_reverse_name_order_gives_the_same_pairs_first_before_second
+- Combine repeated names and never pair them with themselves — src/pair_overlaps_tests.rs::a_repeated_name_is_merged_and_never_paired_with_itself
+- Keep the same pair order for input order 0, 1, 2, 3, and this test's other rows under overlap — src/pair_overlaps_tests.rs::every_order_of_the_input_gives_the_same_answer
+- Return every same-path pair with exact paths independent of request order — tests/overlap/mod.rs::every_same_path_pair_names_the_requests_and_exact_paths_independent_of_input_order
+- Compare each request to its own base — tests/overlap/mod.rs::disjoint_requests_use_each_callers_base_and_empty_or_unchanged_requests_add_no_pair
+- Use the supplied snapshot tip rather than the branch tip — tests/overlap/mod.rs::supplied_snapshot_commit_finds_unsaved_overlap_while_request_branch_tip_does_not
+- Match both ends of a rename including spaces and newlines — tests/overlap/mod.rs::a_rename_overlaps_both_its_old_and_new_path_including_spaces_and_newlines
+- Preserve refs, dirty index, work files and repository files across repeats — tests/overlap/mod.rs::overlap_and_repeat_preserve_all_refs_dirty_index_work_files_and_repository_files
+- Return Git instead of partial results for a missing base, and this test's other rows under overlap — tests/overlap/mod.rs::missing_base_and_missing_tip_are_typed_git_refusals_not_partial_overlap_answers
+
+## Join::overlap_for
+
+These rows name tests of overlap_for and of the helpers it calls; none runs through Join::overlap_for, which is listed under Conditions no test checks.
+
+- Return the named pair with its shared path — src/pair_overlaps_for_tests.rs::one_overlap_gives_that_pair_with_the_shared_path
+- Return no pair for disjoint paths — src/pair_overlaps_for_tests.rs::no_overlap_gives_no_pairs
+- Place the named request first when it sorts first — src/pair_overlaps_for_tests.rs::a_named_request_sorting_first_is_the_first_of_its_pair
+- Place the named request second when it sorts second — src/pair_overlaps_for_tests.rs::a_named_request_sorting_second_is_the_second_of_its_pair
+- Return only the named request’s pairs in order — src/pair_overlaps_for_tests.rs::several_others_give_only_the_named_requests_pairs_in_order
+- Combine repeated entries for the named request — src/pair_overlaps_for_tests.rs::repeated_entries_of_the_named_request_are_merged
+- Combine repeated entries for another request into one pair — src/pair_overlaps_for_tests.rs::repeated_entries_of_another_request_are_merged_into_one_pair
+- An unknown name gives no pairs — src/pair_overlaps_for_tests.rs::a_name_not_among_the_requests_gives_no_pairs
+- Empty input gives no pairs — src/pair_overlaps_for_tests.rs::no_requests_give_no_pairs
+- A named request without changes gives no pairs — src/pair_overlaps_for_tests.rs::a_named_request_with_no_changed_files_gives_no_pairs
+- Exclude unchanged peers — src/pair_overlaps_for_tests.rs::another_request_with_no_changed_files_never_appears
+- Return distinct shared paths in path order with slash before dash — src/pair_overlaps_for_tests.rs::shared_paths_come_out_once_each_in_path_order_slash_before_dash
+- Keep the same named pairs for input order 0, 1, 2, 3, 4, and this test's other rows under overlap_for — src/pair_overlaps_for_tests.rs::every_order_of_the_input_gives_the_same_answer
+- Match filtering all pairs by name with an unchanged peer, and this test's other rows under overlap_for — src/pair_overlaps_for_tests.rs::the_answer_is_pair_overlaps_filtered_to_the_named_request
+- Propagate the first failed changed-files lookup even for an unselected request — src/overlap_for_tests.rs::failed_lookup_for_an_unselected_request_is_reported
+
+## Join::cut_partner_side
+
+These rows name tests of cut_partner_side and of the helpers it calls; none runs through Join::cut_partner_side, which is listed under Conditions no test checks.
+
+- Keep the named request tip even after its zone advances — src/cut_partner_side_tests.rs::named_side_never_follows_the_zone_past_the_request
+- Accept a pin reachable from the exact zone, and this test's other rows under cut_partner_side — src/cut_partner_side_tests.rs::pin_must_be_a_commit_on_an_exact_zone_or_request_branch
+- Return no side without asking git for a ref name, HEAD, or abbreviated pin, and this test's other rows under cut_partner_side — src/cut_partner_side_tests.rs::cut_partner_side_answers_none_for_invalid_and_unknown_pins
+- Report ZoneMissing for an unpinned missing zone — src/cut_partner_side_tests.rs::cut_partner_side_names_an_unpinned_missing_zone
+- Propagate failures listing request refs — src/cut_partner_side_tests.rs::cut_partner_side_propagates_a_request_ref_listing_failure
+
+## Join::partner_side
+
+These rows name tests of partner_side and of the helpers it calls; none runs through Join::partner_side, which is listed under Conditions no test checks.
+
+- Use the zone for a missing branch, and this test's other rows under partner_side — src/decide_partner_side_tests.rs::decides_each_rule_in_order
+- Use the request branch tip for a live partner — tests/partner_base/partner_side.rs::request_branch_tip
+- Report joined or gone when the branch disappears — tests/partner_base/partner_side.rs::request_branch_gone
+- Report joined or gone when the zone holds its tip — tests/partner_base/partner_side.rs::request_branch_joined
+- Explain the zone substitution for own work — tests/partner_base/partner_side.rs::request_branch_holds_own_work
+- At cut keep a branch containing own work — tests/partner_base/partner_side.rs::cut_does_not_apply_own_work_rule
+- Explain the zone substitution for malformed trailers — tests/partner_base/partner_side.rs::request_branch_unreadable
+- At cut keep a branch with unreadable trailers — tests/partner_base/partner_side.rs::cut_does_not_apply_unreadable_rule
+- Use the zone tip for a zone partner — tests/partner_base/partner_side.rs::zone_partner_tip
+- Name a missing partner zone — src/partner_side_tests.rs::partner_side_names_a_missing_zone
+- Propagate a Git error reading trailers rather than treating it as a malformed change ID — src/partner_side_tests.rs::partner_side_propagates_a_trailer_read_failure
+
+## Join::paused_join
+
+These rows name tests of paused_join and of the helpers it calls; none runs through Join::paused_join, which is listed under Conditions no test checks.
+
+- Look for wuji-join.json inside the absolute git directory — src/join_state_path_tests.rs::absolute_git_dir_gets_wuji_join_json_inside_it
+- Preserve a relative git directory — src/join_state_path_tests.rs::relative_git_dir_stays_relative
+- Use the linked worktree’s own state file — src/join_state_path_tests.rs::linked_worktree_git_dir_gets_its_own_file
+- Return None for a missing state file — tests/paused_join.rs::no_state_file_answers_none
+- Return the paused commit and current round’s files — tests/paused_join.rs::a_valid_state_answers_its_commit_and_this_rounds_files
+- Report StateCorrupt and keep malformed state — tests/paused_join.rs::a_corrupt_state_is_state_corrupt_and_kept
+- Report StateRead for non-UTF-8 state — tests/paused_join.rs::a_non_utf8_state_is_state_read
+- Report StateRead for a directory in place of the file — tests/paused_join.rs::a_directory_in_place_of_the_state_is_state_read
+- Distinguish the paused commit from a later request tip — tests/real_join.rs::paused_join_answers_the_paused_commit_and_the_later_request_tip
+- Read the pause produced by a real join — tests/real_join.rs::a_join_paused_on_a_conflict_is_answered_by_paused_join
+- Decode every field of a complete state — src/decode_join_state_tests.rs::hand_written_text_reads_into_every_field
+- Accept empty lists, false and null fields — src/decode_join_state_tests.rs::empty_arrays_false_and_null_read_back
+- Accept state without its trailing newline — src/decode_join_state_tests.rs::the_trailing_newline_is_optional
+- Reject reordered keys — src/decode_join_state_tests.rs::keys_out_of_order_are_refused
+- Reject a missing tree, and this test's other rows under paused_join — src/decode_join_state_tests.rs::a_missing_key_is_refused
+- Require all_files — src/decode_join_state_tests.rs::a_text_missing_all_files_is_refused
+- Require folder_tree — src/decode_join_state_tests.rs::a_text_missing_folder_tree_is_refused
+- Reject a malformed folder tree ID — src/decode_join_state_tests.rs::a_folder_tree_that_is_not_an_object_id_is_refused
+- Reject a short object ID, and this test's other rows under paused_join — src/decode_join_state_tests.rs::a_bad_object_id_is_refused
+- Reject trailing space, and this test's other rows under paused_join — src/decode_join_state_tests.rs::trailing_junk_is_refused
+- Reject a quoted Boolean, and this test's other rows under paused_join — src/decode_join_state_tests.rs::a_boolean_that_is_not_true_or_false_is_refused
+- Reject whitespace between a key and its value, and this test's other rows under paused_join — src/decode_join_state_tests.rs::whitespace_and_malformed_arrays_are_refused
+- Decode escaped slashes, Unicode and surrogate pairs — src/decode_join_state_tests.rs::escapes_encode_join_state_never_writes_are_read_as_json
+- Explain an unknown string escape, and this test's other rows under paused_join — src/decode_join_state_tests.rs::a_string_that_cannot_be_read_is_refused_saying_why
+- Read state without base keys as no base, and this test's other rows under paused_join — src/decode_join_state_tests.rs::the_base_keys_read_into_the_base_and_their_absence_into_none
+- Name the failing byte for a truncated base key, and this test's other rows under paused_join — src/decode_join_state_tests.rs::a_truncated_or_misordered_base_key_is_refused_naming_its_byte
+- Round-trip no current base with no prior base, and this test's other rows under paused_join — src/decode_join_state_tests.rs::encode_join_state_output_reads_back_to_the_state
+- Read the prior base after current base keys, and this test's other rows under paused_join — src/decode_join_state_tests.rs::the_base_before_keys_read_after_the_base_keys_or_alone_and_are_refused_before_them
+- Read resolution pairs without bases, and this test's other rows under paused_join — src/decode_join_state_tests.rs::the_resolutions_key_reads_into_the_list_and_its_absence_into_none
+- Round-trip a single first-time resolution, and this test's other rows under paused_join — src/decode_join_state_tests.rs::encode_join_state_output_with_resolutions_reads_back_to_the_state
+- Reject an empty resolutions array, and this test's other rows under paused_join — src/decode_join_state_tests.rs::an_empty_or_bad_resolutions_array_is_refused
+
+## Join::put_back_resolutions
+
+These rows name tests of put_back_resolutions and of the helpers it calls; none runs through Join::put_back_resolutions, which is listed under Conditions no test checks.
+
+- Leave an already absent key alone, and this test's other rows under put_back_resolutions — src/decide_put_back_tests.rs::decides_each_step_from_the_pair_and_the_entry_now
+- Decode a pair of SHA-1 IDs, and this test's other rows under put_back_resolutions — src/decode_resolution_value_tests.rs::an_encoded_pair_reads_back
+- Read a hand-written resolution value as a key and two blob positions, and this test's other rows under put_back_resolutions — src/decode_resolution_value_tests.rs::a_hand_written_value_reads_into_the_pair
+- Name the corrupt resolution for an empty key, and this test's other rows under put_back_resolutions — src/decode_resolution_value_tests.rs::a_bad_key_or_value_is_refused_naming_the_value
+- Ignore the unrelated value join_state, and this test's other rows under put_back_resolutions — src/decode_resolution_value_tests.rs::another_values_name_is_none
+- Return no pairs for an empty record, and this test's other rows under put_back_resolutions — src/resolution_pairs_of_tests.rs::resolution_pairs_of_decodes_every_resolution_value_in_order
+- Remove a newly recorded entry and do nothing on repeat, and this test's other rows under put_back_resolutions — tests/resolution/put_back.rs::put_back_resolutions_restores_or_keeps_entries_and_repeats
+- Put back both rounds’ resolutions in recorded order, and this test's other rows under put_back_resolutions — tests/resolution/put_back.rs::two_resolve_rounds_record_in_order_and_put_back_both
+- Report StateWrite for a removal failure other than not found, and this test's other rows under put_back_resolutions — src/put_back_resolutions_tests.rs::put_back_errors_and_concurrent_disappearance
+
+## Join::release_partners
+
+These rows name tests of release_partners_settling and of the helpers it calls; none runs through Join::release_partners, which is listed under Conditions no test checks.
+
+- Record a release operation with its key, actor, time, zone side and request move — src/release_op_tests.rs::every_field_is_set
+- Replay own commits onto the first parent and remove partners — tests/partner_base/release.rs::release_with_own_commits
+- Move a request without own commits back to the zone side — tests/partner_base/release.rs::release_without_own_commits
+- Report conflicted files without moving refs — tests/partner_base/release.rs::conflicted_release_moves_nothing
+- Return NotOnPartners without moving refs — tests/partner_base/release.rs::release_without_partners_moves_nothing
+- Take the zone receipt on release and list the settled path — tests/receipts/partners.rs::release_partners_settling_takes_zone_receipt
+- Reject a parentless partner base as RootCommit, and this test's other rows under release_partners_settling — src/release_partners_settling_tests.rs::release_partners_errors
+
+## Join::resolve_on_base
+
+These rows name tests of resolve_on_base_settling and of the helpers it calls; none runs through Join::resolve_on_base, which is listed under Conditions no test checks.
+
+- Return NothingToResolve without state — src/decide_resolve_tests.rs::no_state_is_nothing_to_resolve
+- Finish cleanup when the request already reached the saved tip — src/decide_resolve_tests.rs::rebased_to_with_the_ref_already_there_finishes
+- Report StateStale for a different request tip — src/decide_resolve_tests.rs::ref_moved_elsewhere_is_stale
+- Report StateStale without an actual tip for a missing ref — src/decide_resolve_tests.rs::ref_gone_is_stale_with_no_actual
+- Resume the saved move without reading markers when still at the original tip — src/decide_resolve_tests.rs::rebased_to_with_the_ref_still_at_the_request_tip_rebases_without_reading_markers
+- Write the saved files before checking markers — src/decide_resolve_tests.rs::files_not_written_writes_the_state_tree_and_files_without_reading_markers
+- Report only marked files in their original order — src/decide_resolve_tests.rs::marked_files_are_still_marked_and_only_those_in_order
+- Continue with the caller tree after markers clear — src/decide_resolve_tests.rs::no_marks_left_continues_with_the_callers_tree
+- Propagate a marker read failure — src/decide_resolve_tests.rs::a_marker_read_that_fails_is_returned_as_the_error
+- Refuse a moved request before checking markers — src/decide_resolve_tests.rs::ref_moved_is_stale_without_reading_markers
+- Refuse a saved move if the ref matches neither tip — src/decide_resolve_tests.rs::rebased_to_with_the_ref_elsewhere_is_stale
+- Carry the saved folder tree through cleanup — src/decide_resolve_tests.rs::finish_carries_the_states_saved_folder_tree
+- Carry the saved folder tree through a resumed move — src/decide_resolve_tests.rs::rebase_carries_the_states_saved_folder_tree
+- Start accumulated paths in round order — src/accumulate_paths_tests.rs::no_earlier_paths_gives_the_round_in_order
+- Append new paths after earlier rounds — src/accumulate_paths_tests.rs::disjoint_rounds_keep_earlier_first_then_the_round
+- Do not re-add a path from an earlier round — src/accumulate_paths_tests.rs::a_path_seen_in_an_earlier_round_is_not_added_again
+- Include a repeated path once per accumulated list — src/accumulate_paths_tests.rs::a_repeat_within_the_round_is_listed_once
+- Keep accumulated paths across an empty round — src/accumulate_paths_tests.rs::an_empty_round_leaves_the_earlier_paths
+- Keep earlier conflict paths and append new paths once on another pause — src/after_replay_tests.rs::a_later_round_pause_keeps_the_earlier_paths_then_adds_its_new_ones_once
+- Carry both bases across a pause, and this test's other rows under resolve_on_base_settling — src/after_replay_tests.rs::a_pause_given_a_base_and_a_base_before_keeps_both_and_a_clean_replay_still_rebases
+- Overlay all rounds’ resolved paths on the original request tree — src/resolved_folder_tree_tests.rs::builds_the_old_tips_tree_with_every_rounds_paths_from_the_callers_tree
+- Name a path from an earlier round that became a folder — src/resolved_folder_tree_tests.rs::an_earlier_rounds_path_that_became_a_folder_is_refused_naming_it
+- Keep the saved merge base and partners, and this test's other rows under resolve_on_base_settling — src/state_base_after_tests.rs::the_kept_base_else_onto_with_no_partners
+- Put the resolved work on the partner merge rebuilt over onto and answer that base — tests/partner_base/resolve_keeps_partners.rs::unchanged_resolve_puts_the_resolved_work_on_the_rebuilt_merge
+- Join the zone without the conflict after a resolve that kept the partners — tests/partner_base/resolve_keeps_partners.rs::next_join_with_unchanged_inputs_after_the_resolve_is_zone_joined
+- Remerge onto a partner side moved after the resolve — tests/partner_base/resolve_keeps_partners.rs::partner_moved_after_the_resolve_remerges_onto_its_new_side
+- Answer the paused base without a partner the moved zone holds — tests/partner_base/resolve_keeps_partners.rs::partner_the_moved_zone_holds_is_dropped_and_resolve_answers_the_paused_base
+- Stand on onto and carry the conflicting partner and files when the rebuilt merge conflicts — tests/partner_base/resolve_keeps_partners.rs::rebuilt_merge_conflicting_leaves_the_partners_then_the_named_join_is_partners_conflicted
+- End on onto with no partners when the remerge dropped every partner — tests/partner_base/resolve_keeps_partners.rs::remerge_that_dropped_every_partner_resolves_onto_the_zone_with_none
+- Make no merge and keep the tip for a plain or a moved-case pause — src/resolve_partner_merge_tests.rs::resolve_partner_merge_makes_no_merge_outside_the_unchanged_case
+- Remerge onto a zone tip moved after the resolve — tests/partner_base/resolve_keeps_partners.rs::zone_moved_after_the_resolve_remerges_onto_the_new_zone_tip
+- Finish a resolve killed before or after its final op with the rebuilt merge, recorded once — tests/partner_base/resolve_keeps_partners.rs::resolve_resumed_after_a_kill_answers_the_rebuilt_merge
+- Finish a resumed resolve whose saved tip is on onto without the merge on the rebuilt merge with the partners, and this test's other rows under resolve_on_base_settling — src/resume_rebase_tests.rs::resolve_resuming_a_pre_merge_rebased_to_finishes_on_the_rebuilt_merge
+- Finish on the rebuilt merge with its partners and remove the state file when the saved tip stands on that merge, and this test's other rows under resolve_on_base_settling — src/resume_finish_tests.rs::resume_finish_answers_the_saved_tip_and_the_base_it_stands_on
+- Answer a failed state file removal as its error — src/resume_finish_tests.rs::resume_finish_answers_a_failed_state_removal_as_its_error
+- Record absence for a new resolution, and this test's other rows under resolve_on_base_settling — src/add_resolution_pair_tests.rs::a_key_is_added_or_takes_the_new_after
+- Write ordered zone partners after folder_tree, and this test's other rows under resolve_on_base_settling — src/encode_join_state_tests.rs::a_base_and_its_partners_follow_folder_tree_in_order
+- Write the prior base after folder_tree without a current base, and this test's other rows under resolve_on_base_settling — src/encode_join_state_tests.rs::a_base_before_follows_the_base_keys_or_folder_tree
+- Write resolution strings last with key, before and after, and this test's other rows under resolve_on_base_settling — src/encode_join_state_tests.rs::resolutions_are_written_last_as_key_before_after_strings
+- Write a SHA-1 resolution with exactly one newline, and this test's other rows under resolve_on_base_settling — src/encode_resolution_tests.rs::writes_the_hex_and_one_newline
+- Record a resolution-prefixed key with the two IDs, and this test's other rows under resolve_on_base_settling — src/encode_resolution_value_tests.rs::a_pair_is_its_key_after_the_prefix_and_its_two_blobs
+- Record the saved tree as one folder_tree value — src/folder_tree_values_tests.rs::a_folder_tree_is_one_pair_named_folder_tree
+- Reject a saved rebased_to without folder_tree and name both fields — src/folder_tree_values_tests.rs::no_folder_tree_is_refused_naming_rebased_to_and_folder_tree
+- Record base_before then base_after as encoded request bases — src/base_values_tests.rs::base_values_is_base_before_then_base_after
+- Record the pause without a trailing newline and clear the final tip and folder tree — src/join_state_value_tests.rs::a_rebased_state_is_recorded_with_rebased_to_and_folder_tree_null_and_no_newline
+- Preserve the recorded text when both final fields were already clear — src/join_state_value_tests.rs::a_state_already_without_them_gives_the_same_text
+- Recover the pre-move pause from a finished state, and this test's other rows under resolve_on_base_settling — src/join_state_value_tests.rs::the_value_decodes_to_the_state_with_both_cleared
+- Reject a non-UTF-8 path when recording the pause — src/join_state_value_tests.rs::a_conflicted_path_that_is_not_utf8_is_the_error
+- Exclude resolution pairs from the recorded pause itself — src/join_state_value_tests.rs::a_state_holding_resolutions_is_recorded_without_them
+- Finish a partner replay conflict with its new base — tests/partner_base/main.rs::moved_partner_replay_conflict_resolves_with_new_base
+- Stand on onto and list each partner of the merge with the replay's files when the resolved work conflicts on the rebuilt merge — tests/partner_base/main.rs::unchanged_base_resolve_conflicting_on_the_rebuilt_merge_leaves_the_partners
+- Record both bases after a partner resolve — tests/partner_base/recorded_base.rs::partner_resolve_records_bases
+- Record both bases after a plain resolve — tests/partner_base/recorded_base.rs::plain_resolve_records_bases
+- Record the folder tree on the completed operation — tests/real_join.rs::a_completed_resolve_records_folder_tree_on_its_final_op
+- Use the current run’s matcher on continuation — tests/receipts/resolve.rs::resolve_on_base_settling_uses_current_matcher
+- Leave a later receipt conflicted without a matcher — tests/receipts/resolve.rs::resolve_on_base_settling_without_matcher_conflicts
+- Retry after saving the tip without replaying or moving twice — tests/resolution/interrupted.rs::a_refused_final_op_after_rebased_to_is_saved_repeats_without_replaying_or_moving_twice
+- Finish cleanup on repeat after the ref moved without moving it again — tests/resolution/interrupted.rs::a_failed_state_removal_after_the_ref_moved_finishes_on_repeat_without_another_move
+- Return every round’s resolved paths over the original tip — tests/resolution/folder_trees.rs::two_round_resolution_returns_every_rounds_paths_over_old_tip
+- Keep the pause when an earlier path becomes a directory — tests/resolution/folder_trees.rs::earlier_round_path_becoming_a_folder_refuses_the_final_handoff_and_keeps_the_pause
+- Return the same durable folder tree after final state removal fails — tests/resolution/folder_trees.rs::a_failed_state_removal_after_the_final_two_round_op_repeats_the_same_folder_tree_from_durable_state
+- Refuse missing state without changing history, and this test's other rows under resolve_on_base_settling — tests/resolution/outcomes.rs::missing_corrupt_and_unreadable_state_refuse_without_moving_history
+- Write conflict files on the first run without moving refs, and this test's other rows under resolve_on_base_settling — tests/resolution/outcomes.rs::first_write_repeat_markers_then_clean_resolve_commits_only_conflicted_paths_and_one_op
+- Chain remaining commits from the resolution rather than onto — tests/resolution/outcomes.rs::two_remaining_commits_chain_from_the_resolved_start_not_the_original_onto
+- Save a new pause at a later conflict, and this test's other rows under resolve_on_base_settling — tests/resolution/outcomes.rs::a_later_conflict_saves_new_pause_and_continuing_it_preserves_the_resolved_start
+- Refuse a directory in the caller tree even when marker scanning skipped it — tests/resolution/outcomes.rs::real_directory_marker_skip_still_refuses_a_folder_in_the_callers_tree_before_committing
+- Check onto before using an invalid caller tree — tests/resolution/outcomes.rs::missing_onto_is_named_before_overlay_or_commit_even_with_an_invalid_caller_tree
+- Keep state and local work when the request moves, and this test's other rows under resolve_on_base_settling — tests/resolution/outcomes.rs::changed_or_deleted_request_ref_is_stale_with_state_and_all_local_work_kept
+- Record resolution values from two rounds in order — tests/resolution/put_back.rs::two_resolve_rounds_record_in_order_and_put_back_both
+- Retain resolution values when retrying a refused final operation — tests/resolution/put_back.rs::repeat_after_refused_final_op_keeps_resolution_values
+- Name wuji-join.json when the join state cannot be written — tests/resolution/unusual_paths.rs::resolve_reports_the_unwritable_join_state_path
+- Resolve a path containing quotes, backslashes and escaped controls, and this test's other rows under resolve_on_base_settling — tests/resolution/unusual_paths.rs::real_state_encoding_and_decoding_round_trip_escaped_unicode_and_control_paths_through_resolve
+- Delete the absent version in a delete/modify conflict without reverting unrelated zone work — tests/resolution/unusual_paths.rs::delete_modify_conflict_with_absent_version_is_skipped_then_deleted_without_reverting_unrelated_zone_work
+- Report StateRemove on cleanup failure after moving the ref, and this test's other rows under resolve_on_base_settling — src/resolve_on_base_settling_tests.rs::resolve_reports_ref_read_and_post_move_cleanup_failures
+- Report StateWrite when replacing a resolution entry fails — src/resolve_on_base_settling_tests.rs::resolve_reports_resolution_entry_write_failure
+
+## Join::restore_join_state
+
+These rows name tests of restore_join_state and of the helpers it calls; none runs through Join::restore_join_state, which is listed under Conditions no test checks.
+
+- Read the pause recorded by a completed single-move resolve — src/recorded_join_state_tests.rs::a_resolves_final_op_gives_the_recorded_state
+- Accept a valid recorded state when the move names the new tip, and this test's other rows under restore_join_state — src/recorded_join_state_tests.rs::a_good_op_gives_the_recorded_state_whatever_its_moves_new_value
+- Return NotAResolveOp for another operation kind — src/recorded_join_state_tests.rs::another_kind_is_not_a_resolve_op
+- Reject an intent as unfinished, and this test's other rows under restore_join_state — src/recorded_join_state_tests.rs::an_intent_or_failed_op_is_not_a_resolve_op
+- Reject an operation with two moves, and this test's other rows under restore_join_state — src/recorded_join_state_tests.rs::two_moves_or_none_is_not_a_resolve_op
+- Reject a record without values — src/recorded_join_state_tests.rs::no_values_is_not_a_resolve_op
+- Reject a lone folder_tree value — src/recorded_join_state_tests.rs::a_plain_joins_op_with_only_folder_tree_is_not_a_resolve_op
+- Use the first recorded join_state — src/recorded_join_state_tests.rs::the_first_of_two_join_state_values_is_taken
+- Report the decoder’s reason for corrupt recorded state — src/recorded_join_state_tests.rs::a_value_that_does_not_decode_is_corrupt_with_the_decoders_reason
+- Reject recorded state containing a final tip, and this test's other rows under restore_join_state — src/recorded_join_state_tests.rs::a_recorded_rebased_to_or_folder_tree_is_corrupt
+- Reject resolution pairs embedded in the recorded pause — src/recorded_join_state_tests.rs::a_recorded_state_with_resolutions_is_corrupt
+- Require the recorded request ref to match the move — src/recorded_join_state_tests.rs::a_recorded_request_ref_other_than_the_moved_ref_is_corrupt
+- Reject an old tip different from the paused request tip, and this test's other rows under restore_join_state — src/recorded_join_state_tests.rs::a_move_not_from_the_recorded_request_tip_is_corrupt
+- Return RestoreStale when the ref has moved elsewhere — src/decide_restore_tests.rs::a_request_ref_elsewhere_is_stale
+- Return RestoreStale without an actual tip when the ref is gone — src/decide_restore_tests.rs::a_request_ref_gone_is_stale_with_no_actual
+- A moved or absent request takes priority over the exact pause, and this test's other rows under restore_join_state — src/decide_restore_tests.rs::stale_wins_over_every_existing_file
+- Write the recorded pause when no file exists — src/decide_restore_tests.rs::no_file_is_write
+- Return AlreadyRestored for an exact match — src/decide_restore_tests.rs::a_file_holding_the_recorded_state_is_already_restored
+- Overwrite the undone resolve’s own finished state — src/decide_restore_tests.rs::the_undone_resolves_own_finished_state_is_overwritten
+- Allow replacement with only rebased_to set, and this test's other rows under restore_join_state — src/decide_restore_tests.rs::only_rebased_to_or_only_folder_tree_set_is_still_the_same_join
+- Return StatePresent for a different commit, and this test's other rows under restore_join_state — src/decide_restore_tests.rs::another_paused_join_is_state_present
+- Protect another join’s completed state — src/decide_restore_tests.rs::a_finished_state_of_another_join_is_state_present
+- Return Git on request ref lookup failure, and this test's other rows under restore_join_state — src/restore_join_state_tests.rs::restore_refuses_lookup_read_corrupt_and_write_failures
 
 ## Tests no condition names
 
@@ -965,3 +1229,16 @@
 - Join::replay_range_start_with_origin: Answer as replay_range_start_with_origin (owner join: no join_ops case, SPEC-api wave 4 real only; replay_range_start_with_origin's own tests)
 - Join::read_marked_files: Answer as read_marked_files (owner join: no join_ops case, SPEC-api wave 4; read_marked_files' own tests)
 - Join::write_conflicted_files: Answer as write_conflicted_files (owner join: no join_ops case, SPEC-api wave 4 real only; write_conflicted_files' own tests)
+- Join::absorb: Answer as absorb with the log Join holds (owner join: no join_ops case, SPEC-api wave 5; absorb's own tests)
+- Join::check_restore_join_state: Answer as check_restore_join_state (owner join: no join_ops case, SPEC-api wave 5; check_restore_join_state's own tests)
+- Join::join_on_base_with_origin: Answer as join_on_base_with_origin_settling with the log Join holds (owner join: no join_ops case, SPEC-api wave 5; join_on_base_with_origin_settling's own tests)
+- Join::make_partner_merge: Answer as make_partner_merge_settling (owner join: no join_ops case, SPEC-api wave 5; make_partner_merge_settling's own tests)
+- Join::overlap: Answer as overlap (owner join: no join_ops case, SPEC-api wave 5; overlap's own tests)
+- Join::overlap_for: Answer as overlap_for (owner join: no join_ops case, SPEC-api wave 5; overlap_for's own tests)
+- Join::cut_partner_side: Answer as cut_partner_side (owner join: no join_ops case, SPEC-api wave 5; cut_partner_side's own tests)
+- Join::partner_side: Answer as partner_side (owner join: no join_ops case, SPEC-api wave 5; partner_side's own tests)
+- Join::paused_join: Answer as paused_join (owner join: no join_ops case, SPEC-api wave 5; paused_join's own tests)
+- Join::put_back_resolutions: Answer as put_back_resolutions (owner join: no join_ops case, SPEC-api wave 5; put_back_resolutions' own tests)
+- Join::release_partners: Answer as release_partners_settling with the log Join holds (owner join: no join_ops case, SPEC-api wave 5; release_partners_settling's own tests)
+- Join::resolve_on_base: Answer as resolve_on_base_settling with the log Join holds (owner join: no join_ops case, SPEC-api wave 5; resolve_on_base_settling's own tests)
+- Join::restore_join_state: Answer as restore_join_state (owner join: no join_ops case, SPEC-api wave 5; restore_join_state's own tests)

@@ -1,11 +1,10 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use join::{JoinAnswer, PausedJoin};
+use wuji_types::{JoinAnswer, PausedJoin, Oid, OpPhase, Person, Receipts, RefUpdate, UpdateRefsOutcome};
 use oplog_memory::LogMemory;
 use std::{path::{Path, PathBuf}, sync::Arc};
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
-use wuji_types::{Oid, OpPhase, Person, Receipts, RefUpdate, UpdateRefsOutcome};
 
 const ZONE: &str = "zit-zone";
 const ZONE_REF: &str = "refs/heads/zone/zit-zone";

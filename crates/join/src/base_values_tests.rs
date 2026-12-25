@@ -1,9 +1,7 @@
 // codechi:test rit
 
 use crate::base_values::base_values;
-use crate::partner::Partner;
-use crate::request_base::RequestBase;
-use wuji_types::Oid;
+use wuji_types::{Partner, RequestBase, Oid};
 
 #[test]
 fn base_values_is_base_before_then_base_after() {

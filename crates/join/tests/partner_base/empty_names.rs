@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::support::*;
-use join::{BaseJoinAnswer, RecordedBase, RequestBase};
+use wuji_types::{BaseJoinAnswer, OpBase, RequestBase};
 use oplog_memory::LogMemory;
 use wuji_api::{GitObjects, GitRefs};
 
@@ -19,7 +19,7 @@ fn empty_names_join_unchanged_recorded_partners() {
     assert_eq!(s.f.git.read_ref(ZONE_REF).unwrap(), Some(to.clone()));
     assert_eq!(s.f.git.read_ref(REAL_REQUEST_REF).unwrap(), Some(to.clone()));
     assert_eq!(s.f.git.commit_info(&to).unwrap().parents, vec![s.zone.clone()]);
-    assert_eq!(join::recorded_base(&done(&log, "join-zone-request")), RecordedBase::Recorded {
+    assert_eq!(wuji_types::recorded_base(&done(&log, "join-zone-request")), OpBase::Recorded {
         before: s.base, after: RequestBase { base: s.zone, partners: vec![] },
     });
 }

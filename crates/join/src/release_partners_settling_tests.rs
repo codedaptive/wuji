@@ -1,12 +1,12 @@
 // codechi:test zut
 use super::cut_partner_side_tests::set_ref;
 use super::replay_commit_tests::commit;
-use crate::{release_partners_settling, Partner, RequestBase};
+use wuji_types::{Partner, RequestBase, GitError, JoinError, JoinRunError, OplogError, Receipts};
+use crate::release_partners_settling;
 use git_memory::GitMemory;
 use oplog_memory::LogMemory;
 use system_memory::Memory;
 use wuji_api::GitRefs;
-use wuji_types::{GitError, JoinError, JoinRunError, OplogError, Receipts};
 
 #[test]
 fn release_partners_errors() {
@@ -31,7 +31,7 @@ fn release_partners_errors() {
             log.fail_once("apply_with_values", OplogError::StepRefused { why: "release refused".into() });
         }
         let result = release_partners_settling(
-            &git, &log, &Memory::new(), "join", "refs/heads/request/one", &base, "actor", &Receipts(&|_| false),
+            &git, &log, &Memory::new(), "refs/heads/request/one", &base, "actor", &Receipts(&|_| false),
         );
         match case {
             "root base" => assert!(matches!(result, Err(JoinRunError::Replay(JoinError::RootCommit(id)))

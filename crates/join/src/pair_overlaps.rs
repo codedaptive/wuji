@@ -1,6 +1,6 @@
 //! pair_overlaps: the overlapping pairs among requests' changed files. pair_overlaps_tests covers each rule.
 
-use crate::OverlapPair;
+use wuji_types::OverlapPair;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 

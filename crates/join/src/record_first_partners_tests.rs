@@ -1,7 +1,6 @@
 // codechi:test zut
-use crate::partner::Partner;
+use wuji_types::{Partner, Oid};
 use crate::record_first_partners::record_first_partners;
-use wuji_types::Oid;
 
 fn partner(zone: &str, request: Option<&str>, tip: &str) -> Partner {
     Partner { zone: zone.into(), request: request.map(String::from), tip: Oid::parse(tip).unwrap() }

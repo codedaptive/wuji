@@ -1,8 +1,7 @@
 use crate::base_join_decision::BaseJoinDecision;
 use crate::base_join_read::BaseJoinRead;
 use crate::decide_base_join::decide_base_join;
-use crate::partner::Partner;
-use wuji_types::Oid;
+use wuji_types::{Partner, Oid};
 
 const ZONE: &str = "1111111111111111111111111111111111111111";
 const OLD_ZONE: &str = "2222222222222222222222222222222222222222";

@@ -2,8 +2,7 @@ use wuji_api::LogOps;
 use crate::base_values::base_values;
 use crate::op_applied::op_applied;
 use crate::rebase_op::rebase_op;
-use crate::{BaseJoinAnswer, RequestBase};
-use wuji_types::{JoinRunError, Oid};
+use wuji_types::{BaseJoinAnswer, RequestBase, JoinRunError, Oid};
 
 pub(crate) fn rebased<L: ?Sized + LogOps>(
     log: &L,

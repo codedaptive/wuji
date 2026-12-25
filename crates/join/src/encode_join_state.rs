@@ -1,9 +1,8 @@
 use crate::encode_resolution_value::encode_resolution_value;
 use crate::join_state::JoinState;
-use crate::request_base::RequestBase;
+use wuji_types::{RequestBase, write_json_string, Oid};
 use crate::resolution_pair::ResolutionPair;
 use crate::write_partners::write_partners;
-use wuji_types::{write_json_string, Oid};
 use std::fmt::Write;
 use std::path::PathBuf;
 

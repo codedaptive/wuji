@@ -2,12 +2,10 @@
 
 use crate::encode_join_state::encode_join_state;
 use crate::join_state::JoinState;
-use crate::partner::Partner;
-use crate::request_base::RequestBase;
+use wuji_types::{Partner, RequestBase, Oid};
 use crate::resolution_pair::ResolutionPair;
 use crate::not_unicode_path::not_unicode_path;
 use std::path::PathBuf;
-use wuji_types::Oid;
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()

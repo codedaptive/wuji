@@ -1,14 +1,18 @@
 // codechi:test zut
 use crate::test_git::{commit::commit, none::none, oid::oid, set_ref::set_ref, test_git};
-use crate::{JoinMemory, JoinMemoryAnswer as Answer};
+use crate::{JoinCall, JoinMemory, JoinMemoryAnswer as Answer};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use wuji_api::JoinOps;
 use wuji_types::{
-    JoinError, MappedCommit, MappedReplay, MarkedFile, MergeTreeOutcome, Oid, Receipts, ReplayResult, Settled,
+    AbsorbAnswer, BaseJoinAnswer, BaseJoinWith, JoinAnswer, JoinError, Joining, MappedCommit, MappedReplay, MarkedFile,
+    MergeTreeOutcome, Oid, OpPhase, OpRecord, OpenRequest, OverlapPair, Partner, PartnerMerge, PartnerName, PartnerSide,
+    PausedJoin, Receipts, ReleaseAnswer, ReplayResult, RequestBase, ResolutionsPutBack, ResolvedBase, RestoredJoin,
+    Settled, ValuedRecord,
 };
 
 const TOPIC: &str = "refs/heads/topic";
+const REQUEST: &str = "refs/heads/request";
 
 fn mapped(source: &Oid, replayed: &Oid) -> Settled<MappedReplay> {
     let mapped = vec![MappedCommit { source: source.clone(), replayed: replayed.clone() }];
@@ -147,4 +151,197 @@ fn no_answer_left_panics_naming_the_method() {
     for Row { name, expected, call } in rows {
         assert_eq!(panic_message(call), expected, "{name}");
     }
+}
+
+fn op(op_id: &str) -> ValuedRecord {
+    let record = OpRecord {
+        op_id: op_id.into(), key: "k".into(), kind: "join".into(), actor: "bob".into(), reason: "r".into(), at: 1,
+        phase: OpPhase::Done, moves: vec![], result: None,
+    };
+    ValuedRecord { record, values: vec![("state".into(), "s".into())] }
+}
+
+fn base_on(partner_zone: &str) -> RequestBase {
+    let partner = Partner { zone: partner_zone.into(), request: None, tip: oid("2") };
+    RequestBase { base: oid("1"), partners: vec![partner] }
+}
+
+fn name(zone: &str) -> PartnerName {
+    PartnerName { zone: zone.into(), request: Some("wo".into()) }
+}
+
+fn open(name: &str) -> OpenRequest {
+    OpenRequest { name: name.into(), base: oid("1"), tip: oid("2") }
+}
+
+fn pair(path: &str) -> Vec<OverlapPair> {
+    vec![OverlapPair { first: "a".into(), second: "b".into(), paths: vec![path.into()] }]
+}
+
+fn paused(file: &str) -> PausedJoin {
+    PausedJoin { commit: oid("7"), request_tip: oid("8"), files: vec![file.into()] }
+}
+
+#[test]
+fn absorb() {
+    let git = test_git();
+    let join = JoinMemory::new(&git);
+    join.set_answer(Answer::Absorb(Ok(AbsorbAnswer::OwnMerge { commit: oid("9") })));
+    let answer = join.absorb("land", REQUEST, &oid("1"), &oid("2"), &["p.txt".to_string()], "bob").unwrap();
+    assert_eq!(answer, AbsorbAnswer::OwnMerge { commit: oid("9") });
+    let expected = JoinCall::Absorb {
+        zone: "land".into(), request_ref: "refs/heads/request".into(), base: oid("1"), tree: oid("2"),
+        paths: vec!["p.txt".into()], actor: "bob".into(),
+    };
+    assert_eq!(join.calls(), [expected]);
+}
+
+#[test]
+fn check_restore_join_state() {
+    let git = test_git();
+    let join = JoinMemory::new(&git);
+    join.set_answer(Answer::CheckRestoreJoinState(Ok(())));
+    join.check_restore_join_state(Path::new("folder"), &op("op-1")).unwrap();
+    assert_eq!(join.calls(), [JoinCall::CheckRestoreJoinState { folder: "folder".into(), op: op("op-1") }]);
+}
+
+#[test]
+fn join_on_base_with_origin() {
+    let (git, r) = (test_git(), Receipts(&none));
+    let join = JoinMemory::new(&git);
+    let answer = BaseJoinAnswer::PartnersConflicted { zone: "land".into(), files: vec!["c.txt".into()] };
+    let joined = Settled { answer: BaseJoinWith { answer, as_zone: vec![] }, settled: vec![PathBuf::from("s.txt")] };
+    join.set_answer(Answer::JoinOnBaseWithOrigin(Ok(joined.clone())));
+    let folder = Path::new("folder");
+    let answered = join
+        .join_on_base_with_origin(folder, "join", REQUEST, &base_on("land"), Some(&oid("3")), &[name("land")], "bob", &r)
+        .unwrap();
+    assert_eq!(answered, joined);
+    let expected = JoinCall::JoinOnBaseWithOrigin {
+        folder: "folder".into(), zone: "join".into(), request_ref: "refs/heads/request".into(), base: base_on("land"),
+        origin_tip: Some(oid("3")), names: vec![name("land")], actor: "bob".into(),
+    };
+    assert_eq!(join.calls(), [expected]);
+}
+
+#[test]
+fn make_partner_merge() {
+    let (git, r) = (test_git(), Receipts(&none));
+    let join = JoinMemory::new(&git);
+    let merged = Settled { answer: PartnerMerge::Merged(base_on("land")), settled: vec![PathBuf::from("s.txt")] };
+    let conflicted = PartnerMerge::Conflicted { zone: "land".into(), files: vec!["c.txt".into()] };
+    let conflicted = Settled { answer: conflicted, settled: vec![] };
+    let partner = Partner { zone: "land".into(), request: Some("wo".into()), tip: oid("4") };
+    let rows = [("partners", vec![partner], merged), ("no_partners", vec![], conflicted)];
+    for (label, partners, set) in rows {
+        join.set_answer(Answer::MakePartnerMerge(Ok(set.clone())));
+        assert_eq!(join.make_partner_merge(&oid("3"), &partners, &r), Ok(set), "{label}");
+        let expected = JoinCall::MakePartnerMerge { zone_tip: oid("3"), partners };
+        assert_eq!(join.calls().last(), Some(&expected), "{label}");
+    }
+}
+
+#[test]
+fn overlap() {
+    let git = test_git();
+    let join = JoinMemory::new(&git);
+    join.set_answer(Answer::OverlapFor(Ok(pair("other.txt"))));
+    join.set_answer(Answer::Overlap(Ok(pair("o.txt"))));
+    assert_eq!(join.overlap(&[open("a"), open("b")]), Ok(pair("o.txt")));
+    assert_eq!(join.calls(), [JoinCall::Overlap { requests: vec![open("a"), open("b")] }]);
+}
+
+#[test]
+fn overlap_for() {
+    let git = test_git();
+    let join = JoinMemory::new(&git);
+    join.set_answer(Answer::Overlap(Ok(pair("other.txt"))));
+    join.set_answer(Answer::OverlapFor(Ok(pair("o.txt"))));
+    assert_eq!(join.overlap_for(&[open("a"), open("b")], "b"), Ok(pair("o.txt")));
+    let expected = JoinCall::OverlapFor { requests: vec![open("a"), open("b")], name: "b".into() };
+    assert_eq!(join.calls(), [expected]);
+}
+
+#[test]
+fn cut_partner_side() {
+    let git = test_git();
+    let join = JoinMemory::new(&git);
+    let side = PartnerSide { tip: oid("5"), as_zone: Some("why".into()) };
+    let rows = [("pin_not_an_oid", Some("not-an-oid"), Some(side)), ("no_pin", None, None)];
+    for (label, pin, set) in rows {
+        join.set_answer(Answer::CutPartnerSide(Ok(set.clone())));
+        assert_eq!(join.cut_partner_side(&name("land"), pin).unwrap(), set, "{label}");
+    }
+    let expected = [
+        JoinCall::CutPartnerSide { name: name("land"), pin: Some("not-an-oid".into()) },
+        JoinCall::CutPartnerSide { name: name("land"), pin: None },
+    ];
+    assert_eq!(join.calls(), expected);
+}
+
+#[test]
+fn partner_side() {
+    let git = test_git();
+    let join = JoinMemory::new(&git);
+    let side = PartnerSide { tip: oid("5"), as_zone: None };
+    let joining = Joining { zone: "join".into(), request: "wo".into(), zone_tip: oid("6") };
+    join.set_answer(Answer::PartnerSide(Ok(side.clone())));
+    assert_eq!(join.partner_side(&name("land"), Some(&joining)).unwrap(), side);
+    assert_eq!(join.calls(), [JoinCall::PartnerSide { partner: name("land"), joining: Some(joining) }]);
+}
+
+#[test]
+fn paused_join() {
+    let git = test_git();
+    let join = JoinMemory::new(&git);
+    join.set_answer(Answer::PausedJoin(Ok(Some(paused("c.txt")))));
+    assert_eq!(join.paused_join(Path::new("git-dir")).unwrap(), Some(paused("c.txt")));
+    assert_eq!(join.calls(), [JoinCall::PausedJoin { git_dir: "git-dir".into() }]);
+}
+
+#[test]
+fn put_back_resolutions() {
+    let git = test_git();
+    let join = JoinMemory::new(&git);
+    let put_back = ResolutionsPutBack { put_back: vec!["p".into()], kept: vec!["k".into()] };
+    join.set_answer(Answer::PutBackResolutions(Ok(put_back.clone())));
+    assert_eq!(join.put_back_resolutions(&op("op-2")).unwrap(), put_back);
+    assert_eq!(join.calls(), [JoinCall::PutBackResolutions { op: op("op-2") }]);
+}
+
+#[test]
+fn release_partners() {
+    let (git, r) = (test_git(), Receipts(&none));
+    let join = JoinMemory::new(&git);
+    let released = ReleaseAnswer::Released { from: oid("3"), to: oid("4"), base: base_on("folders") };
+    let released = Settled { answer: released, settled: vec![PathBuf::from("s.txt")] };
+    join.set_answer(Answer::ReleasePartners(Ok(released.clone())));
+    assert_eq!(join.release_partners(REQUEST, &base_on("land"), "bob", &r).unwrap(), released);
+    let expected = JoinCall::ReleasePartners {
+        request_ref: "refs/heads/request".into(), base: base_on("land"), actor: "bob".into(),
+    };
+    assert_eq!(join.calls(), [expected]);
+}
+
+#[test]
+fn resolve_on_base() {
+    let (git, r) = (test_git(), Receipts(&none));
+    let join = JoinMemory::new(&git);
+    let joined = JoinAnswer::Joined { zone_ref: "refs/heads/zone".into(), request_tip: oid("5") };
+    let base = ResolvedBase { base: base_on("land"), left_partners: vec![] };
+    let resolved = Settled { answer: (joined, Some(base)), settled: vec![PathBuf::from("s.txt")] };
+    join.set_answer(Answer::ResolveOnBase(Ok(resolved.clone())));
+    assert_eq!(join.resolve_on_base(Path::new("folder"), &oid("2"), "bob", &r).unwrap(), resolved);
+    let expected = JoinCall::ResolveOnBase { folder: "folder".into(), tree: oid("2"), actor: "bob".into() };
+    assert_eq!(join.calls(), [expected]);
+}
+
+#[test]
+fn restore_join_state() {
+    let git = test_git();
+    let join = JoinMemory::new(&git);
+    let restored = RestoredJoin::Restored { state: "state".into(), paused: paused("c.txt") };
+    join.set_answer(Answer::RestoreJoinState(Ok(restored.clone())));
+    assert_eq!(join.restore_join_state(Path::new("folder"), &op("op-3")).unwrap(), restored);
+    assert_eq!(join.calls(), [JoinCall::RestoreJoinState { folder: "folder".into(), op: op("op-3") }]);
 }

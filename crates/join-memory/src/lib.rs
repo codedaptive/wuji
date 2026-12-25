@@ -1,3 +1,4 @@
+mod answer_picker;
 mod impl_join_ops;
 #[cfg(test)]
 mod impl_join_ops_tests;
@@ -18,6 +19,7 @@ mod join_memory_set_answer;
 mod join_memory_set_answer_tests;
 mod join_memory_take;
 mod join_state;
+mod record_then_take;
 #[cfg(test)]
 mod test_git;
 

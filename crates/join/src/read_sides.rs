@@ -1,6 +1,6 @@
 use wuji_api::{GitRefs, GitObjects, GitHistory};
-use crate::{partner_side, AsZone, Joining, Partner, PartnerName};
-use wuji_types::{JoinRunError, Oid};
+use wuji_types::{AsZone, Joining, Partner, PartnerName, JoinRunError, Oid};
+use crate::partner_side;
 
 pub(crate) fn read_sides<G: ?Sized + GitRefs + GitObjects + GitHistory>(
     git: &G,

@@ -71,3 +71,55 @@ Setter and reader names: set_answer, calls.
 
 - Answer the next answer set for write_conflicted_files — src/impl_join_ops_tests.rs::answered_only_from_what_the_test_set
 - Panic naming write_conflicted_files when none is left — src/impl_join_ops_tests.rs::no_answer_left_panics_naming_the_method["write_conflicted_files"]
+
+## JoinOps::absorb (JoinMemory)
+
+- Record the call and answer the next answer set for absorb — src/impl_join_ops_tests.rs::absorb
+
+## JoinOps::check_restore_join_state (JoinMemory)
+
+- Record the call and answer the next answer set for check_restore_join_state — src/impl_join_ops_tests.rs::check_restore_join_state
+
+## JoinOps::join_on_base_with_origin (JoinMemory)
+
+- Record the call, receipts excepted, and answer the next answer set for join_on_base_with_origin — src/impl_join_ops_tests.rs::join_on_base_with_origin
+
+## JoinOps::make_partner_merge (JoinMemory)
+
+- Record the call, receipts excepted, and answer the next answer set for make_partner_merge, with or without partners — src/impl_join_ops_tests.rs::make_partner_merge
+
+## JoinOps::overlap (JoinMemory)
+
+- Record the call and answer the next answer set for overlap, not one set for overlap_for — src/impl_join_ops_tests.rs::overlap
+
+## JoinOps::overlap_for (JoinMemory)
+
+- Record the call and answer the next answer set for overlap_for, not one set for overlap — src/impl_join_ops_tests.rs::overlap_for
+
+## JoinOps::cut_partner_side (JoinMemory)
+
+- Record the call with the pin as given, an oid or not, and answer the next answer set for cut_partner_side — src/impl_join_ops_tests.rs::cut_partner_side
+
+## JoinOps::partner_side (JoinMemory)
+
+- Record the call and answer the next answer set for partner_side — src/impl_join_ops_tests.rs::partner_side
+
+## JoinOps::paused_join (JoinMemory)
+
+- Record the call and answer the next answer set for paused_join — src/impl_join_ops_tests.rs::paused_join
+
+## JoinOps::put_back_resolutions (JoinMemory)
+
+- Record the call and answer the next answer set for put_back_resolutions — src/impl_join_ops_tests.rs::put_back_resolutions
+
+## JoinOps::release_partners (JoinMemory)
+
+- Record the call, receipts excepted, and answer the next answer set for release_partners — src/impl_join_ops_tests.rs::release_partners
+
+## JoinOps::resolve_on_base (JoinMemory)
+
+- Record the call, receipts excepted, and answer the next answer set for resolve_on_base — src/impl_join_ops_tests.rs::resolve_on_base
+
+## JoinOps::restore_join_state (JoinMemory)
+
+- Record the call and answer the next answer set for restore_join_state — src/impl_join_ops_tests.rs::restore_join_state

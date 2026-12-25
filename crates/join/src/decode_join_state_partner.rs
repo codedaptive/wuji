@@ -5,7 +5,7 @@ use crate::decode_join_state_id::decode_join_state_id;
 use crate::decode_join_state_key::decode_join_state_key;
 use crate::decode_join_state_literal::decode_join_state_literal;
 use crate::decode_join_state_string::decode_join_state_string;
-use crate::partner::Partner;
+use wuji_types::Partner;
 
 /// Exactly `{"zone":<string>,"tip":"<hex>"}`, with `"request":<string>` between zone and tip for a request partner.
 pub(crate) fn decode_join_state_partner(body: &str, at: usize) -> Result<(Partner, usize), String> {

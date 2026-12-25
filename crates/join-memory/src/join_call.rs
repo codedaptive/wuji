@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use wuji_types::{MergeTreeOutcome, Oid};
+use wuji_types::{Joining, MergeTreeOutcome, Oid, OpenRequest, Partner, PartnerName, RequestBase, ValuedRecord};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum JoinCall {
@@ -11,4 +11,25 @@ pub enum JoinCall {
     SettleReceipts { onto: Oid, outcome: MergeTreeOutcome },
     ReadMarkedFiles { folder: PathBuf, files: Vec<PathBuf> },
     WriteConflictedFiles { folder: PathBuf, tree: Oid, files: Vec<PathBuf> },
+    Absorb { zone: String, request_ref: String, base: Oid, tree: Oid, paths: Vec<String>, actor: String },
+    CheckRestoreJoinState { folder: PathBuf, op: ValuedRecord },
+    JoinOnBaseWithOrigin {
+        folder: PathBuf,
+        zone: String,
+        request_ref: String,
+        base: RequestBase,
+        origin_tip: Option<Oid>,
+        names: Vec<PartnerName>,
+        actor: String,
+    },
+    MakePartnerMerge { zone_tip: Oid, partners: Vec<Partner> },
+    Overlap { requests: Vec<OpenRequest> },
+    OverlapFor { requests: Vec<OpenRequest>, name: String },
+    CutPartnerSide { name: PartnerName, pin: Option<String> },
+    PartnerSide { partner: PartnerName, joining: Option<Joining> },
+    PausedJoin { git_dir: PathBuf },
+    PutBackResolutions { op: ValuedRecord },
+    ReleasePartners { request_ref: String, base: RequestBase, actor: String },
+    ResolveOnBase { folder: PathBuf, tree: Oid, actor: String },
+    RestoreJoinState { folder: PathBuf, op: ValuedRecord },
 }

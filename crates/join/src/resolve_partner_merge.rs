@@ -5,8 +5,7 @@ use crate::make_partner_merge_settling::make_partner_merge_settling;
 use crate::remembering::Remembering;
 use crate::replay_fallback::replay_fallback;
 use crate::state_base_after::state_base_after;
-use crate::{LeftPartner, PartnerMerge, ResolvedBase};
-use wuji_types::{JoinRunError, Oid, Receipts, ReplayResult, Settled};
+use wuji_types::{LeftPartner, PartnerMerge, ResolvedBase, JoinRunError, Oid, Receipts, ReplayResult, Settled};
 
 pub(crate) fn resolve_partner_merge<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory>(
     git: &G,

@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::support::*;
-use join::{BaseJoinAnswer, PartnerName, RecordedBase, RequestBase};
+use wuji_types::{BaseJoinAnswer, PartnerName, OpBase, RequestBase};
 use oplog_memory::LogMemory;
 use wuji_api::{GitObjects, GitRefs};
 
@@ -27,8 +27,8 @@ fn partner_order_reordered_names_zone_join() {
     assert_eq!(info.parents, vec![s.zone.clone()]);
     assert_eq!(info.tree, s.f.tree(&[("shared", b"base\n"), ("zone", b"own\n")]));
     let before = RequestBase { base: s.base.base.clone(), partners: vec![partner("p1", &s.p1), partner("p2", &p2)] };
-    assert_eq!(join::recorded_base(&done(&log, "join-zone-request")),
-        RecordedBase::Recorded { before, after: RequestBase { base: s.zone.clone(), partners: vec![] } });
+    assert_eq!(wuji_types::recorded_base(&done(&log, "join-zone-request")),
+        OpBase::Recorded { before, after: RequestBase { base: s.zone.clone(), partners: vec![] } });
 }
 
 #[test]

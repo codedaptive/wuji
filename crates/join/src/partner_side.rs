@@ -1,7 +1,6 @@
 use wuji_api::{GitRefs, GitObjects, GitHistory};
 use crate::decide_partner_side::decide_partner_side;
-use crate::{Joining, PartnerName, PartnerSide};
-use wuji_types::{pick_wuji_trailers, JoinRunError, Oid, WujiTrailers};
+use wuji_types::{Joining, PartnerName, PartnerSide, pick_wuji_trailers, JoinRunError, Oid, WujiTrailers};
 
 pub fn partner_side<G: ?Sized + GitRefs + GitObjects + GitHistory>(git: &G, partner: &PartnerName, joining: Option<&Joining>) -> Result<PartnerSide, JoinRunError> {
     let Some(joining) = joining else {

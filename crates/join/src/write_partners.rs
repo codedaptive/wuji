@@ -2,8 +2,7 @@
 //! No sibling test: encode_request_base_tests and encode_join_state_tests check its text through their encoders,
 //! its two callers.
 
-use crate::partner::Partner;
-use wuji_types::write_json_string;
+use wuji_types::{Partner, write_json_string};
 use std::fmt::Write;
 
 /// Appends `[{"zone":<string>,"tip":"<hex>"},...]` to `out` with no whitespace, the partners in order. A request
