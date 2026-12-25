@@ -126,7 +126,7 @@ fn guard_land_and_publish_through_the_binary_pass_the_installed_hooks() {
     for record in origin {
         assert_eq!(record.moves, vec![RefMove { refname: "refs/heads/main".into(), old: Some(g.f.base.clone()), new: g.new.clone() }]);
     }
-    let records = oplog::read_marked_log(&g.f.common).unwrap().records;
+    let records = oplog::read_marked_log_in(oplog_files::Files::at(&g.f.common).store()).unwrap().records;
     let push: Vec<_> = records.iter().filter(|r| r.record.kind == "publish-push").collect();
     assert_eq!(push.len(), 2); assert_eq!(push[0].record.phase, OpPhase::Intent); assert_eq!(push[1].record.phase, OpPhase::Done);
     for marked in push { assert_eq!(marked.remote.as_deref(), Some("origin")); }

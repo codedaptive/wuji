@@ -22,11 +22,11 @@ fn remove_drop_reports_folder_lock_wait() {
                 .and_then(|entry| entry.admin_dir).unwrap();
             let id = admin_dir.file_name().and_then(|name| name.to_str()).unwrap();
             let holder = wuji_types::LockRecord {
-                pid: std::process::id(), host: oplog::host_name().unwrap(),
+                pid: std::process::id(), host: oplog_files::host_name().unwrap(),
                 key: "remove-drop-folder-id-holder".into(), start: None, since: 456,
             };
-            let held = oplog::acquire_lock(
-                &f.common, &wuji_types::LockName::Folder(id.to_owned()), &holder, &oplog::KillPidProbe,
+            let held = oplog::acquire_lock_in(
+                oplog_files::Files::at(&f.common).store(), &wuji_types::LockName::Folder(id.to_owned()), &holder,
             ).unwrap();
             let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
             command.current_dir(&f.repo.path).env_clear().envs(CHILD_ENV)
@@ -38,7 +38,7 @@ fn remove_drop_reports_folder_lock_wait() {
             if json_output { command.arg("--json"); }
             command.args(["--actor", "harness", "folder", "remove", f.request.to_str().unwrap(), "--drop"]);
             let output = command.output().unwrap();
-            oplog::release_lock(&held).unwrap();
+            oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
             let stderr = output.stderr.clone();
             let expected = if bound == "0" { String::new() } else {
                 format!("waiting for folder-{id} held by pid {} on {} for op {} since {} (unix seconds)\n",

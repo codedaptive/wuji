@@ -1,4 +1,3 @@
-use oplog::undo;
 use snapshot::snapshot_folder;
 use wuji_api::LogOps;
 use wuji_system::System;
@@ -34,8 +33,8 @@ pub(super) fn reverse_and_step<L: LogOps>(
         return Err(refusal);
     }
     let caller = undo_caller(target, &context.actor);
-    let outcome = undo(&run.git, &run.folder.common, &scope, &caller, &context.protected)
-        .map_err(|error| undo_error_report(&error))?;
+    let outcome =
+        log.undo(&scope, &caller, &context.protected).map_err(|error| undo_error_report(&error))?;
     let (report, undo_op) = match outcome {
         ApplyOutcome::Done(done) => (undo_report(target, &done.op_id, &kept.commit, step), done.op_id),
         ApplyOutcome::Repeated(done) => (already_undone_report(&done.op_id, &target.op_id, step), done.op_id),

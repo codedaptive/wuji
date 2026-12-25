@@ -25,7 +25,7 @@ fn a_live_holder_lock_is_busy_and_the_state_is_kept() {
     let f = initialized();
     let lock = f.common.join("wuji/locks/folder-ghost.lock");
     fs::create_dir_all(lock.parent().unwrap()).unwrap();
-    fs::write(&lock, format!("pid={}\nhost={}\nkey=ghost\nsince=0\n", std::process::id(), oplog::host_name().unwrap())).unwrap();
+    fs::write(&lock, format!("pid={}\nhost={}\nkey=ghost\nsince=0\n", std::process::id(), oplog_files::host_name().unwrap())).unwrap();
     let report = run(&f, f.git.repo(), &["uninit"], "uninit", 4, "busy");
     assert!(report.lines().contains(lock.to_str().unwrap()));
     assert!(f.common.join("wuji/config.json").exists());

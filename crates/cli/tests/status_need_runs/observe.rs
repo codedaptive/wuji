@@ -1,7 +1,7 @@
 use crate::{json::{check, Report}, support::*};
 use std::{fs, path::{Path, PathBuf}};
 use std::time::Duration;
-use wuji_api::GitRepo;
+use wuji_api::{GitRepo, LogOps};
 
 pub fn record_path(f: &Fixture, folder: &Path) -> PathBuf {
     folders::record::record_path(&f.git.git_dir(folder).unwrap())
@@ -12,7 +12,7 @@ pub fn before(f: &Fixture, folder: &Path) -> Vec<Option<Vec<u8>>> {
     vec![
         Some(raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"])),
         fs::read(dir.join("index")).ok(), fs::read(dir.join("index.lock")).ok(),
-        fs::read(record_path(f, folder)).ok(), fs::read(oplog::oplog_path(&f.common)).ok(),
+        fs::read(record_path(f, folder)).ok(), fs::read(oplog_files::oplog_path(&f.common)).ok(),
         fs::read(dir.join("wuji-join.json")).ok(), fs::read(folder.join("src/file")).ok(),
         fs::read(f.common.join("wuji/config.json")).ok(),
     ]
@@ -31,9 +31,9 @@ pub fn status_at(f: &Fixture, folder: &Path, outcome: &str) -> Report {
 
 pub fn peer(f: &Fixture, name: &str, paths: &[String]) -> PathBuf {
     let folder = f.root.join(name);
-    oplog::recover(&f.git, &f.common).unwrap();
-    let files = oplog::Files::at(&f.common);
+    let files = oplog_files::Files::at(&f.common);
     let log = oplog::Log::new(&f.git, files.store());
+    log.recover().unwrap();
     folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "core", name, paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
     folder
 }

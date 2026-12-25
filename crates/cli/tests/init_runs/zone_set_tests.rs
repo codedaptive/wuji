@@ -2,7 +2,6 @@
 
 use std::fs;
 
-use oplog::KillPidProbe;
 use wuji_api::GitRepo;
 use wuji_types::{JsonValue, LockName, LockRecord};
 use crate::{json::{self, Value}, support::{Fixture, ZoneConfig}};
@@ -61,13 +60,13 @@ fn zone_set_cases() {
             let before = fs::read_to_string(&path).unwrap();
             let before_count = f.records().len();
             let lock = if case.name == "busy" {
-                let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "zone-set-held".into(), since: 1700000000 };
-                Some(oplog::acquire_lock(&f.common, &LockName::Folders, &holder, &KillPidProbe).unwrap())
+                let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "zone-set-held".into(), since: 1700000000 };
+                Some(oplog::acquire_lock_in(oplog_files::Files::at(&f.common).store(), &LockName::Folders, &holder).unwrap())
             } else { None };
             let mut args = vec!["--json", "--actor", "test", "zone", "set"];
             args.extend_from_slice(case.args);
             let output = f.command(f.git.repo(), &args).env("WUJI_FOLDERS_WAIT_SECS", "0").output().unwrap();
-            if let Some(lock) = lock { oplog::release_lock(&lock).unwrap(); }
+            if let Some(lock) = lock { oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap(); }
             let report = json::check(output, "zone", case.exit, case.outcome);
             let after = fs::read_to_string(&path).unwrap();
             assert_eq!(f.records().len(), before_count, "{}", case.name);

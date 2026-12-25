@@ -1,7 +1,6 @@
 // codechi:test rit
 use crate::{evidence::Guarded, json::check, support::{raw, set_identity, write_fixture_rule, ZONE}};
 use gitio::Git;
-use oplog::{oplog_path, read_op_log};
 use std::{fs, path::Path};
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{Oid, OpPhase};
@@ -58,7 +57,7 @@ impl Batch {
 
     fn received_once(&self, origin: &Git) {
         self.publish(origin);
-        let log = read_op_log(&origin.common_dir().unwrap()).unwrap();
+        let log = oplog::read_op_log_in(oplog_files::Files::at(&origin.common_dir().unwrap()).store()).unwrap();
         let done = |kind: &str| log.records.iter().filter(|r| r.phase == OpPhase::Done && r.kind == kind).collect::<Vec<_>>();
         let received = done("publish-received");
         assert_eq!(received.len(), 1);
@@ -82,7 +81,7 @@ fn guarded_batch_installs_the_records_and_moves_main_once() {
 fn missing_origin_name_leaves_both_repositories_unchanged() {
     let batch = Batch::landed();
     let origin = batch.guarded_origin("release", false);
-    let log = oplog_path(&origin.common_dir().unwrap());
+    let log = oplog_files::oplog_path(&origin.common_dir().unwrap());
     let landing = batch.clone.h.f.common.join("wuji/landing.json");
     let snapshot = || (batch.clone.observe(), fs::read(&landing).unwrap(), raw(&origin, &["for-each-ref"]), fs::read(&log).ok());
     let before = snapshot();
@@ -133,5 +132,5 @@ fn repeat_after_incoming_push_finishes_once() {
 fn plain_bare_origin_receives_branch_and_evidence_without_an_op_log() {
     let batch = Batch::landed();
     batch.publish(&Git::new(&batch.clone.h.bare));
-    assert!(!oplog_path(&batch.clone.h.bare).exists());
+    assert!(!oplog_files::oplog_path(&batch.clone.h.bare).exists());
 }

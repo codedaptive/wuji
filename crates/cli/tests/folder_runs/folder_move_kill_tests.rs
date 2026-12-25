@@ -67,7 +67,7 @@ fn a_keep_killed_after_its_folder_read_tree_is_already_done_on_a_plain_repeat() 
     let observe = || (
         raw_git(&fx.repo.path, &["for-each-ref", "--format=%(refname) %(objectname)"], &RawGitOpts::default()).stdout,
         raw_git(&fx.request, &["ls-files", "--stage"], &RawGitOpts::default()).stdout,
-        fs::read(oplog::oplog_path(&fx.common)).unwrap(),
+        fs::read(oplog_files::oplog_path(&fx.common)).unwrap(),
         fs::read(fx.request.join("src/a/a.txt")).unwrap(),
     );
     let state = observe();

@@ -58,6 +58,31 @@ fn relative_chain_runs_from_bare_git_dir() {
 }
 
 #[test]
+fn relative_chain_in_bare_linked_admin_reports_toplevel_failure() {
+    let (f, git, bin) = bare();
+    let linked = f.root.join("linked");
+    raw(&git, &["-c", &format!("core.hooksPath={}", f.root.join("no-hooks").display()),
+        "worktree", "add", "--detach", linked.to_str().unwrap(), f.base.as_str()]);
+    let admin = git.repo().join("worktrees/linked");
+    for base in [git.repo(), admin.as_path()] {
+        let chain = base.join("own-hooks");
+        fs::create_dir(&chain).unwrap();
+        script(&chain.join("post-commit"), b"#!/bin/sh\nprintf ran > marker\n");
+    }
+    set_chain(git.repo(), "own-hooks");
+    let output = Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(&admin)
+        .args(["guard-hook", "post-commit"]).env_clear().envs(CHILD_ENV).env("PATH", path_with_first(&bin))
+        .env("HOME", &f.root).env("USERPROFILE", &f.root).env("TMPDIR", &f.tmp.0)
+        .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0).output().unwrap();
+    assert_eq!(output.status.code(), Some(5), "{output:?}");
+    let text = format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    assert!(text.contains("this operation must be run in a work tree"), "{output:?}");
+    assert!(!text.contains("could not read the worktree top"), "{output:?}");
+    assert!(!admin.join("marker").exists());
+    assert!(!git.repo().join("marker").exists());
+}
+
+#[test]
 fn absolute_chain_runs_on_bare_ref_update() {
     let (f, git, bin) = bare();
     let chain = f.root.join("own-hooks");

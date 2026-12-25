@@ -2,7 +2,6 @@
 //! Joins the `ccwuji land` binary command with Land, Folders, Gitio and Oplog; shell refusals use real locks/config.
 use super::fixture::Landing;
 use crate::support::raw;
-use oplog::KillPidProbe;
 use wuji_api::GitObjects;
 use wuji_types::{LockName, LockRecord};
 
@@ -68,8 +67,8 @@ fn another_zone_lands_in_the_batch_and_a_change_id_is_usage_not_a_landing() {
 #[test]
 fn live_land_lock_prevents_all_five_verbs_and_identifies_its_real_holder() {
     let s = Landing::new(true);
-    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "land-flow-held-land".into(), since: 1700000000 };
-    let lock = oplog::acquire_lock(&s.f.common, &LockName::Land, &holder, &KillPidProbe).unwrap();
+    let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "land-flow-held-land".into(), since: 1700000000 };
+    let lock = oplog::acquire_lock_in(oplog_files::Files::at(&s.f.common).store(), &LockName::Land, &holder).unwrap();
     let before = s.observe();
     for verb in ["land", "would-merge", "back-out", "publish", "withdraw"] {
         let word = match verb {
@@ -82,7 +81,7 @@ fn live_land_lock_prevents_all_five_verbs_and_identifies_its_real_holder() {
         assert_eq!(r.text("holder_key"), holder.key); assert_eq!(r.number("since"), holder.since);
         assert_eq!(s.observe(), before);
     }
-    oplog::release_lock(&lock).unwrap();
+    oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap();
     s.run("would-merge", Some(s.squash.commit.as_str()), 0, "merges");
 }
 

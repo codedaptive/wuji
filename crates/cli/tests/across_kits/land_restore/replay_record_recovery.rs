@@ -5,6 +5,7 @@ use crate::land_restore::{owed_ops::{locked, raw, refs}, support::{commit, git_o
 use gitio::Git;
 use std::path::Path;
 use oplog::OpCaller;
+use wuji_api::LogOps;
 use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_types::{
     ApplyOutcome, BatchLandAnswer, Oid, OpPhase, OpRecord, PublishAnswer, Receipts, RefMove, Squash, SquashAnswer,
@@ -39,7 +40,7 @@ fn published(f: &Fixture, squash: &Squash) -> Oid {
 }
 
 fn done_after_publish(f: &Fixture) -> Vec<OpRecord> {
-    oplog::read_op_log(&f.common).unwrap().records.into_iter()
+    oplog::read_op_log_in(oplog_files::Files::at(&f.common).store()).unwrap().records.into_iter()
         .filter(|r| r.kind == "after-publish" && r.phase == OpPhase::Done).collect()
 }
 
@@ -117,14 +118,13 @@ fn caller(kind: &str) -> OpCaller {
 #[test]
 fn rit_after_publish_consumed_record_and_zone_are_restored_by_oplog_undo() {
     let p = Consumed::new();
-    let answer = locked(&p.f, || oplog::undo(&p.f.git, &p.f.common, &[ZONE.into()], &caller("undo"), &[]));
+    let answer = locked(&p.f, || oplog::Log::new(&p.f.git, oplog_files::Files::at(&p.f.common).store()).undo(&[ZONE.into()], &caller("undo"), &[]));
     p.restored(answer, "undo");
 }
 
 #[test]
 fn rit_after_publish_consumed_record_and_zone_are_restored_to_the_replay_op() {
     let p = Consumed::new();
-    let answer = locked(&p.f, || oplog::restore(&p.f.git, &p.f.common, &p.replay_op,
-        &[ZONE.into(), p.record.clone()], &caller("restore"), &[]));
+    let answer = locked(&p.f, || oplog::Log::new(&p.f.git, oplog_files::Files::at(&p.f.common).store()).restore(&p.replay_op, &[ZONE.into(), p.record.clone()], &caller("restore"), &[]));
     p.restored(answer, "restore");
 }

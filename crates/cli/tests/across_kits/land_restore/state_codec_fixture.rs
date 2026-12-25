@@ -33,7 +33,7 @@ impl State {
     }
     pub(super) fn observe(&self) -> (Vec<u8>, Option<Vec<u8>>) {
         (git_out(self.f.git.repo(), &["for-each-ref", "--format=%(refname) %(objectname)"], None),
-            fs::read(oplog::oplog_path(&self.f.common)).ok())
+            fs::read(oplog_files::oplog_path(&self.f.common)).ok())
     }
     pub(super) fn write_via_land(&mut self) {
         let answer = locked(&self.f, || with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &refs(), &self.squash, "state-rit", Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done));
@@ -74,7 +74,7 @@ impl State {
             assert_eq!(self.f.git.read_ref(zone_ref).unwrap(), None);
             assert_eq!(self.f.git.read_ref("refs/wuji/squash/decoy").unwrap(), Some(self.squash.commit.clone()));
             assert!(!self.path.exists());
-            assert!(oplog::read_op_log(&self.f.common).unwrap().records.iter().all(|r| r.kind != "publish-push"));
+            assert!(oplog::read_op_log_in(oplog_files::Files::at(&self.f.common).store()).unwrap().records.iter().all(|r| r.kind != "publish-push"));
         }
     }
     pub(super) fn refusal(&self, text: &str) -> String {

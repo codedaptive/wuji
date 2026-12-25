@@ -21,7 +21,7 @@ fn no_config_clears_dead_locks_only_when_nothing_is_left() {
         let state = f.common.join("wuji");
         let lock = state.join("locks/folder-ghost.lock");
         fs::create_dir_all(lock.parent().unwrap()).unwrap();
-        fs::write(&lock, format!("pid={pid}\nhost={}\nkey=ghost\nsince=0\n", oplog::host_name().unwrap())).unwrap();
+        fs::write(&lock, format!("pid={pid}\nhost={}\nkey=ghost\nsince=0\n", oplog_files::host_name().unwrap())).unwrap();
         run(&f, f.git.repo(), &["uninit"], "uninit", exit, outcome);
         assert_eq!(lock.exists(), left, "{name}: lock presence");
         assert_eq!(state.exists(), left, "{name}: state presence");

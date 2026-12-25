@@ -3,8 +3,7 @@ use std::{fs, path::Path};
 
 use crate::{json, require_none_rule::require_none_rule, support::{raw, with_land_log, Fixture, ZONE}};
 use gitio::Git;
-use oplog::KillPidProbe;
-use wuji_api::{GitRefs, GitRepo};
+use wuji_api::{GitRefs, GitRepo, LogOps};
 use wuji_system::System;
 use wuji_types::{LandRefs, LockName, Oid, SquashAnswer};
 
@@ -77,8 +76,8 @@ fn hotfix_landing_in_flight_stays() {
     let zone = commit(&f, &f.base, "src/zone");
     raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-    oplog::with_lock(&f.git, &f.common, &LockName::Land, "setup", &KillPidProbe, || {
-        oplog::recover(&f.git, &f.common).unwrap();
+    crate::support::with_op_log(&f.git, &f.common, |log| log.with_lock(&LockName::Land, "setup", || {
+        log.recover().unwrap();
         let none = &wuji_types::Receipts(&|_: &Path| false);
         with_land_log(&f.git, |log| {
             let join = join::Join::new(&f.git, log, &System);
@@ -86,7 +85,7 @@ fn hotfix_landing_in_flight_stays() {
             land::land_batch_checked_settling(&f.git, log, &join, &System, &refs, &squash, "setup", Some(&require_none_rule()), none).unwrap();
         });
         Ok::<_, std::io::Error>(())
-    }).unwrap();
+    })).unwrap();
     let integration = f.git.read_ref(INTEGRATION).unwrap();
     let state = fs::read(f.common.join("wuji/landing.json")).unwrap();
     let tip = commit(&f, &f.base, "src/hotfix");

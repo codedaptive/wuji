@@ -3,7 +3,7 @@ use crate::support::with_land_log;
 use wuji_system::System;
 use crate::land_restore::support::{Fixture, CHANGE_ID};
 use std::path::Path;
-use oplog::KillPidProbe;
+use wuji_api::LogOps;
 use wuji_api::GitObjects;
 use wuji_types::{LandRefs, LockName, Receipts, SquashAnswer, SquashError};
 
@@ -11,8 +11,8 @@ use wuji_types::{LandRefs, LockName, Receipts, SquashAnswer, SquashError};
 fn rit_squash_writes_change_id_zone_and_squash_of_in_that_exact_order_without_a_request_trailer() {
     let f = Fixture::new();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-    let answer = oplog::with_lock(&f.git, &f.common, &LockName::Land, "land-rit-trailer-order", &KillPidProbe, || {
-        oplog::recover(&f.git, &f.common).map_err(SquashError::Oplog)?;
+    let answer = oplog::Log::new(&f.git, oplog_files::Files::at(&f.common).store()).with_lock(&LockName::Land, "land-rit-trailer-order", || {
+        crate::support::with_op_log(&f.git, &f.common, |log| log.recover()).map_err(SquashError::Oplog)?;
         with_land_log(&f.git, |log| land::squash_with_commit_hooks_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &refs, "core", "land-rit", None, &Receipts(&|_: &Path| false))).map(|settled| settled.answer)
     }).unwrap();
     let SquashAnswer::Made(made) = answer else { panic!("fixture must write a new squash commit: {answer:?}") };
@@ -31,7 +31,7 @@ fn rit_squash_writes_change_id_zone_and_squash_of_in_that_exact_order_without_a_
         ("Wuji-Zone".into(), "core".into()),
         ("Wuji-Squash-Of".into(), f.source.to_string()),
     ]);
-    let read = oplog::read_wuji_trailers(&f.git, &info.message).unwrap();
+    let read = wuji_types::pick_wuji_trailers(&wuji_api::GitObjects::trailers(&f.git, &info.message).unwrap()).unwrap();
     assert_eq!(read.change_id.unwrap().as_str(), CHANGE_ID); assert_eq!(read.zone.as_deref(), Some("core"));
     assert_eq!(read.request, None);
 }

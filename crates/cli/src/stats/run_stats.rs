@@ -2,8 +2,8 @@ use wuji_system::System;
 use std::path::Path;
 
 use gitio::Git;
-use oplog::{read_marked_log, unix_now};
-use wuji_api::GitRepo;
+use oplog_files::unix_now;
+use wuji_api::{GitRepo, LogOps};
 use wuji_types::OpRecord;
 
 use super::{
@@ -17,6 +17,7 @@ use crate::config_toml::read_merge_toml;
 use crate::folder::unknown_zone_report;
 use verbs::report::{failure_report, Report};
 use crate::shell::ShellContext;
+use crate::with_op_log;
 
 pub fn run_stats(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
@@ -62,7 +63,7 @@ fn need_stats(git: &Git, common: &Path, zone: Option<String>) -> Result<NeedStat
         Some(zone) => vec![zone],
         None => config.zones.keys().cloned().collect(),
     };
-    let ops: Vec<OpRecord> = match read_marked_log(common) {
+    let ops: Vec<OpRecord> = match with_op_log(git, common, |log| log.read_marked_log()) {
         Ok(log) => log.records.into_iter().map(|marked| marked.record).collect(),
         Err(error) => return Err(failure_report("stats", &error.to_string())),
     };

@@ -168,7 +168,7 @@ fn disk_unknown_reason_for_unbranchable_request_record_is_cli_text() {
     let changed = original.replace("\"request\":\"task\"", "\"request\":\"has space\"");
     assert_eq!(folders::record::decode_folder_record(&changed).unwrap().request.as_deref(), Some("has space"));
     std::fs::write(path, changed).unwrap();
-    let files = oplog::Files::at(&w.s.f.common);
+    let files = oplog_files::Files::at(&w.s.f.common);
     let log = oplog::Log::new(&w.s.f.git, files.store());
     let listed = folders::disk(&w.s.f.git, &System, log.unix_now(), 0, &[], &[], &[]).unwrap();
     assert!(listed.folders.iter().any(|f| f.path == w.s.f.request && f.record.request.as_deref() == Some("has space")));

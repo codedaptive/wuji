@@ -1,6 +1,5 @@
 // codechi:test rit
 use crate::support::*;
-use oplog::KillPidProbe;
 use std::fs;
 use wuji_api::GitRefs;
 use wuji_types::{LockName, LockRecord, Op, OpPhase, RefMove};
@@ -9,9 +8,10 @@ use wuji_types::{LockName, LockRecord, Op, OpPhase, RefMove};
 fn live_join_lock_refuses_join_and_save_with_exact_holder_and_no_act() {
     for verb in ["join", "save"] {
         let f = Fixture::new(); f.write("src/file", b"would be saved if act ran\n");
-        let holder = LockRecord { start: None, pid: std::process::id(), host: oplog::host_name().unwrap(), key: "validation-live-holder".into(), since: 123 };
+        let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "validation-live-holder".into(), since: 123 };
         crate::support::join_wait(&f.common, 0);
-        let held = oplog::acquire_lock(&f.common, &LockName::Join("core".into()), &holder, &KillPidProbe).unwrap();
+        let files = oplog_files::Files::at(&f.common);
+        let held = oplog::acquire_lock_in(files.store(), &LockName::Join("core".into()), &holder).unwrap();
         let lock_bytes = fs::read(f.lock_path()).unwrap(); let before = f.observe();
         let args = if verb == "save" { vec!["--json", "save", "Must not run"] } else { vec!["--json", "join"] };
         let busy = f.report(&args, verb, 4, "busy");
@@ -19,7 +19,7 @@ fn live_join_lock_refuses_join_and_save_with_exact_holder_and_no_act() {
         assert_eq!(busy.text("holder_key"), "validation-live-holder"); assert_eq!(busy.number("since"), 123);
         assert!(busy.lines().contains("nothing ran")); assert_eq!(f.observe(), before);
         assert_eq!(fs::read(f.lock_path()).unwrap(), lock_bytes); assert_eq!(f.git.read_ref(SNAP).unwrap(), None);
-        oplog::release_lock(&held).unwrap(); assert!(!f.lock_path().exists());
+        oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap(); assert!(!f.lock_path().exists());
     }
 }
 
@@ -30,7 +30,8 @@ fn open_intent_is_recovered_before_snapshot_act_and_the_lock_is_released() {
         let op = Op { op_id: "validation-open-intent".into(), key: "validation-open-key".into(), kind: "validation-recovery".into(),
             actor: "recovery-fixture".into(), reason: "prove recover precedes the verb".into(), at: 100,
             moves: vec![RefMove { refname: "refs/checkpoints/recovery".into(), old: None, new: f.base.clone() }] };
-        oplog::append_op_record(&f.common, &oplog::intent_record(&op)).unwrap();
+        let files = oplog_files::Files::at(&f.common);
+        oplog::append_op_record_in(files.store(), &oplog::intent_record(&op)).unwrap();
         if moved { raw(&f.git, &["update-ref", "refs/checkpoints/recovery", f.base.as_str()]); }
         let report = f.report(&["--json", "join"], "join", 0, "joined"); assert!(!report.flag("saved_written"));
         let records = f.records();
@@ -38,7 +39,7 @@ fn open_intent_is_recovered_before_snapshot_act_and_the_lock_is_released() {
         assert_eq!(records[start + 1].op_id, "validation-open-intent");
         assert_eq!(records[start + 1].phase, if moved { OpPhase::Done } else { OpPhase::Failed });
         assert_eq!(records[start + 2].kind, "snapshot", "recover closes BEFORE any act writes its snapshot");
-        assert_eq!(oplog::open_intent(&f.common, "validation-open-intent").unwrap(), None);
+        assert_eq!(oplog::open_intent_in(files.store(), "validation-open-intent").unwrap(), None);
         assert_eq!(f.git.read_ref("refs/checkpoints/recovery").unwrap(), if moved { Some(f.base.clone()) } else { None });
         assert!(!f.lock_path().exists());
     }
@@ -46,7 +47,7 @@ fn open_intent_is_recovered_before_snapshot_act_and_the_lock_is_released() {
 
 #[test]
 fn unreadable_oplog_is_exit_five_naming_path_without_act_and_releases_lock() {
-    let f = Fixture::new(); let path = oplog::oplog_path(&f.common);
+    let f = Fixture::new(); let path = oplog_files::oplog_path(&f.common);
     fs::remove_file(&path).unwrap(); fs::create_dir(&path).unwrap();
     let report = f.report(&["--json", "join"], "join", 5, "failed");
     assert!(report.lines().contains(path.to_str().unwrap())); assert_eq!(f.head(), f.base);
@@ -57,7 +58,7 @@ fn unreadable_oplog_is_exit_five_naming_path_without_act_and_releases_lock() {
 
 #[test]
 fn absent_oplog_means_no_pending_move_and_join_can_initialize_the_snapshot() {
-    let f = Fixture::new(); fs::remove_file(oplog::oplog_path(&f.common)).unwrap();
+    let f = Fixture::new(); fs::remove_file(oplog_files::oplog_path(&f.common)).unwrap();
     let report = f.report(&["--json", "join"], "join", 0, "joined");
     assert!(report.is_null("finished_move_from")); assert!(report.is_null("finished_move_to"));
     assert_eq!(f.head(), f.base); assert_eq!(f.records().len(), 2);

@@ -8,7 +8,7 @@ use wuji_system::System;
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::FolderSetup;
 use gitio::Git;
-use wuji_api::{GitRefs, GitRepo};
+use wuji_api::{GitRefs, GitRepo, LogOps};
 use wuji_types::{Oid, OpRecord, SweepEstimate, TRYSNAP_REF_PREFIX};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 #[cfg(unix)]
@@ -58,13 +58,13 @@ impl Fixture {
         let request = repo.path.join("request-folder");
         let dir = repo.path.join("tries");
         let paths: Vec<String> = vec!["src/a".into(), "Cargo.toml".into()];
-        oplog::recover(&git, &common).unwrap();
-        let files = oplog::Files::at(&common);
+        let files = oplog_files::Files::at(&common);
         let log = oplog::Log::new(&git, files.store());
+        log.recover().unwrap();
         folders::make_request_folder_waiting(&setup(&git, &request), &log, "core", "task", &paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         save(&repo.path, &tmp.0, &request, "Start the task");
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
-        oplog::recover(&git, &common).unwrap();
+        log.recover().unwrap();
         folders::make_attempts_waiting(&setup(&git, &dir), &log, "core", "task", &paths, 2, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
         let mut tips = Vec::new();
         let mut trysnaps = Vec::new();
@@ -143,7 +143,7 @@ pub(crate) fn text(output: &Output) -> String {
 }
 
 pub(crate) fn ops(common: &Path) -> Vec<OpRecord> {
-    oplog::read_op_log(common).unwrap().records
+    oplog::read_op_log_in(oplog_files::Files::at(common).store()).unwrap().records
 }
 
 #[cfg(unix)]

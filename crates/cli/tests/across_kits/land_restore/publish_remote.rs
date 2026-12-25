@@ -111,7 +111,7 @@ fn publishes_into_guarded_origin() {
     assert_eq!(fx.remote.read_ref(MAIN).unwrap().unwrap(), new);
     assert_eq!(fx.remote.read_ref(&name).unwrap().unwrap(), evidence);
     assert!(fx.remote.list_refs("refs/wuji/incoming/").unwrap().is_empty());
-    let records = oplog::read_op_log(&common).unwrap().records;
+    let records = oplog::read_op_log_in(oplog_files::Files::at(&common).store()).unwrap().records;
     let done = |kind: &str| records.iter().filter(|r| r.kind == kind && r.phase == OpPhase::Done).collect::<Vec<_>>();
     let fetched = done("evidence-fetched");
     assert_eq!(fetched.len(), 1);
