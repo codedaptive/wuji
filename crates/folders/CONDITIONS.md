@@ -1524,7 +1524,7 @@
 - sweep_build: Sum bytes across removed directories saturating at u64::MAX
 - sweep_build: Return Git if listing worktrees or finding a worktree's git directory fails
 - sweep_build: Stop before deleting anything if a folder record cannot be read or decoded
-- sweep_build: Return Io naming the failing path before any deletion if measuring a folder fails
+- sweep_build: Skip a present folder it cannot measure, name it in unreadable, and sweep the rest
 - sweep_build: Report Io at the build path if inspecting it fails for a reason other than absence
 - sweep_build: Stop on a failed directory removal with Io naming the build path
 - sweep_refs: Pick a closed trysnap with a nonempty nonnumeric final component
