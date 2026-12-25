@@ -918,11 +918,15 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
   - It can mark paths in a folder's index unmerged. status_paths then answers them in `conflicted`, index_tree
     answers `IndexTreeError::Unmerged` naming them, and folder_move_with_receipts fails with a GitError before it moves
     or takes in anything, as gitio answers git's failure on an unmerged index (SPEC-gitio).
+  - It can plant a nested pin in a folder: `plant_nested_pin(folder, path, commit)` records a gitlink at `path`
+    pinned at `commit`, and replaces any pin already at that path. nested_pins then answers that folder's pins in
+    byte order of their paths, as gitio answers the gitlinks git lists.
   - None of these is part of the contract surface: no contract case calls one as the thing it tests. A GitFolder
-    contract case may use the ignored and unmerged marks as its setup. Each side then reaches the same state its
-    own way: on gitio, git really conflicts and reads a real ignore file; on git-memory, the marks. The case asserts
-    only GitFolder's answers: status_paths' `conflicted`, index_tree's `Unmerged`, and what is left out for an
-    ignored path.
+    contract case may use the ignored, unmerged and nested-pin marks as its setup. Each side then reaches the same
+    state its own way: on gitio, git really conflicts, reads a real ignore file and holds a real gitlink (planted
+    with `update-index --cacheinfo 160000`); on git-memory, the marks. The case asserts only GitFolder's answers:
+    status_paths' `conflicted`, index_tree's `Unmerged`, what is left out for an ignored path, and nested_pins'
+    list (the case nested_pins_answers_a_pinned_folder).
 - **Hooks and signing.** git-memory runs no hook and signs nothing. Their cases are gitio's own tests.
 - **GitFolder (wave 3).** A folder's files live in a FileSystem the stand-in is given (`with_files(Arc<dyn
   FileSystem + Send + Sync>)`, in practice a system-memory), so a logic crate's file reads and the stand-in's folder
@@ -972,7 +976,9 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
   - The two takes, the empty folder worktree_add leaves and worktree_fill's whole tree under a sparse list are
     folder-suite cases, since both sides honour them.
   - **commit_with_hooks** commits as commit_tree does: no hook runs (above).
-  - **maintenance** and **nested_pins** answer as for a repository with nothing to maintain and no nested pins.
+  - **maintenance** answers as for a repository with nothing to maintain. **nested_pins** answers the pins planted
+    in that folder (plant_nested_pin, "What a test can set"), in byte order of their paths, and none when none was
+    planted.
 
 ## The contract suites (wuji-api, feature `contract`)
 
