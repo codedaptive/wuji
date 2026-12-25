@@ -50,11 +50,11 @@ fn save_default_refuse_rules_and_named_paths() {
 fn save_allows_a_needed_path() {
     let f = Fixture::new();
     let folder = f.root.join("needed-request");
-    let files = oplog_files::Files::at(&f.common);
-    let log = oplog::Log::new(&f.git, files.store());
-    log.recover().unwrap();
-    folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "core", "needed", &["src".into()], wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
-        .unwrap();
+    with_op_log(&f.git, &f.common, |log| {
+        log.recover().unwrap();
+        folders::make_request_folder_waiting(&setup(&f.git, &folder), log, "core", "needed", &["src".into()], wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
+            .unwrap();
+    });
     crate::json::check(f.command(&folder, &["--json", "need", "sub"]).output().unwrap(), "need", 0, "needed");
     write(&folder, "sub/keep", b"needed work\n");
     crate::json::check(f.command(&folder, &["--json", "save", "Save needed"]).output().unwrap(), "save", 0, "saved");
@@ -66,11 +66,11 @@ fn save_allows_a_needed_path() {
 fn save_in_a_whole_folder_commits_a_root_file_and_a_new_top_level_folder() {
     let f = Fixture::new();
     let folder = f.root.join("whole-request");
-    let files = oplog_files::Files::at(&f.common);
-    let log = oplog::Log::new(&f.git, files.store());
-    log.recover().unwrap();
-    folders::make_request_folder_waiting(&setup(&f.git, &folder), &log, "core", "whole", &[".".into()], wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
-        .unwrap();
+    with_op_log(&f.git, &f.common, |log| {
+        log.recover().unwrap();
+        folders::make_request_folder_waiting(&setup(&f.git, &folder), log, "core", "whole", &[".".into()], wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} })
+            .unwrap();
+    });
     write(&folder, "new-root", b"root work\n");
     write(&folder, "fresh/file", b"fresh work\n");
     crate::json::check(f.command(&folder, &["--json", "save", "Save whole tree"]).output().unwrap(), "save", 0, "saved");

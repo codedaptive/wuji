@@ -42,10 +42,8 @@ fn resolve_move_refusal_names_zone_changed_path_and_snapshot_that_keeps_local_wo
     assert_eq!(pending.text("stalled_from"), r.old.as_str()); assert_eq!(pending.text("stalled_to"), new.as_str());
     assert_eq!(f.last_move().values[0], ("folder_tree".into(), expected_tree.to_string()));
     assert_eq!(f.observe(), before_read, "reading the valued log must not write or move anything");
-    let files = oplog_files::Files::at(&f.common);
-    let valued = oplog::read_valued_log_in(files.store()).unwrap();
+    let valued = with_store(&f.common, |store| oplog::read_valued_log_in(store).unwrap());
     let folder_value = ("folder_tree".to_string(), expected_tree.as_str().to_string());
-    // Pin the bases and the one conflicting path's remembered resolution on intent and done.
     let base = |oid: &wuji_types::Oid| format!("{{\"base\":\"{oid}\",\"partners\":[]}}");
     let expected = vec![folder_value, ("join_state".to_string(), state_before),
         ("base_before".to_string(), base(&f.base)), ("base_after".to_string(), base(&r.zone)),

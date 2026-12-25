@@ -176,8 +176,7 @@ fn absorb_propagates_verification_git_failure_without_moving_or_logging() {
     let tip = f.head();
     f.write("src/a", b"base a\nfixed a\n");
     let common = f.git.common_dir().unwrap();
-    let files = oplog_files::Files::at(&common);
-    let logged = || oplog::read_valued_log_in(files.store()).unwrap().records.iter().map(|v| v.record.kind.clone()).collect::<Vec<String>>();
+    let logged = || crate::support::with_store(&common, |store| oplog::read_valued_log_in(store).unwrap().records.iter().map(|v| v.record.kind.clone()).collect::<Vec<String>>());
     let before = logged().len();
     let shim = f.tmp.0.join("verification-shim");
     fs::create_dir(&shim).unwrap();

@@ -5,9 +5,8 @@ use std::fs;
 #[cfg(unix)]
 use wuji_api::GitObjects;
 use wuji_api::GitRepo;
-// A signal: only the test that SIGKILLs ccwuji at testkit's #!/bin/sh git shim uses these.
 #[cfg(unix)]
-use {std::os::unix::process::ExitStatusExt, testkit::KillPoint};
+use {crate::support::with_store, std::os::unix::process::ExitStatusExt, testkit::KillPoint};
 
 #[test]
 fn resolve_base_plain_rebase() {
@@ -53,17 +52,16 @@ fn resolve_recovers_after_rebase_ref_update_once() {
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
     let new = f.head(); assert_ne!(new, r.old);
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![r.zone.clone()]);
-    let files = oplog_files::Files::at(&f.common);
-    let log = oplog::read_valued_log_in(files.store()).unwrap();
+    let log = with_store(&f.common, |store| oplog::read_valued_log_in(store).unwrap());
     let records: Vec<_> = log.records.iter().filter(|v| v.record.kind == "join-rebase").collect();
     assert_eq!(records.len(), 1);
     assert_eq!(records[0].record.phase, wuji_types::OpPhase::Intent);
-    assert!(oplog::open_intent_in(files.store(), &records[0].record.op_id).unwrap().is_some());
+    assert!(with_store(&f.common, |store| oplog::open_intent_in(store, &records[0].record.op_id).unwrap()).is_some());
     f.report(&["--json", "resolve"], "resolve", 0, "rebased");
     assert_eq!(f.head(), new);
-    let log = oplog::read_valued_log_in(files.store()).unwrap();
+    let log = with_store(&f.common, |store| oplog::read_valued_log_in(store).unwrap());
     assert_eq!(log.records.iter().filter(|v| v.record.kind == "join-rebase" && v.record.phase == wuji_types::OpPhase::Done).count(), 1);
-    assert_eq!(oplog::open_intent_in(files.store(), &records[0].record.op_id).unwrap(), None);
+    assert_eq!(with_store(&f.common, |store| oplog::open_intent_in(store, &records[0].record.op_id).unwrap()), None);
 }
 
 #[cfg(unix)]
@@ -97,8 +95,7 @@ fi
     assert_eq!(f.git.commit_info(&saved).unwrap().parents, vec![r.zone.clone()]);
     f.report(&["--json", "resolve"], "resolve", 0, "rebased");
     assert_eq!(f.head(), saved);
-    let files = oplog_files::Files::at(&f.common);
-    let log = oplog::read_valued_log_in(files.store()).unwrap();
+    let log = with_store(&f.common, |store| oplog::read_valued_log_in(store).unwrap());
     assert_eq!(log.records.iter().filter(|v| v.record.kind == "join-rebase" && v.record.phase == wuji_types::OpPhase::Done).count(), 1);
     assert_eq!(log.records.iter().filter(|v| v.record.kind == "join-rebase" && v.record.phase == wuji_types::OpPhase::Intent).count(), 1);
 }

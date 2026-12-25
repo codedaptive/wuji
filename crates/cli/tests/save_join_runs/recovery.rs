@@ -10,8 +10,7 @@ fn live_join_lock_refuses_join_and_save_with_exact_holder_and_no_act() {
         let f = Fixture::new(); f.write("src/file", b"would be saved if act ran\n");
         let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "validation-live-holder".into(), since: 123 };
         crate::support::join_wait(&f.common, 0);
-        let files = oplog_files::Files::at(&f.common);
-        let held = oplog::acquire_lock_in(files.store(), &LockName::Join("core".into()), &holder).unwrap();
+        let held = with_store(&f.common, |store| oplog::acquire_lock_in(store, &LockName::Join("core".into()), &holder).unwrap());
         let lock_bytes = fs::read(f.lock_path()).unwrap(); let before = f.observe();
         let args = if verb == "save" { vec!["--json", "save", "Must not run"] } else { vec!["--json", "join"] };
         let busy = f.report(&args, verb, 4, "busy");
@@ -30,8 +29,7 @@ fn open_intent_is_recovered_before_snapshot_act_and_the_lock_is_released() {
         let op = Op { op_id: "validation-open-intent".into(), key: "validation-open-key".into(), kind: "validation-recovery".into(),
             actor: "recovery-fixture".into(), reason: "prove recover precedes the verb".into(), at: 100,
             moves: vec![RefMove { refname: "refs/checkpoints/recovery".into(), old: None, new: f.base.clone() }] };
-        let files = oplog_files::Files::at(&f.common);
-        oplog::append_op_record_in(files.store(), &oplog::intent_record(&op)).unwrap();
+        with_store(&f.common, |store| oplog::append_op_record_in(store, &oplog::intent_record(&op)).unwrap());
         if moved { raw(&f.git, &["update-ref", "refs/checkpoints/recovery", f.base.as_str()]); }
         let report = f.report(&["--json", "join"], "join", 0, "joined"); assert!(!report.flag("saved_written"));
         let records = f.records();
@@ -39,7 +37,7 @@ fn open_intent_is_recovered_before_snapshot_act_and_the_lock_is_released() {
         assert_eq!(records[start + 1].op_id, "validation-open-intent");
         assert_eq!(records[start + 1].phase, if moved { OpPhase::Done } else { OpPhase::Failed });
         assert_eq!(records[start + 2].kind, "snapshot", "recover closes BEFORE any act writes its snapshot");
-        assert_eq!(oplog::open_intent_in(files.store(), "validation-open-intent").unwrap(), None);
+        assert_eq!(with_store(&f.common, |store| oplog::open_intent_in(store, "validation-open-intent").unwrap()), None);
         assert_eq!(f.git.read_ref("refs/checkpoints/recovery").unwrap(), if moved { Some(f.base.clone()) } else { None });
         assert!(!f.lock_path().exists());
     }

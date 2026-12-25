@@ -1,7 +1,7 @@
 // codechi:test rit
 //! `ccwuji join` answers refused (3), conflict (1), busy (4) and usage (2), plain and JSON, the plain text ending in a
 //! "next: " line; the program help, by `--help` and `help`, lists the exit codes before the tokens saved lines.
-use crate::{json, support::{raw, Fixture, ZONE}};
+use crate::{json, support::{raw, with_store, Fixture, ZONE}};
 use std::process::Output;
 use wuji_types::{LockName, LockRecord};
 
@@ -23,8 +23,7 @@ fn run_case(case: Case, json: bool) -> Output {
         Case::Busy => {
             let holder = LockRecord { start: None, pid: std::process::id(), host: oplog_files::host_name().unwrap(), key: "exit-codes-holder".into(), since: 123 };
             crate::support::join_wait(&f.common, 0);
-            let files = oplog_files::Files::at(&f.common);
-            let held = oplog::acquire_lock_in(files.store(), &LockName::Join("core".into()), &holder).unwrap();
+            let held = with_store(&f.common, |store| oplog::acquire_lock_in(store, &LockName::Join("core".into()), &holder).unwrap());
             let output = f.app(args);
             oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
             return output;
