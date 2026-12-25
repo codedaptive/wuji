@@ -34,6 +34,7 @@ check-cross:
 script-test:
 	@sh "$(CURDIR)/scripts/test_one_tests.sh"
 	@sh "$(CURDIR)/scripts/clean_tests.sh"
+	@sh "$(CURDIR)/scripts/ting_clean_tests.sh"
 
 clean:
 	CARGO_TARGET_DIR="$(CURDIR)/cargo-target" $(CARGO) clean

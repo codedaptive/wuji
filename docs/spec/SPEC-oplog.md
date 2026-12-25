@@ -39,8 +39,9 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   `KillPidProbe`, `host_name`, `unix_now`, `oplog_path`, `move_store_folder` and `FolderMoved`, wuji-api's
   `PidProbe`, and the data moved to wuji-types (SPEC-api). `oplog_path(common)` is the log's place on disk, so it
   lives with LogFile in oplog-files. oplog takes `OperationLabel` from wuji-types, where it has been since wave 1;
-  `op_label` stayed in oplog until wave 4 moved it (below). So `oplog::PidState`, `oplog::PidProbe` and `oplog::KillPidProbe` below
-  still name them. Each goes with the path forms.
+  `op_label` stayed in oplog until wave 4 moved it (below). The lines below name each probe type by its home:
+  `wuji_types::PidState`, `wuji_api::PidProbe` and `oplog_files::KillPidProbe`. oplog's re-exports of `PidProbe`
+  and `KillPidProbe` go with the path forms ("Wave 5").
 - **Tests.** oplog's own tests, zut and zit, reach the store only through oplog-memory and git only through
   git-memory. A test this spec names that needs real files, processes, the clock or the random source (the
   spellings of one lock, the probes and zombies, the host name, durability, the rename's folder layouts) is
@@ -329,10 +330,10 @@ This spec says what each does. Where each part lives, from wave 2 on, is in "Wav
   field is that pid. The PID field is read, never tasklist's message, which Windows translates. A `SystemRoot` that
   is unset, empty or not absolute, a probe that cannot run, and one that fails each answer alive (SPEC-platforms,
   ADR 0024).
-  - The answer is `oplog::PidState {Dead, Zombie, Alive(Option<u64>)}`, the u64 the process start when the system
-    gave one (None on doubt). `oplog::PidProbe` is the interface: `pid_alive(pid) -> bool` is true when the process
-    can still run, or on doubt, so a zombie is not alive; `pid_state(pid) -> PidState` has a default from
-    pid_alive (`Alive(None)` or `Dead`), and `oplog::KillPidProbe`, the probe that asks the system as above,
+  - The answer is `wuji_types::PidState {Dead, Zombie, Alive(Option<u64>)}`, the u64 the process start when the
+    system gave one (None on doubt). `wuji_api::PidProbe` is the interface: `pid_alive(pid) -> bool` is true when the
+    process can still run, or on doubt, so a zombie is not alive; `pid_state(pid) -> PidState` has a default from
+    pid_alive (`Alive(None)` or `Dead`), and `oplog_files::KillPidProbe`, the probe that asks the system as above,
     answers it from state and start read together. A caller that must know a child was reaped waits for it
     (waitpid); `!pid_alive` only says it can no longer run.
   - ZIT (oplog zone): this process is alive and a child that has exited and been waited for is not; pid 0 is
