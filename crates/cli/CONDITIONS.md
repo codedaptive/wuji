@@ -109,10 +109,10 @@
 
 ## sweep
 
-- Each folder sweep_build could not read is a `left unreadable folder <path>: <why>` line and a JSON `unreadable` {path, why} entry, changing neither exit nor outcome, with a removed build dir — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases[an unreadable folder beside a removed build dir is swept, named after the build dir line]
-- The same with only an unreadable folder — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases[only an unreadable folder is nothing to sweep]
-- Unreachable and unreadable folders share one next — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases[unreachable and unreadable folders share one next]
-- The unreadable next comes before a held folder's drop — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases[an unreadable folder's next comes before a held folder's drop, the held line still printed]
+- Each folder sweep_build could not read is a `left unreadable folder <path>: <why>` line and a JSON `unreadable` {path, why} entry, changing neither exit nor outcome: an unreadable folder beside a removed build dir is swept, named after the build dir line — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases
+- The same with only an unreadable folder: only an unreadable folder is nothing to sweep — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases
+- Unreachable and unreadable folders share one next — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases
+- An unreadable folder's next comes before a held folder's drop, the held line still printed — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases
 - End to end, sweep leaves a folder it cannot read and names it unreadable — tests/across_kits/snapshot_overlap_disk_sweep/sweep.rs::sweep_leaves_a_folder_it_cannot_read_and_names_it_unreadable
 
 ## folder drop
