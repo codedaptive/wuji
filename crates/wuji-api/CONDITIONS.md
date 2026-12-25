@@ -607,6 +607,10 @@
 - Set a file's modified time to the given unix seconds — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
 - Given a link, follow it and set its target's time — wuji-api contract::file_system::set_mtime_through_a_link_stamps_the_target
 
+## FileSystemOwner::make_unreadable
+
+- Make the folder's listing refused, and answer false when the owner cannot on this OS — wuji-api contract::file_system::measure_tree_names_an_unreadable_entry
+
 ## FileSystem::read
 
 - Follow a link to a file and read its bytes — wuji-api contract::file_system::read_follows_a_link_to_a_file
@@ -686,6 +690,7 @@
 - An absent path has zero bytes and no newest time — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
 - An empty folder has no newest time — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
 - A folder of files reports the later of two modification times set after the present, whatever order the files were written in — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
+- An entry below the path whose listing is refused answers that kind, with its own path at the start of the text; a readable tree still measures — wuji-api contract::file_system::measure_tree_names_an_unreadable_entry
 
 ## FileSystem::free_bytes
 
