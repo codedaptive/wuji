@@ -223,7 +223,9 @@
     verb's folder context, status included, which takes no lock, or the folder a harness verb was given. The answer
     holds wherever the error comes back: the shell's read of the folder context (verbs' ContextError::Git, before
     any verb runs) as well as a verb's own later git call. The line is `no folder at <folder>; nothing changed`,
-    true whether the folder was removed or never made. The owner is `whoever gave the folder`, and the next is
+    true whether the folder was removed or never made. When an earlier step of the verb already moved something (a
+    refresh after set_zone_merge, save's move after rewrite_base, a snapshot ref moved before the folder went), its
+    lines come first and the line reads `no folder at <folder>; nothing else changed` (cli #28033). The owner is `whoever gave the folder`, and the next is
     `nothing to do here: there is no folder at <folder>; ccwuji disk lists the folders that stand`, never a repeat.
     JSON adds `folder`, the path. `folder-gone` is the one stable field for a verb's own folder being gone: a caller reads it
     and never the line's words. A no-folder refusal for any other folder stays the GitError it is.
@@ -296,6 +298,24 @@
     - An own-folder NotAFolder is always a refusal, exit 3, with the own next, wherever it is met. That includes a
       record rewrite, where it used to be an exit 5 failure whose next was a repeat. A repeat cannot bring back a
       missing record.
+  - **The folder context's other refusals** (cli #28006; verbs context_report and actor_for):
+    - An agent verb run in a zone folder (other than status and resolve, "Actor" above): owner `the zone's
+      coordinator`, as a zone folder's own NotAFolder has it.
+    - Not inside a git repository, for an agent verb: Wuji's own line `<dir> is in no git repository` is dropped and
+      git's error text stays as the line, since it can name the real cause (an ownership refusal among them); owner
+      `whoever ran this command`, next `run it inside a Wuji folder`. join is an agent verb ("The agent verbs"
+      above) and takes these words. So do the harness verbs that read the folder context (`folder widen`, `narrow`,
+      `attempts`, `drop`, `keep` and `release`, snapshot, commit-files), since each also runs inside a folder (cli
+      #28062). Each of these takes the agent words wherever it meets the arm first, the shell's config read
+      included. Every other verb reads no folder context and meets the same arm through verbs' repository_report,
+      keeping its words: dir line, owner `whoever sets up Wuji in this repository`, next `run ccwuji <verb> inside
+      the git repository`. That holds for init, log, `folder new` and restore, for the verbs the shell loads config
+      for (land, publish, sweep, zone, push, disk and the rest; `folder zone`, `request`, `restart` and `refresh`),
+      for stats, and for a repository read a folder-context verb makes after its context or config read
+      (commit-files' toplevel read) (cli #28103).
+    - A folder record Wuji cannot read (FolderError::Record, `the folder record is not one Wuji writes`): owner
+      `whoever makes Wuji folders in this repository`, next `ask whoever makes Wuji folders in this repository to
+      make it again`, as for a folder with no record (above).
 - A commit hook's refusal (gitio's `HookedCommitRefusal`: save, the save `ccwuji join` makes, squash, commit-files) is
   exit 3. The text names the hook, its exit code and what did not move, then gives one `output: <line>` per line the
   hook wrote. `--json` adds `hook` (`pre-commit` or `commit-msg`), `code` (the hook's exit code, or 128 plus the

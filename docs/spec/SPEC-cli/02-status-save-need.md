@@ -121,7 +121,7 @@ local and is unchanged. Dan's checkpoints and an agent's own checkpoints both us
 are the ones Dan's ADR 0196 section 32 binds to.
 - **In a checkout** (SPEC-checkouts, ADR 0162) it puts the checkout's own branch on the checkpoint remote, the same
   way. Its lock is `join-<parent>`, as the checkout's save takes it; "this request" in the lines below reads "this
-  checkout", "the zone coordinator" reads "whoever made this checkout", and `ref` is the checkout's branch.
+  checkout", "the zone's coordinator" reads "whoever made this checkout", and `ref` is the checkout's branch.
 - An agent verb, in a request folder or a checkout; the actor is the record's, as save's is (01). `--path` with no sentence
   is a usage error, exit 2, before anything runs. Refused before anything runs, with nothing saved or pushed:
   - In an attempt folder: exit 3, outcome `refused`, the line `save-push puts a request's branch on the remote; this
@@ -177,7 +177,7 @@ are the ones Dan's ADR 0196 section 32 binds to.
     - When the remote holds this request's last checkpoint but this repository no longer has that commit (SPEC-land
       08): `the commit is saved here; <remote> holds <ref> at <remote id>, this request's last checkpoint, but that
       commit is no longer in this repository, so it cannot be kept; nothing was pushed`. Same outcome and exit.
-      Owner `this request`; next `ask the zone coordinator; nothing on <remote> was changed`.
+      Owner `this request`; next `ask the zone's coordinator; nothing on <remote> was changed`.
   - RemoteRefused: exit 3, outcome `push-refused`, `the commit is saved here; <remote> refused <ref>: <why>`, owner
     `whoever runs <remote>`, next `fix what <remote> refused, then ccwuji save-push`.
   - LocalHookRefused: exit 3, outcome `push-refused`, `the commit is saved here; this repository's pre-push hook
@@ -341,7 +341,7 @@ with `ccwuji join`).
     nothing; nothing moved`. Mismatch, which only a fault reaches (SPEC-join WO-join-10 "The check"): `the
     rewritten commits do not match the fix at <paths>; nothing moved`.
   - join absorb's other refusals (ADR 0056), with absorb's own report, never join's: ZoneMissing and Oplog
-    Protected: exit 3, owned by the zone coordinator, next `ask the zone coordinator`. RequestMissing and the Replay
+    Protected: exit 3, owned by the zone's coordinator, next `ask the zone's coordinator`. RequestMissing and the Replay
     refusals (MergeCommit, RootCommit, EmptyAuthorDate): exit 3, owned by this request, next `ccwuji save
     "<sentence>"`. OpFailed: exit 5, as join's. Each exit 3 prints one line of cli's own, never join's error text,
     worded as OwnMerge's: `<what>, so absorb rewrites nothing; nothing moved`, where `<what>` is

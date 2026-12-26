@@ -120,6 +120,18 @@ folder (SPEC-cli 02, 03, 04), with these differences:
   whole tree. It records no gap and judges no path against any other list. It is FoldersOps'
   `need_checkout_waiting(folder, paths, wait) -> Result<CheckoutRecord, FolderError>` (ADR 0167), answering the
   record; `Needed` and need_waiting stay a request folder's.
+- **absorb** folds the checkout's unsaved fixes into its own commits, as in a request folder (SPEC-cli 02, SPEC-join
+  WO-join-10), with the parent in the zone's place. It is JoinOps' `absorb_checkout(parent_ref, branch_ref, base,
+  tree, paths, actor)`, with `base` the record's base.
+  - **Its own commits** are first_parent_list(base, the branch tip). Those the parent's tip holds are not
+    rewritten, since a join already gave them to the parent; the rest may take a fold. A hunk whose commit the
+    parent holds is left, why `the commit that last touched these lines is already in <parent>`, the parent short.
+  - **No attempts:** a checkout has none, so absorb asks no attempts_left and has no AttemptsRemain refusal.
+  - **The op** is absorb's, keyed `absorb:<branch ref>:<T>:<new tip>`, under the two locks above.
+  - **Refusals:** the parent missing is ParentMissing's answer (`<parent> does not exist`, exit 3); the branch
+    missing is `the branch <branch> does not exist, so absorb rewrites nothing; nothing moved`, exit 3. Each names
+    no zone or request, with branch names short. absorb's other answers and lines are a request folder's
+    (SPEC-cli 02), `commit <id> of this request` reading `commit <id> of this checkout`.
 - **status** reports ancestry as facts: the branch, the parent, the base, the parent's tip, how many commits of the
   checkout's own sit above the base, and whether the parent has moved since the base. It gives no advice: one line
   per fact and no next. JSON `branch`, `parent`, `base`, `parent_tip`, `commits_above_base`, `parent_moved` (ADR
