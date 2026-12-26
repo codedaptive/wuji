@@ -4,12 +4,14 @@ use wuji_types::Oid;
 use super::not_replayed_part;
 use verbs::report::OutValue;
 
+type Row<'a> = (&'a str, &'a [&'a str], &'a [&'a str], Option<OutValue>);
+
 const FIRST: &str = "0123456789abcdef0123456789abcdef01234567";
 const SECOND: &str = "fedcba9876543210fedcba9876543210fedcba98";
 
 #[test]
 fn not_replayed_part_lists_each_commit_in_order() {
-    let rows: [(&str, &[&str], &[&str], Option<OutValue>); 2] = [
+    let rows: [Row; 2] = [
         ("none", &[], &[], None),
         (
             "two commits",

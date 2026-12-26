@@ -7,6 +7,8 @@ use wuji_types::{EvidenceRule, HotfixRule};
 
 use verbs::config::{Config, FormatterConfig, ZoneConfig};
 
+type Row<'a> = (&'a [&'a str], Result<Option<&'a str>, &'a str>);
+
 const NAMES: [&str; 6] = ["--origin", "main", "--integration", "integration", "--remote", "origin"];
 
 fn words(extra: &[&str]) -> Vec<String> {
@@ -271,7 +273,7 @@ fn evidence_and_save_refuse_refusals() {
 
 #[test]
 fn checkpoint_remote_flag_is_optional_and_validated() {
-    let rows: [(&[&str], Result<Option<&str>, &str>); 6] = [
+    let rows: [Row; 6] = [
         (&[], Ok(None)),
         (&["--checkpoint-remote", "cloud"], Ok(Some("cloud"))),
         (&["--checkpoint-remote"], Err("--checkpoint-remote needs a value")),
