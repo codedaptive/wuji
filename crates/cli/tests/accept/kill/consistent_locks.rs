@@ -1,6 +1,5 @@
 use std::fs;
 use std::io::ErrorKind;
-#[cfg(unix)]
 use std::path::Path;
 
 use super::{common_dir, lock_pid};
@@ -49,6 +48,18 @@ fn pid_alive(world: &World, pid: u32) -> bool {
 }
 
 #[cfg(not(unix))]
-fn pid_alive(_world: &World, pid: u32) -> bool {
-    wuji_api::PidProbe::pid_alive(&oplog_files::KillPidProbe, pid)
+fn pid_alive(world: &World, pid: u32) -> bool {
+    let Ok(output) = world
+        .command(Path::new("tasklist"), &world.root)
+        .args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"])
+        .output()
+    else {
+        return true;
+    };
+    if !output.status.success() {
+        return true;
+    }
+    let quoted = format!("\"{pid}\"");
+    let listed = String::from_utf8_lossy(&output.stdout);
+    listed.lines().any(|line| line.split(',').any(|field| field.trim() == quoted))
 }
