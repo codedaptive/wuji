@@ -197,6 +197,10 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
     in the moment after this check answers as ccvcslib finds it: before ccvcslib's own folder check, NotAWorkingCopy
     with `-C <folder>`; between that check and git's start, a start that fails (Failed with `os_error`, its section
     29), which gitio makes the could-not-be-run error with its reason ("Why git could not be run", above).
+  - **`GitError::is_no_folder() -> Option<&Path>`** (ADR 0179): the folder, when the error is this refusal (no args,
+    no code, stderr `no folder at <folder>`), else None. It reads only those fields and runs no git. Every
+    implementation of the git traits that makes this refusal (gitio, git-memory) makes it in this one shape, so the
+    predicate holds for each. cli asks it, as it asks `is_unavailable()`, and never reads the text.
   - `worktree_remove` (q67) is not such a call for the worktree it removes. It runs in the repository folder, and
     git and gitio remove a linked worktree whose folder is gone, without force, by dropping its entry (the folder
     contract case worktree_remove_of_a_gone_folder_drops_its_entry; SPEC-folders' teardown relies on it).

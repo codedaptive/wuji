@@ -214,10 +214,16 @@
       whose guard step has already removed the hooks. uninit says so with `removed the guard's <n> hooks; nothing else
       changed`, the line 09 gives for an unreachable folder.
   - **A folder removed meanwhile** (FolderError::RemovedMeanwhile, SPEC-folders "Two locks", ADR 0109): exit 3,
-    outcome `refused`, the line `<folder>: the folder was removed before this run's checkout; nothing changed`,
-    next `nothing to do: the folder is gone; ccwuji disk lists the folders that stand`. The line is printed as it is,
-    inside no verb's own wrapper. A verb whose earlier ops already moved refs (restore) reports those first, as
-    below, and the line's "nothing changed" speaks of that folder alone.
+    outcome `folder-gone` (ADR 0179), the line `<folder>: the folder was removed before this run's checkout; nothing
+    changed`, next `nothing to do: the folder is gone; ccwuji disk lists the folders that stand`. The line is printed
+    as it is, inside no verb's own wrapper. A verb whose earlier ops already moved refs (restore) reports those
+    first, as below, and the line's "nothing changed" speaks of that folder alone.
+  - **A folder gone while the verb ran** (ADR 0179). A GitError for which gitio's `is_no_folder()` names the verb's
+    own folder (an agent verb's folder context, status included, which takes no lock; or the folder a harness verb
+    was given) is answered as RemovedMeanwhile is, with the line `<folder>: the folder was removed while this ran;
+    nothing changed`: exit 3, outcome `folder-gone`, the same next, earlier moves reported first. JSON adds
+    `folder`, the path. `folder-gone` is the one stable field for a verb's own folder being gone: a caller reads it
+    and never the line's words. A no-folder refusal for any other folder stays the GitError it is.
   When a later op of a verb that runs several (join, save, land) meets a held lock, the
   verb first reports what its earlier ops already moved, as its other late refusals do; "nothing moved" is said
   only of the refused op.
