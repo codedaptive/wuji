@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 use crate::git_error_in_folder::git_error_in_folder;
 use ccvcslib::{VcsError, VcsFailure};
 use std::cell::Cell;
