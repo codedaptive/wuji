@@ -81,7 +81,7 @@ fn remove_present_sets_aside_until_finished() {
     let intent = records[start..].iter().find(|r| r.record.kind == "folder-remove" && r.record.phase == OpPhase::Intent).unwrap();
     assert!(intent.values.contains(&("folder.1.set_aside".into(), a.path.display().to_string())));
     let record = String::from_utf8(m.f.files.read(&a.file).unwrap().unwrap()).unwrap();
-    assert_eq!(record, format!("op_id {}\nkey {}\nfolder {}\nset_aside {}\n", intent.record.op_id, intent.record.key, m.folder.display(), a.path.display()));
+    assert_eq!(record, format!("op_id {}\nkey {}\nfolder {}\nset_aside {}\n", intent.record.op_id, intent.record.key, m.f.files.realpath_forgiving(&m.folder).display(), a.path.display()));
     assert!(!worktrees(m.f.git).iter().any(|(path, _)| *path == m.folder || *path == a.path));
     assert!(folders::finish_set_aside(&*m.f.files, &aside).is_empty());
     assert!(gone(&m.f, &a.path));

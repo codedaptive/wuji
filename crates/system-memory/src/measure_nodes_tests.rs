@@ -1,6 +1,6 @@
 // codechi:test zut
 use crate::{Memory, Method};
-use std::{io::{self, ErrorKind}, path::Path};
+use std::{io::{self, ErrorKind}, path::{Path, PathBuf}};
 use wuji_api::FileSystem;
 use wuji_types::TreeSize;
 
@@ -72,7 +72,11 @@ fn measure_tree_names_failed_entries_and_preserves_skips_and_vanishes() {
                 let text = if whole_call {
                     io::Error::from(kind).to_string()
                 } else {
-                    format!("{}: {}", Path::new(path).display(), io::Error::from(kind))
+                    let shown = match path.strip_prefix(walk).and_then(|tail| tail.strip_prefix('/')) {
+                        Some(tail) => Path::new(walk).join(tail),
+                        None => PathBuf::from(path),
+                    };
+                    format!("{}: {}", shown.display(), io::Error::from(kind))
                 };
                 if !matches!(&actual, Err(error) if error.kind() == kind && error.to_string() == text) {
                     failures.push(format!("{label}: expected {kind:?} {text:?}, got {actual:?}"));

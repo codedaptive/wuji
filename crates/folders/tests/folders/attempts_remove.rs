@@ -69,7 +69,7 @@ fn after_drop_attempts_remove_goes_ahead() {
 fn an_orphan_attempt_folder_left_is_attempts_remain_naming_its_path() {
     let a = Attempts::with(1);
     a.orphan(1);
-    assert_attempts_remain(&a, vec![a.folder(1).display().to_string()]);
+    assert_attempts_remain(&a, vec![a.f.files.realpath_forgiving(&a.folder(1)).display().to_string()]);
     assert!(a.f.files.entry(&a.folder(1)).unwrap().is_some());
 }
 

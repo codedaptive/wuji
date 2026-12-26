@@ -7,7 +7,7 @@
 - Do not also name a folder whose branch is listed — src/attempts/attempts_remaining_tests.rs::a_folder_whose_branch_is_listed_is_not_named_again
 - Report a checked-out attempt by branch alone without changing the repository — tests/folders/attempts_left.rs::folder_on_branch
 - Count a try branch even without a folder — tests/folders/attempts_left.rs::branch_without_folder
-- Report an orphan by its displayed path without changing the repository — tests/folders/attempts_left.rs::orphan_folder
+- Report an orphan by the path git lists for it, as realpath_forgiving answers it (forward slashes on Windows), without changing the repository — tests/folders/attempts_left.rs::orphan_folder
 - No refs and no worktrees give an empty list — src/attempts/attempts_remaining_tests.rs::nothing_remains_with_no_refs_and_no_worktrees
 - A request with no attempts has nothing left — tests/folders/attempts_left.rs::none
 - Ignore another request sharing the same prefix — src/attempts/attempts_remaining_tests.rs::a_request_sharing_a_prefix_is_not_counted

@@ -178,7 +178,7 @@ fn a_gone_dropped_attempt_is_torn_down_with_its_absence_evidence_in_the_op() {
     assert_attempts_gone(&a);
     let values = values_from(&a.f, start);
     assert_eq!(values.len(), 2);
-    for written in values { assert_eq!(written[..5], gone_values(&folder, 42)); }
+    for written in values { assert_eq!(written[..5], gone_values(&a.f.files.realpath_forgiving(&folder), 42)); }
 }
 
 #[test]

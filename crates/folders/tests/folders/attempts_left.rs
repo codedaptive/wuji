@@ -2,6 +2,7 @@
 use super::attempt_support::{try_ref, Attempts};
 use crate::support::set_ref;
 use wuji_types::{FolderError, GitError};
+use wuji_api::FileSystem;
 
 fn assert_left(a: &Attempts, expected: Vec<String>) {
     let before = a.state();
@@ -30,7 +31,7 @@ fn branch_without_folder() {
 fn orphan_folder() {
     let a = Attempts::with(1);
     a.orphan(1);
-    assert_left(&a, vec![a.folder(1).display().to_string()]);
+    assert_left(&a, vec![a.f.files.realpath_forgiving(&a.folder(1)).display().to_string()]);
 }
 
 #[test]

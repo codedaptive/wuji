@@ -144,6 +144,6 @@ fn a_gone_attempt_is_torn_down_with_its_absence_evidence_in_the_op() {
     let start = records(&a.f).len();
     assert_eq!(a.drop_attempts_set_aside(&[(1, true)]).unwrap(), vec![1]);
     assert_attempts_gone(&a);
-    let evidence = gone_values(&folder, 42);
+    let evidence = gone_values(&a.f.files.realpath_forgiving(&folder), 42);
     assert_eq!(values_from(&a.f, start), [evidence.clone(), evidence]);
 }

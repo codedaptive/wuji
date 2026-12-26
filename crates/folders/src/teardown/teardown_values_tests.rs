@@ -34,11 +34,11 @@ fn gone(path: &str) -> Teardown {
     }
 }
 
-/// (case, the folders, the values expected in order)
-type Row = (&'static str, Vec<Teardown>, Vec<(&'static str, &'static str)>);
+type Row<'a> = (&'static str, Vec<Teardown>, Vec<(&'static str, &'a str)>);
 
 #[test]
 fn teardown_values_names_each_folder_in_order() {
+    let set_aside = PathBuf::from("/vol/zones").join(".r1.wuji-set-aside.abc").display().to_string();
     let rows: Vec<Row> = vec![
         ("no folders", vec![], vec![]),
         (
@@ -76,7 +76,7 @@ fn teardown_values_names_each_folder_in_order() {
             vec![
                 ("folder.1", "/vol/zones/r1"),
                 ("folder.1.presence", "present"),
-                ("folder.1.set_aside", "/vol/zones/.r1.wuji-set-aside.abc"),
+                ("folder.1.set_aside", set_aside.as_str()),
             ],
         ),
         (
@@ -85,7 +85,7 @@ fn teardown_values_names_each_folder_in_order() {
             vec![
                 ("folder.1", "/vol/zones/r1"),
                 ("folder.1.presence", "present"),
-                ("folder.1.set_aside", "/vol/zones/.r1.wuji-set-aside.abc"),
+                ("folder.1.set_aside", set_aside.as_str()),
                 ("folder.2", "/vol/zones/r3"),
                 ("folder.2.presence", "present"),
                 ("folder.3", "/vol/zones/r2"),

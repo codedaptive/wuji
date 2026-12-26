@@ -675,8 +675,9 @@ fn sweep_build_lists_a_folder_whose_build_dir_cannot_be_measured_as_unreadable()
     let result = folders::sweep_build(m.f.git, &*m.f.files, 1_500_000_000, 0);
     assert!(result.is_ok(), "expected unreadable outcome, got {result:?}");
     let outcome = result.unwrap();
+    let shown = m.f.files.realpath_forgiving(&m.folder).join("target");
     assert!(outcome.unreadable.iter().any(|(folder, why)| folder == &m.folder
-        && why.contains(&build.display().to_string())), "{outcome:?}");
+        && why.contains(&shown.display().to_string())), "{outcome:?}");
     assert!(outcome.removed.is_empty(), "{outcome:?}");
     assert_eq!(m.f.files.read(&build.join("out")).unwrap().unwrap(), b"1234567");
 }
