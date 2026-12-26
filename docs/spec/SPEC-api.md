@@ -873,6 +873,12 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
   - `toplevel` answers the top of the folder the handle is on, as gitio's does: the main folder's top for a handle
     there, and a linked folder's own top for a handle on it (ADR 0151). Answering the main top for every handle, as
     built at impl_git_repo.rs:24-26, drifts from gitio (house rule 6), and gitio's order brings it in line.
+- **A folder that is not there** (SPEC-gitio, ADR 0179). Holding a FileSystem, git_dir refuses a folder that is not
+  an existing directory there, the worktree root (the top or a linked worktree's folder) included, with
+  `GitError::no_folder(folder)`, as gitio does. A missing folder outside every worktree gets the same refusal; an
+  existing one gets git's `fatal: not a git repository`, code 128. Holding no FileSystem, it does not check a folder
+  inside a worktree and answers its git dir. The contract case git_dir_of_a_missing_folder_is_no_folder runs on
+  both (Orc #28185, gitio #28179).
 - **Ids.** An id is 40 or 64 lowercase hex characters, a hash of the object's own bytes, so the same object always
   has the same id. It need not be git's id.
 - **disk_usage_only.** The summed byte length of the stored objects reachable from `refs` and from no other ref.
