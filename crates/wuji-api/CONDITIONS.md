@@ -232,6 +232,7 @@
 - Create a remote ref beside a matching same-id guard in an atomic push — wuji-api contract::remote::push_labelled_atomic_same_id_guard_pushes_both
 - Refuse both requests and leave the remote unchanged when the same-id guard is stale — wuji-api contract::remote::push_labelled_atomic_same_id_guard_stale_refuses_all
 - Answer code 128 and git's text, read as unreachable, for an unknown remote name — wuji-api contract::remote::unknown_remote_name_is_unreachable
+- Move no remote-tracking ref when a ref is refused by a stale lease or as non-fast-forward, or when an atomic push with one ref refused lands none — wuji-api contract::remote::push_labelled_refused_moves_no_tracking_ref
 
 ## GitRemote::remote_push_urls
 
@@ -937,7 +938,7 @@
 
 ## LandOps::push_branch
 
-- No case: one call of land's push_branch, proved by land's ZIT
+- No case: one call of land's push_branch, proved by land tests/push_branch_zit/push_cases.rs and tests/push_branch_zit/checkpoint_cases.rs; land-memory's answer is proved by src/impl_land_ops_tests.rs::answered_from_what_the_test_set
 
 ## read_ref_value
 

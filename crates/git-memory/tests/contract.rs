@@ -95,6 +95,7 @@ fn pin(g: &GitMemory, folder: &Path, path: &str, commit: &Oid) {
 
 wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target, pin);
 wuji_api::contract_cases!(remote, pair);
+wuji_api::contract_cases!(remote_named, pair);
 wuji_api::contract_cases!(repo, fresh);
 wuji_api::contract_cases!(repo_bare, fresh_bare);
 wuji_api::contract_cases!(refs, fresh);

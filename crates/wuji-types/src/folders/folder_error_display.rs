@@ -107,6 +107,11 @@ impl fmt::Display for FolderError {
                 "{} was not removed: branch {branch} is not contained in {zone_branch}; next step: ccwuji join",
                 path.display()
             ),
+            FolderError::NotOnParent { path, branch, parent } => write!(
+                f,
+                "branch {branch} of {} is not contained in {parent}, and its changes are not on it",
+                path.display()
+            ),
             FolderError::ZoneFolder { path, zone } => write!(
                 f,
                 "{} is the zone folder for zone {zone}; remove takes request folders only; nothing changed",

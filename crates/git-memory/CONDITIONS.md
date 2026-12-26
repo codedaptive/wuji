@@ -455,6 +455,7 @@
 - Leave all remote refs unchanged on one atomic refusal — wuji-api contract::remote::push_labelled_atomic_one_refused_refuses_all
 - Create a remote ref beside a matching same-id guard in an atomic push — wuji-api contract::remote::push_labelled_atomic_same_id_guard_pushes_both
 - Refuse both requests and leave the remote unchanged when the same-id guard is stale — wuji-api contract::remote::push_labelled_atomic_same_id_guard_stale_refuses_all
+- Regression guard only (git-memory keeps no remote-tracking refs): no local ref under refs/remotes/ appears or moves when a ref is refused by a stale lease or as non-fast-forward, or when an atomic push with one ref refused lands none — wuji-api contract::remote::push_labelled_refused_moves_no_tracking_ref
 
 ## GitRemote::remote_push_urls
 

@@ -32,6 +32,7 @@ impl std::error::Error for FolderError {
             | FolderError::BranchElsewhere { .. }
             | FolderError::NotRemovedUnsaved { .. }
             | FolderError::NotJoined { .. }
+            | FolderError::NotOnParent { .. }
             | FolderError::ZoneFolder { .. }
             | FolderError::RefMoved { .. }
             | FolderError::AttemptRefsLeft { .. }

@@ -35,6 +35,12 @@ fn pair() -> (Git, Git, String, (TestRepo, TestRepo)) {
     (local, remote, second.path.to_str().unwrap().to_owned(), (first, second))
 }
 
+fn named_pair() -> (Git, Git, String, (TestRepo, TestRepo)) {
+    let (local, remote, path, repos) = pair();
+    assert!(git(&repos.0.path, &["remote", "add", "origin", &path]).status.success());
+    (local, remote, "origin".to_owned(), repos)
+}
+
 fn writable() -> (Git, TestRepo, impl Fn(&str, &[u8])) {
     let (git, repo) = fresh();
     let top = repo.path.clone();
@@ -89,6 +95,7 @@ wuji_api::contract_cases!(refs, fresh);
 wuji_api::contract_cases!(objects, fresh, typed_tree);
 wuji_api::contract_cases!(history, fresh, typed_tree);
 wuji_api::contract_cases!(remote, pair);
+wuji_api::contract_cases!(remote_named, named_pair);
 
 fn git(folder: &Path, args: &[&str]) -> Output {
     raw_git_output(folder, args, &RawGitOpts::default())
