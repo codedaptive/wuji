@@ -36,7 +36,6 @@ where
             }
         }));
         if result.is_err() { failed.push(name); }
-        else { eprintln!("PASS row: {name}"); }
     }
     assert!(failed.is_empty(), "failed rows: {}", failed.join(", "));
 }

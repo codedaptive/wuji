@@ -8,9 +8,8 @@ pub(crate) fn admin_dir_of(
     admin_dirs.iter().find(|(dir, gitdir)| names(root, dir, gitdir.trim_end(), &resolve)).map(|(dir, _)| dir.clone())
 }
 
-/// Whether the trimmed `gitdir` text, written in admin folder `dir`, names `root`.
 fn names(root: &Path, dir: &Path, gitdir: &str, resolve: impl Fn(&Path) -> PathBuf) -> bool {
-    let named = if Path::new(gitdir).is_absolute() {
+    let named = if wuji_types::git_reads_absolute(gitdir, cfg!(windows)) {
         gitdir.strip_suffix("/.git").map(PathBuf::from)
     } else {
         resolve(&dir.join(gitdir)).to_str().and_then(|text| text.strip_suffix("/.git")).map(PathBuf::from)

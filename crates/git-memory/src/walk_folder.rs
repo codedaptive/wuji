@@ -42,8 +42,10 @@ fn visit(
             }
             FsEntryKind::Link => {
                 if let Some(target) = entry.target {
-                    let bytes = target.as_os_str().as_encoded_bytes().to_vec();
-                    entries.insert(key, (Some(TreeEntryKind::Link), bytes));
+                    let bytes = target.as_os_str().as_encoded_bytes().iter().map(|&byte| {
+                        if cfg!(not(unix)) && byte == b'\\' { b'/' } else { byte }
+                    });
+                    entries.insert(key, (Some(TreeEntryKind::Link), bytes.collect()));
                 }
             }
             FsEntryKind::Other => {}

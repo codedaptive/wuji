@@ -14,6 +14,7 @@ macro_rules! contract_cases_folder {
             #[cfg(unix)] status_paths_sees_mode_and_link_changes($typed, $place),
             #[cfg(unix)] status_paths_reports_a_plain_file_holding_a_link_text_changed($typed, $place),
             #[cfg(windows)] status_paths_on_windows_keeps_the_index_mode($typed),
+            status_paths_keeps_a_link_with_a_slash_target_clean($typed),
             folder_move_moves_index_and_files, folder_move_refuses_over_a_local_edit,
             folder_move_takes_receipts, folder_move_takes_identical_untracked,
             write_blob_paths_writes_over_a_local_edit, write_blob_paths_no_paths_writes_nothing,

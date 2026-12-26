@@ -115,13 +115,13 @@ impl FileSystem for TestFiles {
     fn remove_tree(&self, path: &Path) -> io::Result<bool> {
         let mut g = self.lock();
         let path = g.resolve(path, false)?;
+        if g.unreadable.iter().any(|key| key.starts_with(&path)) { return Err(ErrorKind::PermissionDenied.into()); }
         let before = g.files.len() + g.dirs.len() + g.links.len();
         g.files.retain(|key, _| !key.starts_with(&path));
         g.dirs.retain(|key| !key.starts_with(&path));
         g.links.retain(|key, _| !key.starts_with(&path));
         g.stamps.retain(|key, _| !key.starts_with(&path));
         g.marks.retain(|key| !key.starts_with(&path));
-        g.unreadable.retain(|key| !key.starts_with(&path));
         Ok(before != g.files.len() + g.dirs.len() + g.links.len())
     }
 

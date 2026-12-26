@@ -40,4 +40,10 @@ fn names_the_admin_folder_whose_gitdir_is_the_root() {
         let expected = expected.map(|dir| PathBuf::from(abs(dir)));
         assert_eq!(admin_dir_of(Path::new(&abs(root)), &admin_dirs, resolve), expected, "{name}");
     }
+    let rooted = vec![(PathBuf::from(abs("/r/.git/worktrees/a")), "/w/a/.git".to_string())];
+    assert_eq!(
+        admin_dir_of(Path::new("/w/a"), &rooted, resolve),
+        Some(PathBuf::from(abs("/r/.git/worktrees/a"))),
+        "rooted, no drive"
+    );
 }

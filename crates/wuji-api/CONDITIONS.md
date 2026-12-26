@@ -263,6 +263,7 @@
 - Leave an ignored file or folder out of untracked — wuji-api contract::folder::ignored_path_is_left_out_of_status
 - Report a mode-only change between HEAD, the index and the folder, a file replaced by a link, and list an untracked link (unix) — wuji-api contract::folder::status_paths_sees_mode_and_link_changes
 - Report a plain file holding a tracked link's text as changed (a type change), and the link itself as clean (unix) — wuji-api contract::folder::status_paths_reports_a_plain_file_holding_a_link_text_changed
+- Keep a tracked link whose target holds "/", written through the tree, clean on every OS — wuji-api contract::folder::status_paths_keeps_a_link_with_a_slash_target_clean
 - Keep the index mode for a folder file on Windows, so a plain file under an executable entry is clean (windows; Nagatha's Windows run) — wuji-api contract::folder::status_paths_on_windows_keeps_the_index_mode
 
 ## GitFolder::path_kind

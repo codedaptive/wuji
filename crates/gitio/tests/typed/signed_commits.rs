@@ -7,6 +7,7 @@ use std::{
     io::{self, ErrorKind, Read},
     panic::catch_unwind,
     process::{Command, Output, Stdio},
+    sync::{Arc, Mutex},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
@@ -14,37 +15,62 @@ use testkit::{raw_git, test_child};
 use wuji_types::{HookedCommitOutcome, SigningFailed};
 
 const BOUND: Duration = Duration::from_secs(60);
+const GRACE: Duration = Duration::from_secs(1);
+const POLL: Duration = Duration::from_millis(50);
 
-fn drain(mut pipe: impl Read + Send + 'static) -> JoinHandle<io::Result<Vec<u8>>> {
-    thread::spawn(move || {
-        let mut bytes = Vec::new();
-        pipe.read_to_end(&mut bytes)?;
-        Ok(bytes)
-    })
+fn drain(mut pipe: impl Read + Send + 'static) -> (JoinHandle<io::Result<()>>, Arc<Mutex<Vec<u8>>>) {
+    let bytes = Arc::new(Mutex::new(Vec::new()));
+    let kept = Arc::clone(&bytes);
+    let reader = thread::spawn(move || {
+        let mut chunk = [0; 4096];
+        loop {
+            match pipe.read(&mut chunk) {
+                Ok(0) => return Ok(()),
+                Ok(count) => kept.lock().unwrap().extend_from_slice(&chunk[..count]),
+                Err(error) if error.kind() == ErrorKind::Interrupted => {}
+                Err(error) => return Err(error),
+            }
+        }
+    });
+    (reader, bytes)
 }
 
-fn bounded_output(command: &mut Command, overrun: &str) -> io::Result<Output> {
+fn bounded_output(command: &mut Command, bound: Duration, overrun: &str) -> io::Result<Output> {
     let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
-    let deadline = Instant::now() + BOUND;
-    let stdout = drain(child.stdout.take().unwrap());
-    let stderr = drain(child.stderr.take().unwrap());
-    loop {
+    let deadline = Instant::now() + bound;
+    let (stdout_reader, stdout) = drain(child.stdout.take().unwrap());
+    let (stderr_reader, stderr) = drain(child.stderr.take().unwrap());
+    let status = loop {
         if let Some(status) = child.try_wait()? {
-            if stdout.is_finished() && stderr.is_finished() {
-                return Ok(Output { status, stdout: stdout.join().unwrap()?, stderr: stderr.join().unwrap()? });
-            }
+            break status;
         }
         if Instant::now() >= deadline {
             let _ = child.kill();
             let _ = child.wait();
-            panic!("{overrun} within {}s", BOUND.as_secs());
+            panic!("{overrun} within {}ms", bound.as_millis());
         }
-        thread::sleep(Duration::from_millis(50));
+        thread::sleep(POLL);
+    };
+    let grace_end = Instant::now() + GRACE;
+    while !(stdout_reader.is_finished() && stderr_reader.is_finished()) {
+        if Instant::now() >= grace_end {
+            return Err(io::Error::other(format!(
+                "pipe stayed open after the child exited ({status})\nstdout: {}\nstderr: {}",
+                String::from_utf8_lossy(&stdout.lock().unwrap()),
+                String::from_utf8_lossy(&stderr.lock().unwrap()),
+            )));
+        }
+        thread::sleep(POLL);
     }
+    stdout_reader.join().unwrap()?;
+    stderr_reader.join().unwrap()?;
+    let stdout = std::mem::take(&mut *stdout.lock().unwrap());
+    let stderr = std::mem::take(&mut *stderr.lock().unwrap());
+    Ok(Output { status, stdout, stderr })
 }
 
 fn signing_cases(form: &str) {
-    match bounded_output(Command::new("ssh-keygen").arg("-?"), "ssh-keygen did not answer") {
+    match bounded_output(Command::new("ssh-keygen").arg("-?"), BOUND, "ssh-keygen did not answer") {
         Err(error) if error.kind() == ErrorKind::NotFound =>
             panic!("ssh-keygen is not installed: signed_commits needs it"),
         Err(error) => panic!("ssh-keygen could not start: {error}"),
@@ -65,7 +91,7 @@ fn signing_cases(form: &str) {
                 .env_remove("SSH_AUTH_SOCK")
                 .env_remove("GPG_AGENT_INFO")
                 .env("SIGNING_CASE", name)
-                .env("SIGNING_FORM", form), "signed_commits worker did not finish").unwrap();
+                .env("SIGNING_FORM", form), BOUND, "signed_commits worker did not finish").unwrap();
             assert!(output.status.success(), "{}{}", String::from_utf8_lossy(&output.stdout),
                 String::from_utf8_lossy(&output.stderr));
             assert!(String::from_utf8_lossy(&output.stdout).contains("test result: ok. 1 passed; 0 failed;"),
@@ -83,6 +109,51 @@ fn commit_tree_signing() { signing_cases("tree"); }
 fn commit_with_hooks_signing() { signing_cases("hooks"); }
 
 #[test]
+fn bounded_output_cases() {
+    let rows: [(&str, fn()); 2] = [
+        ("overrun", || {
+            let payload = catch_unwind(|| bounded_output(
+                &mut test_child("signed_commits::never_finishes").unwrap(),
+                Duration::from_millis(200), "never_finishes did not finish")).unwrap_err();
+            assert_eq!(*payload.downcast::<String>().unwrap(), "never_finishes did not finish within 200ms");
+        }),
+        ("held pipe", || {
+            let error = bounded_output(
+                &mut test_child("signed_commits::spawns_holder").unwrap(),
+                Duration::from_secs(20), "spawns_holder did not finish").unwrap_err();
+            assert_eq!(error.kind(), ErrorKind::Other);
+            let message = error.to_string();
+            assert!(message.contains("pipe stayed open"), "{message}");
+            assert!(message.contains("holder spawned"), "{message}");
+        }),
+    ];
+    let mut failed = Vec::new();
+    for (name, row) in rows {
+        if catch_unwind(row).is_err() { failed.push(name); } else { eprintln!("PASS row: {name}"); }
+    }
+    assert!(failed.is_empty(), "failed rows: {}", failed.join(", "));
+}
+
+#[test]
+#[ignore = "subprocess worker"]
+fn never_finishes() {
+    loop {
+        thread::park();
+    }
+}
+
+#[test]
+#[ignore = "subprocess worker"]
+fn holds_pipe() { thread::sleep(Duration::from_secs(40)); }
+
+#[test]
+#[ignore = "subprocess worker"]
+fn spawns_holder() {
+    println!("holder spawned");
+    drop(test_child("signed_commits::holds_pipe").unwrap().spawn().unwrap());
+}
+
+#[test]
 #[ignore = "subprocess worker"]
 fn worker() {
     let name = std::env::var("SIGNING_CASE").unwrap();
@@ -95,7 +166,7 @@ fn worker() {
 
     let key = r.path.join("key");
     let generated = bounded_output(Command::new("ssh-keygen")
-        .args(["-t", "ed25519", "-N", "", "-f"]).arg(&key).arg("-q"), "ssh-keygen did not generate a key").unwrap();
+        .args(["-t", "ed25519", "-N", "", "-f"]).arg(&key).arg("-q"), BOUND, "ssh-keygen did not generate a key").unwrap();
     assert!(generated.status.success(), "{}", String::from_utf8_lossy(&generated.stderr));
     let allowed = r.path.join("allowed_signers");
     let public_key = fs::read_to_string(key.with_extension("pub")).unwrap();

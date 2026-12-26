@@ -21,6 +21,7 @@ fn chain_base() {
     let non_bare = Worktree { path: top.clone(), ..Worktree::default() };
     let cases = [
         ("absolute", absolute.to_str().unwrap(), None, None, None, None, Ok(None), vec![]),
+        ("rooted", "/hooks", None, None, None, None, Ok(None), vec![]),
         ("toplevel answers", "hooks", Some(Ok(top.clone())), None, None, None,
             Ok(Some(top.clone())), vec!["top"]),
         ("bare store", "hooks", Some(Err(top_error.clone())), Some(Ok(vec![bare.clone()])),

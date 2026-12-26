@@ -153,9 +153,10 @@
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Report a mode-only change between HEAD, the index and the folder, a file replaced by a link, and list an untracked link (unix) — wuji-api contract::folder::status_paths_sees_mode_and_link_changes
 - Report a plain file holding a tracked link's text as changed (a type change), and the link itself as clean (unix) — wuji-api contract::folder::status_paths_reports_a_plain_file_holding_a_link_text_changed
+- Keep a tracked link whose target holds "/", written through the tree, clean on every OS — wuji-api contract::folder::status_paths_keeps_a_link_with_a_slash_target_clean
 - Keep the index mode for a folder file on Windows, so a plain file under an executable entry is clean (windows; Nagatha's Windows run) — wuji-api contract::folder::status_paths_on_windows_keeps_the_index_mode
 - List a link in the working folder as untracked — src/store_status_paths_tests.rs::status_paths
-- Report a dropped or staged exec bit and a file replaced by a link as changed, and keep a tracked link as written and an executable as written clean (unix) — src/store_status_paths_tests.rs::status_paths
+- Report a dropped or staged exec bit and a file replaced by a link as changed, and keep an executable as written clean (unix) — src/store_status_paths_tests.rs::status_paths
 - Report a plain file holding a tracked link's text as changed (a type change) (unix) — src/store_status_paths_tests.rs::status_paths
 
 ## GitFolder::path_kind
@@ -388,6 +389,7 @@
 - Return relative paths, each entry's kind and bytes, skipping the top .git directory but keeping a nested .git file — src/walk_folder_tests.rs::walk_folder
 - Give a runnable file as ExecutableFile and any other as File on unix, and neither kind elsewhere — src/walk_folder_tests.rs::walk_folder
 - Give a link to a file, a folder or nothing as Link with its target text as the bytes — src/walk_folder_tests.rs::walk_folder
+- Give a link's target with each "\" read back as "/" off unix, and its bytes unchanged on unix — src/walk_folder_tests.rs::walk_folder
 - Skip named files and whole subtrees without skipping siblings with a shared prefix — src/walk_folder_tests.rs::walk_folder
 - Skip a folder of a named folder name at the top and at any depth, keeping a folder whose name only starts with it and a file named like it — src/walk_folder_tests.rs::walk_folder
 
@@ -815,7 +817,7 @@
 ## TestFiles::remove_tree
 
 - Drop the executable marks under the folder, so a file appended later there is not runnable on unix — src/test_files/runnable_tests.rs::runnable
-- Drop the unreadable marks at and under the folder, so a folder made again there measures — src/test_files/impl_file_system_tests.rs::remove_tree
+- Refuse a folder with an unreadable mark at or under it with PermissionDenied and leave every entry and mark in place, as a real remove_dir_all of a mode-000 folder does — src/test_files/impl_file_system_tests.rs::remove_tree
 
 ## TestFiles::write_new
 

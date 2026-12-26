@@ -7,6 +7,7 @@ use super::resolve_chain::resolve_chain;
 fn resolves_absolute_as_is_and_relative_under_top() {
     let cases = [
         ("/srv/hooks", "/work/repo", "/srv/hooks"),
+        ("/srv/hooks", "C:/work/repo", "/srv/hooks"),
         (".githooks", "/work/repo", "/work/repo/.githooks"),
         ("tools/hooks", "/work/repo", "/work/repo/tools/hooks"),
     ];

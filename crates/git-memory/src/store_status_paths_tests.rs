@@ -55,12 +55,15 @@ fn status_paths() {
         code: Some(128), stderr: "fatal: bad object HEAD".into(),
     }), "zero HEAD");
     for (label, head, index, text, disk, changed) in [
-        ("exec bit dropped on disk", ExecutableFile, ExecutableFile, "base", Some(File), cfg!(unix)),
+        #[cfg(unix)]
+        ("exec bit dropped on disk", ExecutableFile, ExecutableFile, "base", Some(File), true),
         ("exec bit staged", File, ExecutableFile, "base", None, true),
         ("file replaced by a link", File, File, "base", Some(Link), true),
         #[cfg(unix)]
         ("link as written", Link, Link, "src/a", None, false),
-        ("plain file holding the link's text", Link, Link, "src/a", Some(File), cfg!(unix)),
+        #[cfg(unix)]
+        ("plain file holding the link's text", Link, Link, "src/a", Some(File), true),
+        #[cfg(unix)]
         ("executable as written", ExecutableFile, ExecutableFile, "base", None, false),
     ] {
         let (git, files) = TestFiles::repo();

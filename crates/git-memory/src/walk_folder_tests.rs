@@ -31,17 +31,19 @@ fn walk_folder() {
     let dir = git.repo();
     files.write_whole(&dir.join("sub/plain"), b"text").unwrap();
     files.write_whole_executable(&dir.join("sub/tool"), b"run").unwrap();
-    for (target, link) in [("sub/tool", "to-file"), ("sub", "to-folder"), ("absent", "to-nothing")] {
+    for (target, link) in [("sub/tool", "to-file"), ("sub", "to-folder"), ("absent", "to-nothing"),
+        ("sub\\tool", "back-slashed")] {
         files.make_link(Path::new(target), &dir.join(link));
     }
     let walked = walk_folder(files.as_ref(), dir, &[], &[]).unwrap();
-    assert_eq!(walked.len(), 5, "{walked:?}");
+    assert_eq!(walked.len(), 6, "{walked:?}");
     for (path, kind, bytes) in [
         ("sub/plain", cfg!(unix).then_some(File), "text"),
         ("sub/tool", cfg!(unix).then_some(ExecutableFile), "run"),
         ("to-file", Some(Link), "sub/tool"),
         ("to-folder", Some(Link), "sub"),
         ("to-nothing", Some(Link), "absent"),
+        ("back-slashed", Some(Link), if cfg!(unix) { "sub\\tool" } else { "sub/tool" }),
     ] {
         assert_eq!(walked.get(path), Some(&(kind, bytes.as_bytes().to_vec())), "{path}");
     }

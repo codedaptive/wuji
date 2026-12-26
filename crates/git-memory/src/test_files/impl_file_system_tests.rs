@@ -3,6 +3,7 @@ use crate::test_files::TestFiles;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use wuji_api::{contract::FileSystemOwner, FileSystem};
+use wuji_types::FsEntryKind;
 
 struct Owner {
     files: TestFiles,
@@ -47,13 +48,34 @@ wuji_api::contract_cases!(file_system, owner);
 
 #[test]
 fn remove_tree() {
-    let files = TestFiles::default();
-    let (folder, inner) = (Path::new("root/d"), Path::new("root/d/inner"));
-    files.create_dir_all(inner).unwrap();
-    files.set_unreadable(folder);
-    files.set_unreadable(inner);
-    assert_eq!(files.measure_tree(folder, &[]).unwrap_err().kind(), ErrorKind::PermissionDenied);
-    assert!(files.remove_tree(folder).unwrap());
-    files.create_dir_all(inner).unwrap();
-    assert!(files.measure_tree(folder, &[]).is_ok());
+    let (folder, inner, file) = (Path::new("root/d"), Path::new("root/d/inner"), Path::new("root/d/inner/f"));
+    let rows = [
+        ("folder marked", Some(folder), Err(ErrorKind::PermissionDenied)),
+        ("inner folder marked", Some(inner), Err(ErrorKind::PermissionDenied)),
+        ("nothing marked", None, Ok(true)),
+    ];
+    let mut failures = Vec::new();
+    for (name, marked, expected) in rows {
+        if std::panic::catch_unwind(|| {
+            let files = TestFiles::default();
+            files.create_dir_all(inner).unwrap();
+            files.write_whole(file, b"x").unwrap();
+            if let Some(path) = marked {
+                files.set_unreadable(path);
+            }
+            assert_eq!(files.remove_tree(folder).map_err(|error| error.kind()), expected, "{name}");
+            if expected.is_err() {
+                assert_eq!(files.entry(file).unwrap().unwrap().kind, FsEntryKind::File, "{name}");
+                let error = files.measure_tree(folder, &[]).unwrap_err();
+                assert_eq!(error.kind(), ErrorKind::PermissionDenied, "{name}");
+            } else {
+                assert!(files.entry(folder).unwrap().is_none(), "{name}");
+                files.create_dir_all(inner).unwrap();
+                assert!(files.measure_tree(folder, &[]).is_ok(), "{name}");
+            }
+        }).is_err() {
+            failures.push(name);
+        }
+    }
+    assert!(failures.is_empty(), "{failures:?}");
 }
