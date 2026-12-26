@@ -32,6 +32,14 @@ minutes; moot-sized runs only when Bob says.
 - `make accept` (root Makefile, Orc's): builds the binary, runs `cargo test -p cli --test accept -- --ignored
   --test-threads=1`, and writes the report. It makes no run on Windows or Linux and adds no
   line for one (SPEC-platforms, ADR 0045).
+- **The drive run on Windows** (by hand, outside `make accept` and outside Done; cli #28616). A step or a check that
+  needs what Windows lacks is gated, never failed: its block or line reads NOT RUN with the reason, which names the
+  lacking thing as SPEC-platforms "Platform gates" asks ("needs unix" is not a reason). Today: step 3's kills and
+  SHELL's killed check (a SIGKILL of the Wuji process: Windows has no signals), step 4 (the agent runs through
+  `sh -c`), and step 6 only while World::standalone needs a symlink (Developer Mode or admin only); a test that can
+  be made portable is made portable, so step 6 is made to run there without one where it can. SHELL's portable checks
+  run, its killed check in a gated step of its own. Each gate is listed in its squash, as every platform gate is.
+  Done stays `make accept` on macOS: a Windows NOT RUN neither meets nor fails it.
 - The report: plain text, one block per Done step: PASS / FAIL / NOT RUN, then per check one line (what was done,
   what was seen), and for step 3 the op log lines of the killed op and its repeat. Written to
   `$ACCEPT_REPORT` (`make accept` always sets it; unset, the drive falls back to
