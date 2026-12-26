@@ -318,6 +318,14 @@
 - On Windows convert verbatim UNC to ordinary UNC — src/git_path_tests.rs::git_path_strips_verbatim_prefixes_on_windows_only
 - On Windows keep ordinary drive paths — src/git_path_tests.rs::git_path_strips_verbatim_prefixes_on_windows_only
 
+## git_reads_absolute
+
+- On Unix treat a path as absolute if and only if it starts with `/` — src/git_reads_absolute_tests.rs::git_reads_absolute_judges_by_text_under_each_os
+- On Windows treat a leading `/` or `\` as absolute, including UNC and `\\?\` forms — src/git_reads_absolute_tests.rs::git_reads_absolute_judges_by_text_under_each_os
+- On Windows treat an ASCII drive letter followed by `:` and `/` or `\` as absolute — src/git_reads_absolute_tests.rs::git_reads_absolute_judges_by_text_under_each_os
+- Treat a drive-relative path (`C:x`), a bare drive (`C:`), a non-letter or non-ASCII drive and a plain relative path as not absolute — src/git_reads_absolute_tests.rs::git_reads_absolute_judges_by_text_under_each_os
+- Judge only the text and the OS passed in, never the host OS — src/git_reads_absolute_tests.rs::git_reads_absolute_judges_by_text_under_each_os
+
 ## realpath_forgiving
 
 - Resolve the longest accepted prefix and keep the missing tail — src/realpath_forgiving_tests.rs::realpath_forgiving_keeps_the_missing_tail_past_the_resolved_prefix
@@ -1567,11 +1575,11 @@
 
 ## resolve_chain
 
-- Keep absolute paths and resolve relative paths under the provided top — src/land/guard/resolve_chain_tests.rs::resolves_absolute_as_is_and_relative_under_top
+- Keep the chain unchanged if it is absolute as git reads it on the host OS (git_reads_absolute), otherwise resolve it under the provided top — src/land/guard/resolve_chain_tests.rs::resolves_absolute_as_is_and_relative_under_top
 
 ## chain_base
 
-- Read nothing and answer None for an absolute chain — src/land/guard/chain_base_tests.rs::chain_base
+- Read nothing and answer None if the chain is absolute as git reads it on the host OS (git_reads_absolute) — src/land/guard/chain_base_tests.rs::chain_base
 - Answer the toplevel as the base when it answers, and read nothing more — src/land/guard/chain_base_tests.rs::chain_base
 - Answer the git dir when toplevel fails in the store of a bare repository: the first worktree entry is bare and the git dir is the common dir by realpath — src/land/guard/chain_base_tests.rs::chain_base
 - Keep the toplevel failure in a bare store's linked worktree, where the git dir differs from the common dir — src/land/guard/chain_base_tests.rs::chain_base

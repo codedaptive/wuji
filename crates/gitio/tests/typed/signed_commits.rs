@@ -2,12 +2,49 @@
 use wuji_api::{GitFolder, GitObjects, GitRepo};
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
-use std::{fs, io::ErrorKind, panic::catch_unwind, process::Command};
+use std::{
+    fs,
+    io::{self, ErrorKind, Read},
+    panic::catch_unwind,
+    process::{Command, Output, Stdio},
+    thread::{self, JoinHandle},
+    time::{Duration, Instant},
+};
 use testkit::{raw_git, test_child};
 use wuji_types::{HookedCommitOutcome, SigningFailed};
 
+const BOUND: Duration = Duration::from_secs(60);
+
+fn drain(mut pipe: impl Read + Send + 'static) -> JoinHandle<io::Result<Vec<u8>>> {
+    thread::spawn(move || {
+        let mut bytes = Vec::new();
+        pipe.read_to_end(&mut bytes)?;
+        Ok(bytes)
+    })
+}
+
+fn bounded_output(command: &mut Command, overrun: &str) -> io::Result<Output> {
+    let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+    let deadline = Instant::now() + BOUND;
+    let stdout = drain(child.stdout.take().unwrap());
+    let stderr = drain(child.stderr.take().unwrap());
+    loop {
+        if let Some(status) = child.try_wait()? {
+            if stdout.is_finished() && stderr.is_finished() {
+                return Ok(Output { status, stdout: stdout.join().unwrap()?, stderr: stderr.join().unwrap()? });
+            }
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("{overrun} within {}s", BOUND.as_secs());
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+}
+
 fn signing_cases(form: &str) {
-    match Command::new("ssh-keygen").arg("-?").output() {
+    match bounded_output(Command::new("ssh-keygen").arg("-?"), "ssh-keygen did not answer") {
         Err(error) if error.kind() == ErrorKind::NotFound =>
             panic!("ssh-keygen is not installed: signed_commits needs it"),
         Err(error) => panic!("ssh-keygen could not start: {error}"),
@@ -17,7 +54,7 @@ fn signing_cases(form: &str) {
     for name in ["signed", "unset", "missing-key"] {
         let result = catch_unwind(|| {
             let home = repo();
-            let output = test_child("signed_commits::worker").unwrap()
+            let output = bounded_output(test_child("signed_commits::worker").unwrap()
                 .env("HOME", &home.path)
                 .env("GIT_CONFIG_NOSYSTEM", "1")
                 .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -28,8 +65,7 @@ fn signing_cases(form: &str) {
                 .env_remove("SSH_AUTH_SOCK")
                 .env_remove("GPG_AGENT_INFO")
                 .env("SIGNING_CASE", name)
-                .env("SIGNING_FORM", form)
-                .output().unwrap();
+                .env("SIGNING_FORM", form), "signed_commits worker did not finish").unwrap();
             assert!(output.status.success(), "{}{}", String::from_utf8_lossy(&output.stdout),
                 String::from_utf8_lossy(&output.stderr));
             assert!(String::from_utf8_lossy(&output.stdout).contains("test result: ok. 1 passed; 0 failed;"),
@@ -58,8 +94,8 @@ fn worker() {
     raw_git(&r.git.repo(), &["symbolic-ref", "HEAD", "refs/heads/main"], &raw_opts());
 
     let key = r.path.join("key");
-    let generated = Command::new("ssh-keygen")
-        .args(["-t", "ed25519", "-N", "", "-f"]).arg(&key).arg("-q").output().unwrap();
+    let generated = bounded_output(Command::new("ssh-keygen")
+        .args(["-t", "ed25519", "-N", "", "-f"]).arg(&key).arg("-q"), "ssh-keygen did not generate a key").unwrap();
     assert!(generated.status.success(), "{}", String::from_utf8_lossy(&generated.stderr));
     let allowed = r.path.join("allowed_signers");
     let public_key = fs::read_to_string(key.with_extension("pub")).unwrap();

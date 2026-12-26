@@ -4,14 +4,19 @@ use std::path::{Path, PathBuf};
 
 #[test]
 fn names_the_admin_folder_whose_gitdir_is_the_root() {
+    let abs = |p: &str| if cfg!(windows) { format!("C:{p}") } else { p.to_string() };
     let dirs = |entries: &[(&str, &str)]| -> Vec<(PathBuf, String)> {
-        entries.iter().map(|(dir, gitdir)| (PathBuf::from(dir), gitdir.to_string())).collect()
+        entries.iter().map(|(dir, gitdir)| (PathBuf::from(abs(dir)), abs(gitdir))).collect()
     };
-    let resolve = |path: &Path| match path.to_str() {
-        Some("/r/.git/worktrees/rel/../../../rel/.git") => PathBuf::from("/private/r/rel/.git"),
-        _ => PathBuf::from("/unresolved"),
+    let resolve = |path: &Path| {
+        let text = path.to_str().map(|t| t.replace('\\', "/"));
+        if text == Some(abs("/r/.git/worktrees/rel/../../../rel/.git")) {
+            PathBuf::from(abs("/private/r/rel/.git"))
+        } else {
+            PathBuf::from(abs("/unresolved"))
+        }
     };
-    let rel = || dirs(&[("/r/.git/worktrees/rel", "../../../rel/.git\n")]);
+    let rel = || vec![(PathBuf::from(abs("/r/.git/worktrees/rel")), "../../../rel/.git\n".to_string())];
     let cases = [
         ("absolute", "/w/a", dirs(&[("/r/.git/worktrees/a", "/w/a/.git")]), Some("/r/.git/worktrees/a")),
         ("trailing newline", "/w/a", dirs(&[("/r/.git/worktrees/a", "/w/a/.git\n")]), Some("/r/.git/worktrees/a")),
@@ -32,6 +37,7 @@ fn names_the_admin_folder_whose_gitdir_is_the_root() {
         ),
     ];
     for (name, root, admin_dirs, expected) in cases {
-        assert_eq!(admin_dir_of(Path::new(root), &admin_dirs, resolve), expected.map(PathBuf::from), "{name}");
+        let expected = expected.map(|dir| PathBuf::from(abs(dir)));
+        assert_eq!(admin_dir_of(Path::new(&abs(root)), &admin_dirs, resolve), expected, "{name}");
     }
 }

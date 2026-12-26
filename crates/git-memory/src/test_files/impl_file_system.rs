@@ -121,6 +121,7 @@ impl FileSystem for TestFiles {
         g.links.retain(|key, _| !key.starts_with(&path));
         g.stamps.retain(|key, _| !key.starts_with(&path));
         g.marks.retain(|key| !key.starts_with(&path));
+        g.unreadable.retain(|key| !key.starts_with(&path));
         Ok(before != g.files.len() + g.dirs.len() + g.links.len())
     }
 
@@ -139,9 +140,7 @@ impl FileSystem for TestFiles {
         Ok(0)
     }
 
-    fn volume_of(&self, _: &Path) -> io::Result<u64> {
-        Ok(0)
-    }
+    fn volume_of(&self, _: &Path) -> io::Result<u64> { Ok(0) }
 
     fn realpath_forgiving(&self, path: &Path) -> PathBuf {
         let g = self.lock();

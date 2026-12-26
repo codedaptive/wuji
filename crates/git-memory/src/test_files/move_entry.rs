@@ -20,6 +20,8 @@ impl Guards<'_> {
         move_keys(&mut self.stamps, &from, &to);
         self.marks.remove(&to);
         move_paths(&mut self.marks, &from, &to);
+        self.unreadable.remove(&to);
+        move_paths(&mut self.unreadable, &from, &to);
         move_paths(&mut self.dirs, &from, &to);
         Ok(())
     }

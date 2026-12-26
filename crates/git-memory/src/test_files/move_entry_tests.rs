@@ -7,10 +7,12 @@ use std::io::ErrorKind;
 fn move_entry() {
     let files = TestFiles::default();
     let mut g = files.lock();
-    g.dirs.extend(["root".into(), "root/src".into(), "root/empty".into()]);
+    g.dirs.extend(["root".into(), "root/src".into(), "root/src/sub".into(), "root/empty".into()]);
     g.files.insert("root/src/file".into(), vec![1]);
     g.stamps.insert("root/src/file".into(), 7);
     g.marks.insert("root/src/file".into());
+    g.unreadable.insert("root/src/sub".into());
+    g.unreadable.insert("root/empty".into());
     g.links.insert("root/src/link".into(), "file".into());
     for (from, to, kind) in [
         ("missing", "empty", ErrorKind::NotFound),
@@ -42,6 +44,9 @@ fn move_entry() {
     assert!(!g.stamps.contains_key(&src.join("file")));
     assert!(!g.marks.contains(&src.join("file")));
     assert!(g.marks.contains(&dest.join("file")));
+    assert!(g.unreadable.contains(&dest.join("sub")));
+    assert!(!g.unreadable.contains(&src.join("sub")));
+    assert!(!g.unreadable.contains(dest));
     assert_eq!(g.files[&dest.join("file")], [1]);
     assert_eq!(g.links[&dest.join("link")], Path::new("file"));
     assert_eq!(g.stamps[&dest.join("file")], 7);

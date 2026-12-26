@@ -53,6 +53,7 @@ mod git_error_refusal;
 mod git_error_signing_failed;
 mod git_error_unavailable_reason;
 mod git_path;
+mod git_reads_absolute;
 mod hooked_commit_outcome;
 mod hooked_commit_refusal;
 mod index_tree_error;
@@ -139,6 +140,7 @@ pub use fetch_ref_outcome::FetchRefOutcome;
 pub use folder_move_outcome::FolderMoveOutcome;
 pub use git_error::GitError;
 pub use git_path::git_path;
+pub use git_reads_absolute::git_reads_absolute;
 pub use hooked_commit_outcome::HookedCommitOutcome;
 pub use hooked_commit_refusal::HookedCommitRefusal;
 pub use index_tree_error::IndexTreeError;
@@ -224,6 +226,8 @@ mod git_error_tests;
 mod git_error_unavailable_reason_tests;
 #[cfg(test)]
 mod git_path_tests;
+#[cfg(test)]
+mod git_reads_absolute_tests;
 #[cfg(test)]
 mod index_tree_error_display_tests;
 #[cfg(test)]

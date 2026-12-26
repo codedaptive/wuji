@@ -58,8 +58,11 @@ impl GitObjects for GitMemory {
     fn tree_with_paths_answered(
         &self, base: &Oid, from: &Oid, paths: &[PathBuf],
     ) -> Result<Oid, TreeWithPathsAnswerError> {
-        self.begin("tree_with_paths_answered").map_err(TreeWithPathsAnswerError::Git)?
-            .tree_with_paths_answered(base, from, paths)
+        let mut store = self.begin("tree_with_paths_answered").map_err(TreeWithPathsAnswerError::Git)?;
+        if let Some(message) = store.unreadable_answer.take() {
+            return Err(TreeWithPathsAnswerError::Unreadable { message });
+        }
+        store.tree_with_paths_answered(base, from, paths)
     }
 
     fn commit_tree(

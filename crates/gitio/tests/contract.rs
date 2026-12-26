@@ -77,7 +77,11 @@ fn typed_tree(g: &Git, entries: &[(&str, TreeEntryKind, &[u8])]) -> Oid {
             TreeEntryKind::File => "100644",
             TreeEntryKind::ExecutableFile => "100755",
             TreeEntryKind::Link => "120000",
-            TreeEntryKind::NestedRepository | TreeEntryKind::Folder => panic!("{path}: {kind:?} holds no blob"),
+            TreeEntryKind::NestedRepository => {
+                lines.push_str(&format!("160000 commit {}\t{path}\n", std::str::from_utf8(bytes).unwrap()));
+                continue;
+            }
+            TreeEntryKind::Folder => panic!("{path}: {kind:?} holds no blob"),
         };
         let blob = git_id(&g.repo(), &["hash-object", "-w", "--stdin"], bytes.to_vec());
         lines.push_str(&format!("{mode} blob {}\t{path}\n", blob.as_str()));
@@ -161,4 +165,15 @@ fn pin(_: &Git, folder: &Path, path: &str, commit: &Oid) {
     );
 }
 
-wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target, pin);
+#[cfg(unix)]
+fn refuse_commit(g: &Git, hook: &'static str, code: i32, output: &str) {
+    use std::os::unix::fs::PermissionsExt;
+
+    let hooks = g.git_dir(g.repo()).unwrap().join("hooks");
+    fs::create_dir_all(&hooks).unwrap();
+    let file = hooks.join(hook);
+    fs::write(&file, format!("#!/bin/sh\nprintf '%s' '{output}'\nexit {code}\n")).unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target, pin, refuse_commit);

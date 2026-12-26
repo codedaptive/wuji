@@ -114,8 +114,7 @@ impl GitHistory for GitMemory {
     }
 
     fn replay_available(&self) -> Result<bool, GitError> {
-        drop(self.begin("replay_available")?);
-        Ok(true)
+        Ok(!self.begin("replay_available")?.replay_unavailable)
     }
 }
 

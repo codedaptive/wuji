@@ -1,10 +1,11 @@
 use std::path::{Path, PathBuf};
 
+use crate::git_reads_absolute;
+
 pub fn resolve_chain(chain: &str, top: &Path) -> PathBuf {
-    let path = Path::new(chain);
-    if path.is_absolute() {
-        path.to_path_buf()
+    if git_reads_absolute(chain, cfg!(windows)) {
+        PathBuf::from(chain)
     } else {
-        top.join(path)
+        top.join(chain)
     }
 }

@@ -31,6 +31,7 @@ fn worktree_add() {
     let records = git.worktree_list().unwrap();
     let refs = git.list_refs("refs/").unwrap();
     let entries = files.list(root).unwrap();
+    let shown = |name: &str| files.realpath_forgiving(&root.join(name)).display().to_string();
     for (name, id, branch, stderr) in [
         ("fresh", &commit, "topic", "branch already exists: topic"),
         ("fresh", &commit, "", "not a plain ref name: refs/heads/"),
@@ -39,9 +40,9 @@ fn worktree_add() {
         ("fresh", &commit, "a\nb", "not a plain ref name: refs/heads/a\nb"),
         ("fresh", &commit, "a\rb", "not a plain ref name: refs/heads/a\rb"),
         ("fresh", &commit, "bad..ref", "not a plain ref name: refs/heads/bad..ref"),
-        ("busy", &commit, "new", &format!("{} already exists", root.join("busy").display())),
-        ("file", &commit, "new", &format!("{} already exists", root.join("file").display())),
-        ("linked", &commit, "new", &format!("already a worktree: {}", root.join("linked").display())),
+        ("busy", &commit, "new", &format!("{} already exists", shown("busy"))),
+        ("file", &commit, "new", &format!("{} already exists", shown("file"))),
+        ("linked", &commit, "new", &format!("already a worktree: {}", shown("linked"))),
         ("fresh", &tree, "new", &format!("not a commit: {tree}")),
     ] {
         let error = git.worktree_add(&root.join(name), id, Some(branch)).unwrap_err();

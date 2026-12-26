@@ -1,3 +1,13 @@
+#[cfg(unix)]
+mod a_linked_subfolder_through_a_link_answers_its_linked_folder;
+#[cfg(unix)]
+pub use a_linked_subfolder_through_a_link_answers_its_linked_folder::a_linked_subfolder_through_a_link_answers_its_linked_folder;
+#[cfg(unix)]
+mod worktree_remove_of_a_linked_subfolder_is_refused;
+#[cfg(unix)]
+pub use worktree_remove_of_a_linked_subfolder_is_refused::worktree_remove_of_a_linked_subfolder_is_refused;
+mod writers_on_a_linked_subfolder_act_on_its_worktree;
+pub use writers_on_a_linked_subfolder_act_on_its_worktree::writers_on_a_linked_subfolder_act_on_its_worktree;
 mod a_folder_through_a_symlinked_parent_answers_as_its_real_path;
 pub use a_folder_through_a_symlinked_parent_answers_as_its_real_path::a_folder_through_a_symlinked_parent_answers_as_its_real_path;
 mod folder_methods_answer_through_a_symlinked_parent;
@@ -44,6 +54,12 @@ mod snapshot_tree_excluding_leaves_out_an_excluded_folder;
 pub use snapshot_tree_excluding_leaves_out_an_excluded_folder::snapshot_tree_excluding_leaves_out_an_excluded_folder;
 mod commit_with_hooks_with_no_hooks_commits;
 pub use commit_with_hooks_with_no_hooks_commits::commit_with_hooks_with_no_hooks_commits;
+#[cfg(unix)]
+mod commit_with_hooks_with_a_refusing_hook_is_refused;
+#[cfg(unix)]
+pub use commit_with_hooks_with_a_refusing_hook_is_refused::commit_with_hooks_with_a_refusing_hook_is_refused;
+mod a_leading_slash_path_from_a_subfolder_is_refused;
+pub use a_leading_slash_path_from_a_subfolder_is_refused::a_leading_slash_path_from_a_subfolder_is_refused;
 mod sparse_set_then_sparse_list;
 pub use sparse_set_then_sparse_list::sparse_set_then_sparse_list;
 mod sparse_set_writes_the_covered_files;

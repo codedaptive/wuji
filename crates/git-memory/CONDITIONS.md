@@ -90,10 +90,30 @@
 - Reject a folder that is not a worktree — src/git_memory_plant_nested_pin_tests.rs::plant_nested_pin
 - Reach a worktree named through a symlinked parent at its real path — src/git_memory_plant_nested_pin_tests.rs::plant_nested_pin
 
+## GitMemory::replay_unavailable
+
+- Make replay_available answer false on every later call, from every folder handle — src/git_memory_replay_unavailable_tests.rs::replay_unavailable
+- Let an injected fail_once error on replay_available answer first — src/git_memory_replay_unavailable_tests.rs::replay_unavailable
+
+## GitMemory::unreadable_answer
+
+- Make only the next tree_with_paths_answered call answer Unreadable with the supplied message — src/git_memory_unreadable_answer_tests.rs::unreadable_answer
+
+## GitMemory::refuse_commit
+
+- Make every later commit_with_hooks call answer Refused with the supplied refusal and write no commit object — src/git_memory_refuse_commit_tests.rs::refuse_commit
+
 ## GitMemory::folder_key
 
 - Look a folder up through a symlinked parent by its real path (unix) — wuji-api contract::folder::a_folder_through_a_symlinked_parent_answers_as_its_real_path
-- Name the path as given when the folder is not registered — src/git_memory_folder_key_tests.rs::folder_through_symlink
+- Answer an existing folder below a registered worktree, named through a symlinked parent, as the longest registered folder above its real path (unix) — wuji-api contract::folder::a_linked_subfolder_through_a_link_answers_its_linked_folder
+- Name the path as given when the folder is missing — src/git_memory_folder_key_tests.rs::folder_through_symlink
+- Route each folder writer called on an existing subfolder of a linked worktree to that worktree — wuji-api contract::folder::writers_on_a_linked_subfolder_act_on_its_worktree
+
+## GitMemory::worktree_key
+
+- Look a worktree up by the path as given or its real path, never by a folder above it (unix) — wuji-api contract::folder::worktree_remove_of_a_linked_subfolder_is_refused
+- Answer a worktree named through a symlinked parent as the real worktree (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::head
 
@@ -109,6 +129,7 @@
 - Attach HEAD to the existing branch at its commit — src/store_put_on_branch_tests.rs::put_on_branch
 - Record the supplied label once for the successful switch — src/store_put_on_branch_tests.rs::put_on_branch
 - Leave the ref list and empty index unchanged — src/store_put_on_branch_tests.rs::put_on_branch
+- Called on an existing subfolder of a linked worktree, put that worktree on the branch — wuji-api contract::folder::writers_on_a_linked_subfolder_act_on_its_worktree
 - Resolve the top worktree's HEAD from another folder handle — src/store_put_on_branch_tests.rs::put_on_branch
 - Advertise that commit as HEAD when the other handle is a remote — src/store_put_on_branch_tests.rs::put_on_branch
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
@@ -151,6 +172,7 @@
 - Make the empty tree readable as zero bytes — src/store_index_tree_tests.rs::index_tree
 - Return the error injected by fail_once as IndexTreeError::Git — src/impl_git_folder_tests.rs::impl_git_folder
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Return the tree set_index wrote through an existing subfolder of the linked worktree — wuji-api contract::folder::writers_on_a_linked_subfolder_act_on_its_worktree
 
 ## GitFolder::set_index
 
@@ -159,6 +181,7 @@
 - Reject an unknown object ID — src/store_set_index_tests.rs::set_index
 - Leave local file contents unchanged — src/store_set_index_tests.rs::set_index
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- Called on an existing subfolder of a linked worktree, replace that worktree's index — wuji-api contract::folder::writers_on_a_linked_subfolder_act_on_its_worktree
 
 ## GitFolder::folder_move_with_receipts
 
@@ -195,6 +218,8 @@
 - Write an executable entry as a runnable file (unix) — wuji-api contract::folder::write_blob_paths_writes_an_executable_runnable
 - Keep an unrelated link entry's mode in the index when writing an executable entry — src/store_write_blob_paths_tests.rs::write_blob_paths
 - Write a link entry to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
+- Called on an existing subfolder of a linked worktree, read and write each path below the subfolder (`b` from `sub` as `sub/b`), as git does — wuji-api contract::folder::writers_on_a_linked_subfolder_act_on_its_worktree
+- Called on a subfolder, refuse a path starting with `/` with code 128, as git does — wuji-api contract::folder::a_leading_slash_path_from_a_subfolder_is_refused
 
 ## GitFolder::snapshot_tree_excluding
 
@@ -215,6 +240,7 @@
 
 - Return Committed with the same commit ID as commit_tree — src/store_commit_with_hooks_tests.rs::commit_with_hooks
 - Preserve the supplied message including blank lines and a final newline — src/store_commit_with_hooks_tests.rs::commit_with_hooks
+- Answer Refused with the set hook, code and output and make no commit — src/git_memory_refuse_commit_tests.rs::refuse_commit; wuji-api contract::folder::commit_with_hooks_with_a_refusing_hook_is_refused
 
 ## GitFolder::is_sparse
 
@@ -237,11 +263,14 @@
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — src/store_sparse_add_tests.rs::sparse_add
 - Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — wuji-api contract::folder::sparse_set_refuses_a_tracked_file
+- Called on an existing subfolder of a linked worktree, add each path below the subfolder to that worktree's cone, as git does — wuji-api contract::folder::writers_on_a_linked_subfolder_act_on_its_worktree
+- Called on a subfolder, refuse a path starting with `/` with code 128 and leave the cone, as git does — wuji-api contract::folder::a_leading_slash_path_from_a_subfolder_is_refused
 
 ## GitFolder::sparse_list
 
 - Return code 128 and name the folder when it is not sparse — src/store_sparse_list_tests.rs::sparse_list
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
+- List the linked worktree's paths as set and added through its subfolder — wuji-api contract::folder::writers_on_a_linked_subfolder_act_on_its_worktree
 
 ## GitFolder::sparse_off
 
@@ -273,6 +302,8 @@
 - Remove a clean link that falls out of the cone (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 - Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — src/store_sparse_set_tests.rs::sparse_set
 - Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — wuji-api contract::folder::sparse_set_refuses_a_tracked_file
+- Called on an existing subfolder of a linked worktree, set that worktree's cone with each path below the subfolder (`one` from `sub` as `sub/one`), as git does — wuji-api contract::folder::writers_on_a_linked_subfolder_act_on_its_worktree
+- Called on a subfolder, refuse a path starting with `/` with code 128 and leave the cone, as git does — wuji-api contract::folder::a_leading_slash_path_from_a_subfolder_is_refused
 
 ## GitFolder::nested_pins
 
@@ -481,6 +512,7 @@
 - Holding a FileSystem, refuse any folder that is not an existing directory with "no folder at", the worktree root (the top or a linked worktree's folder) included; holding none, answer as for an existing subfolder — src/store_git_dir_tests.rs::git_dir, wuji-api contract::repo::git_dir_of_a_missing_folder_is_no_folder
 - A linked worktree answers its admin directory — src/store_git_dir_tests.rs::git_dir, wuji-api contract::folder::git_dir_of_a_linked_worktree_is_its_admin_dir
 - A subfolder answers with its nearest worktree's Git directory — src/store_git_dir_tests.rs::git_dir
+- An existing subfolder of a linked worktree, named through a symlinked parent, answers the linked worktree's admin directory (unix) — wuji-api contract::folder::a_linked_subfolder_through_a_link_answers_its_linked_folder
 - Refuse a folder outside every worktree: code 128 "fatal: not a git repository" for an existing folder, "no folder at" for a missing one — src/store_git_dir_tests.rs::git_dir, wuji-api contract::repo::git_dir_of_a_missing_folder_is_no_folder
 
 ## GitRepo::common_dir
@@ -589,6 +621,8 @@
 ## GitObjects::tree_entry_typed
 
 - Return NotABlob for a folder — wuji-api contract::objects::tree_entry_typed_folder_is_not_a_blob
+- Return NotABlob with kind Commit for a nested repository entry — wuji-api contract::objects::tree_entry_typed_gitlink_is_not_a_blob
+- Return None for a path under a file — wuji-api contract::objects::tree_entry_typed_under_a_file_is_none
 
 ## GitObjects::tree_with_blobs
 
@@ -608,6 +642,7 @@
 - Refuse overlapping paths — wuji-api contract::objects::tree_with_paths_answered_refuses_overlapping_paths
 - Keep executable and link entries — wuji-api contract::objects::tree_builders_keep_executable_and_link_entries
 - Give an answered path the kind the source tree holds and keep the base's kind elsewhere — src/store_tree_with_paths_answered_tests.rs::tree_with_paths_answered
+- Answer Unreadable with the set message, once, after unreadable_answer — src/git_memory_unreadable_answer_tests.rs::unreadable_answer
 
 ## GitObjects::trailers
 
@@ -710,6 +745,7 @@
 ## GitHistory::replay_available
 
 - Answer true where replay runs — wuji-api contract::history::replay_onto_a_new_base
+- Answer false after replay_unavailable — src/impl_git_history_tests.rs::replay_available; real gitio's false: crates/gitio/tests/typed/replay_available.rs
 
 ## GitObjects::disk_usage_only
 
@@ -770,6 +806,7 @@
 - Drop the destination's mark when a link moves over a marked file — src/test_files/move_entry_tests.rs::move_entry
 - Refuse a missing source or destination parent with NotFound, a move into itself with InvalidInput, a folder onto a non-empty folder with DirectoryNotEmpty, a file or link onto a folder with IsADirectory, and a folder onto a file or link with NotADirectory — src/test_files/move_entry_tests.rs::move_entry
 - Succeed when source and destination are the same — src/test_files/move_entry_tests.rs::move_entry
+- Move a folder's unreadable marks to the destination, leaving none at the source, and drop the destination's own mark — src/test_files/move_entry_tests.rs::move_entry
 
 ## TestFiles::remove_file
 
@@ -778,6 +815,7 @@
 ## TestFiles::remove_tree
 
 - Drop the executable marks under the folder, so a file appended later there is not runnable on unix — src/test_files/runnable_tests.rs::runnable
+- Drop the unreadable marks at and under the folder, so a folder made again there measures — src/test_files/impl_file_system_tests.rs::remove_tree
 
 ## TestFiles::write_new
 
@@ -802,6 +840,7 @@
 
 - Remove only an empty folder, keeping a non-empty folder and its contents — wuji-api contract::file_system::remove_dir_removes_only_an_empty_folder
 - Refuse a file or link with NotADirectory, a non-empty folder with DirectoryNotEmpty and a missing folder with NotFound — src/test_files/remove_dir_tests.rs::remove_dir
+- Drop the folder's unreadable mark, so a folder made again there measures — src/test_files/remove_dir_tests.rs::remove_dir
 
 ## TestFiles::canonicalize
 

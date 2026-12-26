@@ -65,7 +65,13 @@ fn ignore(g: &GitMemory, folder: &Path, path: &str) {
 fn typed_tree(g: &GitMemory, entries: &[(&str, TreeEntryKind, &[u8])]) -> Oid {
     let entries: Vec<_> = entries
         .iter()
-        .map(|(path, kind, bytes)| (path.to_string(), *kind, g.write_blob(bytes).unwrap()))
+        .map(|(path, kind, bytes)| {
+            let id = match kind {
+                TreeEntryKind::NestedRepository => Oid::parse(std::str::from_utf8(bytes).unwrap()).unwrap(),
+                _ => g.write_blob(bytes).unwrap(),
+            };
+            (path.to_string(), *kind, id)
+        })
         .collect();
     g.tree_of_entries(&entries).unwrap()
 }
@@ -101,7 +107,12 @@ fn pin(g: &GitMemory, folder: &Path, path: &str, commit: &Oid) {
     g.plant_nested_pin(folder, path, commit).unwrap();
 }
 
-wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target, pin);
+#[cfg(unix)]
+fn refuse_commit(g: &GitMemory, hook: &'static str, code: i32, output: &str) {
+    g.refuse_commit(wuji_types::HookedCommitRefusal { hook, code, output: output.into() });
+}
+
+wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target, pin, refuse_commit);
 wuji_api::contract_cases!(remote, pair);
 wuji_api::contract_cases!(remote_named, pair);
 wuji_api::contract_cases!(repo, fresh_with_files);

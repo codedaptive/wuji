@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::{GitError, Worktree};
+use crate::{git_reads_absolute, GitError, Worktree};
 
 pub fn chain_base(
     chain: &str,
@@ -10,7 +10,7 @@ pub fn chain_base(
     common_dir: impl FnOnce() -> Result<PathBuf, GitError>,
     realpath: impl Fn(&Path) -> PathBuf,
 ) -> Result<Option<PathBuf>, GitError> {
-    if Path::new(chain).is_absolute() {
+    if git_reads_absolute(chain, cfg!(windows)) {
         return Ok(None);
     }
     let no_toplevel = match toplevel() {

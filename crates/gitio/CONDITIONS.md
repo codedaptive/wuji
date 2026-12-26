@@ -311,6 +311,7 @@
 - List both the existing and newly added sparse paths — wuji-api contract::folder::sparse_add_adds_a_path
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Refuse a path naming a tracked file with git's not-a-directory text, code 128, the list kept — wuji-api contract::folder::sparse_set_refuses_a_tracked_file
+- Called on a subfolder, refuse a path starting with `/` with code 128 and leave the cone, as git does — wuji-api contract::folder::a_leading_slash_path_from_a_subfolder_is_refused
 
 ## Git::sparse_list
 
@@ -335,6 +336,7 @@
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Write a link entry the cone covers to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
 - Remove a clean link that falls out of the cone (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
+- Called on a subfolder, refuse a path starting with `/` with code 128 and leave the cone, as git does — wuji-api contract::folder::a_leading_slash_path_from_a_subfolder_is_refused
 
 ## Git::status_paths
 
@@ -489,6 +491,8 @@
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 - Write an executable entry as a runnable file (unix) — wuji-api contract::folder::write_blob_paths_writes_an_executable_runnable
 - Write a link entry to disk as a symbolic link naming its target (unix) — wuji-api contract::folder::a_link_entry_is_written_to_disk_as_a_link
+- Called on an existing subfolder of a linked worktree, read and write each path below the subfolder (`b` from `sub` as `sub/b`), as git does — wuji-api contract::folder::writers_on_a_linked_subfolder_act_on_its_worktree
+- Called on a subfolder, refuse a path starting with `/` with code 128, as git does — wuji-api contract::folder::a_leading_slash_path_from_a_subfolder_is_refused
 
 ## IntoGitError::into_git_error
 

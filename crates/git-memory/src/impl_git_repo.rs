@@ -17,7 +17,9 @@ impl GitRepo for GitMemory {
     }
 
     fn git_dir(&self, folder: &Path) -> Result<PathBuf, GitError> {
-        self.begin("git_dir")?.git_dir(&self.top, &self.folder.join(folder), self.files("git_dir"))
+        let store = self.begin("git_dir")?;
+        let key = self.folder_key(&store, &self.folder.join(folder));
+        store.git_dir(&self.top, &key, self.files("git_dir"))
     }
 
     fn toplevel(&self) -> Result<PathBuf, GitError> {

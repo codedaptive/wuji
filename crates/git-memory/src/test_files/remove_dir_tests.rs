@@ -20,4 +20,11 @@ fn remove_dir() {
     }
     assert_eq!(files.read(Path::new("root/full/file")).unwrap().unwrap(), b"keep");
     assert_eq!(files.entry(Path::new("root/empty")).unwrap(), None);
+    let locked = Path::new("root/locked");
+    files.create_dir_all(locked).unwrap();
+    files.set_unreadable(locked);
+    assert_eq!(files.measure_tree(locked, &[]).unwrap_err().kind(), ErrorKind::PermissionDenied);
+    files.remove_dir(locked).unwrap();
+    files.create_dir_all(locked).unwrap();
+    assert!(files.measure_tree(locked, &[]).is_ok());
 }

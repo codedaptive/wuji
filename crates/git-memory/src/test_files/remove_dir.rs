@@ -15,6 +15,7 @@ impl Guards<'_> {
             return Err(ErrorKind::NotFound.into());
         }
         self.stamps.remove(&path);
+        self.unreadable.retain(|key| !key.starts_with(&path));
         Ok(())
     }
 }

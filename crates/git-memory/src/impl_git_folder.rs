@@ -1,7 +1,7 @@
-use crate::GitMemory;
+use crate::{check_paths::check_paths, GitMemory};
 use std::path::{Path, PathBuf};
 use wuji_api::{FileSystem, GitFolder};
-use wuji_types::{Exclude, FolderMoveOutcome, GitError, HookedCommitOutcome, IndexTreeError, NestedPin,
+use wuji_types::{path_text, Exclude, FolderMoveOutcome, GitError, HookedCommitOutcome, IndexTreeError, NestedPin,
     Oid, OperationLabel, PathKind, Person, StatusPaths, Worktree};
 
 impl GitFolder for GitMemory {
@@ -49,13 +49,17 @@ impl GitFolder for GitMemory {
     fn sparse_set(&self, folder: &Path, paths: &[String]) -> Result<(), GitError> {
         let mut store = self.begin_at("sparse_set", folder)?;
         let key = self.folder_key(&store, folder);
-        store.sparse_set(self.files("sparse_set")?, &key, paths)
+        check_paths(paths)?;
+        let below = self.subfolder_paths(folder, &key, paths, &["sparse-checkout", "set", "--cone", "--"])?;
+        store.sparse_set(self.files("sparse_set")?, &key, &below)
     }
 
     fn sparse_add(&self, folder: &Path, paths: &[String]) -> Result<(), GitError> {
         let mut store = self.begin_at("sparse_add", folder)?;
         let key = self.folder_key(&store, folder);
-        store.sparse_add(self.files("sparse_add")?, &key, paths)
+        check_paths(paths)?;
+        let below = self.subfolder_paths(folder, &key, paths, &["sparse-checkout", "add", "--"])?;
+        store.sparse_add(self.files("sparse_add")?, &key, &below)
     }
 
     fn sparse_list(&self, folder: &Path) -> Result<Vec<PathBuf>, GitError> {
@@ -95,7 +99,10 @@ impl GitFolder for GitMemory {
     fn write_blob_paths(&self, folder: &Path, tree: &Oid, paths: &[PathBuf]) -> Result<(), GitError> {
         let mut store = self.begin_at("write_blob_paths", folder)?;
         let key = self.folder_key(&store, folder);
-        store.write_blob_paths(self.files("write_blob_paths")?, &key, tree, paths)
+        let texts = paths.iter().map(|path| path_text(path)).collect::<Result<Vec<_>, _>>()?;
+        let below = self.subfolder_paths(folder, &key, &texts, &["ls-tree", "-z", tree.as_str(), "--"])?
+            .into_iter().map(PathBuf::from).collect::<Vec<_>>();
+        store.write_blob_paths(self.files("write_blob_paths")?, &key, tree, &below)
     }
 
     fn snapshot_tree_excluding(&self, base: &Oid, excludes: &[Exclude]) -> Result<Oid, GitError> {
@@ -126,13 +133,13 @@ impl GitFolder for GitMemory {
 
     fn worktree_remove(&self, path: &Path, force: bool) -> Result<(), GitError> {
         let mut store = self.begin_at("worktree_remove", path)?;
-        let key = self.folder_key(&store, &self.folder.join(path));
+        let key = self.worktree_key(&store, &self.folder.join(path));
         store.worktree_remove(self.files("worktree_remove")?, &self.top, &key, force)
     }
 
     fn worktree_fill(&self, folder: &Path) -> Result<(), GitError> {
         let mut store = self.begin_at("worktree_fill", folder)?;
-        let key = self.folder_key(&store, folder);
+        let key = self.worktree_key(&store, folder);
         store.worktree_fill(self.files("worktree_fill")?, &key)
     }
 }

@@ -6,6 +6,7 @@ use wuji_types::{GitError, Oid, OperationLabel, RefUpdate, UpdateRefsOutcome};
 pub(crate) struct RefsStandIn {
     pub refs: Vec<(String, Oid)>,
     pub read_error: Option<GitError>,
+    pub list_error: Option<GitError>,
     pub format: Result<bool, GitError>,
     pub asked: RefCell<Vec<String>>,
 }
@@ -24,8 +25,15 @@ impl GitRefs for RefsStandIn {
         self.format.clone()
     }
 
-    fn list_refs(&self, _: &str) -> Result<Vec<(Oid, String)>, GitError> {
-        unreachable!()
+    fn list_refs(&self, prefix: &str) -> Result<Vec<(Oid, String)>, GitError> {
+        self.asked.borrow_mut().push(prefix.to_owned());
+        match &self.list_error {
+            Some(error) => Err(error.clone()),
+            None => Ok(self.refs.iter()
+                .filter(|(name, _)| name.starts_with(prefix))
+                .map(|(name, id)| (id.clone(), name.clone()))
+                .collect()),
+        }
     }
 
     fn rev_parse(&self, _: &str) -> Result<Option<Oid>, GitError> {
