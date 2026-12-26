@@ -78,7 +78,7 @@ pub(crate) fn every_call() -> [fn(&LandMemory); 42] {
             let plan = PushPlan { kind: "push".into(), refname: "refs/heads/feature".into(), tip: oid("6"), kept: None };
             drop(land.push_branch("origin", plan, "ann"))
         },
-        |land| drop(land.promote(&refs(), &["stable".into()], "release", "HEAD", "ann")),
+        |land| drop(land.promote(&refs(), &["release".into()], "release", "HEAD", "ann")),
         |land| drop(land.answer_rereview(&oid("4"), &oid("5"))),
         |land| drop(land.withdraw(&refs(), "land", "ann")),
         |land| drop(land.withdraw_request(&refs(), "land", "wo-5", "ann")),

@@ -5,12 +5,24 @@ use oplog_memory::LogMemory;
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs, LogOps};
 use wuji_types::{
-    EvidenceAttachment, EvidenceEntry, EvidenceFile, EvidenceGap, EvidenceRule, EvidenceStage, OpPhase,
+    EvidenceAttachment, EvidenceEntry, EvidenceError, EvidenceFile, EvidenceGap, EvidenceRule, EvidenceStage, OpPhase,
     RecordEvidenceAnswer,
 };
 
 fn file(name: &str, bytes: &[u8]) -> EvidenceFile {
     EvidenceFile { name: name.into(), bytes: bytes.to_vec() }
+}
+
+#[test]
+fn record_evidence_refuses_a_detail_with_a_line_break() {
+    for detail in ["two\nlines", "two\rlines"] {
+        let fx = Fixture::new();
+        let log = LogMemory::new(&fx.git);
+        let result = record_evidence(&fx.git, &log, "approval", &fx.base, ACTOR, detail, None);
+        assert!(matches!(result, Err(EvidenceError::BadDetail { detail: ref actual }) if actual == detail), "{detail:?}: {result:?}");
+        assert_eq!(fx.git.read_ref(&format!("refs/wuji/evidence/{}/approval", fx.base)).unwrap(), None, "{detail:?}");
+        assert!(log.read_op_log().unwrap().records.is_empty(), "{detail:?}");
+    }
 }
 
 #[test]
