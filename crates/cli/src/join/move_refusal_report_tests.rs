@@ -117,6 +117,19 @@ fn a_folders_refusal_is_refused_with_folder_refusals_next_after_the_lines_before
 }
 
 #[test]
+fn a_partly_removed_folder_fails_and_is_never_refused() {
+    let error = FolderError::PartlyRemoved {
+        path: PathBuf::from("/w/fix-1"),
+        left: vec![PathBuf::from(".git"), PathBuf::from("build")],
+    };
+    for lines in [before(), Vec::new()] {
+        let report = move_refusal_report(&error, lines, None, Holder::Request);
+        assert_eq!(report.exit, ExitCode::Failure);
+        assert_eq!(report.outcome, "failed");
+    }
+}
+
+#[test]
 fn a_folder_removed_meanwhile_reports_folder_gone_after_the_snapshot_move() {
     let error = FolderError::RemovedMeanwhile { folder: PathBuf::from("/w/fix-1") };
     assert_eq!(

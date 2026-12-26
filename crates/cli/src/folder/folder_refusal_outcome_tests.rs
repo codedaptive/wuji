@@ -24,6 +24,7 @@ fn only_a_folder_removed_meanwhile_is_folder_gone() {
         (FolderError::RemovedMeanwhile { folder: PathBuf::from("/w/fix-1") }, "folder-gone"),
         (FolderError::CheckoutFolder { path: PathBuf::from("/w/fix-1") }, "refused"),
         (FolderError::ZoneBranchMissing { branch: "zone/core".to_string() }, "refused"),
+        (FolderError::PartlyRemoved { path: PathBuf::from("/w/fix-1"), left: vec![PathBuf::from(".git"), PathBuf::from("build")] }, "failed"),
     ];
     for (error, outcome) in rows {
         assert_eq!(folder_refusal_outcome(&error), outcome, "{error:?}");
