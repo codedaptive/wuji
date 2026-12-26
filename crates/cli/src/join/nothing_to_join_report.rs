@@ -17,8 +17,9 @@ pub(crate) fn nothing_to_join_report(zone: &str, request: &str, base: &RequestBa
                 .join(", ")
         )
     };
+    let label = partner_label(zone, Some(request));
     let lines = vec![
-        format!("{zone}/{request} changes nothing beyond {beyond}"),
+        format!("{label} changes nothing beyond {beyond}"),
         "nothing was joined; its commits and snapshots are kept".to_string(),
     ];
     Report {
@@ -26,7 +27,7 @@ pub(crate) fn nothing_to_join_report(zone: &str, request: &str, base: &RequestBa
         exit: ExitCode::Refused,
         outcome: "nothing-to-join".to_string(),
         lines: with_moved_first(moved, lines),
-        owner: Some(format!("{zone}/{request}")),
+        owner: Some(label),
         next: "check that the folder's own work is saved (ccwuji status), then ccwuji join".to_string(),
         fields: vec![(
             "base".to_string(),
