@@ -1,5 +1,6 @@
 mod cap_refused_line;
 mod checkout_branch_lock;
+mod checkout_finished_move_line;
 mod checkout_lock;
 mod checkout_paths_refused_report;
 mod checkout_run_for;
@@ -80,6 +81,7 @@ mod zone_folder_refusal_tests;
 
 pub(crate) use cap_refused_line::cap_refused_line;
 pub(crate) use checkout_branch_lock::checkout_branch_lock;
+pub(crate) use checkout_finished_move_line::checkout_finished_move_line;
 pub(crate) use checkout_lock::checkout_lock;
 pub(crate) use checkout_paths_refused_report::checkout_paths_refused_report;
 pub(crate) use checkout_run_for::checkout_run_for;

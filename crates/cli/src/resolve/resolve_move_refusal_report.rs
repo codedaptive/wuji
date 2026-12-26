@@ -12,12 +12,13 @@ pub fn resolve_move_refusal_report(
     before: Vec<String>,
     moved: Option<&str>,
     holder: Holder,
+    changed_by: &str,
 ) -> Report {
     let FolderError::MoveRefused { paths, .. } = error else {
         return Report { verb: VERB.to_string(), ..move_refusal_report(error, before, moved, holder) };
     };
     let mut lines = with_moved_first(moved, before);
-    lines.push("the folder could not move; edits on paths the zone changed stand in the way:".to_string());
+    lines.push(format!("the folder could not move; edits on paths {changed_by} changed stand in the way:"));
     lines.extend(paths.iter().map(|path| format!("  {}", path.display())));
     lines.push(format!("they are kept in {snapshot_ref} at {snapshot_commit}"));
     Report {

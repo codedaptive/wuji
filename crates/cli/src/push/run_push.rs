@@ -10,7 +10,7 @@ use wuji_api::{GitRefs, GitRepo};
 use super::{parse_push_args, push_lock, push_report};
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
-use crate::save_push::{push_answer_for, PushVerb};
+use crate::push_answer::{push_answer_for, PushVerb};
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -62,7 +62,7 @@ pub fn run_push(context: &ShellContext, cwd: &Path) -> Report {
                     outcome: "refused".into(),
                     lines: vec![format!("{branch} does not exist")],
                     owner: None,
-                    next: "ccwuji push <branch>".into(),
+                    next: "name a local branch: ccwuji push <branch>".into(),
                     fields: Vec::new(),
                 }),
                 Err(_) => Err(failure_report(VERB, &format!("git could not read {refname}"))),

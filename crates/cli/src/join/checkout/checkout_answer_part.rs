@@ -1,9 +1,7 @@
-use verbs::report::{ExitCode, Holder, OutValue};
+use verbs::report::{ExitCode, Holder};
 use wuji_types::{BaseJoinAnswer, JoinAnswer};
 
-use crate::join::{answer_part, AnswerPart};
-
-const ON_PARENT: &str = "nothing to do: the checkout is on its parent";
+use crate::join::{answer_part, text_field, AnswerPart};
 
 pub(crate) fn checkout_answer_part(
     answer: &BaseJoinAnswer,
@@ -23,16 +21,17 @@ pub(crate) fn checkout_answer_part(
             let rest =
                 moved.map_or("nothing moved".to_string(), |moved| format!("{moved}; nothing else moved"));
             let line = format!("joined: {parent} already holds {branch} at {request_tip}; {rest}");
-            Some(done(line, vec![text("tip", request_tip)], "joined", ON_PARENT))
+            Some(done(line, vec![text_field("tip", request_tip)], "joined", Holder::Checkout.joined_next()))
         }
         BaseJoinAnswer::Plain(JoinAnswer::FastForwarded { from, to, .. }) => {
             let line = format!("joined: {parent} moved forward from {from} to {to}");
-            Some(done(line, vec![text("from", from), text("to", to)], "joined", ON_PARENT))
+            let fields = vec![text_field("from", from), text_field("to", to)];
+            Some(done(line, fields, "joined", Holder::Checkout.joined_next()))
         }
         BaseJoinAnswer::Rebased { from, to, base, .. } => {
             let onto = &base.base;
             let line = format!("rebased: {branch} moved from {from} to {to}, replayed onto {parent} at {onto}");
-            let fields = vec![text("from", from), text("to", to), text("base", onto)];
+            let fields = vec![text_field("from", from), text_field("to", to), text_field("base", onto)];
             Some(done(line, fields, "rebased", "ccwuji join"))
         }
         BaseJoinAnswer::Plain(conflicted @ JoinAnswer::Conflicted { .. }) => {
@@ -43,8 +42,4 @@ pub(crate) fn checkout_answer_part(
         | BaseJoinAnswer::PartnersConflicted { .. }
         | BaseJoinAnswer::NothingToJoin { .. } => None,
     }
-}
-
-fn text(name: &str, value: impl ToString) -> (String, OutValue) {
-    (name.to_string(), OutValue::Text(value.to_string()))
 }

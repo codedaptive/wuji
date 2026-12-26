@@ -1,7 +1,7 @@
 use verbs::report::{OutValue, Report};
 use wuji_types::Oid;
 
-use crate::save_push::PushAnswer;
+use crate::push_answer::PushAnswer;
 
 pub fn push_report(answer: &PushAnswer, branch: &str, tip: &Oid, remote: &str, refname: &str) -> Report {
     Report {

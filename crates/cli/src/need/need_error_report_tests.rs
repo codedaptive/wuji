@@ -56,6 +56,16 @@ fn a_folder_without_a_record_is_refused_naming_the_folder_and_why() {
             "ask the zone coordinator for a new request folder",
         ),
     );
+    assert_eq!(
+        need_error_report(&error, Holder::Checkout),
+        Report {
+            owner: Some("this checkout".to_string()),
+            ..refused(
+                "/work/red-one is not a Wuji folder: a worktree with no Wuji folder record",
+                "make the checkout again with ccwuji folder new",
+            )
+        },
+    );
 }
 
 #[test]

@@ -1,4 +1,5 @@
-use super::{push_fields, save_step_part, PushAnswer, PushFacts, PushRun};
+use super::{push_fields, save_step_part, PushFacts, PushRun};
+use crate::push_answer::PushAnswer;
 use verbs::report::Report;
 
 pub fn save_push_report(answer: &PushAnswer, run: &PushRun, done_next: &str) -> Report {

@@ -8,7 +8,7 @@ use verbs::report::{failure_report, snapshot_step_failure, with_settled, Holder,
 use verbs::request_base::recorded_base_of;
 use wuji_api::{GitRefs, JoinOps, LogOps};
 use wuji_system::System;
-use wuji_types::{snapshot_ref_name, CheckoutRecord, FolderError, JoinAnswer, Settled};
+use wuji_types::{CheckoutRecord, FolderError, JoinAnswer, Settled};
 
 use super::{
     checkout_resolve_move_refusal_report, checkout_resolve_refusal_report, checkout_resolve_report, with_not_replayed,
@@ -16,8 +16,8 @@ use super::{
 };
 use crate::folder::move_folder_with_config;
 use crate::join::{
-    checkout_join_run, finish_pending_move, index_back_to_old_tip, moved_before, read_base_of, rewrite_record_to,
-    RequestRun,
+    checkout_join_run, checkout_snapshot_ref, finish_pending_move, index_back_to_old_tip, moved_before, read_base_of,
+    rewrite_record_to, RequestRun,
 };
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
@@ -31,15 +31,10 @@ pub(crate) fn run_checkout_resolve(context: &ShellContext, folder: &FolderContex
         Ok(run) => run,
         Err(report) => return report,
     };
-    let snapshot_ref = match snapshot_ref_name(&run.target) {
+    let snapshot_ref = match checkout_snapshot_ref(&run.target, VERB, |name| run.git.check_ref_format(name)) {
         Ok(name) => name,
-        Err(error) => return failure_report(VERB, &error.to_string()),
+        Err(report) => return report,
     };
-    match run.git.check_ref_format(&snapshot_ref) {
-        Ok(true) => {}
-        Ok(false) => return failure_report(VERB, &format!("{snapshot_ref} is not a valid ref name")),
-        Err(error) => return failure_report(VERB, &error.to_string()),
-    }
     with_op_log(&run.git, &folder.common, |log| {
         note_recovered(locked_two_act_waiting(
             log,

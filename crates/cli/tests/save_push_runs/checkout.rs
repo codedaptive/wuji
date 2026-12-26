@@ -29,6 +29,7 @@ fn save_push_in_a_checkout_keeps_the_rewritten_remote_branch() {
     let checkout = f.root.join("checkout");
     write(&checkout, "src/file", b"checkout work\n");
     let first = json::check(f.command(&checkout, &["--json", "save-push", "save checkout work"]).output().unwrap(), "save-push", 0, "pushed");
+    assert_eq!(first.text("next"), "nothing to do");
     let saved = f.git.read_ref("refs/heads/topic").unwrap().unwrap();
     assert_eq!(first.text("commit"), saved.as_str());
     assert_eq!(first.text("ref"), "refs/heads/topic");
@@ -41,9 +42,12 @@ fn save_push_in_a_checkout_keeps_the_rewritten_remote_branch() {
     let rewritten = f.git.read_ref("refs/heads/topic").unwrap().unwrap();
     assert_ne!(rewritten, saved);
     let second = json::check(f.command(&checkout, &["--json", "save-push"]).output().unwrap(), "save-push", 0, "pushed");
+    assert_eq!(second.text("next"), "nothing to do");
     let kept = format!("refs/wuji/kept/topic/{saved}");
     assert_eq!(second.text("kept"), kept);
     assert_eq!(second.text("remote_commit"), rewritten.as_str());
     assert_eq!(bare.read_ref(&kept).unwrap(), Some(saved));
     assert_eq!(bare.read_ref("refs/heads/topic").unwrap(), Some(rewritten));
+    let repeat = json::check(f.command(&checkout, &["--json", "save-push"]).output().unwrap(), "save-push", 0, "already-pushed");
+    assert_eq!(repeat.text("next"), "nothing to do");
 }

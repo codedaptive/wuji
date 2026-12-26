@@ -42,6 +42,7 @@ mod run_join;
 mod save_from_formatted;
 mod save_part;
 mod save_work;
+mod text_field;
 mod then_moved;
 
 #[cfg(test)]
@@ -111,7 +112,7 @@ pub(crate) use attempt_next::attempt_next;
 pub(crate) use attempt_refusal::attempt_refusal;
 pub(crate) use checkout::{
     checkout_answer_part, checkout_join_refusal_report, checkout_join_run, checkout_move_refusal_report,
-    run_checkout_join,
+    checkout_snapshot_ref, run_checkout_join,
 };
 pub(crate) use find_pending_move::find_pending_move;
 pub(crate) use finish_pending_move::finish_pending_move;
@@ -145,3 +146,4 @@ pub(crate) use run_join::run_join;
 pub(crate) use save_from_formatted::save_from_formatted;
 pub(crate) use save_part::save_part;
 pub(crate) use save_work::save_work;
+pub(crate) use text_field::text_field;

@@ -1,4 +1,4 @@
-use verbs::report::{ExitCode, Holder};
+use verbs::report::ExitCode;
 use wuji_types::{BranchPush, Oid};
 
 use super::{PushAnswer, PushVerb};
@@ -7,7 +7,6 @@ struct Words {
     again: String,
     done: Option<String>,
     opening: &'static str,
-    closing: &'static str,
 }
 
 pub fn push_answer_for(
@@ -17,7 +16,7 @@ pub fn push_answer_for(
     tip: &Oid,
     verb: PushVerb<'_>,
 ) -> PushAnswer {
-    let Words { again, done, opening, closing } = words_for(verb);
+    let Words { again, done, opening } = words_for(verb);
     match answer {
         BranchPush::Pushed { id, kept } => {
             let kept_line = kept.iter().map(|kept| format!("kept {remote}'s earlier {refname} at {kept}"));
@@ -44,7 +43,7 @@ pub fn push_answer_for(
         }
         BranchPush::NotVerified { remote_id } => {
             let holds = remote_id.as_ref().map_or("nothing".to_string(), ToString::to_string);
-            let line = format!("pushed {refname} to {remote}, but {remote} holds {holds}{closing}");
+            let line = format!("pushed {refname} to {remote}, but {remote} holds {holds}; the commit is saved here");
             PushAnswer {
                 remote_commit: remote_id.clone(),
                 ..plain(ExitCode::Failure, "check-mismatch", vec![line], None, Some(again))
@@ -103,13 +102,11 @@ fn words_for(verb: PushVerb<'_>) -> Words {
             again: "ccwuji save-push".to_string(),
             done: None,
             opening: "the commit is saved here; ",
-            closing: "; the commit is saved here",
         },
         PushVerb::Push { branch } => Words {
             again: format!("ccwuji push {branch}"),
             done: Some("nothing to do".to_string()),
             opening: "",
-            closing: "",
         },
     }
 }
@@ -134,10 +131,9 @@ fn diverged(id: Option<&Oid>, missing_here: bool, remote: &str, refname: &str, v
             format!("ask whoever pushed {refname} to {remote}, then {again}"),
         ),
         (Some(holds), PushVerb::SavePush { holder }, true) => {
-            let asked = if holder == Holder::Request { "the zone coordinator" } else { holder.overseer() };
             let line = holds + ", " + holder.owner() + "'s last checkpoint, but that commit is no longer in this "
                 + "repository, so it cannot be kept; nothing was pushed";
-            (line, holder.owner().to_string(), format!("ask {asked}; nothing on {remote} was changed"))
+            (line, holder.owner().to_string(), format!("ask {}; nothing on {remote} was changed", holder.overseer()))
         }
     };
     let answer = plain(ExitCode::Refused, "remote-diverged", vec![line], Some(owner), Some(next));

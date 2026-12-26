@@ -1,7 +1,7 @@
 use wuji_types::{BaseJoinAnswer, JoinAnswer, Oid};
 
 use super::then_moved::then_moved;
-use super::{answer_part, rebased_onto_merge_line, AnswerPart};
+use super::{answer_part, rebased_onto_merge_line, text_field, AnswerPart};
 use verbs::report::{ExitCode, Holder, OutValue};
 use verbs::request_base::recorded_base_of;
 
@@ -27,21 +27,21 @@ pub(crate) fn base_answer_part(answer: &BaseJoinAnswer, request_ref: &str, moved
                 then_moved(moved)
             )],
             fields: vec![
-                text("zone_ref", zone_ref),
-                text("from", from),
-                text("to", to),
-                text("request_from", request_from),
+                text_field("zone_ref", zone_ref),
+                text_field("from", from),
+                text_field("to", to),
+                text_field("request_from", request_from),
             ],
             exit: ExitCode::Done,
             outcome: "joined",
-            next: "nothing to do: the request is on the zone",
+            next: Holder::Request.joined_next(),
         },
         BaseJoinAnswer::Rebased { from, to, base, .. } => AnswerPart {
             lines: vec![rebased_onto_merge_line(request_ref, from, to, &base.base, moved)],
             fields: vec![
-                text("from", from),
-                text("to", to),
-                text("base", &base.base),
+                text_field("from", from),
+                text_field("to", to),
+                text_field("base", &base.base),
                 ("partners".to_string(), OutValue::Raw(partners_json(&recorded_base_of(base).partners))),
             ],
             exit: ExitCode::Done,
@@ -60,8 +60,4 @@ fn zone_move(zone_ref: &str, from: &Oid, to: &Oid) -> String {
         return format!("{zone_ref} stays at {to}: the request has no commits of its own");
     }
     format!("{zone_ref} moved from {from} to {to}, taking only the request's own commits")
-}
-
-fn text(name: &str, value: impl ToString) -> (String, OutValue) {
-    (name.to_string(), OutValue::Text(value.to_string()))
 }

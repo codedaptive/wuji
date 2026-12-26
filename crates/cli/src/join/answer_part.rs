@@ -1,7 +1,7 @@
 use wuji_types::JoinAnswer;
 
 use super::then_moved::then_moved;
-use super::AnswerPart;
+use super::{text_field, AnswerPart};
 use verbs::report::{ExitCode, Holder, OutValue};
 
 pub fn answer_part(
@@ -10,7 +10,6 @@ pub fn answer_part(
     moved: Option<&str>,
     holder: Holder,
 ) -> Option<AnswerPart> {
-    const JOINED_NEXT: &str = "nothing to do: the request is on the zone";
     let tip = holder.tip();
     Some(match answer {
         JoinAnswer::Joined { zone_ref, request_tip } => AnswerPart {
@@ -20,24 +19,24 @@ pub fn answer_part(
                     "joined: {tip} {request_tip} is already in {zone_ref}; {moved}; nothing else moved"
                 ),
             }],
-            fields: vec![text("zone_ref", zone_ref), text("request_tip", request_tip)],
+            fields: vec![text_field("zone_ref", zone_ref), text_field("request_tip", request_tip)],
             exit: ExitCode::Done,
             outcome: "joined",
-            next: JOINED_NEXT,
+            next: holder.joined_next(),
         },
         JoinAnswer::FastForwarded { zone_ref, from, to } => AnswerPart {
             lines: vec![format!("joined: {zone_ref} moved forward from {from} to {to}{}", then_moved(moved))],
-            fields: vec![text("zone_ref", zone_ref), text("from", from), text("to", to)],
+            fields: vec![text_field("zone_ref", zone_ref), text_field("from", from), text_field("to", to)],
             exit: ExitCode::Done,
             outcome: "joined",
-            next: JOINED_NEXT,
+            next: holder.joined_next(),
         },
         JoinAnswer::Rebased { from, to, .. } => AnswerPart {
             lines: vec![format!(
                 "rebased: {request_ref} moved from {from} to {to}, replayed onto the zone; the folder moved with it{}",
                 then_moved(moved)
             )],
-            fields: vec![text("from", from), text("to", to)],
+            fields: vec![text_field("from", from), text_field("to", to)],
             exit: ExitCode::Done,
             outcome: "rebased",
             next: "ccwuji join",
@@ -56,9 +55,9 @@ pub fn answer_part(
             AnswerPart {
                 lines,
                 fields: vec![
-                    text("commit", commit),
+                    text_field("commit", commit),
                     ("files".to_string(), OutValue::Texts(paths)),
-                    text("state", state.display()),
+                    text_field("state", state.display()),
                 ],
                 exit: ExitCode::Conflict,
                 outcome: "conflicted",
@@ -67,8 +66,4 @@ pub fn answer_part(
         }
         JoinAnswer::FilesWritten { .. } => return None,
     })
-}
-
-fn text(name: &str, value: impl ToString) -> (String, OutValue) {
-    (name.to_string(), OutValue::Text(value.to_string()))
 }

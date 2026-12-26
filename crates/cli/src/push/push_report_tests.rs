@@ -3,7 +3,7 @@ use verbs::report::{ExitCode, OutValue};
 use wuji_types::Oid;
 
 use super::push_report;
-use crate::save_push::PushAnswer;
+use crate::push_answer::PushAnswer;
 
 #[test]
 fn push_preserves_the_answer_and_orders_the_branch_fields() {

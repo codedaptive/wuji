@@ -1,9 +1,11 @@
 use super::UninitFinding;
 use verbs::report::{ExitCode, OutValue, Report};
 
-pub fn uninit_refusal_report(findings: &[UninitFinding]) -> Report {
+pub fn uninit_refusal_report(first: &UninitFinding, rest: &[UninitFinding]) -> Report {
+    let mut lines = Vec::new();
     let mut objects = Vec::new();
-    for finding in findings {
+    for finding in std::iter::once(first).chain(rest) {
+        lines.push(finding.line.clone());
         objects.push(OutValue::Object(vec![
             ("check".into(), OutValue::Number(finding.check.into())),
             ("name".into(), OutValue::Text(finding.name.clone())),
@@ -14,9 +16,9 @@ pub fn uninit_refusal_report(findings: &[UninitFinding]) -> Report {
         verb: "uninit".into(),
         exit: ExitCode::Refused,
         outcome: "work-left".into(),
-        lines: findings.iter().map(|f| f.line.clone()).collect(),
+        lines,
         owner: None,
-        next: findings.first().map(|f| f.next.clone()).unwrap_or_default(),
+        next: first.next.clone(),
         fields: vec![("findings".into(), OutValue::List(objects))],
     }
 }

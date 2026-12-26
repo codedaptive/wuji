@@ -106,7 +106,7 @@ fn save_push_answers_follow_the_save_push_contract() {
             ],
             [
                 Some("this request"),
-                Some("ask the zone coordinator; nothing on cloud was changed"),
+                Some("ask the zone's coordinator; nothing on cloud was changed"),
                 Some("1111111111111111111111111111111111111111"),
                 None,
                 None,
@@ -257,14 +257,14 @@ fn push_answers_follow_the_publishing_contract() {
             "mismatch-id",
             BranchPush::NotVerified { remote_id: Some(id()) },
             (ExitCode::Failure, "check-mismatch"),
-            vec!["pushed refs/heads/topic to cloud, but cloud holds 1111111111111111111111111111111111111111"],
+            vec!["pushed refs/heads/topic to cloud, but cloud holds 1111111111111111111111111111111111111111; the commit is saved here"],
             [None, Some("ccwuji push topic"), Some("1111111111111111111111111111111111111111"), None, None],
         ),
         (
             "mismatch-empty",
             BranchPush::NotVerified { remote_id: None },
             (ExitCode::Failure, "check-mismatch"),
-            vec!["pushed refs/heads/topic to cloud, but cloud holds nothing"],
+            vec!["pushed refs/heads/topic to cloud, but cloud holds nothing; the commit is saved here"],
             [None, Some("ccwuji push topic"), None, None, None],
         ),
         (

@@ -4,12 +4,13 @@ use verbs::report::{ExitCode, Holder, Report};
 use wuji_types::{ListedRecord, SnapshotTarget};
 
 use super::{
-    local_push_run, no_remote_report, push_answer_for, save_push_args, save_push_attempt_refusal, save_push_plan,
-    save_push_report, stopped_report, PushFacts, PushVerb,
+    local_push_run, no_remote_report, save_push_args, save_push_attempt_refusal, save_push_plan, save_push_report,
+    stopped_report, PushFacts,
 };
 use crate::join::RequestRun;
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
+use crate::push_answer::{push_answer_for, PushVerb};
 use crate::save::{checkout_run_for, save_run_for};
 use crate::shell::ShellContext;
 use crate::status::next_as_status;
@@ -61,8 +62,11 @@ pub fn run_save_push(context: &ShellContext) -> Report {
         };
         let verb = PushVerb::SavePush { holder: Holder::of(&run.target) };
         let pushed = push_answer_for(&answer, remote, &run.request_ref, &push_run.tip, verb);
-        let done_next =
-            if pushed.exit == ExitCode::Done { next_as_status(context, &run, VERB) } else { String::new() };
+        let done_next = match (pushed.exit, &run.target) {
+            (ExitCode::Done, SnapshotTarget::Checkout { .. }) => "nothing to do".to_string(),
+            (ExitCode::Done, SnapshotTarget::Request { .. }) => next_as_status(context, &run, VERB),
+            _ => String::new(),
+        };
         save_push_report(&pushed, &push_run, &done_next)
     })
 }

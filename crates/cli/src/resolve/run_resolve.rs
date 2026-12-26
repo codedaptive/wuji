@@ -84,7 +84,9 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
         move_folder_with_config(&run.git, log, run.config, folder, from, to, folder_tree.as_ref(), actor, run.folders_wait)
         .map_err(|error| {
             let (kept, moved) = (&taken.commit, moved.as_deref());
-            let report = resolve_move_refusal_report(&error, snapshot_ref, kept, vec![done], moved, Holder::Request);
+            let report = resolve_move_refusal_report(
+                &error, snapshot_ref, kept, vec![done], moved, Holder::Request, "the zone",
+            );
             listed(match (error, folder_tree) {
                 (FolderError::MoveRefused { .. }, Some(tree)) => {
                     index_back_to_old_tip(&run.git, folder, from, tree, report)

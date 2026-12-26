@@ -1,7 +1,7 @@
 use wuji_types::{FolderError, OplogError};
 
 use verbs::lock::{folder_lock_fault, lock_report};
-use verbs::report::{failure_report, ExitCode, Holder, Report, OWN_NOT_A_FOLDER_NEXT};
+use verbs::report::{failure_report, ExitCode, Holder, Report};
 
 pub fn need_error_report(error: &FolderError, holder: Holder) -> Report {
     if let Some(report) = folder_lock_fault("need", error) {
@@ -12,7 +12,7 @@ pub fn need_error_report(error: &FolderError, holder: Holder) -> Report {
         FolderError::Plan(plan) => refused(plan.reason.clone(), "ccwuji need <a path inside the repository>", holder),
         FolderError::NotAFolder { path, reason } => refused(
             format!("{} is not a Wuji folder: {reason}", path.display()),
-            OWN_NOT_A_FOLDER_NEXT,
+            holder.not_a_folder_next(),
             holder,
         ),
         FolderError::Lock(lock) | FolderError::Oplog(OplogError::Lock(lock)) => lock_report("need", lock),

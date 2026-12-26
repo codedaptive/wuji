@@ -4,7 +4,7 @@ use crate::savings::savings_help_lines;
 
 const STATUS_ROW: &str = "  status                                                                              where you are, what you changed, \
                           whether your zone moved, anything conflicted, and the next step";
-const SAVE_PUSH_ROW: &str = "  save-push [\"<sentence>\"]                                                            push your request's branch to the checkpoint remote and check it is there; \
+const SAVE_PUSH_ROW: &str = "  save-push [\"<sentence>\"]                                                            push your branch to the checkpoint remote and check it is there; \
                              with a sentence, save first";
 const INSTALL_ROW: &str = "  install, uninstall                                                                  place ccwuji and offer skill \
                            wiring; remove what install placed";

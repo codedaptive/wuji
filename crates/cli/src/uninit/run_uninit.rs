@@ -67,8 +67,8 @@ fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
     let removal = with_op_log(git, &common, |log| {
         note_recovered(locked_uninit_act(log, &zones, &key, wait, config.join_wait(), &wait_notice, VERB, || {
             let findings = uninit_findings(&read_uninit_facts(git, &config, &context.actor)?);
-            if !findings.is_empty() {
-                return Err(uninit_refusal_report(&findings));
+            if let Some((first, rest)) = findings.split_first() {
+                return Err(uninit_refusal_report(first, rest));
             }
             let mut held = vec![LockName::Land];
             held.extend(zones.iter().cloned().map(LockName::Join));

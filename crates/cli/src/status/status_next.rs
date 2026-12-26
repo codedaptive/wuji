@@ -3,6 +3,7 @@
 
 use super::{StatusPhase, StatusState};
 use crate::join::MoveCause;
+use verbs::report::Holder;
 
 /// Save's step, for unsaved work and for a folder keep's stalled move, which save finishes before it saves.
 const SAVE: &str = "ccwuji save \"<sentence>\"";
@@ -19,7 +20,7 @@ pub fn status_next(state: &StatusState) -> String {
         StatusPhase::Unsaved => SAVE,
         StatusPhase::Saved if state.no_work_yet => "make your change, then ccwuji save",
         StatusPhase::Saved => "ccwuji join",
-        StatusPhase::Joined => "nothing to do: the request is on the zone",
+        StatusPhase::Joined => Holder::Request.joined_next(),
     }
     .to_string()
 }

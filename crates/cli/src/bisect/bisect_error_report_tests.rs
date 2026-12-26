@@ -1,6 +1,4 @@
-// codechi:test rit
-//! bisect_error_report: every BisectError arm, CulpritError's two included, in the cli's own words; never gitio's,
-//! oplog's or a probe's OS text.
+// codechi:test zut
 
 use wuji_types::{BisectError, CulpritError, GitError, Oid, WujiTrailerError};
 
@@ -92,10 +90,10 @@ fn a_probe_that_could_not_run_is_refused_naming_the_commit() {
     assert_eq!(
         bisect_error_report(&error),
         refused(
-            "the test command could not be run at 9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e, so its verdict there \
+            "the given command could not be run at 9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e, so its verdict there \
              is unknown and the search stopped",
-            "the test command",
-            "check that the test command's program exists and can be run, then repeat the same command",
+            "the given command",
+            "check that the given command's program exists and can be run, then repeat the same command",
         )
     );
 }

@@ -1,7 +1,8 @@
 use wuji_types::Oid;
 use wuji_types::ChangeId;
 use wuji_types::{SaveOutcome, SavedChange, SavedPath};
-use super::{save_push_report, PushAnswer, PushRun};
+use super::{save_push_report, PushRun};
+use crate::push_answer::PushAnswer;
 use verbs::report::{ExitCode, OutValue};
 use crate::save::SavedLocal;
 
