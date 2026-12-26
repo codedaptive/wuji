@@ -214,6 +214,7 @@ Setter and reader names: set_answer, calls.
 - Answer the answer set for rewrite_request_base — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [rewrite_request_base]
 - Panic naming rewrite_request_base when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [rewrite_request_base]
 - Pass the shared contract cases with the runner's queued answers; success holds only because the runner queues the suite's new base, since FoldersMemory computes no rewrite — tests/folders_ops.rs::folder_records::rewrite_request_base_rewrites_a_request_record_only
+- Pass the shared bad-partner rows with the runner's queued Plan refusal and unchanged base; the refusal holds only because the runner queues it, since FoldersMemory runs no check_partner — tests/folders_ops.rs::folder_records::rewrite_request_base_refuses_a_bad_partner_first
 
 ## FoldersOps::set_zone_merge (FoldersMemory)
 
