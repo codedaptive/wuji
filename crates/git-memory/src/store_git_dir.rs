@@ -11,7 +11,7 @@ impl Store {
             files.entry(path).ok().flatten().is_some_and(|facts| facts.kind == FsEntryKind::Folder)
         };
         if let Some(root) = self.folder_root(folder) {
-            if let Some(files) = files.as_ref().ok().copied().filter(|_| root != folder) {
+            if let Ok(files) = files {
                 if !is_folder(files, &files.realpath_forgiving(folder)) {
                     return Err(GitError::no_folder(folder));
                 }
