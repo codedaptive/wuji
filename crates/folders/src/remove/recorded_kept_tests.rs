@@ -23,6 +23,7 @@ fn recorded_kept_finds_only_the_created_ref() {
     for (case, moves, values, expected) in [
         ("legacy", vec![create.clone(), branch.clone(), snap.clone()], vec![folder.clone()], kept(ContentOn::Zone)),
         ("zone", vec![create.clone()], vec![zone.clone()], kept(ContentOn::Zone)),
+        ("parent", vec![create.clone()], vec![("kept.on".to_string(), "parent".to_string())], kept(ContentOn::Parent)),
         ("origin first", vec![branch.clone(), create.clone()], vec![folder, origin.clone(), zone], kept(ContentOn::Origin)),
         ("branch alone", vec![branch.clone()], vec![], None),
         ("only deletes", vec![branch, snap], vec![origin], None),
