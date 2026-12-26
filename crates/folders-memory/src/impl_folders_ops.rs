@@ -126,7 +126,7 @@ impl FoldersOps for FoldersMemory {
     }
     fn remove_set_aside(
         &self, folder: &Path, saved: bool, refused: &[PathBuf], cap: Option<u64>, _: &dyn Fn(&Path) -> bool,
-        origin: &str, actor: &str, _: LockWait<'_>,
+        origin: Option<&str>, actor: &str, _: LockWait<'_>,
     ) -> Result<(Removed, Vec<SetAside>), FolderError> {
         ops::remove_set_aside(self, folder, saved, refused, cap, origin, actor)
     }
