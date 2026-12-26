@@ -218,7 +218,9 @@ no evidence, judges no rule and knows no batch: what is ready to publish is the 
     --remote <name> --replace`.
   - **The tip.** Under lock `join-<branch>` (the branch's `branch_lock_key`, SPEC-oplog, ADR 0174), after recover, the branch's tip is read;
     the lock is released before the push, as save-push's is. `<branch>` not a local branch: exit 3, `<branch> does
-    not exist`, nothing ran.
+    not exist`, nothing ran, next `name a local branch: ccwuji push <branch>`. Here `<branch>` is printed as written,
+    a placeholder as in the config refusals' nexts ("Configuration"): the name given is the one that does not exist,
+    so repeating it would only be refused again.
   - **The push** is push_branch with {kind `push`, `refs/heads/<branch>`, the tip, kept None}. The branch keeps its
     name on the remote.
   - **Answers.** `ref` below is `refs/heads/<branch>`.
