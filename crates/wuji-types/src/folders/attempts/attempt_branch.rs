@@ -1,4 +1,4 @@
-use super::{check_name, PlanError};
+use crate::{check_name, PlanError};
 
 pub fn attempt_branch(zone: &str, request: &str, k: u32) -> Result<String, PlanError> {
     check_name("zone", zone)?;

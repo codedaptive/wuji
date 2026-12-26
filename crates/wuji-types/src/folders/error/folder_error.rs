@@ -2,7 +2,8 @@ use std::path::PathBuf;
 
 use crate::{GitError, LockError, Oid, OplogError};
 
-use super::{BelowFloor, FolderRecord, PlanError, RecordError};
+use super::{PlanError, RecordError};
+use crate::{BelowFloor, FolderRecord};
 
 #[derive(Debug)]
 pub enum FolderError {

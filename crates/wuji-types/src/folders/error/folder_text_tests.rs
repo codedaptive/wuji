@@ -2,7 +2,7 @@
 use crate::Oid;
 
 use super::folder_text::folder_text;
-use super::{FolderKind, FolderRecord};
+use crate::{FolderKind, FolderRecord};
 
 fn record(kind: FolderKind, request: Option<&str>) -> FolderRecord {
     FolderRecord {

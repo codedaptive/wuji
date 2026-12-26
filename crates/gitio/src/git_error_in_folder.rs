@@ -1,6 +1,6 @@
 use crate::into_git_error::IntoGitError;
 use std::path::Path;
-use wuji_types::GitError;
+use wuji_types::{GitError, NOT_A_REPOSITORY_STDERR};
 
 pub(crate) fn git_error_in_folder(
     folder: &Path,
@@ -9,7 +9,7 @@ pub(crate) fn git_error_in_folder(
 ) -> GitError {
     let mut error = error.into_git_error();
     let not_a_working_copy =
-        error.args.is_empty() && error.code == Some(128) && error.stderr == "fatal: not a git repository";
+        error.args.is_empty() && error.code == Some(128) && error.stderr == NOT_A_REPOSITORY_STDERR;
     if (not_a_working_copy || error.unavailable_reason().is_some()) && !stands(folder) {
         return GitError::no_folder(folder);
     }

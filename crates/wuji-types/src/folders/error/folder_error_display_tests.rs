@@ -3,7 +3,8 @@ use std::path::PathBuf;
 
 use crate::{GitError, LockError, Oid, OplogError};
 
-use super::{BelowFloor, FolderError, FolderKind, FolderRecord, PlanError, RecordError, SweepEstimate};
+use super::{FolderError, PlanError, RecordError};
+use crate::{BelowFloor, FolderKind, FolderRecord, SweepEstimate};
 
 fn text(err: FolderError) -> String {
     err.to_string()

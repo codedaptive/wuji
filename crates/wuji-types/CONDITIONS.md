@@ -1169,20 +1169,20 @@
 
 ## attempts_of
 
-- Return attempts in numeric order with full branch names and tips — src/folders/attempts_of_tests.rs::reads_attempts_sorted_by_k_with_their_folders
-- Attach the matching worktree path or None for a folderless branch — src/folders/attempts_of_tests.rs::reads_attempts_sorted_by_k_with_their_folders
-- Accept attempt number 4294967295 — src/folders/attempts_of_tests.rs::reads_the_largest_attempt_number
-- Ignore zero and numbers above 4294967295 — src/folders/attempts_of_tests.rs::ignores_odd_attempt_numbers
-- Ignore empty, signed, zero-padded, nonnumeric or nested number tails — src/folders/attempts_of_tests.rs::ignores_odd_attempt_numbers
-- Ignore other zones, other requests, shared prefixes and non-try refs — src/folders/attempts_of_tests.rs::ignores_other_requests_zones_and_shared_prefixes
-- Read canonical decimal attempt numbers from 1 through 4294967295 — src/folders/attempt_number_tests.rs::canonical_decimals_are_read
-- Ignore an empty attempt number — src/folders/attempt_number_tests.rs::every_other_spelling_is_none[""]
-- Ignore attempt zero — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["0"]
-- Ignore numbers with leading zeros — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["01"]
-- Ignore signed numbers — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["+1"]
-- Ignore numbers padded with whitespace — src/folders/attempt_number_tests.rs::every_other_spelling_is_none[" 1"]
-- Ignore numbers above u32::MAX — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["4294967296"]
-- Ignore nonnumeric suffixes — src/folders/attempt_number_tests.rs::every_other_spelling_is_none["x"]
+- Return attempts in numeric order with full branch names and tips — src/folders/attempts/attempts_of_tests.rs::reads_attempts_sorted_by_k_with_their_folders
+- Attach the matching worktree path or None for a folderless branch — src/folders/attempts/attempts_of_tests.rs::reads_attempts_sorted_by_k_with_their_folders
+- Accept attempt number 4294967295 — src/folders/attempts/attempts_of_tests.rs::reads_the_largest_attempt_number
+- Ignore zero and numbers above 4294967295 — src/folders/attempts/attempts_of_tests.rs::ignores_odd_attempt_numbers
+- Ignore empty, signed, zero-padded, nonnumeric or nested number tails — src/folders/attempts/attempts_of_tests.rs::ignores_odd_attempt_numbers
+- Ignore other zones, other requests, shared prefixes and non-try refs — src/folders/attempts/attempts_of_tests.rs::ignores_other_requests_zones_and_shared_prefixes
+- Read canonical decimal attempt numbers from 1 through 4294967295 — src/folders/attempts/attempt_number_tests.rs::canonical_decimals_are_read
+- Ignore an empty attempt number — src/folders/attempts/attempt_number_tests.rs::every_other_spelling_is_none[""]
+- Ignore attempt zero — src/folders/attempts/attempt_number_tests.rs::every_other_spelling_is_none["0"]
+- Ignore numbers with leading zeros — src/folders/attempts/attempt_number_tests.rs::every_other_spelling_is_none["01"]
+- Ignore signed numbers — src/folders/attempts/attempt_number_tests.rs::every_other_spelling_is_none["+1"]
+- Ignore numbers padded with whitespace — src/folders/attempts/attempt_number_tests.rs::every_other_spelling_is_none[" 1"]
+- Ignore numbers above u32::MAX — src/folders/attempts/attempt_number_tests.rs::every_other_spelling_is_none["4294967296"]
+- Ignore nonnumeric suffixes — src/folders/attempts/attempt_number_tests.rs::every_other_spelling_is_none["x"]
 
 ## CheckoutRecord
 
@@ -1201,75 +1201,75 @@
 
 ## Display for FolderError
 
-- Display Plan as the underlying plan refusal — src/folders/folder_error_display_tests.rs::plan_reads_as_the_plan_refusal
-- Prefix a record decoding error with the record file path — src/folders/folder_error_display_tests.rs::record_names_the_file_and_the_reason
-- Show the Git command, exit code and diagnostic — src/folders/folder_error_display_tests.rs::git_reads_as_the_git_error
-- Display Oplog as the underlying log error — src/folders/folder_error_display_tests.rs::oplog_reads_as_the_oplog_error
-- Identify the folders lock with the lock error — src/folders/folder_error_display_tests.rs::lock_names_the_folders_lock
-- Say the folder was not made before the free-space refusal — src/folders/folder_error_display_tests.rs::below_floor_says_the_folder_was_not_made
-- Name the disk probe path and failure reason — src/folders/folder_error_display_tests.rs::disk_probe_names_the_path_and_reason
-- Describe a zone record by its zone — src/folders/folder_text_tests.rs::zone_record_reads_as_the_zone_folder
-- Describe a request record by zone and request — src/folders/folder_text_tests.rs::request_record_with_a_request_names_it
-- Describe a nameless request as a request folder for its zone — src/folders/folder_text_tests.rs::request_record_with_no_request_reads_as_a_request_folder
-- Describe a named attempt by number, zone and request — src/folders/folder_text_tests.rs::attempt_record_with_a_request_names_attempt_and_request
-- Describe an attempt without a request by number and zone — src/folders/folder_text_tests.rs::attempt_record_with_no_request_names_the_attempt
-- For an occupied zone path identify the zone and suggest removal or another path — src/folders/folder_error_display_tests.rs::different_folder_names_a_zone_folder
-- For an occupied request path identify the request and suggest removal or another path — src/folders/folder_error_display_tests.rs::different_folder_names_a_request_folder
-- For an occupied attempt path name its number and request and offer another path — src/folders/folder_error_display_tests.rs::different_folder_names_an_attempt_folder_and_its_request
-- For an occupied attempt path without a request give the number and zone and offer another path — src/folders/folder_error_display_tests.rs::different_folder_names_an_attempt_folder_with_no_request
-- Name the non-Wuji path and the reason — src/folders/folder_error_display_tests.rs::not_a_folder_names_the_path_and_reason
-- Name the folder removed before checkout and say nothing changed — src/folders/folder_error_display_tests.rs::removed_meanwhile_names_the_removed_folder
-- Name the checked-out branch and holding worktree — src/folders/folder_error_display_tests.rs::branch_checked_out_names_branch_and_holder
-- Name the existing branch and explain why the folder was not made — src/folders/folder_error_display_tests.rs::branch_exists_names_the_branch
-- Name the missing zone branch — src/folders/folder_error_display_tests.rs::zone_branch_missing_names_the_branch
-- Name the missing parent branch as typed — src/folders/folder_error_display_tests.rs::parent_missing_names_the_parent_branch
-- Name the checkout's path and say a checkout has no zone, request or attempt — src/folders/folder_error_display_tests.rs::checkout_folder_names_the_path_and_the_kind
-- Name the missing request branch and advise making its folder first — src/folders/folder_error_display_tests.rs::request_branch_missing_names_the_branch_and_the_next_step
-- Name the missing attempt branch and explain what a prior keep leaves — src/folders/folder_error_display_tests.rs::attempt_missing_names_the_branch_and_what_keep_leaves
-- List every unsaved attempt and say nothing changed — src/folders/folder_error_display_tests.rs::attempts_unsaved_names_every_folder_and_nothing_changed
-- Name the blocked request and remaining attempts and explain keep, drop and orphan recovery — src/folders/folder_error_display_tests.rs::attempts_remain_names_the_folder_every_attempt_and_the_next_step
-- Name a single orphan without extra separators — src/folders/orphan_error_text_tests.rs::one_folder_is_named_alone
-- List orphan attempts and advise repeating keep or drop to restore snapshots — src/folders/folder_error_display_tests.rs::orphan_attempt_names_every_folder_and_the_repeat_by_the_harness
-- List orphans without snapshots and advise copying work out before manual removal — src/folders/folder_error_display_tests.rs::orphan_without_snapshot_names_every_folder_and_removal_by_hand
-- Name both branches and explain how to avoid losing newer request commits — src/folders/folder_error_display_tests.rs::request_moved_on_names_both_branches_and_the_next_step
-- Name the attempt folder and number and direct removal to keep — src/folders/folder_error_display_tests.rs::attempt_folder_names_the_folder_and_its_number
-- Name the unsaved folder and direct the caller to save before moving — src/folders/folder_error_display_tests.rs::not_saved_names_the_folder_and_the_next_step
-- List the unmoved folder and every obstructing path — src/folders/folder_error_display_tests.rs::move_refused_names_the_folder_and_every_path_in_the_way
-- Name the branch, actual commit and both expected move tips — src/folders/folder_error_display_tests.rs::branch_elsewhere_names_where_the_branch_is_and_both_tips
-- Show no commit for an absent branch alongside both move tips — src/folders/folder_error_display_tests.rs::branch_elsewhere_with_no_commit_says_so
-- With no refused files advise saving before repeating removal — src/folders/not_removed_unsaved_text_tests.rs::not_removed_unsaved_with_no_refused_file_says_save
-- List files refused by the snapshot cap and its byte limit — src/folders/not_removed_unsaved_text_tests.rs::not_removed_unsaved_names_the_refused_files_and_the_cap
-- Omit an unknown byte limit while naming refused files — src/folders/not_removed_unsaved_text_tests.rs::not_removed_unsaved_with_no_cap_leaves_the_cap_out
-- Name both unjoined branches and advise joining before removal — src/folders/not_joined_text_tests.rs::not_joined_names_both_branches_and_the_next_step
-- Name a checkout's branch, its path and its parent and say its changes are not on the parent — src/folders/folder_error_display_tests.rs::not_on_parent_names_the_branch_the_path_and_the_parent
-- Name a partly removed folder's path and every entry git left, comma-joined — src/folders/partly_removed_text_tests.rs::partly_removed_names_the_path_and_every_entry_left
-- With nothing listed as left, say what git left there could not be listed — src/folders/partly_removed_text_tests.rs::partly_removed_with_nothing_left_says_it_could_not_be_listed
-- Identify the zone and explain that removal takes requests only — src/folders/folder_error_display_tests.rs::zone_folder_names_the_zone
-- Name a moved ref and its commit and advise retrying deletion — src/folders/folder_error_display_tests.rs::ref_moved_names_the_ref_and_where_it_is
-- Show no commit for a moved ref now absent — src/folders/folder_error_display_tests.rs::ref_moved_with_no_commit_says_so
-- Name the moved ref, tip and removed attempts and advise retrying with the same saved attempts — src/folders/folder_error_display_tests.rs::attempt_refs_left_names_the_ref_where_it_is_and_the_removed_folders
-- List all already removed folders in order while keeping every attempt branch — src/folders/attempt_refs_left_text_tests.rs::names_the_ref_where_it_is_and_every_removed_folder
-- Say when no attempt folder was removed — src/folders/attempt_refs_left_text_tests.rs::with_no_folder_removed_says_so
-- Show no commit for an absent ref after attempt removal — src/folders/attempt_refs_left_text_tests.rs::an_absent_ref_reads_no_commit
-- Name the removed folder, moved ref and tip and explain that the branch and snapshot await sweeping — src/folders/removed_refs_left_text_tests.rs::removed_refs_left_names_the_folder_both_refs_and_where_the_moved_one_is
-- Show no commit for an absent ref after request removal — src/folders/removed_refs_left_text_tests.rs::removed_refs_left_with_no_commit_says_so
-- Name a forbidden extra ref and its reason and say nothing was swept — src/folders/folder_error_display_tests.rs::extra_ref_refused_names_the_ref_and_its_reason
-- Identify a protected extra ref and explain the sweep exclusions — src/folders/folder_error_display_tests.rs::extra_ref_refused_for_a_protected_ref
-- Name the unreachable folder and reason and advise reconnecting its volume before retrying — src/folders/folder_error_display_tests.rs::folder_unreachable_names_the_folder_why_and_the_next_step
-- Prefix the refusing step's reason with refused by its step — src/folders/folder_error_display_tests.rs::step_refused_names_the_step_s_why
-- Prefix an I/O failure with its path — src/folders/folder_error_display_tests.rs::io_names_the_path_and_the_error
+- Display Plan as the underlying plan refusal — src/folders/error/folder_error_display_tests.rs::plan_reads_as_the_plan_refusal
+- Prefix a record decoding error with the record file path — src/folders/error/folder_error_display_tests.rs::record_names_the_file_and_the_reason
+- Show the Git command, exit code and diagnostic — src/folders/error/folder_error_display_tests.rs::git_reads_as_the_git_error
+- Display Oplog as the underlying log error — src/folders/error/folder_error_display_tests.rs::oplog_reads_as_the_oplog_error
+- Identify the folders lock with the lock error — src/folders/error/folder_error_display_tests.rs::lock_names_the_folders_lock
+- Say the folder was not made before the free-space refusal — src/folders/error/folder_error_display_tests.rs::below_floor_says_the_folder_was_not_made
+- Name the disk probe path and failure reason — src/folders/error/folder_error_display_tests.rs::disk_probe_names_the_path_and_reason
+- Describe a zone record by its zone — src/folders/error/folder_text_tests.rs::zone_record_reads_as_the_zone_folder
+- Describe a request record by zone and request — src/folders/error/folder_text_tests.rs::request_record_with_a_request_names_it
+- Describe a nameless request as a request folder for its zone — src/folders/error/folder_text_tests.rs::request_record_with_no_request_reads_as_a_request_folder
+- Describe a named attempt by number, zone and request — src/folders/error/folder_text_tests.rs::attempt_record_with_a_request_names_attempt_and_request
+- Describe an attempt without a request by number and zone — src/folders/error/folder_text_tests.rs::attempt_record_with_no_request_names_the_attempt
+- For an occupied zone path identify the zone and suggest removal or another path — src/folders/error/folder_error_display_tests.rs::different_folder_names_a_zone_folder
+- For an occupied request path identify the request and suggest removal or another path — src/folders/error/folder_error_display_tests.rs::different_folder_names_a_request_folder
+- For an occupied attempt path name its number and request and offer another path — src/folders/error/folder_error_display_tests.rs::different_folder_names_an_attempt_folder_and_its_request
+- For an occupied attempt path without a request give the number and zone and offer another path — src/folders/error/folder_error_display_tests.rs::different_folder_names_an_attempt_folder_with_no_request
+- Name the non-Wuji path and the reason — src/folders/error/folder_error_display_tests.rs::not_a_folder_names_the_path_and_reason
+- Name the folder removed before checkout and say nothing changed — src/folders/error/folder_error_display_tests.rs::removed_meanwhile_names_the_removed_folder
+- Name the checked-out branch and holding worktree — src/folders/error/folder_error_display_tests.rs::branch_checked_out_names_branch_and_holder
+- Name the existing branch and explain why the folder was not made — src/folders/error/folder_error_display_tests.rs::branch_exists_names_the_branch
+- Name the missing zone branch — src/folders/error/folder_error_display_tests.rs::zone_branch_missing_names_the_branch
+- Name the missing parent branch as typed — src/folders/error/folder_error_display_tests.rs::parent_missing_names_the_parent_branch
+- Name the checkout's path and say a checkout has no zone, request or attempt — src/folders/error/folder_error_display_tests.rs::checkout_folder_names_the_path_and_the_kind
+- Name the missing request branch and advise making its folder first — src/folders/error/folder_error_display_tests.rs::request_branch_missing_names_the_branch_and_the_next_step
+- Name the missing attempt branch and explain what a prior keep leaves — src/folders/error/folder_error_display_tests.rs::attempt_missing_names_the_branch_and_what_keep_leaves
+- List every unsaved attempt and say nothing changed — src/folders/error/folder_error_display_tests.rs::attempts_unsaved_names_every_folder_and_nothing_changed
+- Name the blocked request and remaining attempts and explain keep, drop and orphan recovery — src/folders/error/folder_error_display_tests.rs::attempts_remain_names_the_folder_every_attempt_and_the_next_step
+- Name a single orphan without extra separators — src/folders/error/orphan_error_text_tests.rs::one_folder_is_named_alone
+- List orphan attempts and advise repeating keep or drop to restore snapshots — src/folders/error/folder_error_display_tests.rs::orphan_attempt_names_every_folder_and_the_repeat_by_the_harness
+- List orphans without snapshots and advise copying work out before manual removal — src/folders/error/folder_error_display_tests.rs::orphan_without_snapshot_names_every_folder_and_removal_by_hand
+- Name both branches and explain how to avoid losing newer request commits — src/folders/error/folder_error_display_tests.rs::request_moved_on_names_both_branches_and_the_next_step
+- Name the attempt folder and number and direct removal to keep — src/folders/error/folder_error_display_tests.rs::attempt_folder_names_the_folder_and_its_number
+- Name the unsaved folder and direct the caller to save before moving — src/folders/error/folder_error_display_tests.rs::not_saved_names_the_folder_and_the_next_step
+- List the unmoved folder and every obstructing path — src/folders/error/folder_error_display_tests.rs::move_refused_names_the_folder_and_every_path_in_the_way
+- Name the branch, actual commit and both expected move tips — src/folders/error/folder_error_display_tests.rs::branch_elsewhere_names_where_the_branch_is_and_both_tips
+- Show no commit for an absent branch alongside both move tips — src/folders/error/folder_error_display_tests.rs::branch_elsewhere_with_no_commit_says_so
+- With no refused files advise saving before repeating removal — src/folders/error/not_removed_unsaved_text_tests.rs::not_removed_unsaved_with_no_refused_file_says_save
+- List files refused by the snapshot cap and its byte limit — src/folders/error/not_removed_unsaved_text_tests.rs::not_removed_unsaved_names_the_refused_files_and_the_cap
+- Omit an unknown byte limit while naming refused files — src/folders/error/not_removed_unsaved_text_tests.rs::not_removed_unsaved_with_no_cap_leaves_the_cap_out
+- Name both unjoined branches and advise joining before removal — src/folders/error/not_joined_text_tests.rs::not_joined_names_both_branches_and_the_next_step
+- Name a checkout's branch, its path and its parent and say its changes are not on the parent — src/folders/error/folder_error_display_tests.rs::not_on_parent_names_the_branch_the_path_and_the_parent
+- Name a partly removed folder's path and every entry git left, comma-joined — src/folders/error/partly_removed_text_tests.rs::partly_removed_names_the_path_and_every_entry_left
+- With nothing listed as left, say what git left there could not be listed — src/folders/error/partly_removed_text_tests.rs::partly_removed_with_nothing_left_says_it_could_not_be_listed
+- Identify the zone and explain that removal takes requests only — src/folders/error/folder_error_display_tests.rs::zone_folder_names_the_zone
+- Name a moved ref and its commit and advise retrying deletion — src/folders/error/folder_error_display_tests.rs::ref_moved_names_the_ref_and_where_it_is
+- Show no commit for a moved ref now absent — src/folders/error/folder_error_display_tests.rs::ref_moved_with_no_commit_says_so
+- Name the moved ref, tip and removed attempts and advise retrying with the same saved attempts — src/folders/error/folder_error_display_tests.rs::attempt_refs_left_names_the_ref_where_it_is_and_the_removed_folders
+- List all already removed folders in order while keeping every attempt branch — src/folders/error/attempt_refs_left_text_tests.rs::names_the_ref_where_it_is_and_every_removed_folder
+- Say when no attempt folder was removed — src/folders/error/attempt_refs_left_text_tests.rs::with_no_folder_removed_says_so
+- Show no commit for an absent ref after attempt removal — src/folders/error/attempt_refs_left_text_tests.rs::an_absent_ref_reads_no_commit
+- Name the removed folder, moved ref and tip and explain that the branch and snapshot await sweeping — src/folders/error/removed_refs_left_text_tests.rs::removed_refs_left_names_the_folder_both_refs_and_where_the_moved_one_is
+- Show no commit for an absent ref after request removal — src/folders/error/removed_refs_left_text_tests.rs::removed_refs_left_with_no_commit_says_so
+- Name a forbidden extra ref and its reason and say nothing was swept — src/folders/error/folder_error_display_tests.rs::extra_ref_refused_names_the_ref_and_its_reason
+- Identify a protected extra ref and explain the sweep exclusions — src/folders/error/folder_error_display_tests.rs::extra_ref_refused_for_a_protected_ref
+- Name the unreachable folder and reason and advise reconnecting its volume before retrying — src/folders/error/folder_error_display_tests.rs::folder_unreachable_names_the_folder_why_and_the_next_step
+- Prefix the refusing step's reason with refused by its step — src/folders/error/folder_error_display_tests.rs::step_refused_names_the_step_s_why
+- Prefix an I/O failure with its path — src/folders/error/folder_error_display_tests.rs::io_names_the_path_and_the_error
 
 ## Error::source for FolderError
 
-- Expose the inner plan refusal — src/folders/folder_error_source_tests.rs::plan_source_is_the_plan_error
-- Expose the record error with its reason — src/folders/folder_error_source_tests.rs::record_source_is_the_record_error
-- Expose the Git error with its exit code — src/folders/folder_error_source_tests.rs::git_source_is_the_git_error
-- Expose the operation log error — src/folders/folder_error_source_tests.rs::oplog_source_is_the_oplog_error
-- Expose the lock error — src/folders/folder_error_source_tests.rs::lock_source_is_the_lock_error
-- Expose the below-floor refusal with its free byte count — src/folders/folder_error_source_tests.rs::below_floor_source_is_the_below_floor_refusal
-- Expose the inner I/O error with its kind — src/folders/folder_error_source_tests.rs::io_source_is_the_inner_io_error
-- Return no source for folder refusals that wrap no error — src/folders/folder_error_source_tests.rs::variants_wrapping_nothing_have_no_source[FolderError::DiskProbe { .. }]
-- Return no source for attempt refusals that wrap no error — src/folders/folder_error_source_tests.rs::attempt_variants_have_no_source[FolderError::RequestBranchMissing { .. }]
+- Expose the inner plan refusal — src/folders/error/folder_error_source_tests.rs::plan_source_is_the_plan_error
+- Expose the record error with its reason — src/folders/error/folder_error_source_tests.rs::record_source_is_the_record_error
+- Expose the Git error with its exit code — src/folders/error/folder_error_source_tests.rs::git_source_is_the_git_error
+- Expose the operation log error — src/folders/error/folder_error_source_tests.rs::oplog_source_is_the_oplog_error
+- Expose the lock error — src/folders/error/folder_error_source_tests.rs::lock_source_is_the_lock_error
+- Expose the below-floor refusal with its free byte count — src/folders/error/folder_error_source_tests.rs::below_floor_source_is_the_below_floor_refusal
+- Expose the inner I/O error with its kind — src/folders/error/folder_error_source_tests.rs::io_source_is_the_inner_io_error
+- Return no source for folder refusals that wrap no error — src/folders/error/folder_error_source_tests.rs::variants_wrapping_nothing_have_no_source[FolderError::DiskProbe { .. }]
+- Return no source for attempt refusals that wrap no error — src/folders/error/folder_error_source_tests.rs::attempt_variants_have_no_source[FolderError::RequestBranchMissing { .. }]
 
 ## HeldFolder::reason
 
@@ -1279,17 +1279,17 @@
 
 ## attempt_branch
 
-- Name attempts from 1 as try/<zone>/<request>/<k> in decimal — src/folders/attempt_branch_tests.rs::names_try_zone_request_k
-- Accept attempt 4294967295 — src/folders/attempt_branch_tests.rs::names_the_largest_attempt_number
-- Refuse zero explaining that numbering starts at 1 — src/folders/attempt_branch_tests.rs::refuses_attempt_zero
-- Refuse an invalid zone naming it — src/folders/attempt_branch_tests.rs::refuses_a_bad_zone
-- Refuse a double dot in the request naming it — src/folders/attempt_branch_tests.rs::refuses_a_bad_request
-- Refuse a slash in the request naming the allowed characters — src/folders/attempt_branch_tests.rs::refuses_a_bad_request
+- Name attempts from 1 as try/<zone>/<request>/<k> in decimal — src/folders/attempts/attempt_branch_tests.rs::names_try_zone_request_k
+- Accept attempt 4294967295 — src/folders/attempts/attempt_branch_tests.rs::names_the_largest_attempt_number
+- Refuse zero explaining that numbering starts at 1 — src/folders/attempts/attempt_branch_tests.rs::refuses_attempt_zero
+- Refuse an invalid zone naming it — src/folders/attempts/attempt_branch_tests.rs::refuses_a_bad_zone
+- Refuse a double dot in the request naming it — src/folders/attempts/attempt_branch_tests.rs::refuses_a_bad_request
+- Refuse a slash in the request naming the allowed characters — src/folders/attempts/attempt_branch_tests.rs::refuses_a_bad_request
 
 ## attempt_path
 
-- Place try-<k> inside the supplied directory — src/folders/attempt_path_tests.rs::puts_attempt_k_at_try_k
-- Keep a relative directory relative — src/folders/attempt_path_tests.rs::keeps_a_relative_directory_relative
+- Place try-<k> inside the supplied directory — src/folders/attempts/attempt_path_tests.rs::puts_attempt_k_at_try_k
+- Keep a relative directory relative — src/folders/attempts/attempt_path_tests.rs::keeps_a_relative_directory_relative
 
 ## request_branch
 
@@ -1346,8 +1346,8 @@
 
 ## Display for PlanError
 
-- Prefix the reason with folder plan: and a space — src/folders/plan_error_display_tests.rs::display_prefixes_the_reason
-- Keep the formatted reason through a standard error with no source — src/folders/plan_error_display_tests.rs::is_a_std_error_with_no_source
+- Prefix the reason with folder plan: and a space — src/folders/error/plan_error_display_tests.rs::display_prefixes_the_reason
+- Keep the formatted reason through a standard error with no source — src/folders/error/plan_error_display_tests.rs::is_a_std_error_with_no_source
 
 ## Display for BelowFloor
 
@@ -1393,8 +1393,8 @@
 
 ## Display for RecordError
 
-- Prefix the reason with folder record and a colon and space — src/folders/record_error_display_tests.rs::text_is_folder_record_and_the_reason
-- Keep the prefix and trailing space for an empty reason — src/folders/record_error_display_tests.rs::empty_reason_keeps_the_prefix
+- Prefix the reason with folder record and a colon and space — src/folders/error/record_error_display_tests.rs::text_is_folder_record_and_the_reason
+- Keep the prefix and trailing space for an empty reason — src/folders/error/record_error_display_tests.rs::empty_reason_keeps_the_prefix
 
 ## AfterPublishError
 

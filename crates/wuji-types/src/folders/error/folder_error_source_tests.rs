@@ -5,7 +5,8 @@ use std::path::PathBuf;
 
 use crate::{GitError, LockError, Oid, OplogError};
 
-use super::{BelowFloor, FolderError, FolderKind, FolderRecord, PlanError, RecordError, SweepEstimate};
+use super::{FolderError, PlanError, RecordError};
+use crate::{BelowFloor, FolderKind, FolderRecord, SweepEstimate};
 
 fn source_text(err: &FolderError) -> Option<String> {
     err.source().map(|s| s.to_string())

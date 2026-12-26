@@ -29,9 +29,11 @@ fn tree_size() {
     }
 }
 
+type Row = (&'static str, &'static str, &'static str, &'static [&'static str], Option<&'static str>);
+
 #[test]
 fn tree_size_with_unreadable_folder() {
-    let rows: [(&str, &str, &str, &[&str], Option<&str>); 4] = [
+    let rows: [Row; 4] = [
         ("included child", "root/out", "root", &[], Some("root/out: ")),
         ("skipped child", "root/out", "root", &["out"], None),
         ("measured child", "root/out", "root/out", &[], Some("root/out: ")),
