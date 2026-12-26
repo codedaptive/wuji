@@ -1,8 +1,8 @@
-use wuji_types::{CheckoutRecord, FolderKind, FolderRecord, ListedRecord};
+use wuji_types::{landing_name, CheckoutRecord, FolderKind, FolderRecord, ListedRecord};
 
 use super::branch_short_name;
 use crate::args::{split_usage_forms, usage_report, UsageError, VerbKind, VerbSpec};
-use crate::report::{partner_label, ExitCode, Report};
+use crate::report::{ExitCode, Report};
 
 const FROM_THE_RECORD: &str = "agent verbs take the actor from the folder record";
 
@@ -45,7 +45,7 @@ fn agent_actor(verb: &VerbSpec, record: &FolderRecord, flag: Option<&str>) -> Re
         Some(_) => Err(usage(verb, FROM_THE_RECORD)),
         None if verb.name == "status" && in_zone_folder => Ok(String::new()),
         None => match &record.request {
-            Some(request) => Ok(partner_label(&record.zone, Some(request))),
+            Some(request) => Ok(landing_name(&record.zone, Some(request))),
             None => Err(not_a_request_folder(verb.name, &record.zone)),
         },
     }

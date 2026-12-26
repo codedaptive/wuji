@@ -1,7 +1,7 @@
-use wuji_types::ResolvedBase;
+use wuji_types::{landing_name, ResolvedBase};
 
 use super::left_set_report;
-use verbs::report::{partner_label, OutValue, Report};
+use verbs::report::{OutValue, Report};
 use verbs::request_base::recorded_base_of;
 
 use crate::request_base::partners_json;
@@ -18,7 +18,7 @@ pub(crate) fn resolve_partners_report(report: Report, resolved: &ResolvedBase) -
     for partner in &recorded.partners {
         lines.push(format!(
             "partner {} kept: the request stands on the merge {} with it",
-            partner_label(&partner.zone, partner.request.as_deref()),
+            landing_name(&partner.zone, partner.request.as_deref()),
             recorded.base
         ));
     }

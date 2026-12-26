@@ -1,11 +1,10 @@
-use wuji_types::ListedRecord;
+use wuji_types::{landing_name, ListedRecord};
 
 use verbs::context::branch_short_name;
-use verbs::report::partner_label;
 
 pub(crate) fn record_name(record: &ListedRecord) -> String {
     match record {
         ListedRecord::Checkout(record) => branch_short_name(&record.branch).to_string(),
-        ListedRecord::Folder(record) => partner_label(&record.zone, record.request.as_deref()),
+        ListedRecord::Folder(record) => landing_name(&record.zone, record.request.as_deref()),
     }
 }

@@ -1,7 +1,7 @@
 use crate::args::CutPartner;
-use wuji_types::{AsZone, RequestPartner};
+use wuji_types::{landing_name, AsZone, RequestPartner};
 
-use verbs::report::{partner_label, OutValue, Report};
+use verbs::report::{OutValue, Report};
 use verbs::request_base::{as_zone_lines, partners_line};
 
 use crate::request_base::partners_json;
@@ -35,7 +35,7 @@ pub(crate) fn add_partners_part(
             })
         })
         .map(|asked| match (&asked.name.request, &asked.pin) {
-            (Some(request), _) => partner_label(&asked.name.zone, Some(request)),
+            (Some(request), _) => landing_name(&asked.name.zone, Some(request)),
             (_, Some(commit)) => format!("{}@{commit}", asked.name.zone),
             _ => asked.name.zone.clone(),
         })

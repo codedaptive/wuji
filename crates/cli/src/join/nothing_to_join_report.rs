@@ -1,6 +1,6 @@
-use verbs::report::{partner_label, with_moved_first, ExitCode, OutValue, Report};
+use verbs::report::{with_moved_first, ExitCode, OutValue, Report};
 use verbs::request_base::recorded_base_of;
-use wuji_types::RequestBase;
+use wuji_types::{landing_name, RequestBase};
 
 use crate::request_base::partners_json;
 
@@ -12,12 +12,12 @@ pub(crate) fn nothing_to_join_report(zone: &str, request: &str, base: &RequestBa
             "its partners {}",
             base.partners
                 .iter()
-                .map(|partner| partner_label(&partner.zone, partner.request.as_deref()))
+                .map(|partner| landing_name(&partner.zone, partner.request.as_deref()))
                 .collect::<Vec<_>>()
                 .join(", ")
         )
     };
-    let label = partner_label(zone, Some(request));
+    let label = landing_name(zone, Some(request));
     let lines = vec![
         format!("{label} changes nothing beyond {beyond}"),
         "nothing was joined; its commits and snapshots are kept".to_string(),
