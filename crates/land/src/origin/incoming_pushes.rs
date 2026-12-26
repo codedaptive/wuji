@@ -1,11 +1,12 @@
 use super::IncomingLayout;
-use wuji_types::{Oid, PushLease, PushRef};
+use crate::evidence::evidence_prefix;
+use wuji_types::{Oid, PushLease, PushRef, EVIDENCE_PREFIX};
 
 pub(crate) fn incoming_pushes(new: &Oid, evidence: &[(String, Oid)], layout: IncomingLayout) -> Vec<PushRef> {
     let incoming = format!("refs/wuji/incoming/{new}");
     let prefix = match layout {
-        IncomingLayout::Named => format!("refs/wuji/evidence/{new}/"),
-        IncomingLayout::ByCommit => "refs/wuji/evidence/".into(),
+        IncomingLayout::Named => evidence_prefix(new),
+        IncomingLayout::ByCommit => EVIDENCE_PREFIX.into(),
     };
     let mut pushes = vec![PushRef {
         refname: format!("{incoming}/commit"),

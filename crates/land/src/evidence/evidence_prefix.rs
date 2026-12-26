@@ -1,5 +1,5 @@
-use wuji_types::Oid;
+use wuji_types::{Oid, EVIDENCE_PREFIX};
 
 pub fn evidence_prefix(commit: &Oid) -> String {
-    format!("refs/wuji/evidence/{commit}/")
+    format!("{EVIDENCE_PREFIX}{commit}/")
 }

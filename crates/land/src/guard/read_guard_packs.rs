@@ -1,5 +1,5 @@
 use wuji_api::{FileSystem, GitRefs, GitRepo};
-use wuji_types::{hook_lines, GitError, GuardHook, HookValue, LandRefs, RefFacts};
+use wuji_types::{hook_lines, GitError, GuardHook, HookValue, LandRefs, RefFacts, EVIDENCE_PREFIX};
 
 use super::packed_ref::packed_ref;
 
@@ -16,7 +16,7 @@ pub fn read_guard_packs<G: ?Sized + GitRepo + GitRefs>(
     }
     let mut names: Vec<&str> = Vec::new();
     for line in hook_lines(hook, input, refs) {
-        let guarded = line.refname.starts_with("refs/wuji/evidence/")
+        let guarded = line.refname.starts_with(EVIDENCE_PREFIX)
             || line.refname.strip_prefix("refs/heads/").is_some_and(|branch| {
                 branch == refs.origin_branch || branch == refs.integration_branch || protected.iter().any(|b| b == branch)
             });
