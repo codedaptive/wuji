@@ -324,6 +324,11 @@
 
 - Name each ref under refs/wuji/kept/ not held elsewhere as check 5, `<ref> keeps a removed checkout's work`, with a dropped ref's next — src/uninit/uninit_findings_tests.rs::uninit_findings_cases
 - uninit removes a gone checkout's worktree entry — tests/uninit_runs/checkouts.rs::gone_checkout_with_snapshot_work_refuses_then_removes_once_kept
+- uninit of a published and after-published repository answers `removed`: Wuji's state, request and zone folders, zone, request, try and `refs/wuji/` refs and both hooks are gone, main, integration and the remote are unchanged, and a repeat answers `nothing` — tests/uninit_runs/uninit.rs::uninit_removes_clean_state_and_repeat_is_nothing
+- uninit over a request with unsaved work answers exit 3, `work-left`, naming the request folder; refs, worktrees, the unsaved file, the zone folder, the config and both hooks are unchanged — tests/uninit_runs/uninit.rs::unsaved_request_refuses_without_changes
+- With no config, uninit clears a dead holder's lock and the state folder when nothing is left (exit 0, `nothing`), and keeps both when something is left (exit 3, `no-config`) — tests/uninit_runs/no_config.rs::no_config_clears_dead_locks_only_when_nothing_is_left
+- A stray file in the locks folder is named as left in Wuji's state: exit 5, `failed`, next repeats the command, the file is kept, and once it is deleted a repeat answers `nothing` and removes the state folder — tests/uninit_runs/leftover.rs::a_stray_file_in_the_locks_folder_is_named_and_uninit_fails
+- A lock held by a live process answers exit 4, `busy`, naming the lock file, with the config kept; once the lock is gone uninit answers `removed` — tests/uninit_runs/leftover.rs::a_live_holder_lock_is_busy_and_the_state_is_kept
 
 ## folder drop
 
@@ -332,6 +337,14 @@
 ## folder keep
 
 - An orphan attempt folder that cannot be reached is answered as folder remove answers one: exit 3, refused, the folder named as one that cannot be reached, nothing changed, remove's next — tests/folder_runs/run_folder_keep_tests.rs::run_folder_keep_answers_an_unreachable_orphan_attempt_folder
+- Keeping a saved attempt answers `kept`, moves the request branch and folder to its tip, removes the attempt folders and try branches, keeps both snapshot refs and logs a `folder-keep` op under the `--actor` — tests/folder_runs/run_folder_keep_tests.rs::keep_of_a_saved_attempt_moves_the_request_to_it_and_removes_the_attempts
+- A branch-only attempt with no folder and no snapshot ref does not stop the keep: the `folder-keep` op records its try branch deleted and no snapshot ref is made for it — tests/folder_runs/run_folder_keep_tests.rs::keep_over_a_folderless_attempt_with_no_snapshot_goes_ahead
+- A folderless attempt whose snapshot ref holds another tree than its branch keeps that snapshot ref unchanged through the keep — tests/folder_runs/run_folder_keep_tests.rs::keep_over_a_folderless_attempt_with_a_different_snapshot_tree_keeps_its_snapshot
+- An attempt with unsaved work is refused, exit 3, next to repeat once each listed attempt's work is saved; nothing changes and no op is logged — tests/folder_runs/run_folder_keep_tests.rs::an_unsaved_attempt_is_refused_and_nothing_changes
+- A request folder with unsaved work is refused, exit 3, next to repeat once it is saved; nothing changes and no op is logged — tests/folder_runs/run_folder_keep_tests.rs::a_request_folder_with_unsaved_work_is_refused_and_nothing_runs
+- A held folder lock while re-making orphan attempts answers exit 4, `busy`, with the folder already re-made reported first and `nothing set aside` last — tests/folder_runs/run_folder_keep_tests.rs::keep_remake_busy_reports_remade_before_nothing_set_aside
+- An orphan attempt that lost its try branch is re-made (a `folder-branch` op) and the keep of another attempt finishes in the same command — tests/folder_runs/run_folder_keep_tests.rs::an_orphan_attempt_is_remade_and_the_keep_of_another_finishes_in_one_command
+- A keep killed between its op and the request folder's move is finished by a plain repeat, which answers `already-done` — tests/folder_runs/run_folder_keep_tests.rs::a_keep_killed_between_its_op_and_the_folder_move_is_finished_by_a_plain_repeat
 
 ## install
 
