@@ -1,8 +1,8 @@
 use crate::{apply_core::apply_core, recover::recover, LogMemory};
-use wuji_api::{GitHistory, GitRefs, LogOps};
+use wuji_api::{list_old_refs, GitHistory, GitRefs, LogOps};
 use wuji_types::{
-    rename_ref_moves, rename_refs_op, ApplyOutcome, GitError, HeldLockError, LockName, Oid,
-    OplogError, RenameError, OLD_BACKUP_REFS, OLD_REFS, RENAME_REFS_KIND,
+    rename_ref_moves, rename_refs_op, ApplyOutcome, HeldLockError, LockName,
+    OplogError, RenameError, RENAME_REFS_KIND,
 };
 
 pub(crate) fn move_old_refs<G: ?Sized + GitRefs + GitHistory>(
@@ -27,10 +27,4 @@ pub(crate) fn move_old_refs<G: ?Sized + GitRefs + GitHistory>(
         HeldLockError::Lock(e) => RenameError::Lock(e),
         HeldLockError::Oplog(e) | HeldLockError::Work(e) => RenameError::Oplog(e),
     })
-}
-
-fn list_old_refs<G: ?Sized + GitRefs>(git: &G) -> Result<Vec<(Oid, String)>, GitError> {
-    let mut refs = git.list_refs(OLD_REFS)?;
-    refs.extend(git.list_refs(OLD_BACKUP_REFS)?);
-    Ok(refs)
 }
