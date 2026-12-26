@@ -165,6 +165,11 @@ fn variants_wrapping_nothing_have_no_source() {
             branch: "refs/heads/req/a/b".to_string(),
             zone_branch: "refs/heads/zone/a".to_string(),
         },
+        FolderError::NotOnParent {
+            path: PathBuf::from("/wt/fix-a"),
+            branch: "refs/heads/fix-a".to_string(),
+            parent: "refs/heads/main".to_string(),
+        },
         FolderError::ZoneFolder {
             path: PathBuf::from("/wt/z"),
             zone: "a".to_string(),

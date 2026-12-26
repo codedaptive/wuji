@@ -47,6 +47,11 @@ pub enum FolderError {
         branch: String,
         zone_branch: String,
     },
+    NotOnParent {
+        path: PathBuf,
+        branch: String,
+        parent: String,
+    },
     ZoneFolder { path: PathBuf, zone: String },
     RefMoved { refname: String, at: Option<Oid> },
     AttemptRefsLeft {

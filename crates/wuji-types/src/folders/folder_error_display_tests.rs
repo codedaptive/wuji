@@ -264,6 +264,19 @@ fn not_joined_names_both_branches_and_the_next_step() {
 }
 
 #[test]
+fn not_on_parent_names_the_branch_the_path_and_the_parent() {
+    let err = FolderError::NotOnParent {
+        path: PathBuf::from("/wt/fix-a"),
+        branch: "refs/heads/fix-a".to_string(),
+        parent: "refs/heads/main".to_string(),
+    };
+    assert_eq!(
+        text(err),
+        "branch refs/heads/fix-a of /wt/fix-a is not contained in refs/heads/main, and its changes are not on it"
+    );
+}
+
+#[test]
 fn zone_folder_names_the_zone() {
     let err = FolderError::ZoneFolder {
         path: PathBuf::from("/wt/z"),

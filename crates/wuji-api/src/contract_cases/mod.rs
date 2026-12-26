@@ -17,6 +17,7 @@ mod contract_cases_refs;
 mod contract_cases_objects;
 mod contract_cases_history;
 mod contract_cases_remote;
+mod contract_cases_remote_named;
 mod contract_cases_folder;
 
 #[macro_export]
@@ -88,6 +89,9 @@ macro_rules! contract_cases {
     };
     (remote, $factory:ident) => {
         $crate::contract_cases_remote!($factory);
+    };
+    (remote_named, $factory:ident) => {
+        $crate::contract_cases_remote_named!($factory);
     };
     (folder, $factory:ident, $gone:ident, $link:ident, $unmerge:ident, $ignore:ident, $typed:ident, $place:ident, $runnable:ident, $link_target:ident, $pin:ident) => {
         $crate::contract_cases_folder!($factory, $gone, $link, $unmerge, $ignore, $typed, $place, $runnable, $link_target, $pin);

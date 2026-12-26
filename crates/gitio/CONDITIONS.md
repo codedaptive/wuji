@@ -229,6 +229,7 @@
 - Leave all remote refs unchanged on one atomic refusal — wuji-api contract::remote::push_labelled_atomic_one_refused_refuses_all
 - Create a remote ref beside a matching same-id guard in an atomic push — wuji-api contract::remote::push_labelled_atomic_same_id_guard_pushes_both
 - Refuse both requests and leave the remote unchanged when the same-id guard is stale — wuji-api contract::remote::push_labelled_atomic_same_id_guard_stale_refuses_all
+- Move no refs/remotes/* ref, on a remote added by name with git's default fetch refspec, when a ref is refused by a stale lease or as non-fast-forward, or when an atomic push with one ref refused lands none — wuji-api contract::remote::push_labelled_refused_moves_no_tracking_ref
 - Pass the operation label to local and remote hooks — tests/land_ops/push.rs::push_labelled_passes_the_label_to_local_and_remote_hooks
 - Report each ref outcome for a multi-ref atomic push with valid or stale leases — tests/land_ops/push.rs::atomic_push_labelled_moves_every_ref_or_none
 - Fail without moving any ref when the remote lacks atomic support — tests/land_ops/push.rs::atomic_push_labelled_to_a_remote_without_atomic_is_an_error_and_moves_nothing
