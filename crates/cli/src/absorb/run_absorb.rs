@@ -54,7 +54,7 @@ fn run_and_rule(context: &ShellContext) -> Result<(RequestRun<'_>, SaveRule), Re
 fn act<L: LogOps>(context: &ShellContext, run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Report, Report> {
     let (git, folder, settings) = (&run.git, &run.folder.toplevel, &run.settings);
     let snapshot_failed = |error| snapshot_step_failure(VERB, &error, None, Holder::Request, Some(folder));
-    finish_pending_move(run, log, VERB, &snapshot_failed)?;
+    finish_pending_move(run, log, VERB, &[], &snapshot_failed)?;
     if let Some(refusal) = absorb_refusal(paused(run)?, &attempts(run)?, Holder::Request) {
         return Ok(refusal);
     }

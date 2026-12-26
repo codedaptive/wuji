@@ -88,7 +88,7 @@ fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Repo
         let remain = FolderError::AttemptsRemain { path: folder.toplevel.clone(), attempts };
         return Err(folder_error_report("release", &remain));
     }
-    let (_, finish_written) = finish_pending_move(run, log, VERB, &|error| {
+    let (_, finish_written) = finish_pending_move(run, log, VERB, &[], &|error| {
         snapshot_step_failure(VERB, &error, None, Holder::Request, Some(&folder.toplevel))
     })?;
     let recorded = read_request_base(&Folders::new(git, log, &System), folder).map_err(failed)?;

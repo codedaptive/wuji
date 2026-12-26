@@ -35,7 +35,7 @@ pub(crate) fn run_checkout_save(
             VERB,
             None,
             || {
-                let finished = finish_checkout_move(&run, log, VERB)?;
+                let finished = finish_checkout_move(&run, log, VERB, &[])?;
                 let (saved, formatted, moved) = commit_save(&run, log, sentence, &rule, false)?;
                 let branch = branch_short_name(&record.branch);
                 Ok(checkout_save_report(branch, &saved, formatted.as_ref(), finished.as_ref(), moved.as_deref()))
