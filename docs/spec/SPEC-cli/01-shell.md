@@ -222,8 +222,12 @@
   - **A folder that is not there** (ADR 0179). A GitError for which gitio's `is_no_folder()` names the verb's own
     folder is answered exit 3, outcome `folder-gone`, earlier moves reported first. The verb's own folder is an agent
     verb's folder context, status included, which takes no lock, or the folder a harness verb was given or acts on:
-    `folder restart <zone>`'s zone folder, the standing folder it moves, is its own (Coord-cli #28537). The answer
-    holds as well when a verb's read of its own folder's record or base fails because that folder is not there:
+    `folder restart <zone>`'s zone folder, the standing folder it moves, is its own (Coord-cli #28537). A folder verb
+    run with a folder path (folder keep, release, drop, widen, narrow, attempts and the like) has the folder it was
+    given as its own, never the working folder it runs from: folder-gone names the given folder, and a gone working
+    folder beside a standing given folder is not folder-gone but the repository read's own failure, as any other
+    folder's (cli #28745, ozqyyloz#3). The same verb run without a path reads its folder context, and that folder is
+    its own. The answer holds as well when a verb's read of its own folder's record or base fails because that folder is not there:
     every such read, a checkout's through read_base_of and a request's through read_request_base (join, resolve,
     status, folder release), by every caller (Coord-cli #28549): verbs asks the FileSystem whether the folder
     stands before it answers the read as a plain failure, and a folder that does not stand is this answer. The answer
@@ -231,7 +235,9 @@
     any verb runs) as well as a verb's own later git call. The line is `no folder at <folder>; nothing changed`,
     true whether the folder was removed or never made. When an earlier step of the verb already moved something (a
     refresh after set_zone_merge, save's move after rewrite_base, a snapshot ref moved before the folder went), its
-    lines come first and the line reads `no folder at <folder>; nothing else changed` (cli #28033). The owner is `whoever gave the folder`, and the next is
+    lines come first and the line reads `no folder at <folder>; nothing else changed` (cli #28033). An op the verb
+    opened and closed failed when its folder went (folder restart's, folders ozqyyloz#6) moved nothing: an op record
+    is not a move, and the line stays `nothing changed` (Orc #28739). The owner is `whoever gave the folder`, and the next is
     `nothing to do here: there is no folder at <folder>; ccwuji disk lists the folders that stand`, never a repeat.
     JSON adds `folder`, the path. `folder-gone` is the one stable field for a verb's own folder being gone: a caller reads it
     and never the line's words. A no-folder refusal for any other folder stays the GitError it is.

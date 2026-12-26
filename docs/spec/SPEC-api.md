@@ -891,6 +891,11 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
   existing one gets git's `fatal: not a git repository`, code 128. Holding no FileSystem, it does not check a folder
   inside a worktree and answers its git dir. The contract case git_dir_of_a_missing_folder_is_no_folder runs on
   both (Orc #28185, gitio #28179).
+- **A folder inside a worktree.** A query about a folder (head, toplevel, git_dir) given a subfolder of a worktree
+  answers for the worktree that holds it, as real git does when run from a subfolder: it takes the registered
+  worktree folder that is the nearest ancestor of the folder's real path. worktree_remove and worktree_fill keep the
+  exact match, since git refuses `worktree remove` on a subfolder. Contract rows for both run on gitio and
+  git-memory alike (Orc #28670, gitio pnkm#5).
 - **Ids.** An id is 40 or 64 lowercase hex characters, a hash of the object's own bytes, so the same object always
   has the same id. It need not be git's id.
 - **disk_usage_only.** The summed byte length of the stored objects reachable from `refs` and from no other ref.

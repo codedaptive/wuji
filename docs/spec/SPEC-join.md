@@ -285,6 +285,9 @@ still come through the caller. Join stops after a rebase.
   - A key needs all three blob ids. A path missing on a side (added on both, or deleted on one) has no key, so it is
     neither recorded nor filled and stays conflicted. A resolution that deletes the path records nothing. A key whose
     remembered blob the repository no longer holds is read as unknown, never as an error.
+  - Only a plain or executable file gets a remembered resolution. A path with a key whose entry in the conflicted tree
+    is anything else (a symlink, a submodule, a folder, or no entry) is never filled and stays conflicted; the store
+    is not read for it (Coord-join #28748).
   - A conflicted path that is not unicode is never filled and stays conflicted. The tree paths Wuji writes are text
     (GitObjects' tree_with_blobs takes `String` paths, and gitio fails such a path, SPEC-gitio). This is decided from
     the path itself, before git is asked anything about it, so a zut proves it on git-memory with a path that is not
