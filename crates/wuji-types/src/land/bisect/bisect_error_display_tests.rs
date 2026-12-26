@@ -28,7 +28,7 @@ fn off_the_line_names_both_commits() {
 
 #[test]
 fn probe_could_not_run_names_the_commit_and_the_error() {
-    assert_eq!(BisectError::ProbeCouldNotRun { commit: a(), error: "spawn refused".into() }.to_string(), "the test command could not be run at aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: spawn refused; fix the command, then bisect again");
+    assert_eq!(BisectError::ProbeCouldNotRun { commit: a(), error: "spawn refused".into() }.to_string(), "the given command could not be run at aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: spawn refused; fix the command, then bisect again");
 }
 
 #[test]

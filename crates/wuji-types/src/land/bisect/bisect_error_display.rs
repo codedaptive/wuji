@@ -23,7 +23,7 @@ impl fmt::Display for BisectError {
             ),
             BisectError::ProbeCouldNotRun { commit, error } => write!(
                 f,
-                "the test command could not be run at {commit}: {error}; fix the command, then bisect again"
+                "the given command could not be run at {commit}: {error}; fix the command, then bisect again"
             ),
             BisectError::Git(e) => write!(f, "{e}"),
             BisectError::Culprit(e) => write!(f, "{e}"),

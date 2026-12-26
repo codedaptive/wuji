@@ -971,7 +971,7 @@
 
 - Name the joined request tip and zone and say nothing moved — src/join/join_answer_display_tests.rs::joined_names_the_tip_and_zone_and_says_nothing_moved
 - Show the fast-forwarded zone ref and both tips — src/join/join_answer_display_tests.rs::fast_forwarded_names_the_zone_ref_and_both_ids
-- Show the rebased request ref and tips and require tests before joining again — src/join/join_answer_display_tests.rs::rebased_names_the_request_ref_ids_tests_and_next_join
+- Show the rebased request ref and tips as the move only, with no next step and no test advice — src/join/join_answer_display_tests.rs::rebased_names_the_request_ref_ids_and_the_move
 - Do not imply the zone moved on rebase — src/join/join_answer_display_tests.rs::rebased_says_nothing_about_the_zone_moving
 - Omit the folder tree on a plain rebase — src/join/join_answer_display_tests.rs::rebased_from_a_plain_join_is_the_whole_text_with_no_folder_tree
 - Show the tree to move from after resolve — src/join/join_answer_display_tests.rs::rebased_from_a_resolve_names_the_folder_tree_to_move_from
@@ -1131,8 +1131,6 @@
 - Quote the unrepresentable path — src/snapshot/snapshot_error_display_tests.rs::path_not_utf8_quotes_the_path
 - Escape invalid path bytes or code units — src/snapshot/snapshot_error_display_tests.rs::path_not_utf8_shows_a_non_utf8_byte_escaped
 - List cap mismatches comma-separated — src/snapshot/snapshot_error_display_tests.rs::cap_mismatch_lists_the_paths_comma_separated
-- Preserve the step refusal reason for a snapshot ref — src/snapshot/snapshot_error_display_tests.rs::step_refused_gives_the_steps_words[RefMoved]
-- Preserve the step refusal reason for a branch — src/snapshot/snapshot_error_display_tests.rs::step_refused_gives_the_steps_words[BranchMoved]
 
 ## named_roots
 
@@ -1428,6 +1426,18 @@
 - Expose the inner Git error as the source — src/land/backup/backup_error_error_tests.rs::git_source_is_the_inner_git_error
 - Expose the inner oplog error as the source — src/land/backup/backup_error_error_tests.rs::oplog_source_is_the_inner_oplog_error
 - Report no source for refusals made by backup itself — src/land/backup/backup_error_error_tests.rs::refusals_backup_makes_itself_have_no_source
+
+## PushPlan
+
+- Compare equal when kind, refname, tip and kept all match — src/land/backup/push_plan_tests.rs::push_plan_equal_when_every_field_matches
+- Compare unequal when kept is Some on one side and None on the other — src/land/backup/push_plan_tests.rs::push_plan_differs_when_kept_is_some_against_none
+- Compare unequal when only kind or only refname differs — src/land/backup/push_plan_tests.rs::push_plan_differs_on_kind_and_refname
+
+## BranchPush
+
+- Carry the remote's id in RemoteAhead — src/land/backup/branch_push_tests.rs::branch_push_remote_ahead_carries_the_remote_id
+- Compare RemoteAhead unequal to Diverged with the same remote id — src/land/backup/branch_push_tests.rs::branch_push_remote_ahead_differs_from_diverged_with_the_same_id
+- Carry the pushed id and the kept ref name in Pushed — src/land/backup/branch_push_tests.rs::branch_push_pushed_carries_id_and_kept
 
 ## BisectError
 
