@@ -59,7 +59,7 @@ fn act<L: LogOps>(
 ) -> Result<Report, Report> {
     let (branch, parent) = (branch_short_name(&record.branch), branch_short_name(&record.parent));
     let (git, folder) = (&run.git, &run.folder.toplevel);
-    let (finished_move, finish_written) = finish_pending_move(run, log, VERB, &|error| {
+    let (finished_move, finish_written) = finish_pending_move(run, log, VERB, &[], &|error| {
         snapshot_step_failure(VERB, &error, None, Holder::Checkout, Some(folder))
     })?;
     let taken = snapshot_folder(git, log, &System, &run.target, &run.settings.excludes, run.settings.cap_bytes)

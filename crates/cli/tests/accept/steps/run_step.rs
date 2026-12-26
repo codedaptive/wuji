@@ -7,7 +7,7 @@ use crate::report::{block_verdict, Block, Checks, Line, Verdict};
 
 pub fn run_step(spec: &StepSpec, env: &dyn Fn(&str) -> Option<OsString>) -> Block {
     let block = |verdict, lines| Block { number: spec.number, title: spec.title, verdict, lines };
-    let body = match decide_step(spec, env) {
+    let body = match decide_step(spec, env, cfg!(unix)) {
         Decision::NotRun(reason) => return block(Verdict::NotRun(reason), Vec::new()),
         Decision::Run(body) => body,
     };

@@ -1,6 +1,3 @@
-//! Runs a program in the world under testkit's PATH kill shim. Real processes and a real SIGKILL: the shell step
-//! (steps/shell.rs) kills a shell at an update-ref, before and after, on every drive.
-
 use std::fs;
 use std::io;
 use std::path::Path;

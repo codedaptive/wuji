@@ -43,7 +43,7 @@ pub(crate) fn run_checkout_join(context: &ShellContext, folder: &FolderContext, 
 }
 
 fn act<L: LogOps>(run: &RequestRun, log: &L, record: &CheckoutRecord) -> Result<Report, Report> {
-    let (finished, finish_written) = finish_pending_move(run, log, VERB, &|error| {
+    let (finished, finish_written) = finish_pending_move(run, log, VERB, &[], &|error| {
         snapshot_step_failure(VERB, &error, None, Holder::Checkout, Some(&run.folder.toplevel))
     })?;
     let moved = moved_before(false, finish_written, &run.request_ref);

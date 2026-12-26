@@ -12,9 +12,7 @@ use super::{
 };
 use crate::folder::{move_folder_with_config, own_folder_gone};
 use crate::save::{finish_checkout_move, rewritten_base_line};
-use verbs::report::{
-    failure_report, git_folder_gone, index_not_set_lines, snapshot_git_error, with_moved_first, Holder, Report,
-};
+use verbs::report::{failure_report, git_folder_gone, index_not_set_lines, snapshot_git_error, Holder, Report};
 
 const UNDO: &str = "undo";
 
@@ -22,6 +20,7 @@ pub fn finish_pending_move<L: LogOps>(
     run: &RequestRun,
     log: &L,
     verb: &str,
+    earlier: &[String],
     on_snapshot_error: &dyn Fn(SnapshotError) -> Report,
 ) -> Result<(Option<PendingMove>, bool), Report> {
     let found =
@@ -29,32 +28,31 @@ pub fn finish_pending_move<L: LogOps>(
     let Some((pending, base)) = found else {
         return match &run.target {
             SnapshotTarget::Request { .. } => Ok((None, false)),
-            SnapshotTarget::Checkout { .. } => Ok((finish_checkout_move(run, log, verb)?, false)),
+            SnapshotTarget::Checkout { .. } => Ok((finish_checkout_move(run, log, verb, earlier)?, false)),
         };
     };
     let paused = paused_join(&System, &run.folder.git_dir).map_err(|error| failure_report(verb, &error.to_string()))?;
     let finished = finished_by_paused_join(paused.as_ref(), &pending);
     if matches!(pending.cause, MoveCause::Absorb | MoveCause::UndoAbsorb) {
         if !finished {
-            follow_index(run, verb, &pending)?;
+            follow_index(run, verb, earlier, &pending)?;
         }
         return Ok((Some(pending), false));
     }
     let folder = &run.folder.toplevel;
     let line = base.as_ref().ok().and_then(Option::as_ref).map(|base| rewritten_base_line(folder, &base.base));
     let rewritten = if rewrite_record_to(run, verb, base, None, None)? { line } else { None };
-    if finished || moved_already(run, verb, &pending, rewritten.as_deref())? {
+    let before: Vec<String> = earlier.iter().cloned().chain(rewritten).collect();
+    if finished || moved_already(run, verb, &before, &pending)? {
         return Ok((Some(pending), false));
     }
     let (SnapshotTarget::Request { actor, .. } | SnapshotTarget::Checkout { actor, .. }) = &run.target;
     let (excludes, cap) = (&run.settings.excludes, run.settings.cap_bytes);
     let taken = snapshot_folder(&run.git, log, &System, &run.target, excludes, cap).map_err(|error| {
-        rewritten
-            .as_ref()
-            .zip(snapshot_git_error(&error))
-            .and_then(|(line, git)| {
-                let earlier = [line.clone()].into_iter().chain(index_not_set_lines(&error)).collect();
-                git_folder_gone(verb, git, folder, earlier)
+        snapshot_git_error(&error)
+            .filter(|_| !before.is_empty())
+            .and_then(|git| {
+                git_folder_gone(verb, git, folder, [before.clone(), index_not_set_lines(&error)].concat())
             })
             .unwrap_or_else(|| on_snapshot_error(error))
     })?;
@@ -71,8 +69,8 @@ pub fn finish_pending_move<L: LogOps>(
     )
     .map_err(|error| {
         let moved = moved_before(false, taken.written && verb != UNDO, &run.request_ref);
-        let earlier = rewritten.into_iter().chain(moved.clone()).collect();
-        if let Some(gone) = own_folder_gone(verb, &error, folder, earlier) {
+        let lines = before.into_iter().chain(moved.clone()).collect();
+        if let Some(gone) = own_folder_gone(verb, &error, folder, lines) {
             return gone;
         }
         let report = match &run.target {
@@ -98,12 +96,12 @@ pub fn finish_pending_move<L: LogOps>(
 fn moved_already(
     run: &RequestRun,
     verb: &str,
+    earlier: &[String],
     pending: &PendingMove,
-    rewritten: Option<&str>,
 ) -> Result<bool, Report> {
     let folder = &run.folder.toplevel;
     let git_failed = |error: GitError| {
-        git_folder_gone(verb, &error, folder, with_moved_first(rewritten, Vec::new()))
+        git_folder_gone(verb, &error, folder, earlier.to_vec())
             .unwrap_or_else(|| failure_report(verb, &error.to_string()))
     };
     match run.git.index_tree(folder) {

@@ -1,5 +1,5 @@
 // codechi:test zut
-use super::shell::UPDATE_REF;
+use super::kill_path_check::UPDATE_REF;
 
 #[test]
 fn sh_stays_the_parent_of_the_git_it_runs() {

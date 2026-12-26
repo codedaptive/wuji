@@ -19,7 +19,7 @@ pub(super) fn already_undone<L: LogOps>(
     reversed_op: &str,
     step: UndoStep,
 ) -> Result<Report, Report> {
-    finish_pending_move(run, log, VERB, &|error| {
+    finish_pending_move(run, log, VERB, &[], &|error| {
         snapshot_failure(VERB, error, Holder::of(&run.target), Some(&run.folder.toplevel))
     })?;
     let restored = match step {

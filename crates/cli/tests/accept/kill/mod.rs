@@ -18,6 +18,7 @@ mod kill_join_before;
 mod kill_land;
 mod kill_log_check;
 mod kill_not_run;
+mod kill_path_check;
 mod kill_publish;
 mod kill_setup;
 mod kill_state;
@@ -39,6 +40,8 @@ mod case_lines_tests;
 mod done_moves_of_tests;
 #[cfg(test)]
 mod kill_not_run_tests;
+#[cfg(test)]
+mod kill_path_check_tests;
 #[cfg(test)]
 mod lock_pid_tests;
 #[cfg(test)]
@@ -66,6 +69,7 @@ pub use kill_join_before::kill_join_before;
 pub use kill_land::kill_land;
 pub use kill_log_check::kill_log_check;
 pub use kill_not_run::kill_not_run;
+pub use kill_path_check::kill_path_check;
 pub use kill_publish::kill_publish;
 pub use kill_setup::kill_setup;
 pub use kill_state::KillState;

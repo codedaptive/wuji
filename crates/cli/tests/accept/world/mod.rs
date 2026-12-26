@@ -8,12 +8,16 @@ mod ran;
 mod ran_from_error;
 mod ran_from_output;
 mod ran_seen;
+mod restricted_tool;
 mod scratch;
 mod scratch_close;
 mod scratch_drop;
 mod scratch_new;
 mod scratch_path;
+mod standalone_git;
+mod standalone_lacks;
 mod standalone_path;
+mod without_verbatim;
 mod world;
 mod world_bin_path;
 mod world_ccwuji;
@@ -36,7 +40,11 @@ mod ran_from_error_tests;
 #[cfg(test)]
 mod ran_seen_tests;
 #[cfg(test)]
+mod restricted_tool_tests;
+#[cfg(test)]
 mod standalone_path_tests;
+#[cfg(test)]
+mod without_verbatim_tests;
 #[cfg(test)]
 mod world_bin_path_tests;
 #[cfg(test)]
@@ -46,6 +54,7 @@ pub use crash::Crash;
 pub use executable::executable;
 pub use ran::Ran;
 pub use scratch::Scratch;
+pub use standalone_lacks::standalone_lacks;
 pub use world::World;
 pub use world_bin_path::world_bin_path;
 pub use world_env::world_env;

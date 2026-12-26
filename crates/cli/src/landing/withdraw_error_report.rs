@@ -1,4 +1,4 @@
-use wuji_types::{ChangeId, Oid, SquashError, WithdrawError};
+use wuji_types::{landing_name, ChangeId, Oid, SquashError, WithdrawError};
 
 use super::{landing_refusal, landing_state_error_report, oplog_failure_report, squash_error_report};
 use verbs::report::{failure_report, next_word, Report};
@@ -36,7 +36,7 @@ fn published_refusal(verb: &str, zone: &str, request: Option<&str>, commit: &Oid
             ),
         ),
         Some(request) => (
-            format!("{zone}/{request}"),
+            landing_name(zone, Some(request)),
             "the request squash ref",
             format!(
                 "commit new work in request {request}, then ccwuji squash {} --only {} --actor <name> starts a new \
@@ -65,7 +65,7 @@ fn landing_refusal_of(
 ) -> Report {
     let (whose, only) = match request {
         None => (format!("zone {zone}"), String::new()),
-        Some(request) => (format!("{zone}/{request}"), format!(" --only {}", next_word(request))),
+        Some(request) => (landing_name(zone, Some(request)), format!(" --only {}", next_word(request))),
     };
     landing_refusal(
         verb,
