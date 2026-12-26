@@ -5,7 +5,7 @@ use crate::{json, support::{raw, set_identity, write, Fixture}};
 #[test]
 fn push_a_local_branch() {
     let mut failures = Vec::new();
-    for case in ["first", "repeat", "ahead", "diverged", "missing", "configured-remote", "no-remote", "no-config-remote", "no-config", "slash-branch"] {
+    for case in ["first", "repeat", "ahead", "diverged", "missing", "configured-remote", "no-remote", "no-config-remote", "no-config", "slash-branch", "joined-parent"] {
         let result = std::panic::catch_unwind(|| {
             let f = Fixture::plain();
             let git = if matches!(case, "no-remote" | "no-config-remote" | "no-config") {
@@ -28,6 +28,16 @@ fn push_a_local_branch() {
             raw(&git, &["remote", "add", "origin", path.to_str().unwrap()]);
             raw(&git, &["remote", "add", "cloud", path.to_str().unwrap()]);
             let bare = Git::new(path.clone());
+            if case == "joined-parent" {
+                raw(&git, &["checkout", "-q", "--detach"]);
+                let checkout = f.root.join("checkout");
+                json::check(f.command(git.repo(), &["--json", "--actor", "test", "folder", "new", checkout.to_str().unwrap(), "--parent", "main", "--branch", "topic", "--paths", "src"]).output().unwrap(), "folder", 0, "made");
+                write(&checkout, "src/file", b"joined work\n");
+                json::check(f.command(&checkout, &["--json", "save", "save checkout work"]).output().unwrap(), "save", 0, "saved");
+                let before = git.read_ref("refs/heads/main").unwrap().unwrap();
+                json::check(f.command(&checkout, &["--json", "join"]).output().unwrap(), "join", 0, "joined");
+                assert_ne!(git.read_ref("refs/heads/main").unwrap().unwrap(), before);
+            }
             let tip = git.read_ref("refs/heads/main").unwrap().unwrap();
             let refs = raw(&git, &["for-each-ref", "--format=%(refname) %(objectname)", "refs/heads/"]);
             let push = |branch: &str, explicit: bool, exit: i32, outcome: &str| {
@@ -43,8 +53,9 @@ fn push_a_local_branch() {
                 return;
             }
             if case == "missing" {
-                let answer = json::read(f.command(git.repo(), &["--json", "--actor", "test", "push", "missing", "--remote", "cloud"]).output().unwrap(), "push", 3);
+                let answer = json::check(f.command(git.repo(), &["--json", "--actor", "test", "push", "missing", "--remote", "cloud"]).output().unwrap(), "push", 3, "refused");
                 assert!(answer.strings("lines").iter().any(|line| line == "missing does not exist"));
+                assert_eq!(answer.text("next"), "name a local branch: ccwuji push <branch>");
                 assert_eq!(bare.read_ref("refs/heads/main").unwrap(), None);
             } else if case == "no-remote" || case == "no-config" {
                 let answer = push("main", false, 2, "bad-config");
@@ -55,6 +66,7 @@ fn push_a_local_branch() {
                 let explicit = case != "configured-remote";
                 let remote = if explicit { "cloud" } else { "origin" };
                 let first = push("main", explicit, 0, "pushed");
+                assert_eq!(first.text("next"), "nothing to do");
                 assert_eq!(first.text("branch"), "main");
                 assert_eq!(first.text("commit"), tip.as_str());
                 assert_eq!(first.text("remote"), remote);
@@ -65,6 +77,7 @@ fn push_a_local_branch() {
                 if case == "repeat" {
                     let answer = push("main", true, 0, "already-pushed");
                     assert_eq!(answer.text("remote_commit"), tip.as_str());
+                    assert_eq!(answer.text("next"), "nothing to do");
                 }
                 if case == "ahead" || case == "diverged" {
                     let clone = f.root.join("publisher");
@@ -81,6 +94,9 @@ fn push_a_local_branch() {
                     let answer = if case == "ahead" { push("main", true, 0, "remote-ahead") } else { push("main", true, 3, "remote-diverged") };
                     assert_eq!(answer.text("remote_commit"), remote_tip.as_str());
                     assert_eq!(bare.read_ref("refs/heads/main").unwrap(), Some(remote_tip));
+                    if case == "ahead" {
+                        assert_eq!(answer.text("next"), "nothing to do");
+                    }
                     if case == "diverged" {
                         assert_eq!(answer.text("owner"), "whoever else pushed refs/heads/main to cloud");
                         assert_eq!(answer.text("next"), "decide which line stands; Wuji pushes a branch only forward");

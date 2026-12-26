@@ -1,7 +1,42 @@
 // codechi:test rit
-use std::{fs, path::Path};
+use std::{fs, path::{Path, PathBuf}};
 use crate::{json, support::{raw, Fixture}};
 use wuji_api::GitRepo;
+
+fn files(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+    fn visit(root: &Path, dir: &Path, out: &mut Vec<(PathBuf, Vec<u8>)>) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.file_name().unwrap() == ".git" { continue; }
+            if path.is_dir() { visit(root, &path, out); }
+            else { out.push((path.strip_prefix(root).unwrap().into(), fs::read(path).unwrap())); }
+        }
+    }
+    let mut result = Vec::new();
+    if root.exists() { visit(root, root, &mut result); }
+    result.sort();
+    result
+}
+
+pub(super) fn refuses(f: &Fixture, paths: &[&Path], named: Option<&str>) -> json::Report {
+    let refs = raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
+    let worktrees = raw(&f.git, &["worktree", "list", "--porcelain"]);
+    let hooks = files(&f.common.join("hooks"));
+    let before: Vec<_> = paths.iter().map(|path| files(path)).collect();
+    let config = named.is_none().then(|| fs::read(f.common.join("wuji/config.json")).unwrap());
+    let report = run(f, f.git.repo(), &["uninit"], "uninit", 3, "work-left");
+    if let Some(named) = named { assert!(report.lines().contains(named), "{}", report.lines()); }
+    assert_eq!(raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
+    assert_eq!(raw(&f.git, &["worktree", "list", "--porcelain"]), worktrees);
+    assert_eq!(files(&f.common.join("hooks")), hooks);
+    assert_eq!(paths.iter().map(|path| files(path)).collect::<Vec<_>>(), before);
+    if let Some(config) = config {
+        assert_eq!(fs::read(f.common.join("wuji/config.json")).unwrap(), config);
+    } else {
+        assert!(f.common.join("wuji/config.json").exists());
+    }
+    report
+}
 
 pub(super) fn command(f: &Fixture, cwd: &Path, args: &[&str]) -> std::process::Output {
     let binary = Path::new(env!("CARGO_BIN_EXE_ccwuji")).parent().unwrap();
