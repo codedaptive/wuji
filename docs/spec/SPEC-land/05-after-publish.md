@@ -37,13 +37,15 @@
   moved (refuse, never guess).
 - **The publishing zone already moved past its squash** (ADR 0182). A re-run can name Z as published after Z was
   already moved onto or past its published squash, with origin moved on since. Then origin's first-parent line above
-  Z's tip, the line the publishing zone's squash is read from, holds no zone squash of Z. after_publish then walks
-  origin's first-parent line down from merge_base(origin, Z's tip), reading each commit and then its other parents
-  as above, to the first zone squash of Z (`Wuji-Zone: <Z>` and a `Wuji-Squash-Of`; a request squash never counts),
-  and stops there. Found, and an ancestor of Z's tip: Z already holds its published squash, so it is moved as every
-  other zone is (below), from that merge base, its replay records written as for a zone not publishing and none
-  deleted (the move that took Z past its squash deleted them). None found, or not an ancestor of Z's tip:
-  NoSquashOf, nothing moved, as before. published_zone_squash is unchanged (ADR 0116).
+  Z's tip, the line the publishing zone's squash is read from, holds no zone squash of Z. A merge base that is
+  origin's tip is Current, as for every zone, and no walk is made. Otherwise after_publish walks origin's
+  first-parent line down from merge_base(origin, Z's tip), reading each commit and then its other parents as above,
+  to the first zone squash of Z (`Wuji-Zone: <Z>` and a `Wuji-Squash-Of`; a request squash never counts), and stops
+  there. Found: the squash is reached from the merge base, so Z already holds it, and Z moves as every other zone
+  does (below), from that merge base, its replay records written as for a zone not publishing and none deleted (the
+  move that took Z past its squash deleted them). None found: NoSquashOf, nothing moved, as before.
+  published_zone_squash is unchanged (ADR 0116): for such a zone it reads from the merge base up, finds no squash
+  and answers `Ok(None)`, so `--move` replays from that merge base, the same move as here (Coord-land #28480).
 - Every other zone: join's replay_mapped(merge_base(old origin, tip), tip, origin), `--attr-source=<origin>`; clean:
   one op moves the zone branch. Conflicted (any zone, the publishing one included): the zone is not moved, its
   records are neither written nor deleted, and it is listed with its files; its next publish deletes them. A zone
