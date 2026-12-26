@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 use super::{uninit_refusal_report, UninitFinding};
 use verbs::report::{ExitCode, OutValue, Report};
 
