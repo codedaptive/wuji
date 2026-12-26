@@ -129,3 +129,13 @@ fn range_diff_ranges() {
     let right = commit(&git, std::slice::from_ref(&root), "right");
     assert!(git.range_diff_ranges(&root, &left, &root, &right).is_err());
 }
+
+#[test]
+fn replay_available() {
+    let fresh = GitMemory::new(if cfg!(windows) { r"C:\repo" } else { "/repo" });
+    let unavailable = GitMemory::new(if cfg!(windows) { r"C:\repo" } else { "/repo" });
+    unavailable.replay_unavailable();
+    for (case, git, expected) in [("fresh", &fresh, true), ("replay unavailable", &unavailable, false)] {
+        assert_eq!(git.replay_available(), Ok(expected), "{case}");
+    }
+}

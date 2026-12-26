@@ -25,6 +25,9 @@ impl GitMemory {
             failures: Vec::new(),
             ref_moves: Vec::new(),
             labels: Vec::new(),
+            replay_unavailable: false,
+            unreadable_answer: None,
+            commit_refusal: None,
         };
         GitMemory { files: None, folder: top.clone(), top, store: Arc::new(Mutex::new(store)) }
     }
