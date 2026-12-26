@@ -1,3 +1,4 @@
+use crate::evidence::evidence_refname;
 use wuji_types::{is_evidence_name, Oid};
 
 pub(crate) fn incoming_target(new: &Oid, incoming: &str) -> Option<String> {
@@ -6,5 +7,5 @@ pub(crate) fn incoming_target(new: &Oid, incoming: &str) -> Option<String> {
         Some((commit, name)) => (Oid::parse(commit).ok()?, name),
         None => (new.clone(), suffix),
     };
-    is_evidence_name(name).then(|| format!("refs/wuji/evidence/{commit}/{name}"))
+    is_evidence_name(name).then(|| evidence_refname(&commit, name))
 }
