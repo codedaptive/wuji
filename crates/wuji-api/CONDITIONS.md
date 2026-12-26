@@ -372,6 +372,7 @@
 - Allow removal without force after filling and disabling sparse checkout — wuji-api contract::folder::worktree_fill_writes_the_whole_tree
 - List the linked folder with its branch and HEAD after creation and only the original after removal — wuji-api contract::folder::worktree_add_list_remove
 - Without force, drop the entry of a linked worktree whose folder is gone — wuji-api contract::folder::worktree_remove_of_a_gone_folder_drops_its_entry
+- Refuse with code 128 and "fatal: '<path>' is not a working tree" a present folder no worktree is registered at — wuji-api contract::folder::worktree_remove_of_an_unregistered_folder_is_refused
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::worktree_fill

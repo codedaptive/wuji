@@ -13,7 +13,9 @@ impl Store {
         if path == top {
             return Err(refused("is a main working tree"));
         }
-        self.folder(path)?;
+        if !self.folders.contains_key(path) {
+            return Err(refused("is not a working tree"));
+        }
         let absent = files.entry(path).map_err(io_refusal(path))?.is_none();
         if !absent && !force {
             let status = self.status_paths(files, path)?;

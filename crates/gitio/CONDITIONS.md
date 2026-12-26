@@ -469,6 +469,7 @@
 - Remove with force a worktree whose admin HEAD is forty zeros — tests/typed/worktree_remove_zero_head.rs::worktree_remove_takes_a_worktree_with_a_zero_admin_head
 - Refuse removal without force of a worktree whose admin folder holds modules — tests/typed/worktree_remove_modules.rs::worktree_remove_refuses_a_worktree_with_a_modules_folder
 - Without force, drop the entry of a linked worktree whose folder is gone — wuji-api contract::folder::worktree_remove_of_a_gone_folder_drops_its_entry
+- Refuse with code 128 and "fatal: '<path>' is not a working tree" a present folder no worktree is registered at — wuji-api contract::folder::worktree_remove_of_an_unregistered_folder_is_refused
 - Refuse the main working tree with code 128 even with force — tests/typed/worktree_add.rs::worktree_add_index_status_remove_and_fill
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 

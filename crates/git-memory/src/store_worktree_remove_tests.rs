@@ -33,7 +33,9 @@ fn worktree_remove() {
         assert_eq!(git.worktree_list().unwrap().len(), 1);
         assert_eq!(files.entry(&path).unwrap(), None);
         assert_eq!(git.read_ref(&format!("refs/heads/{branch}")).unwrap(), Some(commit.clone()));
-        assert_eq!(git.worktree_remove(&path, true).unwrap_err().stderr, format!("not a worktree: {}", path.display()));
+        assert_eq!(git.worktree_remove(&path, true), Err(GitError {
+            args: vec![], code: Some(128), stderr: format!("fatal: '{}' is not a working tree", path.display()),
+        }));
     }
 }
 
