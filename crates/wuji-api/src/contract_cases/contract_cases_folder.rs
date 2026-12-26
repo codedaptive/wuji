@@ -6,6 +6,8 @@ macro_rules! contract_cases_folder {
             head_names_the_branch_and_commit,
             #[cfg(unix)] a_folder_through_a_symlinked_parent_answers_as_its_real_path($link),
             #[cfg(unix)] folder_methods_answer_through_a_symlinked_parent($link),
+            #[cfg(unix)] a_linked_subfolder_through_a_link_answers_its_linked_folder($link),
+            #[cfg(unix)] worktree_remove_of_a_linked_subfolder_is_refused($link),
             status_paths_names_changed_and_untracked, set_index_leaves_the_files,
             #[cfg(unix)] status_paths_sees_mode_and_link_changes($typed, $place),
             #[cfg(unix)] status_paths_reports_a_plain_file_holding_a_link_text_changed($typed, $place),
