@@ -10,6 +10,8 @@ mod unreadable;
 #[cfg(test)]
 mod impl_folder_records_tests;
 #[cfg(test)]
+mod rewrite_checkout_base_tests;
+#[cfg(test)]
 mod rewrite_request_base_tests;
 
 pub use folder_records_stand_in::FolderRecordsStandIn;

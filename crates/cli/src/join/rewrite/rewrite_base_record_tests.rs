@@ -12,12 +12,6 @@ use wuji_types::{CheckoutRecord, FolderKind, FolderRecord, GitError, ListedRecor
 use super::rewrite_base_record::rewrite_base_record;
 use crate::shell::EntryOnlyFs;
 
-#[derive(Debug)]
-enum Lines {
-    Exactly(Vec<&'static str>),
-    LastMatching { before: Vec<&'static str>, start: &'static str, end: &'static str },
-}
-
 #[test]
 fn rewrite_base_record_answers_each_arm() {
     let request = FolderRecord {
@@ -38,16 +32,12 @@ fn rewrite_base_record_answers_each_arm() {
         base: Oid::parse("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").unwrap(), partners: vec![partner.clone()],
     };
     let equal_request = FolderRecord { base: base.base.clone(), ..request.clone() };
-    let unreadable = || StoredRecord::Unreadable(RecordError { reason: "no key kind".into() });
+    let unreadable = || StoredRecord::Unreadable(RecordError { reason: "missing key \"request\"".into() });
     let rows = [
         ("read failed standing", unreadable(), false, true, None, None,
-            Err((ExitCode::Failure, "failed", Lines::LastMatching {
-                before: vec!["moved ref"],
-                start: "the folder record of /f was not rewritten to base bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb and the folder did not move: ",
-                end: "the folder record is not one Wuji writes: no key kind",
-            }, None)), None),
+            Err((ExitCode::Failure, "failed", vec!["moved ref", "the folder record of /f was not rewritten to base bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb and the folder did not move: /f/.git/wuji-folder.json: the folder record is not one Wuji writes: missing key \"request\""], None)), None),
         ("read failed gone", unreadable(), false, false, None, Some("finished"),
-            Err((ExitCode::Refused, "folder-gone", Lines::Exactly(vec!["moved ref", "finished", "no folder at /f; nothing else changed"]), Some("whoever gave the folder"))), None),
+            Err((ExitCode::Refused, "folder-gone", vec!["moved ref", "finished", "no folder at /f; nothing else changed"], Some("whoever gave the folder"))), None),
         ("current equals base", StoredRecord::Folder(equal_request, vec![partner.clone()]), false, true, None, None,
             Ok(false), Some(("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", true))),
         ("request rewritten", StoredRecord::Folder(request.clone(), vec![]), false, true, None, None,
@@ -56,14 +46,14 @@ fn rewrite_base_record_answers_each_arm() {
             Ok(true), Some(("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", false))),
         ("rewrite folder gone", StoredRecord::Folder(request.clone(), vec![]), false, true,
             Some(GitError::no_folder(Path::new("/f"))), Some("finished"),
-            Err((ExitCode::Refused, "folder-gone", Lines::Exactly(vec!["moved ref", "finished", "no folder at /f; nothing else changed"]), Some("whoever gave the folder"))),
+            Err((ExitCode::Refused, "folder-gone", vec!["moved ref", "finished", "no folder at /f; nothing else changed"], Some("whoever gave the folder"))),
             Some(("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", false))),
         ("rewrite zone refused", StoredRecord::Folder(zone, vec![]), false, true, None, None,
-            Err((ExitCode::Failure, "failed", Lines::Exactly(vec!["moved ref", "the folder record of /f was not rewritten to base bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb and the folder did not move: /f is the zone folder of zone zone; nothing changed"]), Some("the zone's coordinator"))),
+            Err((ExitCode::Failure, "failed", vec!["moved ref", "the folder record of /f was not rewritten to base bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb and the folder did not move: /f is the zone folder of zone zone; nothing changed"], Some("the zone's coordinator"))),
             Some(("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", false))),
     ];
     for (name, stored, is_checkout, stands, rewrite_failure, done, expected, stored_after) in rows {
-        let records = FolderRecordsStandIn { stored: RefCell::new(stored), rewrite_failure };
+        let records = FolderRecordsStandIn { stored: RefCell::new(stored), rewrite_failure, git_dir: "/elsewhere/.git".into() };
         let fs = EntryOnlyFs { standing: if stands { vec!["/f".into()] } else { vec![] } };
         let record = if is_checkout { ListedRecord::Checkout(checkout.clone()) } else { ListedRecord::Folder(request.clone()) };
         let folder = FolderContext { toplevel: "/f".into(), git_dir: "/f/.git".into(), common: "/common".into(), record };
@@ -73,14 +63,7 @@ fn rewrite_base_record_answers_each_arm() {
             (Err(report), Err((exit, outcome, lines, owner))) => {
                 assert_eq!(report.exit, exit, "{name}: exit");
                 assert_eq!(report.outcome, outcome, "{name}: outcome");
-                match lines {
-                    Lines::Exactly(lines) => assert_eq!(report.lines, lines, "{name}: lines"),
-                    Lines::LastMatching { before, start, end } => {
-                        let (last, rest) = report.lines.split_last().unwrap();
-                        assert_eq!(rest, before, "{name}: lines before the last");
-                        assert!(last.starts_with(start) && last.ends_with(end), "{name}: last line {last:?}");
-                    }
-                }
+                assert_eq!(report.lines, lines, "{name}: lines");
                 assert_eq!(report.owner.as_deref(), owner, "{name}: owner");
             }
             (actual, expected) => panic!("{name}: result {actual:?}, expected {expected:?}"),

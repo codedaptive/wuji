@@ -12,10 +12,7 @@ pub(super) fn rewrite_request_base(
     base: &RecordedBase,
 ) -> Result<FolderRecord, FolderError> {
     for partner in &base.partners {
-        wuji_types::zone_branch(&partner.zone).map_err(FolderError::Plan)?;
-        if let Some(request) = &partner.request {
-            wuji_types::request_branch(&partner.zone, request).map_err(FolderError::Plan)?;
-        }
+        wuji_types::check_partner(partner).map_err(FolderError::Plan)?;
     }
     if let Some(error) = &records.rewrite_failure {
         return Err(FolderError::Git(error.clone()));
@@ -37,6 +34,6 @@ pub(super) fn rewrite_request_base(
             path: folder.to_path_buf(),
             reason: "a worktree with no Wuji folder record".into(),
         }),
-        StoredRecord::Unreadable(error) => Err(unreadable(folder, error)),
+        StoredRecord::Unreadable(error) => Err(unreadable(&records.git_dir, error)),
     }
 }

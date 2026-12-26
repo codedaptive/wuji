@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::path::Path;
 
-use wuji_types::{request_branch, zone_branch, FolderError, FolderKind, FolderRecord, GitError, Oid, RecordedBase, RequestPartner};
+use wuji_types::{request_branch, zone_branch, FolderError, FolderKind, FolderRecord, GitError, Oid, RecordError, RecordedBase, RequestPartner};
 
 use super::rewrite_request_base::rewrite_request_base;
 use super::FolderRecordsStandIn;
@@ -32,6 +32,7 @@ fn rewrite_request_base_refuses_a_bad_partner() {
                 vec![],
             )),
             rewrite_failure,
+            git_dir: "/f/.git".into(),
         };
         let base = RecordedBase {
             base: Oid::parse("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").unwrap(),
@@ -50,4 +51,22 @@ fn rewrite_request_base_refuses_a_bad_partner() {
             "{name}: stored record changed"
         );
     }
+}
+
+#[test]
+fn rewrite_request_base_names_the_record_file_of_an_unreadable_record() {
+    let error = RecordError { reason: "missing key \"request\"".into() };
+    let records = FolderRecordsStandIn {
+        stored: RefCell::new(StoredRecord::Unreadable(error.clone())),
+        rewrite_failure: None,
+        git_dir: "/f/.git".into(),
+    };
+    let base = RecordedBase {
+        base: Oid::parse("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").unwrap(),
+        partners: vec![],
+    };
+    let result = rewrite_request_base(&records, Path::new("/f"), &base);
+    assert!(matches!(&result, Err(FolderError::Record { path, error: actual })
+        if path == Path::new("/f/.git/wuji-folder.json") && actual == &error), "{result:?}");
+    assert!(matches!(&*records.stored.borrow(), StoredRecord::Unreadable(actual) if actual == &error));
 }
