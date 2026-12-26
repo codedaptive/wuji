@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::attempt_support::{try_ref, worktrees, Attempts};
-use super::maintenance_support::{caller, child, observe, records, refs, Removal, ACTOR, BRANCH, SNAP};
+use super::maintenance_support::{caller, child, observe, records, refs, Removal, ACTOR, BRANCH, ORIGIN, SNAP};
 use super::set_aside_support::{set_aside_files, siblings};
 use crate::support::{commit, commit_paths, folder_log, set_ref, setup, write, Fixture};
 use crate::{FOLDERS_WAIT, NO_WAIT};
@@ -263,7 +263,7 @@ fn drop_accepts_staged_change_remove_refuses() {
     write(&m.f, &m.folder, "kit/zone/file", b"zone\n");
     assert_eq!(m.local.status_paths(&m.folder).unwrap().changed, [std::path::PathBuf::from("kit/zone/file")]);
     assert_eq!(m.f.files.read(&m.folder.join("kit/zone/file")).unwrap().unwrap(), b"zone\n");
-    assert!(m.remove_set_aside().is_err());
+    assert!(m.remove_set_aside(Some(ORIGIN)).is_err());
     assert!(m.f.files.entry(&m.folder).unwrap().is_some());
     assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head.clone()));
     let (dropped, aside) = drop_folder(&m, true);

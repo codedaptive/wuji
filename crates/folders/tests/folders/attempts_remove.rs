@@ -78,7 +78,7 @@ fn remove_of_an_attempt_folder_is_attempt_folder_with_nothing_changed() {
     let a = Attempts::with(1);
     let before = a.state();
     let removed = caller(&a.f, || {
-        folders::remove_set_aside(a.f.git, folder_log!(a.f), &*a.f.files, &a.folder(1), true, &[], None, &|_: &std::path::Path| false, ORIGIN, ACTOR, crate::FOLDERS_WAIT)
+        folders::remove_set_aside(a.f.git, folder_log!(a.f), &*a.f.files, &a.folder(1), true, &[], None, &|_: &std::path::Path| false, Some(ORIGIN), ACTOR, crate::FOLDERS_WAIT)
     });
     match removed_finished(&a.f, removed) {
         Err(FolderError::AttemptFolder { path, k }) => assert_eq!((path, k), (a.folder(1), 1)),

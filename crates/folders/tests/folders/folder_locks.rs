@@ -167,7 +167,7 @@ fn remove_waits_for_the_folder_lock_while_the_caller_holds_the_store_lock() {
     let before = observe(&m);
     let watch = Watch::new(&m.f);
     let error = caller(&m.f, || {
-        folders::remove_set_aside(m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR, watch.wait())
+        folders::remove_set_aside(m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, true, &[], None, &|_: &Path| false, Some(ORIGIN), ACTOR, watch.wait())
     }).err().unwrap();
     assert!(is_held(&error), "{error:?}");
     assert_eq!(watch.notices(), vec![(LockName::Folder("removable".into()), holder(), false)]);
