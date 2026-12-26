@@ -1,5 +1,5 @@
 use verbs::context::{branch_short_name, FolderContext};
-use verbs::lock::locked_act_waiting;
+use verbs::lock::locked_two_act_waiting;
 use verbs::report::{failure_report, Holder, Report};
 use wuji_api::LogOps;
 use wuji_types::{snapshot_ref_name, CheckoutRecord};
@@ -23,9 +23,16 @@ pub(crate) fn run_checkout_undo(context: &ShellContext, folder: &FolderContext, 
         Err(report) => return report,
     };
     let undone = with_op_log(&run.git, &folder.common, |log| {
-        note_recovered(locked_act_waiting(log, &run.lock, &run.key, context.join_wait(), &wait_notice, VERB, None, || {
-            act(context, &run, log, record)
-        }))
+        note_recovered(locked_two_act_waiting(
+            log,
+            (&run.lock, run.own_lock.as_ref()),
+            &run.key,
+            context.join_wait(),
+            &wait_notice,
+            VERB,
+            None,
+            || act(context, &run, log, record),
+        ))
     });
     undone.unwrap_or_else(|report| report)
 }

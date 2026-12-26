@@ -61,7 +61,7 @@ pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
 
 fn target_and_lock(context: &ShellContext, folder: &FolderContext) -> Result<(SnapshotTarget, LockName), Report> {
     if let ListedRecord::Checkout(record) = &folder.record {
-        return Ok((checkout_target(record), checkout_lock(VERB, record)?));
+        return Ok((checkout_target(record), checkout_lock(record)));
     }
     let record = record_for_verb(VERB, folder)?;
     let target =

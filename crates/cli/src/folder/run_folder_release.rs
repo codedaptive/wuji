@@ -64,6 +64,7 @@ pub fn run_folder_release(context: &ShellContext, config: &Config, cwd: &Path, p
         target: SnapshotTarget::Request { zone: zone.clone(), request, attempt: None, actor: context.actor.clone() },
         request_ref: format!("refs/heads/{branch}"),
         lock: LockName::Join(zone),
+        own_lock: None,
         key: op_key(context.args.key.as_deref(), "folder-release", &folder.toplevel, &[]),
     };
     let rule = save_rule_for(record, config.save_refuse.as_deref(), &[]);

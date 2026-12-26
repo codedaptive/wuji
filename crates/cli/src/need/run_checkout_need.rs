@@ -30,7 +30,7 @@ fn act(context: &ShellContext, folder: &FolderContext, record: &CheckoutRecord) 
         read_need_paths(&git, &folder.toplevel, &inside, Holder::Checkout)?;
     }
     let clean = checkout_need_paths(&args.rest);
-    let lock = checkout_lock(VERB, record)?;
+    let lock = checkout_lock(record);
     let key = op_key(args.key.as_deref(), VERB, &folder.toplevel, &[]);
     with_op_log(&git, &folder.common, |log| {
         note_recovered(locked_act_waiting(log, &lock, &key, context.join_wait(), &wait_notice, VERB, None, || {
