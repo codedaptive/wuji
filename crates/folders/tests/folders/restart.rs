@@ -109,6 +109,9 @@ fn restart_with_dot_turns_the_folder_whole_and_with_no_paths_leaves_the_top_leve
 fn restart_refuses_a_zone_whose_folder_is_gone() {
     let f = Fixture::new();
     let (folder, start) = restart_setup(&f);
+    let dir = f.git.git_dir(&folder).unwrap();
+    let record = f.files.read(&record_path(&dir)).unwrap();
+    assert!(record.is_some());
     f.files.remove_tree(&folder).unwrap();
     let paths = zone_paths();
     let request = restart_of(&start, &paths, None);
@@ -117,6 +120,7 @@ fn restart_refuses_a_zone_whose_folder_is_gone() {
     assert_eq!(f.git.read_ref("refs/heads/zone/red").unwrap(), Some(f.head.clone()));
     assert!(f.git.list_refs("refs/wuji/dropped/zone/red/").unwrap().is_empty());
     assert_eq!(done_restarts(&f), 0);
+    assert_eq!(f.files.read(&record_path(&dir)).unwrap(), record);
 }
 
 #[test]
