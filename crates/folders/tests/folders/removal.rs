@@ -18,7 +18,7 @@ const NO_RECEIPTS: fn(&Path) -> bool = |_| false;
 
 fn remove_at(f: &Fixture, folder: &Path, saved: bool, refused: &[PathBuf], cap: Option<u64>) -> Result<Removed, FolderError> {
     removed_finished(f, caller(f, || folders::remove_set_aside(
-        f.git, folder_log!(f), &*f.files, folder, saved, refused, cap, &NO_RECEIPTS, ORIGIN, ACTOR, FOLDERS_WAIT)))
+        f.git, folder_log!(f), &*f.files, folder, saved, refused, cap, &NO_RECEIPTS, Some(ORIGIN), ACTOR, FOLDERS_WAIT)))
 }
 
 fn not_joined(answer: &Result<Removed, FolderError>, folder: &Path) -> bool {
@@ -78,7 +78,7 @@ fn zone_removal(m: Removal, name: &str) -> Removal {
 }
 
 fn assert_content_removed(m: &Removal, tip: &Oid, on: ContentOn) {
-    let result = m.remove_set_aside().unwrap();
+    let result = m.remove_set_aside(Some(ORIGIN)).unwrap();
     assert!(m.f.files.entry(&m.folder).unwrap().is_none());
     assert!(m.f.git.worktree_list().unwrap().iter().all(|w| w.branch.as_deref() != Some(BRANCH)));
     assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None);
@@ -132,10 +132,34 @@ fn remove_content_joined_on_origin_only_keeps_tip() {
     let tip = request_commits(&m);
     m.snapshot();
     let before = observe(&m);
-    assert!(not_joined(&m.remove_set_aside(), &m.folder));
+    assert!(not_joined(&m.remove_set_aside(Some(ORIGIN)), &m.folder));
     assert_eq!(observe(&m), before);
     squashed_on_origin(&m, &tip);
     assert_content_removed(&m, &tip, ContentOn::Origin);
+}
+
+#[test]
+fn remove_set_aside_with_no_origin_lets_the_zone_alone_decide() {
+    for zone_contains in [false, true] {
+        let m = Removal::new();
+        let tip = request_work(&m);
+        m.snapshot();
+        squashed_on_origin(&m, &tip);
+        if zone_contains {
+            set_ref(m.f.git, ZONE, Some(&m.f.head), &tip);
+            let mut expected_refs = refs(m.f.git);
+            expected_refs.remove(BRANCH);
+            expected_refs.remove(SNAP);
+            assert_eq!(m.remove_set_aside(None).unwrap(), Removed::Present { kept: None }, "zone_contains={zone_contains}");
+            assert!(m.f.files.entry(&m.folder).unwrap().is_none(), "zone_contains={zone_contains}");
+            assert_eq!(refs(m.f.git), expected_refs, "zone_contains={zone_contains}");
+        } else {
+            let before = observe(&m);
+            let answer = m.remove_set_aside(None);
+            assert!(not_joined(&answer, &m.folder), "zone_contains={zone_contains}: {answer:?}");
+            assert_eq!(observe(&m), before, "zone_contains={zone_contains}");
+        }
+    }
 }
 
 #[test]
@@ -187,7 +211,7 @@ fn unrelated_split_or_folder_content_refuses_as_not_joined_without_changes() {
             }
         }
         let before = observe(&m);
-        let answer = m.remove_set_aside();
+        let answer = m.remove_set_aside(Some(ORIGIN));
         assert!(not_joined(&answer, &m.folder), "{case}: {answer:?}");
         assert_eq!(observe(&m), before, "{case}");
     }
@@ -197,13 +221,13 @@ fn unrelated_split_or_folder_content_refuses_as_not_joined_without_changes() {
 fn completed_remove_again_is_not_a_folder_and_changes_nothing() {
     let m = Removal::new();
     m.snapshot();
-    assert_eq!(m.remove_set_aside().unwrap(), Removed::Present { kept: None });
+    assert_eq!(m.remove_set_aside(Some(ORIGIN)).unwrap(), Removed::Present { kept: None });
     assert!(m.f.files.entry(&m.folder).unwrap().is_none());
     let before_refs = refs(m.f.git);
     let before_log = records(&m.f);
     let worktrees = m.f.git.worktree_list().unwrap();
     assert!(worktrees.iter().all(|w| w.path != m.folder));
-    assert!(matches!(m.remove_set_aside(), Err(FolderError::NotAFolder { path, .. }) if path == m.folder));
+    assert!(matches!(m.remove_set_aside(Some(ORIGIN)), Err(FolderError::NotAFolder { path, .. }) if path == m.folder));
     assert!(m.f.files.entry(&m.folder).unwrap().is_none());
     assert_eq!(refs(m.f.git), before_refs);
     assert_eq!(records(&m.f), before_log);
@@ -216,13 +240,13 @@ fn contained_again_after_zone_rewrite_refuses_without_changes() {
     let tip = request_work(&m);
     let record = record_bytes(&m);
     set_ref(m.f.git, ZONE, Some(&m.f.head), &tip);
-    assert_eq!(m.remove_set_aside().unwrap(), Removed::Present { kept: None });
+    assert_eq!(m.remove_set_aside(Some(ORIGIN)).unwrap(), Removed::Present { kept: None });
     recreate(&m, &tip, &record);
     set_ref(m.f.git, ZONE, Some(&tip), &m.f.head);
     set_ref(m.f.git, ORIGIN, None, &m.f.head);
     let before = observe(&m);
     let worktrees = m.f.git.worktree_list().unwrap();
-    assert!(not_joined(&m.remove_set_aside(), &m.folder));
+    assert!(not_joined(&m.remove_set_aside(Some(ORIGIN)), &m.folder));
     assert_eq!(observe(&m), before);
     assert_eq!(m.f.git.worktree_list().unwrap(), worktrees);
 }
@@ -233,12 +257,12 @@ fn repeat_whose_contained_branch_goes_meanwhile_answers_from_the_record_with_not
     let tip = request_work(&m);
     let record = record_bytes(&m);
     set_ref(m.f.git, ZONE, Some(&m.f.head), &tip);
-    assert_eq!(m.remove_set_aside().unwrap(), Removed::Present { kept: None });
+    assert_eq!(m.remove_set_aside(Some(ORIGIN)).unwrap(), Removed::Present { kept: None });
     recreate(&m, &tip, &record);
     set_ref(m.f.git, ZONE, Some(&tip), &m.f.head);
     let before_log = records(&m.f);
     m.f.git.move_ref_before("read_ref", 1, BRANCH, None);
-    assert_eq!(m.remove_set_aside().unwrap(), Removed::Present { kept: None });
+    assert_eq!(m.remove_set_aside(Some(ORIGIN)).unwrap(), Removed::Present { kept: None });
     assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), None);
     assert_eq!(records(&m.f), before_log);
 }
@@ -249,10 +273,10 @@ fn noncontained_again_keeps_a_new_ref_on_origin() {
     let tip = request_work(&m);
     let record = record_bytes(&m);
     squashed_on_origin(&m, &tip);
-    let Removed::Present { kept: Some(first) } = m.remove_set_aside().unwrap() else { panic!("expected first kept ref") };
+    let Removed::Present { kept: Some(first) } = m.remove_set_aside(Some(ORIGIN)).unwrap() else { panic!("expected first kept ref") };
     assert_eq!(first.on, ContentOn::Origin);
     recreate(&m, &tip, &record);
-    let Removed::Present { kept: Some(second) } = m.remove_set_aside().unwrap() else { panic!("expected second kept ref") };
+    let Removed::Present { kept: Some(second) } = m.remove_set_aside(Some(ORIGIN)).unwrap() else { panic!("expected second kept ref") };
     assert_eq!(second.on, ContentOn::Origin);
     assert_ne!(first.ref_name, second.ref_name);
     assert!(second.ref_name.starts_with("refs/wuji/dropped/red/one/"));
@@ -274,7 +298,7 @@ fn off_branch_with_a_done_remove_is_refused_without_changes() {
     m.f.git.put_on_branch(&m.folder, branch, None).unwrap();
     let before = observe(&m);
     let worktrees = m.f.git.worktree_list().unwrap();
-    assert!(matches!(m.remove_set_aside(), Err(FolderError::NotAFolder { path, .. }) if path == m.folder));
+    assert!(matches!(m.remove_set_aside(Some(ORIGIN)), Err(FolderError::NotAFolder { path, .. }) if path == m.folder));
     assert_eq!(observe(&m), before);
     assert_eq!(m.f.git.worktree_list().unwrap(), worktrees);
 }
@@ -283,14 +307,14 @@ fn off_branch_with_a_done_remove_is_refused_without_changes() {
 fn zone_folder_with_a_done_remove_is_refused_without_changes() {
     let m = Removal::new();
     let tip = m.f.git.read_ref(BRANCH).unwrap().unwrap();
-    assert_eq!(m.remove_set_aside().unwrap(), Removed::Present { kept: None });
+    assert_eq!(m.remove_set_aside(Some(ORIGIN)).unwrap(), Removed::Present { kept: None });
     assert!(records(&m.f).iter().any(|r| r.key == format!("folders:remove:{BRANCH}@{tip}") && r.phase == OpPhase::Done));
     let zone_m = zone_removal(m, "standing-zone-repeat");
     set_ref(zone_m.f.git, BRANCH, None, &tip);
     zone_m.f.git.put_on_branch(&zone_m.folder, BRANCH, None).unwrap();
     let before = observe(&zone_m);
     let worktrees = zone_m.f.git.worktree_list().unwrap();
-    assert!(matches!(zone_m.remove_set_aside(), Err(FolderError::ZoneFolder { path, zone })
+    assert!(matches!(zone_m.remove_set_aside(Some(ORIGIN)), Err(FolderError::ZoneFolder { path, zone })
         if path == zone_m.folder && zone == "red"));
     assert_eq!(observe(&zone_m), before);
     assert_eq!(zone_m.f.git.worktree_list().unwrap(), worktrees);
@@ -317,7 +341,7 @@ fn corrupt_done_remove_refuses_zone_folder_before_reading_any_ref() {
     let before = observe(&m);
     let worktrees = m.f.git.worktree_list().unwrap();
     m.f.git.fail_once("read_ref", GitError { args: vec![], code: Some(128), stderr: "fixture ref read refused\n".into() });
-    let error = m.remove_set_aside().unwrap_err();
+    let error = m.remove_set_aside(Some(ORIGIN)).unwrap_err();
     assert!(matches!(&error, FolderError::ZoneFolder { path, zone } if path == &m.folder && zone == "red"), "{error:?}");
     assert_eq!(observe(&m), before);
     assert_eq!(m.f.git.worktree_list().unwrap(), worktrees);
@@ -331,7 +355,7 @@ fn remove_request_replacing_a_file_by_a_folder_refuses_as_not_joined() {
     m.f.files.remove_file(&m.folder.join("kit/zone/conflict")).unwrap();
     write(&m.f, &m.folder, "kit/zone/conflict/inner", b"inner\n");
     commit(&m.f, &m.folder, "request replaces a file by a folder");
-    let answer = m.remove_set_aside();
+    let answer = m.remove_set_aside(Some(ORIGIN));
     assert!(not_joined(&answer, &m.folder), "{answer:?}");
 }
 
@@ -344,7 +368,7 @@ fn joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_re
     expected_refs.remove(BRANCH);
     expected_refs.remove(SNAP);
     let start = records(&m.f).len();
-    assert!(matches!(m.remove_set_aside().unwrap(), Removed::Present { kept: None }));
+    assert!(matches!(m.remove_set_aside(Some(ORIGIN)).unwrap(), Removed::Present { kept: None }));
     assert!(m.f.files.entry(&m.folder).unwrap().is_none());
     assert_eq!(refs(m.f.git), expected_refs);
     let ops = records(&m.f);
@@ -354,7 +378,7 @@ fn joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_re
     recreate(&m, &m.f.head, &record);
     m.snapshot();
     let start = records(&m.f).len();
-    assert!(matches!(m.remove_set_aside().unwrap(), Removed::Present { kept: None }));
+    assert!(matches!(m.remove_set_aside(Some(ORIGIN)).unwrap(), Removed::Present { kept: None }));
     assert!(m.f.files.entry(&m.folder).unwrap().is_none());
     assert_eq!(refs(m.f.git), expected_refs);
     let ops = records(&m.f);
@@ -442,13 +466,13 @@ fn remove_gone_folder_with_differing_snapshot_refuses_before_join_check() {
         let entry = worktree(m.f.git, BRANCH);
         m.f.files.remove_tree(&m.folder).unwrap();
         if !joined {
-            assert!(not_joined(&m.remove_set_aside(), &m.folder));
+            assert!(not_joined(&m.remove_set_aside(Some(ORIGIN)), &m.folder));
         }
         differing_snapshot(&m);
         let before_refs = refs(m.f.git);
         let before_log = records(&m.f);
         let before_record = record_bytes(&m);
-        let error = m.remove_set_aside().expect_err("differing snapshot must be kept");
+        let error = m.remove_set_aside(Some(ORIGIN)).expect_err("differing snapshot must be kept");
         assert!(matches!(&error, FolderError::NotRemovedUnsaved { path, refused, cap }
             if path == &m.folder && refused.is_empty() && cap.is_none()), "joined={joined}: {error:?}");
         assert_eq!(refs(m.f.git), before_refs, "joined={joined}");
@@ -494,7 +518,7 @@ fn remove_refuses_unreachable_request_without_changing_its_state() {
     let before_refs = refs(m.f.git);
     let before_log = records(&m.f);
     m.f.files.fail_entry_at(m.folder.clone(), io::ErrorKind::PermissionDenied);
-    let error = m.remove_set_aside().unwrap_err();
+    let error = m.remove_set_aside(Some(ORIGIN)).unwrap_err();
     assert!(matches!(error, FolderError::FolderUnreachable { path, why } if path == m.folder && !why.is_empty()));
     assert_eq!(refs(m.f.git), before_refs);
     assert_eq!(m.f.files.read(&record_file).unwrap().unwrap(), before_record);
@@ -514,7 +538,7 @@ fn remove_refuses_gone_folder_on_another_recorded_volume_without_changes() {
     let before_log = records(&m.f);
     let entry = worktree(m.f.git, BRANCH);
     m.f.files.remove_tree(&m.folder).unwrap();
-    assert!(matches!(m.remove_set_aside(), Err(FolderError::FolderUnreachable { path, why }) if path == m.folder && !why.is_empty()));
+    assert!(matches!(m.remove_set_aside(Some(ORIGIN)), Err(FolderError::FolderUnreachable { path, why }) if path == m.folder && !why.is_empty()));
     assert_eq!(refs(m.f.git), before_refs);
     assert_eq!(record_bytes(&m), before_record);
     assert_eq!(records(&m.f), before_log);
@@ -543,7 +567,7 @@ fn post_worktree_removal_git_error_is_typed_without_deleting_either_ref() {
     m.snapshot();
     let before_refs = refs(m.f.git);
     m.f.git.fail_once("update_refs", GitError { args: vec![], code: Some(67), stderr: "fixture common-dir error\n".into() });
-    match m.remove_set_aside().expect_err("git-error") {
+    match m.remove_set_aside(Some(ORIGIN)).expect_err("git-error") {
         FolderError::Oplog(OplogError::Git(error)) => {
             assert_eq!(error.code, Some(67));
             assert!(error.stderr.contains("fixture common-dir error"), "{error:?}");
@@ -567,7 +591,7 @@ fn remove_reports_lock_writeback_failure_after_git_refuses() {
     let start = records(&m.f).len();
     m.f.git.fail_once("worktree_remove", GitError { args: vec![], code: Some(128), stderr: "fixture worktree removal refused\n".into() });
     m.f.files.fail_once(Method::WriteWhole, io::Error::from(io::ErrorKind::PermissionDenied));
-    let error = m.remove_set_aside().unwrap_err();
+    let error = m.remove_set_aside(Some(ORIGIN)).unwrap_err();
     assert!(matches!(&error, FolderError::Io { path, .. } if *path == locked), "{error:?}");
     assert!(m.f.files.read(&locked).unwrap().is_none());
     assert!(m.f.git.worktree_list().unwrap().iter().any(|w| w.path == entry.path));

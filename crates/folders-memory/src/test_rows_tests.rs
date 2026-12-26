@@ -179,10 +179,10 @@ pub(crate) fn test_rows() -> Vec<TestRow> {
             Call::RemoveEveryFolder { actor: "ann".into() }),
         row("remove_set_aside", Answer::RemoveSetAside(Err(error("remove_set_aside"))),
             |m| format!("{:?}", m.remove_set_aside(
-                f(), true, &["b".into()], Some(4), &|_| false, "main", "ann", wait(),
+                f(), true, &["b".into()], Some(4), &|_| false, Some("main"), "ann", wait(),
             )),
             Call::RemoveSetAside {
-                folder: "f".into(), saved: true, refused: vec!["b".into()], cap: Some(4), origin: "main".into(),
+                folder: "f".into(), saved: true, refused: vec!["b".into()], cap: Some(4), origin: Some("main".into()),
                 actor: "ann".into(),
             }),
         row("restart_zone_waiting", Answer::RestartZoneWaiting(Err(error("restart_zone_waiting"))),

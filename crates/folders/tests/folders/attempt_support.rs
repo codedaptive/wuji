@@ -78,7 +78,7 @@ impl Attempts {
     }
     pub fn remove_request_set_aside(&self) -> Result<wuji_types::Removed, FolderError> {
         removed_finished(&self.f, caller(&self.f, || {
-            folders::remove_set_aside(self.f.git, folder_log!(self.f), &*self.f.files, &self.request, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR, crate::FOLDERS_WAIT)
+            folders::remove_set_aside(self.f.git, folder_log!(self.f), &*self.f.files, &self.request, true, &[], None, &|_: &Path| false, Some(ORIGIN), ACTOR, crate::FOLDERS_WAIT)
         }))
     }
     pub fn drop_attempts_set_aside(&self, saved: &[(u32, bool)]) -> Result<Vec<u32>, FolderError> {

@@ -642,6 +642,7 @@
 - Create the kept tip from absent before deleting its branch — src/remove/remove_op_tests.rs::keeps_the_tip_before_deleting_the_branch
 - Record kept.on as zone for a zone match — src/remove/kept_on_values_tests.rs::kept_on_values_records_only_the_joined_branch[Some(ContentOn::Zone)]
 - Record kept.on as origin for an origin match — src/remove/kept_on_values_tests.rs::kept_on_values_records_only_the_joined_branch[Some(ContentOn::Origin)]
+- Record kept.on as parent for a checkout's parent match — src/remove/kept_on_values_tests.rs::kept_on_values_records_only_the_joined_branch[Some(ContentOn::Parent)]
 - Omit kept.on for a contained tip — src/remove/kept_on_values_tests.rs::kept_on_values_records_only_the_joined_branch[None]
 - Remove a saved contained request and both refs in one folder-remove op — tests/folders/removal.rs::joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_recreated_branch_repeats
 - Remove a recreated branch at the same tip under a key extended by the new op id — tests/folders/removal.rs::joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_recreated_branch_repeats
@@ -672,7 +673,8 @@
 - Use the first kept.on value and find the creation even after a deletion — src/remove/recorded_kept_tests.rs::recorded_kept_finds_only_the_created_ref["origin first"]
 - Return no kept ref for branch deletion alone — src/remove/recorded_kept_tests.rs::recorded_kept_finds_only_the_created_ref["branch alone"]
 - Ignore kept.on when all recorded moves are deletions — src/remove/recorded_kept_tests.rs::recorded_kept_finds_only_the_created_ref["only deletes"]
-- Report an unknown kept.on as a malformed oplog entry naming the op — src/remove/recorded_kept_tests.rs::recorded_kept_finds_only_the_created_ref
+- Recover the created ref with a Parent value — src/remove/recorded_kept_tests.rs::recorded_kept_finds_only_the_created_ref["parent"]
+- Report an unknown kept.on as a malformed oplog entry naming the op and every known value (zone, origin, parent) — src/remove/recorded_kept_tests.rs::recorded_kept_finds_only_the_created_ref
 - A recreated origin match keeps a new ref without overwriting the first — tests/folders/removal.rs::noncontained_again_keeps_a_new_ref_on_origin
 - Recheck a recreated contained request and refuse without changes if the zone lost its work — tests/folders/removal.rs::contained_again_after_zone_rewrite_refuses_without_changes
 - A completed removal leaves no listed worktree and a second call gives NotAFolder without changes — tests/folders/removal.rs::completed_remove_again_is_not_a_folder_and_changes_nothing
@@ -735,9 +737,11 @@
 - Delete only the branch of a checkout with no snapshot ref — tests/folders/checkout.rs::remove_set_aside_removes_a_checkout_its_branch_and_its_snapshot_ref_in_one_op["no snapshot ref"]
 - Remove the entry, branch and checkout-snap ref of a gone checkout — tests/folders/checkout.rs::remove_set_aside_removes_a_checkout_its_branch_and_its_snapshot_ref_in_one_op["folder gone"]
 - Refuse an unsaved checkout as NotRemovedUnsaved without changes — tests/folders/checkout.rs::remove_set_aside_refuses_a_checkout_whose_work_would_be_lost_without_changes["unsaved"]
-- Refuse a checkout its parent does not contain as NotJoined naming its branch and its parent, without changes — tests/folders/checkout.rs::remove_set_aside_refuses_a_checkout_whose_work_would_be_lost_without_changes["not in its parent"]
+- Refuse a checkout its parent does not contain as NotOnParent naming its branch and its parent by full ref name, without changes — tests/folders/checkout.rs::remove_set_aside_refuses_a_checkout_whose_work_would_be_lost_without_changes["not in its parent"]
 - Refuse a checkout whose parent branch is gone as ParentMissing naming the parent, without changes — tests/folders/checkout.rs::remove_set_aside_refuses_a_checkout_whose_work_would_be_lost_without_changes["parent gone"]
-- Remove a checkout its parent holds by content and keep its tip under refs/wuji/kept/<branch name>/<op id>/branch, answering Kept on Zone — tests/folders/checkout.rs::remove_set_aside_removes_a_checkout_its_parent_holds_by_content_and_keeps_its_tip_under_refs_wuji_kept
+- Remove a checkout its parent holds by content and keep its tip under refs/wuji/kept/<branch name>/<op id>/branch, answering Kept on Parent — tests/folders/checkout.rs::remove_set_aside_removes_a_checkout_its_parent_holds_by_content_and_keeps_its_tip_under_refs_wuji_kept
+- A request folder removed with no origin whose work only origin holds is refused NotJoined with nothing changed — tests/folders/removal.rs::remove_set_aside_with_no_origin_lets_the_zone_alone_decide
+- A request folder removed with no origin whose zone contains its branch is removed as with an origin — tests/folders/removal.rs::remove_set_aside_with_no_origin_lets_the_zone_alone_decide
 
 ## uninit_folder_checks
 
