@@ -4,7 +4,10 @@ use std::io::{self, ErrorKind};
 use std::path::Path;
 
 use super::{walk_ancestors, AncestorWalk, DirFd, Entry};
-use wuji_types::{ancestor_link_why, ancestor_refusal, build_dir_outcome, BuildDirClone};
+use wuji_types::{
+    ancestor_link_why, ancestor_refusal, build_dir_outcome, clone_folder_not_opened,
+    clone_holder_not_made, clonefile_refused, BuildDirClone,
+};
 
 pub(crate) fn clone_tree(parent: &Path, folder: &Path, dir: &str) -> BuildDirClone {
     let parent_root = DirFd::open(parent);
@@ -42,13 +45,14 @@ pub(crate) fn clone_tree(parent: &Path, folder: &Path, dir: &str) -> BuildDirClo
 type CloneSource<'a> = Result<(DirFd, &'a OsStr), String>;
 
 fn parent_facts(found: Option<(Entry, &OsStr)>) -> (bool, Option<CloneSource<'_>>) {
-    let refused = |why: String| format!("clonefile refused: {why}");
     match found {
         Some((Entry::Dir(searched), name)) => {
-            (false, Some(searched.readable().map(|source| (source, name)).map_err(refused)))
+            (false, Some(searched.readable().map(|source| (source, name)).map_err(clonefile_refused)))
         }
         Some((Entry::File(source), name)) => (false, Some(Ok((source, name)))),
-        Some((Entry::Other(why) | Entry::Unreadable(why), _)) => (false, Some(Err(refused(why)))),
+        Some((Entry::Other(why) | Entry::Unreadable(why), _)) => {
+            (false, Some(Err(clonefile_refused(why))))
+        }
         Some((Entry::Symlink, _)) => (true, None),
         Some((Entry::Missing | Entry::Unseen(_), _)) | None => (false, None),
     }
@@ -57,7 +61,7 @@ fn parent_facts(found: Option<(Entry, &OsStr)>) -> (bool, Option<CloneSource<'_>
 fn clone_target(folder_root: &io::Result<DirFd>, folder: &Path, dir: &str) -> Result<DirFd, String> {
     let target = folder.join(dir);
     let holder = target.parent().unwrap_or(folder);
-    let could_not_make = |why: String| format!("could not make {}: {why}; nothing copied", holder.display());
+    let could_not_make = |why: String| clone_holder_not_made(holder, why);
     let made;
     let root = match folder_root {
         Ok(root) => root,
@@ -67,14 +71,14 @@ fn clone_target(folder_root: &io::Result<DirFd>, folder: &Path, dir: &str) -> Re
                 .map_err(|e| could_not_make(e.to_string()))?;
             &made
         }
-        Err(e) => return Err(format!("could not open {}: {e}; nothing copied", folder.display())),
+        Err(e) => return Err(clone_folder_not_opened(folder, e)),
     };
     match walk_ancestors(root, dir, true) {
         AncestorWalk::Reached(holder) => Ok(holder),
         AncestorWalk::Symlink(link) => Err(ancestor_link_why(dir, "folder's", &link)),
         AncestorWalk::Missing => Err(could_not_make("a component is not a plain name".to_string())),
         AncestorWalk::Failed(why) => Err(could_not_make(why)),
-        AncestorWalk::Unopened(why) => Err(format!("clonefile refused: {why}")),
+        AncestorWalk::Unopened(why) => Err(clonefile_refused(why)),
     }
 }
 

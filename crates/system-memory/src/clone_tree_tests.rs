@@ -29,10 +29,105 @@ fn clone_tree_refuses_marked_source() {
     m.create_dir_all(Path::new("/f")).unwrap();
     m.refuse_listing("/p/build");
     let before = m.tree();
-    let result = m.clone_tree(Path::new("/p"), Path::new("/f"), "build");
-    let BuildDirClone::Refused { dir, why } = result else { panic!("unexpected result: {result:?}") };
-    assert_eq!(dir, "build");
-    assert!(why.starts_with("clonefile refused:"), "{why}");
+    assert_eq!(
+        m.clone_tree(Path::new("/p"), Path::new("/f"), "build"),
+        BuildDirClone::Refused {
+            dir: "build".into(),
+            why: "clonefile refused: Permission denied (os error 13)".into(),
+        }
+    );
+    assert_eq!(m.tree(), before);
+}
+
+#[test]
+fn clone_tree_refuses_a_marked_holder() {
+    let m = Memory::new();
+    m.write_whole(Path::new("/p/build/out/app"), b"file").unwrap();
+    m.create_dir_all(Path::new("/f/build")).unwrap();
+    m.refuse_listing("/f/build");
+    let before = m.tree();
+    assert_eq!(
+        m.clone_tree(Path::new("/p"), Path::new("/f"), "build/out"),
+        BuildDirClone::Refused {
+            dir: "build/out".into(),
+            why: "clonefile refused: Permission denied (os error 13)".into(),
+        }
+    );
+    assert_eq!(m.tree(), before);
+}
+
+#[test]
+fn clone_tree_names_a_marked_ancestor_of_its_holder() {
+    let m = Memory::new();
+    m.write_whole(Path::new("/p/a/b/out/app"), b"file").unwrap();
+    m.create_dir_all(Path::new("/f/a")).unwrap();
+    m.refuse_listing("/f/a");
+    let before = m.tree();
+    assert_eq!(
+        m.clone_tree(Path::new("/p"), Path::new("/f"), "a/b/out"),
+        BuildDirClone::Refused {
+            dir: "a/b/out".into(),
+            why: "could not make /f/a/b: Permission denied (os error 13); nothing copied".into(),
+        }
+    );
+    assert_eq!(m.tree(), before);
+}
+
+#[test]
+fn clone_tree_names_a_marked_folder_root() {
+    let m = Memory::new();
+    m.write_whole(Path::new("/p/target/app"), b"file").unwrap();
+    m.create_dir_all(Path::new("/f")).unwrap();
+    m.refuse_listing("/f");
+    let before = m.tree();
+    assert_eq!(
+        m.clone_tree(Path::new("/p"), Path::new("/f"), "target"),
+        BuildDirClone::Refused {
+            dir: "target".into(),
+            why: "could not open /f: Permission denied (os error 13); nothing copied".into(),
+        }
+    );
+    assert_eq!(m.tree(), before);
+}
+
+#[test]
+fn clone_tree_answers_absent_for_a_source_under_a_marked_parent() {
+    let mut failed = Vec::new();
+    for (row, source, marked, dir) in [
+        ("marked source holder", "/p/build/out/app", "/p/build", "build/out"),
+        ("marked parent root", "/p/target/app", "/p", "target"),
+    ] {
+        if std::panic::catch_unwind(|| {
+            let m = Memory::new();
+            m.write_whole(Path::new(source), b"file").unwrap();
+            m.create_dir_all(Path::new("/f")).unwrap();
+            m.refuse_listing(marked);
+            let before = m.tree();
+            assert_eq!(
+                m.clone_tree(Path::new("/p"), Path::new("/f"), dir),
+                BuildDirClone::Absent { dir: dir.into() },
+                "{row}"
+            );
+            assert_eq!(m.tree(), before, "{row}");
+        }).is_err() { failed.push(row); }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
+#[test]
+fn clone_tree_does_not_keep_a_target_under_a_mark() {
+    let m = Memory::new();
+    m.write_whole(Path::new("/p/build/out/app"), b"file").unwrap();
+    m.write_whole(Path::new("/f/build/out/x"), b"file").unwrap();
+    m.refuse_listing("/f/build");
+    let before = m.tree();
+    assert_eq!(
+        m.clone_tree(Path::new("/p"), Path::new("/f"), "build/out"),
+        BuildDirClone::Refused {
+            dir: "build/out".into(),
+            why: "clonefile refused: Permission denied (os error 13)".into(),
+        }
+    );
     assert_eq!(m.tree(), before);
 }
 

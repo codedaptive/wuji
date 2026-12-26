@@ -32,6 +32,15 @@ fn set_mtime_follows_links_to_the_named_node() {
 }
 
 #[test]
+#[should_panic(expected = "set_mtime /m/f: ")]
+fn set_mtime_panics_beneath_a_marked_folder() {
+    let m = Memory::new();
+    m.write_whole(Path::new("/m/f"), b"file").unwrap();
+    m.refuse_listing("/m");
+    m.set_mtime(Path::new("/m/f"), 5);
+}
+
+#[test]
 fn set_mtime_preserves_the_executable_mark() {
     let m = Memory::new();
     let path = Path::new("/file");

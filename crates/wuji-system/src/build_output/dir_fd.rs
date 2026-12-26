@@ -5,6 +5,7 @@ use std::os::unix::{ffi::OsStrExt, fs::OpenOptionsExt};
 use std::path::Path;
 
 use super::Entry;
+use wuji_types::clonefile_refused;
 
 mod sys {
     use std::ffi::{c_char, c_int};
@@ -97,7 +98,7 @@ impl DirFd {
         // `self` and `target` live, and fclonefileat only reads the string.
         let status = unsafe { sys::fclonefileat(self.0.as_raw_fd(), target.0.as_raw_fd(), c_name.as_ptr(), 0) };
         if status != 0 {
-            return Err(format!("clonefile refused: {}", io::Error::last_os_error()));
+            return Err(clonefile_refused(io::Error::last_os_error()));
         }
         Ok(())
     }

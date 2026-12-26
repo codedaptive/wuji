@@ -1,6 +1,10 @@
 use crate::{state::State, Node};
+use std::io;
 use std::path::Path;
-use wuji_types::{ancestor_refusal, build_dir_outcome, BuildDirClone};
+use wuji_types::{
+    ancestor_refusal, build_dir_outcome, clone_folder_not_opened, clone_holder_not_made, clonefile_refused,
+    BuildDirClone,
+};
 
 pub(crate) fn copy_build_dir(state: &mut State, parent: &Path, folder: &Path, dir: &str) -> BuildDirClone {
     let validation = build_dir_outcome(dir, false, false, true, None::<fn() -> Result<(), String>>);
@@ -17,11 +21,13 @@ pub(crate) fn copy_build_dir(state: &mut State, parent: &Path, folder: &Path, di
     }
     let from = parent.join(dir);
     let to = folder.join(dir);
-    let source = state.tree.get(&from);
+    let holder = to.parent().unwrap_or(folder);
+    let source_hidden = from.parent().and_then(|parent| state.first_marked(parent)).is_some();
+    let source = state.tree.get(&from).filter(|_| !source_hidden);
     let linked = matches!(source, Some(Node::Link(_, _)));
-    let exists = state.tree.contains_key(&to);
+    let exists = state.tree.contains_key(&to) && state.first_marked(holder).is_none();
     let copy = matches!(source, Some(Node::File(_, _, _) | Node::Folder(_))).then_some(|| {
-        state.refuse_marked(&from).map_err(|error| format!("clonefile refused: {error}"))?;
+        refuse_marks(state, &from, folder, holder)?;
         let mut entries = Vec::new();
         for (path, node) in &state.tree {
             if path.starts_with(&from) && !matches!(node, Node::Link(_, _)) {
@@ -35,4 +41,14 @@ pub(crate) fn copy_build_dir(state: &mut State, parent: &Path, folder: &Path, di
         Ok(())
     });
     build_dir_outcome(dir, linked, exists, true, copy)
+}
+
+fn refuse_marks(state: &State, from: &Path, folder: &Path, holder: &Path) -> Result<(), String> {
+    let denied = io::Error::from_raw_os_error(13);
+    match state.first_marked(holder) {
+        Some(marked) if folder.starts_with(&marked) => Err(clone_folder_not_opened(folder, denied)),
+        Some(marked) if marked == holder => Err(clonefile_refused(denied)),
+        Some(_) => Err(clone_holder_not_made(holder, denied)),
+        None => state.refuse_marked(from).map_err(|_| clonefile_refused(denied)),
+    }
 }

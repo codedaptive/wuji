@@ -101,7 +101,12 @@
 - Check the source ancestor before the destination ancestor — src/clone_tree_tests.rs::clone_tree_refusals[parent's build/out]
 - Refuse a linked source directory — src/clone_tree_tests.rs::clone_tree_refusals[build]
 - Copy files and leave out links — src/copy_build_dir_tests.rs::clone_tree_copies_files_not_links
-- Refuse a clone from a marked source with Refused, its why starting clonefile refused:, with nothing copied — src/clone_tree_tests.rs::clone_tree_refuses_marked_source
+- Refuse a clone from a marked source with Refused, why exactly clonefile refused: Permission denied (os error 13), with nothing copied — src/clone_tree_tests.rs::clone_tree_refuses_marked_source
+- Refuse a clone whose existing holder is marked with Refused, why exactly clonefile refused: Permission denied (os error 13), with nothing copied — src/clone_tree_tests.rs::clone_tree_refuses_a_marked_holder
+- Refuse a clone whose holder sits under a marked folder with Refused, why could not make <holder>: Permission denied (os error 13); nothing copied, with nothing copied — src/clone_tree_tests.rs::clone_tree_names_a_marked_ancestor_of_its_holder
+- Refuse a clone into a marked folder root with Refused, why could not open <folder>: Permission denied (os error 13); nothing copied, with nothing copied — src/clone_tree_tests.rs::clone_tree_names_a_marked_folder_root
+- Answer Absent, with nothing copied, for a source whose parent or parent root is marked — src/clone_tree_tests.rs::clone_tree_answers_absent_for_a_source_under_a_marked_parent["marked source holder"], ["marked parent root"]
+- Answer the holder refusal, not Kept, for an existing target under a marked folder — src/clone_tree_tests.rs::clone_tree_does_not_keep_a_target_under_a_mark
 
 ## measure_tree
 
@@ -204,10 +209,11 @@
 
 ## set_mtime
 
-- Keep the file time across an overwrite — src/set_mtime_tests.rs::set_mtime_changes_only_the_named_node[file]
-- Change the folder's own time — src/set_mtime_tests.rs::set_mtime_changes_only_the_named_node[folder]
-- Change the link time without touching its target — src/set_mtime_tests.rs::set_mtime_changes_only_the_named_node[link]
-- Leave the tree unchanged for a missing path — src/set_mtime_tests.rs::set_mtime_changes_only_the_named_node
+- Keep the file time across an overwrite — src/set_mtime_tests.rs::set_mtime_follows_links_to_the_named_node[file]
+- Change the folder's own time — src/set_mtime_tests.rs::set_mtime_follows_links_to_the_named_node[folder]
+- Change the link time without touching its target — src/set_mtime_tests.rs::set_mtime_follows_links_to_the_named_node[link]
+- Leave the tree unchanged for a missing path — src/set_mtime_tests.rs::set_mtime_follows_links_to_the_named_node
+- Panic with set_mtime <path>: when a folder above the resolved target is marked — src/set_mtime_tests.rs::set_mtime_panics_beneath_a_marked_folder
 
 ## vanish_before_remove
 
@@ -248,3 +254,7 @@
 ## refuse_marked
 
 - The nearest existing node at or above the given path decides: a marked folder refuses with PermissionDenied; an unmarked folder, a file, or nothing at all answers Ok — src/refuse_marked_tests.rs::refuse_marked_uses_nearest_existing_ancestor
+
+## first_marked
+
+- Answer the outermost marked folder above a path, or None when no folder above it is marked — src/first_marked_tests.rs::first_marked_finds_the_outermost_marked_folder
