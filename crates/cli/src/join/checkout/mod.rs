@@ -6,6 +6,7 @@ mod checkout_join_report;
 mod checkout_join_run;
 mod checkout_move_refusal_report;
 mod checkout_nothing_to_join_report;
+mod checkout_snapshot_ref;
 mod follow_checkout_answer;
 mod follow_parent;
 mod not_followed_line;
@@ -30,6 +31,8 @@ mod checkout_move_refusal_report_tests;
 #[cfg(test)]
 mod checkout_nothing_to_join_report_tests;
 #[cfg(test)]
+mod checkout_snapshot_ref_tests;
+#[cfg(test)]
 mod not_followed_line_tests;
 #[cfg(test)]
 mod parent_checked_out_report_tests;
@@ -40,6 +43,7 @@ pub(crate) use checkout_answer_part::checkout_answer_part;
 pub(crate) use checkout_join_refusal_report::checkout_join_refusal_report;
 pub(crate) use checkout_join_run::checkout_join_run;
 pub(crate) use checkout_move_refusal_report::checkout_move_refusal_report;
+pub(crate) use checkout_snapshot_ref::checkout_snapshot_ref;
 pub(crate) use run_checkout_join::run_checkout_join;
 
 use checkout_join_facts::CheckoutJoinFacts;

@@ -2,14 +2,14 @@ use verbs::context::{branch_short_name, FolderContext};
 use verbs::lock::locked_two_act_waiting;
 use verbs::report::{failure_report, Holder, Report};
 use wuji_api::{GitRefs, LogOps};
-use wuji_types::{snapshot_ref_name, CheckoutRecord};
+use wuji_types::CheckoutRecord;
 
 use super::already_undone::already_undone;
 use super::take_step::take_step;
 use super::{
     checkout_joined_refusal, choose_undo, nothing_to_undo_report, undo_error_report, undo_refusal, UndoChoice,
 };
-use crate::join::{checkout_join_run, RequestRun};
+use crate::join::{checkout_join_run, checkout_snapshot_ref, RequestRun};
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
@@ -22,15 +22,10 @@ pub(crate) fn run_checkout_undo(context: &ShellContext, folder: &FolderContext, 
         Ok(run) => run,
         Err(report) => return report,
     };
-    let snapshot_ref = match snapshot_ref_name(&run.target) {
+    let snapshot_ref = match checkout_snapshot_ref(&run.target, VERB, |name| run.git.check_ref_format(name)) {
         Ok(name) => name,
-        Err(error) => return failure_report(VERB, &error.to_string()),
+        Err(report) => return report,
     };
-    match run.git.check_ref_format(&snapshot_ref) {
-        Ok(true) => {}
-        Ok(false) => return failure_report(VERB, &format!("{snapshot_ref} is not a valid ref name")),
-        Err(error) => return failure_report(VERB, &error.to_string()),
-    }
     let undone = with_op_log(&run.git, &folder.common, |log| {
         note_recovered(locked_two_act_waiting(
             log,
