@@ -223,7 +223,9 @@
     verb's folder context, status included, which takes no lock, or the folder a harness verb was given. The answer
     holds wherever the error comes back: the shell's read of the folder context (verbs' ContextError::Git, before
     any verb runs) as well as a verb's own later git call. The line is `no folder at <folder>; nothing changed`,
-    true whether the folder was removed or never made. The owner is `whoever gave the folder`, and the next is
+    true whether the folder was removed or never made. When an earlier step of the verb already moved something (a
+    refresh after set_zone_merge, save's move after rewrite_base, a snapshot ref moved before the folder went), its
+    lines come first and the line reads `no folder at <folder>; nothing else changed` (cli #28033). The owner is `whoever gave the folder`, and the next is
     `nothing to do here: there is no folder at <folder>; ccwuji disk lists the folders that stand`, never a repeat.
     JSON adds `folder`, the path. `folder-gone` is the one stable field for a verb's own folder being gone: a caller reads it
     and never the line's words. A no-folder refusal for any other folder stays the GitError it is.
