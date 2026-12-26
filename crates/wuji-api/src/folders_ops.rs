@@ -81,7 +81,7 @@ pub trait FoldersOps {
     #[allow(clippy::too_many_arguments)]
     fn remove_set_aside(
         &self, folder: &Path, saved: bool, refused: &[PathBuf], cap: Option<u64>, receipts: &dyn Fn(&Path) -> bool,
-        origin: &str, actor: &str, wait: LockWait<'_>,
+        origin: Option<&str>, actor: &str, wait: LockWait<'_>,
     ) -> Result<(Removed, Vec<SetAside>), FolderError>;
     fn restart_zone_waiting(&self, request: &RestartZone<'_>, wait: LockWait<'_>) -> Result<Restarted, FolderError>;
     fn rewrite_checkout_base(&self, folder: &Path, base: &Oid) -> Result<CheckoutRecord, FolderError>;
