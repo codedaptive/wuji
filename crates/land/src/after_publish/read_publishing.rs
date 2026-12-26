@@ -12,7 +12,7 @@ pub(crate) fn read_publishing<G: ?Sized + GitRefs + GitObjects + GitHistory>(
     base: &Oid,
 ) -> Result<SquashOfRead, AfterPublishError> {
     let Some((squash, source)) = read_squash_of(git, origin, tip, zone)? else {
-        return Ok(match base != origin && holds_zone_squash(git, zone, base, tip)? {
+        return Ok(match base != origin && holds_zone_squash(git, zone, base)? {
             true => SquashOfRead::NotPublishing,
             false => SquashOfRead::Missing,
         });
@@ -30,16 +30,15 @@ pub(crate) fn read_publishing<G: ?Sized + GitRefs + GitObjects + GitHistory>(
     Ok(SquashOfRead::Superseded { commit: source })
 }
 
-fn holds_zone_squash<G: ?Sized + GitObjects + GitHistory>(
+fn holds_zone_squash<G: ?Sized + GitObjects>(
     git: &G,
     zone: &str,
     base: &Oid,
-    tip: &Oid,
 ) -> Result<bool, AfterPublishError> {
     let mut next = Some(base.clone());
     while let Some(commit) = next {
-        if let Some((squash, _)) = find_zone_squash(git, std::iter::once(&commit), zone, |_, _| Ok(true))? {
-            return git.is_ancestor(&squash, tip).map_err(AfterPublishError::Git);
+        if find_zone_squash(git, std::iter::once(&commit), zone, |_, _| Ok(true))?.is_some() {
+            return Ok(true);
         }
         next = git.commit_info(&commit).map_err(AfterPublishError::Git)?.parents.into_iter().next();
     }
