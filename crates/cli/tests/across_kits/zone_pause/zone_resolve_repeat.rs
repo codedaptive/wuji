@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::fixture::{pause_path, paused};
-use crate::{after_publish::fixture::World, json::{self, check}, support::{raw, write}};
+use crate::{after_publish::fixture::World, json::{self, check}, support::{raw, write, Config, ZoneConfig}};
 use std::fs;
 use wuji_api::{GitHistory, GitRefs, GitRepo};
 
@@ -25,31 +25,36 @@ fn assert_no_markers(w: &World, refs: &[&str]) {
     }
 }
 
-#[test]
-fn zone_resolve_repeat_with_markers_leaves_the_pause_unchanged() {
-    let w = World::new();
+fn config(w: &World) -> Config {
+    let mut config = w.s.f.init_args.clone();
+    config.zones.insert("b".into(), ZoneConfig { paths: vec!["src".into(), "sub".into()] });
+    config
+}
+
+fn repeat_then_clean(w: &World, path: &str, settings: Option<&Config>) {
     let zone = format!("Zone paragraph: {}\n", "zone words ".repeat(30));
     let core = format!("Core paragraph: {}\n", "core words ".repeat(30));
     let resolved = format!("Resolved paragraph: {}\n", "resolved words ".repeat(30));
-    let old = w.b_join("first", &[("src/file", zone.as_bytes())]);
-    w.core(&[("src/file", core.as_bytes())]);
+    let old = w.b_join("first", &[(path, zone.as_bytes())]);
+    w.core(&[(path, core.as_bytes())]);
     let squash = json::read(w.s.command(w.s.f.git.repo(), &["squash", "core"]).output().unwrap(), "squash", 0);
     w.s.app(&["land", squash.text("commit")], 0, "landed");
     w.s.app(&["publish"], 0, "published");
     let origin = w.s.f.git.read_ref("refs/heads/main").unwrap().unwrap();
     assert_eq!(old.as_str().len(), 40);
     assert_eq!(origin.as_str().len(), 40);
-    paused(&w);
-    let pause = pause_path(&w);
+    paused(w);
+    let pause = pause_path(w);
     assert!(pause.exists());
+    if let Some(settings) = settings { w.s.f.configure(settings); }
     let resolve = || w.s.f.command(&w.b, &["--json", "--actor", "x", "resolve"]).output().unwrap();
     json::read(resolve(), "resolve", 1);
-    let file = w.b.join("src/file");
+    let file = w.b.join(path);
     let written = fs::read(&file).unwrap();
     assert!(written.split(|byte| *byte == b'\n').any(|line| line.starts_with(b"<<<<<<< ")));
     assert!(written.split(|byte| *byte == b'\n').any(|line| line.starts_with(b">>>>>>> ")));
     let marked = format!("<<<<<<< {old}\n{zone}=======\n{core}>>>>>>> {origin}\n");
-    write(&w.b, "src/file", marked.as_bytes());
+    write(&w.b, path, marked.as_bytes());
     let before_file = fs::read(&file).unwrap();
     let before_pause = fs::read(&pause).unwrap();
     assert_eq!(w.tip("b"), old);
@@ -57,7 +62,7 @@ fn zone_resolve_repeat_with_markers_leaves_the_pause_unchanged() {
     for _ in 0..2 {
         let answer = check(resolve(), "resolve", 1, "still-marked");
         assert_eq!(answer.text("next"), "fix the files, then ccwuji resolve --actor <name>");
-        assert!(answer.strings("lines").iter().any(|line| line == "  src/file (lines 1, 3, 5)"));
+        assert!(answer.strings("lines").iter().any(|line| line == &format!("  {path} (lines 1, 3, 5)")));
         assert_eq!(fs::read(&pause).unwrap(), before_pause);
         assert_eq!(fs::read(&file).unwrap(), before_file);
         assert_eq!(w.tip("b"), old);
@@ -66,17 +71,38 @@ fn zone_resolve_repeat_with_markers_leaves_the_pause_unchanged() {
         let names = std::str::from_utf8(&names).unwrap();
         let selected: Vec<&str> = names.lines().collect();
         assert!(selected.contains(&"refs/heads/zone/b"));
-        assert_no_markers(&w, &selected);
+        assert_no_markers(w, &selected);
     }
-    write(&w.b, "src/file", resolved.as_bytes());
+    write(&w.b, path, resolved.as_bytes());
     let done = json::read(resolve(), "resolve", 0);
     assert_eq!(done.text("next"), "ccwuji status");
     let tip = w.tip("b");
     assert_ne!(tip, old);
     assert_eq!(w.s.f.git.merge_base(&origin, &tip).unwrap(), Some(origin));
     assert!(!pause.exists());
-    let committed = raw(&w.s.f.git, &["show", &format!("{tip}:src/file")]);
+    let committed = raw(&w.s.f.git, &["show", &format!("{tip}:{path}")]);
     assert_eq!(committed, fs::read(&file).unwrap());
     assert_eq!(committed, resolved.as_bytes());
-    assert_no_markers(&w, &["refs/heads/zone/b"]);
+    assert_no_markers(w, &["refs/heads/zone/b"]);
+}
+
+#[test]
+fn zone_resolve_repeat_with_markers_leaves_the_pause_unchanged() {
+    repeat_then_clean(&World::new(), "src/file", None);
+}
+
+#[test]
+fn zone_resolve_repeat_with_markers_over_the_cap() {
+    let w = World::new();
+    let mut settings = config(&w);
+    settings.cap_bytes = 64;
+    repeat_then_clean(&w, "src/file", Some(&settings));
+}
+
+#[test]
+fn zone_resolve_repeat_with_markers_in_an_excluded_build_dir() {
+    let w = World::new();
+    let mut settings = config(&w);
+    settings.build_dirs.push("build/".into());
+    repeat_then_clean(&w, "src/build/out.txt", Some(&settings));
 }
