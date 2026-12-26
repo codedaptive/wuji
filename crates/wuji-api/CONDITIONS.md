@@ -637,6 +637,7 @@
 - Follow a link to a file and read its bytes — wuji-api contract::file_system::read_follows_a_link_to_a_file
 - Read the whole file's bytes — wuji-api contract::file_system::write_whole_then_read_gives_the_bytes_back
 - Answer None for a missing file — wuji-api contract::file_system::read_list_and_entry_of_nothing_answer_none
+- Refuse a file inside a folder whose listing is refused with PermissionDenied — wuji-api contract::file_system::read_beneath_a_marked_folder_is_refused
 
 ## FileSystem::write_whole
 
@@ -689,6 +690,7 @@
 - Make a folder at the given path — wuji-api contract::file_system::entry_tells_a_file_a_folder_and_a_link_apart
 - Refuse a new folder inside a folder whose listing is refused with PermissionDenied — wuji-api contract::file_system::making_inside_an_unreadable_folder_is_refused
 - Refuse a new folder made through a link into a folder whose listing is refused with PermissionDenied, leaving the link — wuji-api contract::file_system::create_dir_all_through_a_link_into_an_unreadable_folder_is_refused
+- Refuse a folder already there inside a folder whose listing is refused with PermissionDenied — wuji-api contract::file_system::create_dir_all_of_an_existing_child_under_a_marked_folder_is_refused
 
 ## FileSystem::list
 
@@ -703,6 +705,7 @@
 - Distinguish file, folder and link and give the link target without following it — wuji-api contract::file_system::entry_tells_a_file_a_folder_and_a_link_apart
 - Answer None for an absent path — wuji-api contract::file_system::read_list_and_entry_of_nothing_answer_none
 - Answer Folder for a folder whose listing is refused — wuji-api contract::file_system::remove_tree_of_an_unreadable_folder_keeps_it
+- Refuse an entry inside a folder whose listing is refused with PermissionDenied; the folder itself still answers Folder — wuji-api contract::file_system::entry_beneath_a_marked_folder_is_refused
 
 ## FileSystem::remove_tree
 
@@ -719,6 +722,7 @@
 - Answer Refused naming the build dir when the parent's build dir is a folder whose listing is refused, leaving nothing in the target — wuji-api contract::file_system::clone_tree_of_an_unreadable_source_is_refused
 - Answer Absent naming the build dir when a folder above the parent's build dir has its listing refused, leaving nothing in the target — wuji-api contract::file_system::clone_tree_of_a_source_under_an_unreadable_parent_is_absent
 - Answer Refused, never Kept, when the target's folder root, holder or an ancestor of the holder has its listing refused, even with the target already there: could not open <folder> for the folder root, clonefile refused for the holder, could not make <holder> for an ancestor, each with the denial text — wuji-api contract::file_system::clone_tree_into_a_marked_destination_is_refused_never_kept
+- Answer Absent naming the build dir when its linked ancestor sits inside a folder whose listing is refused, leaving nothing in the target — wuji-api contract::file_system::clone_tree_through_a_linked_ancestor_beneath_a_marked_folder_is_absent
 
 ## FileSystem::measure_tree
 
@@ -728,6 +732,7 @@
 - An empty folder has no newest time — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
 - A folder of files reports the later of two modification times set after the present, whatever order the files were written in — wuji-api contract::file_system::measure_tree_newest_is_the_newest_entry
 - An entry below the path whose listing is refused answers that kind, with its own path at the start of the text; a readable tree still measures — wuji-api contract::file_system::measure_tree_names_an_unreadable_entry
+- A path inside a folder whose listing is refused answers PermissionDenied, with the path at the start of the text — wuji-api contract::file_system::measure_tree_beneath_a_marked_folder_is_refused
 
 ## FileSystem::free_bytes
 
@@ -742,6 +747,7 @@
 - Follow a link in the existing prefix — wuji-api contract::file_system::realpath_forgiving_follows_a_link_and_keeps_a_missing_tail
 - Keep a missing tail — wuji-api contract::file_system::realpath_forgiving_follows_a_link_and_keeps_a_missing_tail
 - Resolve `..` in the existing prefix through the file system — wuji-api contract::file_system::realpath_forgiving_follows_a_link_and_keeps_a_missing_tail
+- Stop at a folder whose listing is refused and keep the rest as written, without following a link inside it — wuji-api contract::file_system::realpath_forgiving_beneath_a_marked_folder_answers_the_mark_then_the_tail
 
 ## FileSystem::write_new
 
@@ -773,6 +779,7 @@
 
 - Resolve a link to the canonical path of its target — wuji-api contract::file_system::canonicalize_resolves_a_link_and_refuses_a_missing_part
 - Answer NotFound when a path component is missing — wuji-api contract::file_system::canonicalize_resolves_a_link_and_refuses_a_missing_part
+- Refuse a path inside a folder whose listing is refused with PermissionDenied — wuji-api contract::file_system::canonicalize_beneath_a_marked_folder_is_refused
 
 ## RunnerOwner::runner
 
@@ -986,6 +993,7 @@
 ## FolderRecords::rewrite_request_base
 
 - Answer a request record with the new base; refuse a zone folder with ZoneFolder, an attempt with AttemptFolder, a checkout with CheckoutFolder and a folder with no record with NotAFolder, each naming the folder; read before and after, read_recorded_base answers the seeded base then the new base for a request record, and the same answer twice after every refusal — wuji-api contract::folder_records::rewrite_request_base_rewrites_a_request_record_only
+- Refuse a partner whose zone or request name the branch rules refuse with Plan naming it, before reading the record, so an attempt answers Plan, not AttemptFolder; read before and after, read_recorded_base answers the seeded base both times — wuji-api contract::folder_records::rewrite_request_base_refuses_a_bad_partner_first
 
 ## FolderRecords::rewrite_checkout_base
 

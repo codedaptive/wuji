@@ -35,6 +35,13 @@ macro_rules! contract_cases_file_system {
             clone_tree_of_a_source_under_an_unreadable_parent_is_absent,
             clone_tree_into_a_marked_destination_is_refused_never_kept,
             create_dir_all_through_a_link_into_an_unreadable_folder_is_refused,
+            entry_beneath_a_marked_folder_is_refused,
+            read_beneath_a_marked_folder_is_refused,
+            measure_tree_beneath_a_marked_folder_is_refused,
+            create_dir_all_of_an_existing_child_under_a_marked_folder_is_refused,
+            canonicalize_beneath_a_marked_folder_is_refused,
+            realpath_forgiving_beneath_a_marked_folder_answers_the_mark_then_the_tail,
+            clone_tree_through_a_linked_ancestor_beneath_a_marked_folder_is_absent,
         );
     };
 }
