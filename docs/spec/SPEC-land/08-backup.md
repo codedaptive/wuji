@@ -78,6 +78,10 @@ and JSON for a request are unchanged.
   it does not guard passes its pre-push, and a guarded branch passes because the intent lists that exact move (06,
   ADR 0160). A remote's own hooks, a guarded origin's included, judge the push on the remote: a refusal there is
   RemoteRefused below.
+  - **git's record of the push** (ADR 0177). A ref that reached the remote moves the remote-tracking ref the
+    remote's fetch refspecs map it to (`refs/remotes/<remote>/<name>` with git's default refspec) to the id pushed,
+    as plain `git push` does. That is the only local ref a push moves. It takes in nothing this repository lacks,
+    since the id pushed is local. A ref refused, an AlreadyThere, a RemoteAhead and a Diverged move none.
   - When open_remote_intent answers Repeated or AlreadyOpen, the op log already holds that intent: Failed{reason:
     `the op log already holds <kind> <op id> for <refname>, <open, done or failed>; nothing was pushed`}.
     Nothing is pushed.

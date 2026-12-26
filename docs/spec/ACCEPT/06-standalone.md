@@ -48,7 +48,9 @@ asserted, never timing. Every check reads state with plain git. The step always 
      force-moves the remote `main` there. `ccwuji push main --remote pub` answers exit 3, `remote-diverged`, and the
      remote still holds that commit.
    No ref under `refs/wuji/evidence/` is on the remote. No local branch and no ref under `refs/wuji/` moved in this
-   case. Only the user's `git fetch` moved a remote-tracking ref.
+   case. Two things moved `refs/remotes/pub/main`, and nothing else moved it or any other remote-tracking ref: the
+   `pushed` run, to `main`'s tip (git's own record of a push that landed, as plain `git push` makes it; ADR 0177),
+   and the user's `git fetch`. The `already-pushed`, `remote-ahead` and `remote-diverged` runs leave it where it was.
 7. **Facts only.** No answer in cases 1-6 has a line or a next that tells the caller to run, wait for or judge tests
    (ADR 0156), and none names a zone, request or work order. A usage refusal counts as an answer here, and it names
    only its own verb's forms (SPEC-checkouts "The agent verbs in a checkout", ADR 0172). `ccwuji help` is not run
