@@ -111,6 +111,13 @@
 - Ignore stored resolutions only when the cleared state matches the record — src/restore_state_step_tests.rs::a_finished_state_holding_resolutions_is_write_for_the_undone_resolve_only
 - Return Git when the folder’s git directory cannot be located — src/check_restore_join_state_tests.rs::missing_git_directory_is_a_git_error
 
+## has_nothing_of_its_own
+
+- Answer true when the tip's tree equals the base's tree and there are commits since the base — src/has_nothing_of_its_own_tests.rs::has_nothing_of_its_own_rows["same tree with commits"]
+- Answer false when the trees are equal but there are no commits since the base — src/has_nothing_of_its_own_tests.rs::has_nothing_of_its_own_rows["same tree without commits"]
+- Answer false when the trees differ and there are commits since the base — src/has_nothing_of_its_own_tests.rs::has_nothing_of_its_own_rows["different trees with commits"]
+- Answer false when the trees differ and there are no commits since the base — src/has_nothing_of_its_own_tests.rs::has_nothing_of_its_own_rows["different trees without commits"]
+
 ## join_checkout_settling
 
 - Move the parent forward from the base to the checkout tip when the parent stands at the base, leaving every other ref and recording no base values — src/join_checkout_settling_tests.rs::join_checkout_rows["parent at base"]
@@ -123,11 +130,12 @@
 - Fast-forward the parent, then answer joined on a repeat, leaving the grandparent and a sibling unmoved — tests/checkout/main.rs::parent_at_base_fast_forwards_and_repeat_is_already_joined
 - Rebase onto a moved parent, then fast-forward the parent on the next join, leaving the grandparent and a sibling unmoved — tests/checkout/main.rs::moved_parent_replays_checkout_then_fast_forwards_parent
 - Start the replay at the later of the base and the merge base — tests/checkout/main.rs::replay_starts_at_the_later_merge_base
+- Start the replay at a base later than the merge base, replaying only the checkout's commits after that base onto the parent, and record base_before (the base given) and base_after (the parent tip) on the rebase op — tests/checkout/main.rs::replay_starts_at_a_base_later_than_the_merge_base
 - Finish a conflict with resolve on the parent tip, recording base_before (the base given) and base_after (the parent tip) on resolve's final op, then fast-forward the parent — tests/checkout/main.rs::conflict_resolves_on_parent_then_fast_forwards_parent
 
 ## Join::join_checkout
 
-- Answer as join_checkout_settling with the log and file system Join holds (owner: wuji-api's "## JoinOps::join_checkout" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/join_checkout_settling_tests.rs::join_checkout_rows
+- Answer as join_checkout_settling with the log and file system Join holds (owner: wuji-api's "## JoinOps::join_checkout" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — tests/checkout/main.rs::moved_parent_replays_checkout_then_fast_forwards_parent
 
 ## join_on_base_with_origin_settling
 
@@ -233,6 +241,13 @@
 - Name a missing request without writing history — tests/replay.rs::join_missing_zone_or_request_is_named_without_history[false]
 - Propagate a Git failure finding the fork — src/join_settling_tests.rs::join_settling_errors["fork failure"]
 - Report StateWrite naming wuji-join.json when the pause cannot be written — src/join_settling_tests.rs::join_settling_errors["pause write failure"]
+
+## kept_partner_merge
+
+- Answer the resolved base's commit when it has partners and none were left — src/kept_partner_merge_tests.rs::kept_partner_merge_rows["partners and none left"]
+- Answer none when it has no partners and none were left — src/kept_partner_merge_tests.rs::kept_partner_merge_rows["no partners and none left"]
+- Answer none when it has partners but some were left — src/kept_partner_merge_tests.rs::kept_partner_merge_rows["partners and some left"]
+- Answer none when it has no partners and some were left — src/kept_partner_merge_tests.rs::kept_partner_merge_rows["no partners and some left"]
 
 ## make_partner_merge_settling
 
