@@ -306,9 +306,13 @@
       `whoever ran this command`, next `run it inside a Wuji folder`. join is an agent verb ("The agent verbs"
       above) and takes these words. So do the harness verbs that read the folder context (`folder widen`, `narrow`,
       `attempts`, `drop`, `keep` and `release`, snapshot, commit-files), since each also runs inside a folder (cli
-      #28062). The repository verbs (init, log, `folder new`, restore) meet the same arm through verbs'
-      repository_report and keep its words: owner `whoever sets up Wuji in this repository`, next `run ccwuji <verb>
-      inside the git repository`.
+      #28062). Each of these takes the agent words wherever it meets the arm first, the shell's config read
+      included. Every other verb reads no folder context and meets the same arm through verbs' repository_report,
+      keeping its words: dir line, owner `whoever sets up Wuji in this repository`, next `run ccwuji <verb> inside
+      the git repository`. That holds for init, log, `folder new` and restore, for the verbs the shell loads config
+      for (land, publish, sweep, zone, push, disk and the rest; `folder zone`, `request`, `restart` and `refresh`),
+      for stats, and for a repository read a folder-context verb makes after its context or config read
+      (commit-files' toplevel read) (cli #28103).
     - A folder record Wuji cannot read (FolderError::Record, `the folder record is not one Wuji writes`): owner
       `whoever makes Wuji folders in this repository`, next `ask whoever makes Wuji folders in this repository to
       make it again`, as for a folder with no record (above).
