@@ -175,6 +175,16 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
             ExitCode::Failure, "failed", None, "report this line", vec![("made".into(), OutValue::Number(1))],
         ),
         (
+            "bad name refusal over a held lock checkout",
+            AttemptsStopped { refusal: Some(bad_name()), checkouts: vec![(1, held())], made: 1 },
+            vec![
+                one,
+                "the attempt folder /work/tries/try-1 was made, but its checkout failed: folders lock: /work/folder.lock is held by pid 17 on host host for op op1 since 42 (unix seconds); wait for it to finish",
+                fault,
+            ],
+            ExitCode::Failure, "failed", None, "report this line", vec![("made".into(), OutValue::Number(1))],
+        ),
+        (
             "no refusal, io checkout",
             AttemptsStopped { refusal: None, checkouts: vec![(1, io())], made: 1 },
             vec![one, "the attempt folder /work/tries/try-1 was made, but its checkout failed: /work/tries/try-1: checkout unavailable"],
