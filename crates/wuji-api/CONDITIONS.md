@@ -687,6 +687,7 @@
 ## FileSystem::create_dir_all
 
 - Make a folder at the given path — wuji-api contract::file_system::entry_tells_a_file_a_folder_and_a_link_apart
+- Refuse a new folder inside a folder whose listing is refused with PermissionDenied — wuji-api contract::file_system::making_inside_an_unreadable_folder_is_refused
 
 ## FileSystem::list
 
@@ -715,6 +716,7 @@
 - After a successful clone, answer Kept naming the build dir on a second clone into the same folder — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
 - Answer Absent naming a build dir missing from the parent — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
 - Answer Refused naming the build dir when the parent's build dir is a folder whose listing is refused, leaving nothing in the target — wuji-api contract::file_system::clone_tree_of_an_unreadable_source_is_refused
+- Answer Absent naming the build dir when a folder above the parent's build dir has its listing refused, leaving nothing in the target — wuji-api contract::file_system::clone_tree_of_a_source_under_an_unreadable_parent_is_absent
 
 ## FileSystem::measure_tree
 
@@ -973,7 +975,7 @@
 
 ## FolderRecords::read_recorded_base
 
-- Answer None with no record and for a checkout record, the record's base with no partners for a request record, and Record for a record that does not decode — wuji-api contract::folder_records::read_recorded_base_answers_the_folder_record
+- Answer None with no record and for a checkout record, the record's base with no partners for a request record, and Record for a record that does not decode, naming a path under the git dir and a reason — wuji-api contract::folder_records::read_recorded_base_answers_the_folder_record
 
 ## FolderRecords::read_checkout_record
 
