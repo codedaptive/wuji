@@ -20,6 +20,7 @@ mod write_git_path_shim;
 #[cfg(unix)]
 mod write_git_path_verb_kill_shim;
 mod setup_git;
+mod temp_canonical_dir;
 mod test_repo;
 mod test_repo_close;
 mod test_repo_new;
