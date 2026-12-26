@@ -767,13 +767,13 @@
 ## TestFiles (the file_system contract's test owner)
 
 - Clone every build dir, so the clone case expects Shared or Copied — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
-- Refuse a build dir whose source folder is unreadable, or keep one already in the target; answer Absent and copy nothing when a folder above the source is unreadable — src/test_files/copy_tree_tests.rs::copy_tree
-- Set a file's time, through a link to its target, and never let a later write stamp older, and panic for a path beneath an unreadable folder, as the real owner does — src/test_files/set_mtime_tests.rs::set_mtime
+- Refuse a build dir whose source folder is unreadable, or keep one already in the target; answer Absent and copy nothing when a folder above the source is unreadable, and when the only link among the build dir's ancestors lies beneath an unreadable folder; refuse a clone into a target whose folder root, holder or an ancestor of the holder is unreadable, naming it as the real owner does, and never answer Kept for a target inside an unreadable holder — src/test_files/copy_tree_tests.rs::copy_tree
+- Set a file's time, through a link to its target, and never let a later write stamp older, and panic when the path does not resolve: beneath an unreadable folder, through a file, or through a link loop — src/test_files/set_mtime_tests.rs::set_mtime
 - Stamp a link when it is made — src/test_files/make_link_tests.rs::make_link
 - Count a link's own time toward newest — src/test_files/tree_size_tests.rs::tree_size
 - Count a folder's time toward newest with no bytes, leaving out the root and skipped folders — src/test_files/tree_size_tests.rs::tree_size
 - Refuse measure_tree with PermissionDenied naming an unreadable folder at or below the path, not one under a skipped name, and naming the path itself when it lies beneath an unreadable folder — src/test_files/tree_size_tests.rs::tree_size_with_unreadable_folder
-- Mark a folder unreadable, through a link its target, and mark nothing for a file or a missing path, and panic for a path beneath an unreadable folder, as the real owner does — src/test_files/set_unreadable_tests.rs::set_unreadable
+- Mark a folder unreadable, through a link its target, and mark nothing for a file or a missing path, and panic when the path does not resolve: beneath an unreadable folder, through a file, or through a link loop — src/test_files/set_unreadable_tests.rs::set_unreadable
 
 ## TestFiles::write_whole_executable
 
@@ -832,8 +832,8 @@
 
 ## TestFiles::create_dir_all
 
-- Refuse a path beneath an unreadable folder with PermissionDenied, making nothing, and succeed on the unreadable folder itself — src/test_files/create_dir_all_tests.rs::create_dir_all
-- Make every missing folder on an ordinary path — src/test_files/create_dir_all_tests.rs::create_dir_all
+- Resolve the path through links first, refusing a path beneath an unreadable folder, directly or through a link, with PermissionDenied, making nothing, and succeed on the unreadable folder itself — src/test_files/create_dir_all_tests.rs::create_dir_all
+- Make every missing folder on an ordinary path, and at a link's target rather than at the link — src/test_files/create_dir_all_tests.rs::create_dir_all
 
 ## TestFiles::write_new
 
@@ -873,3 +873,8 @@
 
 - Resolve a link and refuse a missing tail with NotFound — wuji-api contract::file_system::canonicalize_resolves_a_link_and_refuses_a_missing_part
 - Resolve links before .. and answer NotFound for a missing part before .. or an empty path — src/test_files/canonicalize_tests.rs::canonicalize
+
+## Guards::canonical
+
+- Refuse a path beneath an unreadable folder with PermissionDenied, directly or through a followed link, and canonicalize the unreadable folder itself — src/test_files/canonical_tests.rs::canonical
+- Leave a link unresolved in realpath_forgiving when its target lies beneath an unreadable folder — src/test_files/canonical_tests.rs::canonical

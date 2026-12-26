@@ -9,9 +9,15 @@ type Row = (&'static str, &'static str, Result<(), ErrorKind>, &'static [(&'stat
 fn create_dir_all() {
     let files = TestFiles::default();
     let mut g = files.lock();
-    g.dirs.extend(["root".into(), "root/marked".into(), "root/marked/old".into()]);
+    g.dirs.extend(["root".into(), "root/marked".into(), "root/marked/old".into(), "root/plain".into()]);
+    g.links.insert("root/l".into(), "marked".into());
+    g.links.insert("root/ok".into(), "plain".into());
     g.unreadable.insert("root/marked".into());
-    let rows: [Row; 4] = [
+    let rows: [Row; 6] = [
+        ("through a link into the mark", "root/l/new", Err(ErrorKind::PermissionDenied),
+            &[("root/marked/new", false), ("root/l/new", false)]),
+        ("through a link to an ordinary folder", "root/ok/new", Ok(()),
+            &[("root/plain/new", true), ("root/ok/new", false)]),
         ("the marked folder", "root/marked", Ok(()), &[("root/marked", true)]),
         ("a new child under the mark", "root/marked/new", Err(ErrorKind::PermissionDenied), &[("root/marked/new", false)]),
         ("an existing child under the mark", "root/marked/old", Err(ErrorKind::PermissionDenied), &[("root/marked/old", true)]),

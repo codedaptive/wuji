@@ -2,7 +2,9 @@ use crate::contract::FileSystemOwner;
 use std::io::ErrorKind;
 
 pub fn making_inside_an_unreadable_folder_is_refused<O: FileSystemOwner>(make: impl Fn() -> O) {
-    for name in ["create_dir", "write_new", "write_whole", "append_line", "write_link", "rename into"] {
+    for name in
+        ["create_dir", "create_dir_all", "write_new", "write_whole", "append_line", "write_link", "rename into"]
+    {
         let owner = make();
         let fs = owner.file_system();
         let root = owner.root();
@@ -16,6 +18,7 @@ pub fn making_inside_an_unreadable_folder_is_refused<O: FileSystemOwner>(make: i
         }
         let result = match name {
             "create_dir" => fs.create_dir(&folder.join("new")),
+            "create_dir_all" => fs.create_dir_all(&folder.join("new")),
             "write_new" => fs.write_new(&folder.join("new"), b"y", None),
             "write_whole" => fs.write_whole(&folder.join("new"), b"y"),
             "append_line" => fs.append_line(&folder.join("new"), b"y"),

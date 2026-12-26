@@ -19,6 +19,9 @@ impl Guards<'_> {
                     Component::RootDir => resolved.push(part),
                     Component::Normal(name) => {
                         resolved.push(name);
+                        if self.beneath_unreadable(&resolved) {
+                            return Err(io::ErrorKind::PermissionDenied.into());
+                        }
                         if let Some(target) = self.links.get(&resolved) {
                             resolved.pop();
                             pending = resolved.join(target).join(parts.as_path());
