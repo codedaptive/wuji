@@ -78,20 +78,6 @@ fn patch_id() {
 }
 
 #[test]
-fn patch_id_mode_only() {
-    let git = GitMemory::new(if cfg!(windows) { r"C:\repo" } else { "/repo" });
-    let blob = git.write_blob(b"x\n").unwrap();
-    let commit = |parents: &[Oid], kind: TreeEntryKind| {
-        let tree = git.tree_of_entries(&[("file".into(), kind, blob.clone())]).unwrap();
-        git.commit_tree(&tree, parents, "mode", None, None).unwrap()
-    };
-    let patch = |old, new| git.patch_id(&commit(&[commit(&[], old)], new)).unwrap();
-    let made_executable = patch(File, ExecutableFile);
-    assert!(made_executable.is_some());
-    assert_ne!(made_executable, patch(ExecutableFile, File));
-}
-
-#[test]
 fn patch_id_pinned() {
     let git = GitMemory::new(if cfg!(windows) { r"C:\repo" } else { "/repo" });
     let rows = [

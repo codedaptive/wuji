@@ -678,7 +678,6 @@
 - Give a different line change a different ID — src/impl_git_history_tests.rs::patch_id
 - Keep the pinned ids for swapped, repeated and mixed delete-insert changes — src/impl_git_history_tests.rs::patch_id_pinned
 - Give a mode-only commit an id, different from the reverse mode change — wuji-api contract::history::patch_id_of_a_mode_only_commit_is_some
-- Give a mode-only commit an id that differs from the reverse change — src/impl_git_history_tests.rs::patch_id_mode_only
 
 ## patch_lines
 
