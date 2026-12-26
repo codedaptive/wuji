@@ -11,7 +11,7 @@ pub(crate) fn attempts_stopped_report(dir: &Path, n: u32, stopped: &AttemptsStop
     let mut base = match (refusal, stopped.checkouts.first()) {
         (Some(error), _) => folder_error_report("attempts", error),
         (None, Some((_, error))) => {
-            Report { lines: Vec::new(), fields: Vec::new(), ..folder_error_report("attempts", error) }
+            Report { lines: Vec::new(), ..folder_error_report("attempts", error) }
         }
         (None, None) => {
             return failure_report("folder", "ccwuji folder attempts: stopped with no refusal and no failed checkout");
