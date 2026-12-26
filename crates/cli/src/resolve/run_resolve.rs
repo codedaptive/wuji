@@ -57,7 +57,7 @@ pub fn run_resolve(context: &ShellContext) -> Report {
 
 fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Report, Report> {
     let folder = &run.folder.toplevel;
-    let (finished_move, finish_written) = finish_pending_move(run, log, VERB, &|error| {
+    let (finished_move, finish_written) = finish_pending_move(run, log, VERB, &[], &|error| {
         snapshot_step_failure(VERB, &error, None, Holder::Request, Some(folder))
     })?;
     read_request_base(&Folders::new(&run.git, log, &System), run.folder).map_err(|why| {

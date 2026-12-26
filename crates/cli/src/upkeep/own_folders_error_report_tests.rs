@@ -10,7 +10,7 @@ use verbs::report::{ExitCode, OutValue, Report};
 #[test]
 fn own_folders_error_report_answers_folder_gone_for_its_own_folder_alone() {
     let own = Path::new("/w/cli");
-    let gone = own_folders_error_report("save", &FolderError::Git(GitError::no_folder(own)), own);
+    let gone = own_folders_error_report("save", &FolderError::Git(GitError::no_folder(own)), own, Vec::new());
     assert_eq!(gone, Report {
         verb: "save".to_string(), exit: ExitCode::Refused, outcome: "folder-gone".to_string(),
         lines: vec!["no folder at /w/cli; nothing changed".to_string()],
@@ -20,5 +20,5 @@ fn own_folders_error_report_answers_folder_gone_for_its_own_folder_alone() {
     }, "own folder");
 
     let other = FolderError::Git(GitError::no_folder(Path::new("/w/other")));
-    assert_eq!(own_folders_error_report("save", &other, own), folders_error_report("save", &other));
+    assert_eq!(own_folders_error_report("save", &other, own, Vec::new()), folders_error_report("save", &other));
 }
