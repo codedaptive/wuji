@@ -1,7 +1,7 @@
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitRefs, GitRepo, LogOps};
 use wuji_types::{
-    ApplyOutcome, FolderError, FolderKind, FolderRecord, LockWait, Op, Presence, RefMove, RestartZone, Restarted,
-    UnsavedCounts, UnsavedOrSkipped, Worktree, zone_branch,
+    ApplyOutcome, FolderError, FolderKind, FolderRecord, GitError, LockWait, Op, Presence, RefMove, RestartZone,
+    Restarted, UnsavedCounts, UnsavedOrSkipped, Worktree, zone_branch,
 };
 
 use super::apply_with_files::apply_with_files;
@@ -41,7 +41,7 @@ pub fn restart_zone_waiting<G: GitRepo + GitRefs + GitHistory + GitFolder + ?Siz
         let unsaved = match folder_unsaved(git, fs, folder, read.volume)? {
             UnsavedOrSkipped::Counts(counts) => counts,
             UnsavedOrSkipped::Skipped(Presence::Unreachable { why }) => return Err(refused(why)),
-            UnsavedOrSkipped::Skipped(Presence::Gone { .. }) => return Err(refused(format!("{} is gone", folder.display()))),
+            UnsavedOrSkipped::Skipped(Presence::Gone { .. }) => return Err(FolderError::Git(GitError::no_folder(folder))),
             UnsavedOrSkipped::Skipped(Presence::Present) => {
                 return Err(refused(format!("{} has no status", folder.display())));
             }
