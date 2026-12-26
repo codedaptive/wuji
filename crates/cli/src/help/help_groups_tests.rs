@@ -1,8 +1,4 @@
 // codechi:test zit
-//! HELP_GROUPS: four groups in the spec's order and headings, every verb of the table, help operator and --version
-//! once each, and rows in the spec's words.
-//! Unit test: the groups and the verb table are pure data.
-
 use super::{HelpEntry, HELP_GROUPS};
 use verbs::args::VERBS;
 
@@ -20,21 +16,21 @@ fn the_groups_are_agent_folder_landing_setup_with_the_spec_headings() {
     assert_eq!(
         groups,
         vec![
-            ("agent", "Agent verbs (run in your request folder)"),
-            ("folder", "Folder and upkeep verbs (for the harness)"),
-            ("landing", "Landing verbs (for the landing script)"),
+            ("agent", "Folder verbs (run in your folder)"),
+            ("folder", "Making folders, publishing and upkeep"),
+            ("landing", "Zone and landing verbs (they leave once every caller has cut over; SPEC-separation)"),
             ("setup", "Setup"),
         ]
     );
 }
 
 #[test]
-fn every_verb_and_version_is_listed_once() {
+fn folder_is_listed_three_times_and_every_other_name_once() {
     let mut listed: Vec<&str> =
         HELP_GROUPS.iter().flat_map(|group| group.entries.iter()).map(|entry| entry.name).collect();
     listed.sort_unstable();
     let mut expected: Vec<&str> = VERBS.iter().map(|verb| verb.name).collect();
-    expected.extend(["help operator", "--version"]);
+    expected.extend(["folder", "folder", "help operator", "help landing", "--version"]);
     expected.sort_unstable();
     assert_eq!(listed, expected);
 }
@@ -47,8 +43,26 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
         names,
         vec![
             vec!["status", "save", "save-push", "join", "resolve", "need", "undo", "absorb"],
-            vec!["init", "zone", "folder", "push", "snapshot", "overlap", "disk", "sweep", "log", "restore", "stats"],
             vec![
+                "init",
+                "folder",
+                "push",
+                "folder",
+                "snapshot",
+                "disk",
+                "sweep",
+                "log",
+                "restore",
+                "guard",
+                "guard-hook",
+                "backup",
+                "restore-backup",
+                "stats",
+            ],
+            vec![
+                "zone",
+                "folder",
+                "overlap",
                 "squash",
                 "withdraw",
                 "would-merge",
@@ -61,13 +75,9 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
                 "evidence",
                 "after-publish",
                 "promote",
-                "guard",
-                "guard-hook",
                 "bisect",
-                "backup",
-                "restore-backup"
             ],
-            vec!["install", "uninstall", "uninit", "help", "help operator", "--version"],
+            vec!["install", "uninstall", "uninit", "help", "help operator", "help landing", "--version"],
         ]
     );
 }
@@ -91,20 +101,38 @@ fn status_has_the_spec_line() {
         &HelpEntry {
             name: "status",
             term: "status",
-            line: "where you are, what you changed, whether your zone moved, anything conflicted, and the next step",
+            line: "where you are: your branch, its parent, what you changed, whether the parent moved, anything conflicted, and the next step",
         }
     );
 }
 
 #[test]
-fn folder_has_its_subcommands_as_term() {
+fn the_three_folder_rows_have_the_spec_words_in_their_groups() {
+    let rows: Vec<(&str, &str, &str)> = HELP_GROUPS
+        .iter()
+        .flat_map(|group| group.entries.iter().map(move |entry| (group.key, entry)))
+        .filter(|(_, entry)| entry.name == "folder")
+        .map(|(key, entry)| (key, entry.term, entry.line))
+        .collect();
     assert_eq!(
-        entry("folder"),
-        &HelpEntry {
-            name: "folder",
-            term: "folder zone|restart|request|remove|attempts|keep|drop|refresh|release|widen|narrow",
-            line: "make, refresh and remove zone, request and attempt folders; release a request from its partners; widen a folder for one run, then narrow it",
-        }
+        rows,
+        vec![
+            (
+                "folder",
+                "folder new <path> --parent <branch> --branch <branch> --paths <path>...",
+                "make a sparse checkout on a new branch from its parent",
+            ),
+            (
+                "folder",
+                "folder remove|widen|narrow",
+                "remove a folder; widen a folder for one run, then narrow it back to its recorded paths",
+            ),
+            (
+                "landing",
+                "folder zone|restart|request|attempts|keep|drop|refresh|release",
+                "make and refresh zone, request and attempt folders; keep or drop attempts; release a request from its partners",
+            ),
+        ]
     );
 }
 
@@ -116,6 +144,18 @@ fn push_has_the_branch_term_and_lease_line() {
             name: "push",
             term: "push <branch> [--remote <name>]",
             line: "push a branch forward to a remote under a lease and check it is there",
+        }
+    );
+}
+
+#[test]
+fn guard_has_the_spec_line() {
+    assert_eq!(
+        entry("guard"),
+        &HelpEntry {
+            name: "guard",
+            term: "guard install|status",
+            line: "the git hooks that let only Wuji's own operations move the guarded branches; install's --protect <branch> lists a protected branch",
         }
     );
 }

@@ -22,7 +22,7 @@
 - run_push with no config and `--remote` pushes the branch — tests/save_push_runs/push.rs::push_a_local_branch[no-config-remote]
 - run_push of a missing branch is exit 3 with next `name a local branch: ccwuji push <branch>` — tests/save_push_runs/push.rs::push_a_local_branch[missing]
 - A branch moved by a join and then pushed is on the remote at its tip, read back, with next `nothing to do` — tests/save_push_runs/push.rs::push_a_local_branch[joined-parent]
-- Folder help lists push after folder with its optional remote and leased push description — src/help/help_groups_tests.rs::each_group_lists_its_verbs_in_the_spec_order, src/help/help_groups_tests.rs::push_has_the_branch_term_and_lease_line
+- The upkeep group lists push after folder new with its optional remote and leased push description — src/help/help_groups_tests.rs::each_group_lists_its_verbs_in_the_spec_order, src/help/help_groups_tests.rs::push_has_the_branch_term_and_lease_line
 
 ## save-push
 
@@ -297,8 +297,12 @@
 
 ## help
 
-- Print the operator flow's seven steps as SPEC-cli 08 gives them, publishing on recorded evidence — src/help/operator_help_lines_tests.rs::the_seven_steps_in_order
 - save-push's help line says `push your branch` — src/help/program_help_lines_tests.rs::the_agent_rows_are_padded_to_the_longest_term
+- Print the operator flow's five standalone steps as SPEC-cli 08 gives them — src/help/operator_help_lines_tests.rs::the_five_standalone_steps_in_order
+- Print the zone and landing flow's seven steps as help landing — src/help/landing_help_lines_tests.rs::the_seven_landing_steps_in_order
+- Group the verbs under the SPEC-cli 08 headings, folder new and push in the upkeep group, guard and backup out of the leaving group — src/help/help_groups_tests.rs::the_groups_are_agent_folder_landing_setup_with_the_spec_headings, src/help/help_groups_tests.rs::each_group_lists_its_verbs_in_the_spec_order, src/help/help_groups_tests.rs::the_three_folder_rows_have_the_spec_words_in_their_groups
+- help folder prints the line of each of its three rows — src/help/verb_help_lines_tests.rs::folder_is_its_forms_its_three_lines_then_its_notes
+- help landing answers the landing flow, next ccwuji init, topic landing — src/help/help_asked_tests.rs::help_landing_is_the_landing_flow, src/help/help_report_tests.rs::the_landing_flow_is_done_and_next_is_init
 
 ## guard_refs_for
 

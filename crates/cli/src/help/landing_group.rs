@@ -1,13 +1,25 @@
 use super::{HelpEntry, HelpGroup};
 
-/// backup and restore-backup share one row of the spec's table.
-const BACKUP_TERM: &str = "backup, restore-backup <host>";
-const BACKUP_LINE: &str = "make a backup; restore from one";
-
 pub const LANDING_GROUP: HelpGroup = HelpGroup {
     key: "landing",
-    heading: "Landing verbs (for the landing script)",
+    heading: "Zone and landing verbs (they leave once every caller has cut over; SPEC-separation)",
     entries: &[
+        HelpEntry {
+            name: "zone",
+            term: "zone set <zone>=<path>[,<path>...]",
+            line: "set one zone's paths, and the root files with --root-file, keeping the rest of the config",
+        },
+        HelpEntry {
+            name: "folder",
+            term: "folder zone|restart|request|attempts|keep|drop|refresh|release",
+            line: "make and refresh zone, request and attempt folders; keep or drop attempts; release a request from \
+                   its partners",
+        },
+        HelpEntry {
+            name: "overlap",
+            term: "overlap <zone>",
+            line: "which open requests in a zone change the same files",
+        },
         HelpEntry { name: "squash", term: "squash <zone> [--message <text>]", line: "make a zone's squash" },
         HelpEntry {
             name: "withdraw",
@@ -63,22 +75,9 @@ pub const LANDING_GROUP: HelpGroup = HelpGroup {
             line: "move a protected branch forward to a commit and push it",
         },
         HelpEntry {
-            name: "guard",
-            term: "guard install|status",
-            line: "the git hooks that keep integration, origin and the protected branches to Wuji; install's \
-                   --protect <branch> lists a protected branch",
-        },
-        HelpEntry {
-            name: "guard-hook",
-            term: "guard-hook <name>",
-            line: "run by git's hooks, not by hand; a refusal is exit 3, and git stops the push or the ref update it was preparing",
-        },
-        HelpEntry {
             name: "bisect",
             term: "bisect <last pass> <failed> --timeout <s> -- <command>...",
             line: "find the first landing where the given command fails",
         },
-        HelpEntry { name: "backup", term: BACKUP_TERM, line: BACKUP_LINE },
-        HelpEntry { name: "restore-backup", term: BACKUP_TERM, line: BACKUP_LINE },
     ],
 };

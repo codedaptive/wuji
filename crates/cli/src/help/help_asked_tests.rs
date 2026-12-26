@@ -1,18 +1,13 @@
 // codechi:test zit
-//! help_asked: which command lines ask for help, for which topic, and whether as JSON.
-//! Unit test: scan_help_words, the help groups and find_help_entry are pure and used directly; the scan's
-//! own cases are in scan_help_words_tests.
-
 use super::{help_asked, HelpTopic};
 
-/// The answer for `words` as plain words: None, or (json, "program" | "operator" | "verb <group> <name>" |
-/// "unknown <word>" | "too-many"), so each expectation is a literal.
 fn asked(words: &[&str]) -> Option<(bool, String)> {
     let argv = words.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
     help_asked(&argv).map(|request| {
         let topic = match request.topic {
             HelpTopic::Program => "program".to_string(),
             HelpTopic::Operator => "operator".to_string(),
+            HelpTopic::Landing => "landing".to_string(),
             HelpTopic::Verb(group, entry) => format!("verb {} {}", group.key, entry.name),
             HelpTopic::Unknown(word) => format!("unknown {word}"),
             HelpTopic::TooMany => "too-many".to_string(),
@@ -76,9 +71,16 @@ fn help_operator_is_the_operators_flow() {
 }
 
 #[test]
+fn help_landing_is_the_landing_flow() {
+    assert_eq!(asked(&["help", "landing"]), yes(false, "landing"));
+    assert_eq!(asked(&["--json", "help", "landing"]), yes(true, "landing"));
+}
+
+#[test]
 fn help_of_an_unknown_verb_is_unknown() {
     assert_eq!(asked(&["help", "nosuch"]), yes(false, "unknown nosuch"));
     assert_eq!(asked(&["help", "help operator"]), yes(false, "unknown help operator"));
+    assert_eq!(asked(&["help", "help landing"]), yes(false, "unknown help landing"));
 }
 
 #[test]
