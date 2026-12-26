@@ -75,9 +75,13 @@ replace them.
     the parent's tip removes it keeping nothing. Its changes found on the parent by content (SPEC-cli 05's patch-id
     and tree tests, from the record's `base`) keep the tip as above, with Kept's `on` as `ContentOn::Parent`, a
     wuji-types arm only a checkout's removal answers. The line is `removed <path>: its changes are on <parent>; its
-    branch tip is kept at <ref>`, with `<parent>` short, and JSON `kept` is {ref, on: `parent`}. Neither: NotJoined,
-    naming the branch and the parent. No zone appears in a checkout's construction or answer: ContentOn's `Zone`
-    and `Origin` arms are a request folder's, and leave with request folders (SPEC-separation).
+    branch tip is kept at <ref>`, with `<parent>` short, and JSON `kept` is {ref, on: `parent`}. Neither:
+    `FolderError::NotOnParent { path, branch, parent }`, `branch` and `parent` the record's full ref names, a
+    wuji-types arm only a checkout's removal answers, with nothing changed. cli words it `branch <branch> of <path>
+    is not contained in <parent>, and its changes are not on it`, both names short, with the exit, outcome and next
+    it gives a request folder's NotJoined (SPEC-cli 05). No zone appears in a checkout's construction or answer:
+    ContentOn's `Zone` and `Origin` arms and NotJoined, whose `zone_branch` names a zone branch, are a request
+    folder's, and leave with request folders (SPEC-separation, ADR 0175).
   - **uninit** reads a checkout as it reads a request folder (SPEC-cli 09 check 1). A present checkout with unsaved
     work is named. A gone one is named when its snapshot `refs/wuji/checkout-snap/<branch name>` holds a tree its
     own branch's tip lacks and is not held elsewhere (SPEC-folders uninit_folder_checks). The checkout's branch is
@@ -122,7 +126,7 @@ folder (SPEC-cli 02, 03, 04), with these differences:
   verb`.
 - **disk and sweep** list a checkout with the line `<path> is a checkout of <parent> on <branch>` (ADR 0169).
 - **Branch names in lines** are short, without `refs/heads/`, in every checkout line: disk's and sweep's, `folder
-  new`'s made line, ParentMissing's `<parent> does not exist`, the actor. The record keeps the full ref names.
+  new`'s made line, ParentMissing's `<parent> does not exist`, NotOnParent's line, the actor. The record keeps the full ref names.
 - **Usage names one verb** (ADR 0172). The answer of `folder new`, of an upkeep verb and of every agent verb run in
   a checkout prints that verb's own usage forms and no other verb's, a usage refusal included. It never prints the
   `folder` group's other subcommands or the full verb list. Only `ccwuji help` lists every verb. Until removal it
