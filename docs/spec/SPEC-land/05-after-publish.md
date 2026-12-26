@@ -97,7 +97,9 @@ Read only: the zone's own squash already published on origin's line, if any. cli
   paused replay:
   - The first run writes the conflicted files with markers into the folder.
   - A next run refuses while a marker remains. Otherwise it takes the conflicted paths from `tree` (the folder's
-    tree, from the caller) and continues the mapped replay from the resolved commit, with receipts settling as
+    tree, from the caller), each conflicted path's entry built from the bytes the folder holds, the same bytes the
+    marker check read. So a conflicted path the save rules leave out of `tree` (over the cap, or excluded) is
+    committed as the folder holds it: the resolution is the caller's answer for that path. It then continues the mapped replay from the resolved commit, with receipts settling as
     above (SPEC-join WO-join-1, the continued mapped replay). The continue replays only the saved `remaining`
     commits on first_parent_list(`commit`, `tip`), names the rest as a bridge's partner commits, and refuses a
     `commit` off that line with the state kept (SPEC-join WO-join-1 "A continue walks first parents too",
@@ -113,7 +115,8 @@ Read only: the zone's own squash already published on origin's line, if any. cli
     every round's mapping. Then it removes the state and answers the ZoneMove (the requests to rebase from
     `open_requests`) and folder_tree.
   - **folder_tree** is the tree of the tip the pause read, with every path resolved in this replay, all rounds,
-    taken from the caller's tree, as WO-join-3 builds it from the request's old tip. So the pause carries
+    each built from the bytes the folder holds (above), as WO-join-3 builds it from the request's old tip. The
+    caller's tree gives every other path. So the pause carries
     `resolved`, every earlier round's paths, into each new pause. A rename/rename or gitlink conflict is skipped
     and listed as WO-join-3 says.
   - **The state** is the one file, wuji-zone-replay.json. It adds `files_written` (false in every new pause) and, on
@@ -134,7 +137,8 @@ Read only: the zone's own squash already published on origin's line, if any. cli
     - `Git(GitError)`, `Join(JoinError)` (resolved_commit_of or the continued replay), `Oplog(OplogError)`, and
       `Write(GuardError)` (writing or removing the state).
     - `Op(OpRecord)`: apply answered Failed or Repeated; nothing moved, and the state is kept.
-    - `Files(JoinRunError)`: join's read_marked_files or write_conflicted_files failed.
+    - `Files(JoinRunError)`: join's read_marked_files or write_conflicted_files failed, or land's own read of a
+      conflicted path's bytes from the folder failed (`JoinRunError::FileRead`, naming the path).
     - `Tree(TreeWithPathsAnswerError)`: building the resolved tree or folder_tree failed.
     - `Unencodable { path }`: a path in a state to write is not UTF-8; nothing is written.
     - `StillMarked { files }`; `StateStale { state, refname, expected, actual }`, for the zone branch moved or a
