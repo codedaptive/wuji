@@ -32,7 +32,7 @@ fn set_mtime_follows_links_to_the_named_node() {
 }
 
 #[test]
-#[should_panic(expected = "set_mtime /m/f: ")]
+#[should_panic(expected = "set_mtime /m/f: Permission denied (os error 13)")]
 fn set_mtime_panics_beneath_a_marked_folder() {
     let m = Memory::new();
     m.write_whole(Path::new("/m/f"), b"file").unwrap();

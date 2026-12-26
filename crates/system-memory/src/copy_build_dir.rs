@@ -1,5 +1,4 @@
-use crate::{state::State, Node};
-use std::io;
+use crate::{denied::DENIED, state::State, Node};
 use std::path::Path;
 use wuji_types::{
     ancestor_refusal, build_dir_outcome, clone_folder_not_opened, clone_holder_not_made, clonefile_refused,
@@ -44,11 +43,10 @@ pub(crate) fn copy_build_dir(state: &mut State, parent: &Path, folder: &Path, di
 }
 
 fn refuse_marks(state: &State, from: &Path, folder: &Path, holder: &Path) -> Result<(), String> {
-    let denied = io::Error::from_raw_os_error(13);
     match state.first_marked(holder) {
-        Some(marked) if folder.starts_with(&marked) => Err(clone_folder_not_opened(folder, denied)),
-        Some(marked) if marked == holder => Err(clonefile_refused(denied)),
-        Some(_) => Err(clone_holder_not_made(holder, denied)),
-        None => state.refuse_marked(from).map_err(|_| clonefile_refused(denied)),
+        Some(marked) if folder.starts_with(&marked) => Err(clone_folder_not_opened(folder, DENIED)),
+        Some(marked) if marked == holder => Err(clonefile_refused(DENIED)),
+        Some(_) => Err(clone_holder_not_made(holder, DENIED)),
+        None => state.refuse_marked(from).map_err(|_| clonefile_refused(DENIED)),
     }
 }
