@@ -2,7 +2,7 @@ use wuji_types::{write_json_string, write_json_strings};
 
 use super::CheckoutRead;
 
-pub(crate) fn encode_checkout_record(read: &CheckoutRead) -> String {
+pub fn encode_checkout_record(read: &CheckoutRead) -> String {
     let mut out = String::from("{\"kind\":\"checkout\",\"branch\":");
     write_json_string(&mut out, &read.record.branch);
     out.push_str(",\"parent\":");

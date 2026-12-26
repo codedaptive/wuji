@@ -155,6 +155,7 @@ Setter and reader names: set_answer, calls.
 - Record the call with its arguments — src/calls_tests.rs::calls [read_checkout_record]
 - Answer the answer set for read_checkout_record — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [read_checkout_record]
 - Panic naming read_checkout_record when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [read_checkout_record]
+- Pass the shared contract cases with the runner's queued answers — tests/folders_ops.rs::folder_records::read_checkout_record_answers_the_checkout_record
 
 ## FoldersOps::read_folder_record (FoldersMemory)
 
@@ -167,6 +168,7 @@ Setter and reader names: set_answer, calls.
 - Record the call with its arguments — src/calls_tests.rs::calls [read_recorded_base]
 - Answer the answer set for read_recorded_base — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [read_recorded_base]
 - Panic naming read_recorded_base when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [read_recorded_base]
+- Pass the shared contract cases with the runner's queued answers — tests/folders_ops.rs::folder_records::read_recorded_base_answers_the_folder_record
 
 ## FoldersOps::read_zone_merge (FoldersMemory)
 
@@ -203,12 +205,14 @@ Setter and reader names: set_answer, calls.
 - Record the call with its arguments — src/calls_tests.rs::calls [rewrite_checkout_base]
 - Answer the answer set for rewrite_checkout_base — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [rewrite_checkout_base]
 - Panic naming rewrite_checkout_base when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [rewrite_checkout_base]
+- Pass the shared contract cases with the runner's queued answers; success holds only because the runner queues the suite's new base, since FoldersMemory computes no rewrite — tests/folders_ops.rs::folder_records::rewrite_checkout_base_rewrites_a_checkout_record_only
 
 ## FoldersOps::rewrite_request_base (FoldersMemory)
 
 - Record the call with its arguments — src/calls_tests.rs::calls [rewrite_request_base]
 - Answer the answer set for rewrite_request_base — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [rewrite_request_base]
 - Panic naming rewrite_request_base when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [rewrite_request_base]
+- Pass the shared contract cases with the runner's queued answers; success holds only because the runner queues the suite's new base, since FoldersMemory computes no rewrite — tests/folders_ops.rs::folder_records::rewrite_request_base_rewrites_a_request_record_only
 
 ## FoldersOps::set_zone_merge (FoldersMemory)
 

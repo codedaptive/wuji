@@ -50,13 +50,13 @@ mod record_volume_tests;
 #[cfg(test)]
 mod utf8_text_tests;
 
-pub(crate) use checkout_read::CheckoutRead;
+pub use checkout_read::CheckoutRead;
 pub(crate) use decode_checkout_record::decode_checkout_record;
 pub use decode_folder_record::decode_folder_record;
 pub(crate) use decode_record_and_partners::decode_record_and_partners;
 pub(crate) use record_read::RecordRead;
-pub(crate) use encode_checkout_record::encode_checkout_record;
-pub(crate) use encode_folder_record::encode_folder_record;
+pub use encode_checkout_record::encode_checkout_record;
+pub use encode_folder_record::encode_folder_record;
 pub(crate) use encode_record_and_partners::encode_record_and_partners;
 pub use record_path::record_path;
 

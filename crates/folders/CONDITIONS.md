@@ -126,7 +126,6 @@
 - With every store step finished and checkouts failing, return refusal None, made equal to the attempt count, and each failed checkout in attempt order — tests/folders/folder_locks.rs::attempt_checkout_refusal_after_every_store_step_counts_all_three_made
 - A folders-lock release failure after the work ran returns refusal Lock with the release error, made equal to the attempts made, no checkout failures, and every made attempt checked out — tests/folders/folder_locks.rs::attempt_release_failure_after_work_checks_out_every_made_attempt
 - A store refusal followed by a folders-lock release failure keeps the store refusal as the refusal — tests/folders/folder_locks.rs::attempt_release_failure_after_store_refusal_keeps_the_store_refusal
-- Write the decimal attempt number as a string immediately after kind — src/record/encode_folder_record_tests.rs::attempt_record_writes_its_number_right_after_kind
 - Return Plan for an empty path list before making any attempt — tests/folders/attempts_make.rs::a_refusal_at_the_first_attempt_names_its_cause_and_makes_nothing[no paths]
 - Return Plan for an invalid sparse path before making any attempt — tests/folders/attempts_make.rs::a_refusal_at_the_first_attempt_names_its_cause_and_makes_nothing[dot inside a path]
 - Refuse a different existing attempt record as DifferentFolder — tests/folders/attempts_make.rs::a_refusal_at_the_first_attempt_names_its_cause_and_makes_nothing[another record at the path]
@@ -291,8 +290,6 @@
 - Allow free space exactly at the floor — src/plan/floor_check_tests.rs::equal_is_allowed
 - Allow zero free bytes at a zero floor — src/plan/floor_check_tests.rs::floor_zero_allows_no_free_disk
 - One byte below the floor return BelowFloor with free bytes, floor and sweep estimate including its reason — src/plan/floor_check_tests.rs::below_is_refused_with_the_three_values
-- Write kind, zone, request, base, work-order paths, needed paths and parent in that order — src/record/encode_folder_record_tests.rs::request_record_worked_example
-- Escape quotes, backslashes and control bytes without embedding a line break in the record — src/record/encode_folder_record_tests.rs::strings_are_escaped_and_the_line_has_no_newline
 - Append the decimal volume as a string after parent — src/record/encode_record_and_partners_tests.rs::encode_record_and_partners_cases["volume"]
 - Write a zero volume as the string 0 — src/record/encode_record_and_partners_tests.rs::encode_record_and_partners_cases["volume zero"]
 - Write the full unsigned 64-bit volume without rounding — src/record/encode_record_and_partners_tests.rs::encode_record_and_partners_cases["volume max"]
@@ -354,7 +351,6 @@
 - Paths without a standalone dot do not denote the whole tree — src/plan/is_whole_tests.rs::whole_when_a_path_is_dot[(&["src", "docs"], false)]
 - Recognize a whole-tree entry in the needed paths as well as the work-order paths on refill — src/plan/is_whole_tests.rs::reads_both_record_lists
 - Refuse a parent component naming the offending zone path — src/plan/zone_sparse_paths_tests.rs::still_refuses_a_bad_path
-- Write null request and parent and empty path arrays for a zone without paths or parent — src/record/encode_folder_record_tests.rs::zone_record_writes_null_request_and_parent_and_empty_lists
 - Append the volume to a zone record without a partners key — src/record/encode_record_and_partners_tests.rs::encode_record_and_partners_cases["zone volume"]
 - A matching zone refill skips the free-space check — tests/folders/repeat.rs::repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops[false]
 - A failed free-space probe returns DiskProbe naming the path and reason — tests/folders/guards.rs::make_refuses_a_plain_worktree_or_failed_space_probe_before_creating_a_branch[request=false, plain=false]
@@ -370,6 +366,7 @@
 - Decode every checkout record as it was encoded, with or without a volume — src/record/decode_checkout_record_tests.rs::decode_checkout_record_inverts_encode
 - Accept the keys in any order with whitespace between them — src/record/decode_checkout_record_tests.rs::decode_checkout_record_accepts
 - Refuse a missing, unknown or repeated key, another kind, a bad base and a value of the wrong type, naming it — src/record/decode_checkout_record_tests.rs::decode_checkout_record_refuses
+- Pass the shared contract cases against Folders: a missing record, a folder record and an undecodable record answer None, and a checkout record is answered as seeded — tests/folders/folders_ops.rs::folders_ops::folder_records::read_checkout_record_answers_the_checkout_record
 
 ## read_folder_record
 
@@ -393,6 +390,7 @@
 - Round-trip partners without sorting them by zone — src/record/decode_record_and_partners_tests.rs::decode_record_and_partners_cases[read(&record, None, vec![q.clone(), p.clone()], None)]
 - Return None for a missing record — tests/folders/record_reads.rs::read_recorded_base_is_none_without_a_record_and_an_error_for_one_that_does_not_decode
 - Return Record rather than None for an undecodable record — tests/folders/record_reads.rs::read_recorded_base_is_none_without_a_record_and_an_error_for_one_that_does_not_decode
+- Pass the shared contract cases against Folders: the recorded base for a zone, request or attempt record with no partners, None for a missing or checkout record, Record for an undecodable one — tests/folders/folders_ops.rs::folders_ops::folder_records::read_recorded_base_answers_the_folder_record
 
 ## read_zone_merge
 
@@ -409,6 +407,7 @@
 - Replace only the base, keep the volume and answer the new record — src/make/rewrite_checkout_base_tests.rs::rewrite_checkout_base_cases["checkout"]
 - A request record returns DifferentFolder naming the path and that record, and is left as it was — src/make/rewrite_checkout_base_tests.rs::rewrite_checkout_base_cases["request"]
 - A worktree without a record returns NotAFolder and none is written — src/make/rewrite_checkout_base_tests.rs::rewrite_checkout_base_cases["no record"]
+- Pass the shared contract cases against Folders: rewrite a checkout record's base and read it back; refuse a folder record with DifferentFolder and a missing record with NotAFolder, leaving the record as it was — tests/folders/folders_ops.rs::folders_ops::folder_records::rewrite_checkout_base_rewrites_a_checkout_record_only
 
 ## rewrite_request_base
 
@@ -419,6 +418,7 @@
 - An attempt returns AttemptFolder naming its path and number without rewriting it — tests/folders/record_reads.rs::rewrite_request_base_refuses_an_attempt_and_a_worktree_without_a_record
 - A worktree without a record returns NotAFolder — tests/folders/record_reads.rs::rewrite_request_base_refuses_an_attempt_and_a_worktree_without_a_record
 - Refuse a checkout as CheckoutFolder naming its path, with nothing changed — tests/folders/checkout_refusals.rs::zone_request_and_attempt_functions_refuse_a_checkout_by_its_kind_and_change_nothing["rewrite_request_base"]
+- Pass the shared contract cases against Folders: rewrite a request record's base and read it back; refuse a zone record with ZoneFolder, an attempt record with AttemptFolder, a checkout record with CheckoutFolder and a missing record with NotAFolder, leaving the record as it was — tests/folders/folders_ops.rs::folders_ops::folder_records::rewrite_request_base_rewrites_a_request_record_only
 
 ## set_zone_merge
 
@@ -1555,3 +1555,18 @@
 - decode_folder_record: Reject malformed JSON string escapes: Parser detail; spec silent
 - sweep_set_aside: If record cleanup fails report the set-aside path and name the record in the reason: the test checks only that a reason is given
 - need_waiting: Separate an appended need line from a torn tail and create missing parent folders: proven only by a wuji-system contract test, not by a folders test
+
+## encode_folder_record
+
+- Write the decimal attempt number as a string immediately after kind — src/record/encode_folder_record_tests.rs::attempt_record_writes_its_number_right_after_kind
+- Write kind, zone, request, base, work-order paths, needed paths and parent in that order — src/record/encode_folder_record_tests.rs::request_record_worked_example
+- Escape quotes, backslashes and control bytes without embedding a line break in the record — src/record/encode_folder_record_tests.rs::strings_are_escaped_and_the_line_has_no_newline
+- Write null request and parent and empty path arrays for a zone without paths or parent — src/record/encode_folder_record_tests.rs::zone_record_writes_null_request_and_parent_and_empty_lists
+
+## encode_checkout_record
+
+- Write kind checkout, then branch, parent, base, paths and actor in that order, and volume as a decimal string only when there is one — src/record/encode_checkout_record_tests.rs::encode_checkout_record_rows
+
+## CheckoutRead
+
+- Carry a checkout record and its optional volume; decoding inverts encoding — src/record/decode_checkout_record_tests.rs::decode_checkout_record_inverts_encode
