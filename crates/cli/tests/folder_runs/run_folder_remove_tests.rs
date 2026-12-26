@@ -184,6 +184,19 @@ fn remove_is_busy_while_the_folders_lock_is_held_and_removes_once_released() {
 }
 
 #[test]
+fn a_request_contained_in_its_zone_is_removed_without_an_origin() {
+    let fx = Fixture::new();
+    let path = fx.common.join("wuji/config.json");
+    let mut config: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    config.as_object_mut().unwrap().remove("origin_branch");
+    fs::write(&path, serde_json::to_vec(&config).unwrap()).unwrap();
+    let output = fx.remove(&fx.request);
+    crate::json::check(output, "folder", 0, "removed");
+    assert!(!fx.request.exists());
+    assert_eq!(fx.git.read_ref(REQUEST).unwrap(), None);
+}
+
+#[test]
 fn a_joined_saved_request_folder_is_removed_with_its_branch_and_snapshot_ref() {
     let fx = Fixture::new();
     let before = ops(&fx.common).len();

@@ -20,7 +20,7 @@ use super::{
     removal_refused_report, remove_saved_state, request_dropped_report, set_aside_locked, snapshot_moved_lines,
 };
 use crate::join::moved_before;
-use crate::lock::{folder_wait, join_lock_of, wait_notice};
+use crate::lock::{folder_wait, join_lock_of, own_lock_of, wait_notice};
 use crate::moot::note_recovered;
 use crate::save::request_of_target;
 use crate::shell::ShellContext;
@@ -49,11 +49,9 @@ pub fn run_folder_remove_drop<L: wuji_api::LogOps>(
                 return failure_report(VERB, "the request folder's record names no request");
             };
             let key = op_key(context.args.key.as_deref(), "folder-remove-drop", &folder, &[]);
-            let lock = match join_lock_of(VERB, record) {
-                Ok(lock) => lock,
-                Err(refusal) => return refusal,
-            };
-            return set_aside_locked(log, &lock, &key, context.join_wait(), VERB, false, || {
+            let join = join_lock_of(record);
+            let own = own_lock_of(record);
+            return set_aside_locked(log, (&join, own.as_ref()), &key, context.join_wait(), VERB, false, || {
                 drop_under_lock(git, log, config, &folder, record, &target, &presence, (&key, context.folders_wait))
             });
         }

@@ -101,7 +101,7 @@ fn a_checkout_removed_names_its_parent_and_its_kept_ref() {
     });
     let gone = || GoneEvidence { record_volume: 7, ancestor: PathBuf::from("/w"), ancestor_volume: 7 };
     let tip = "refs/wuji/kept/fix/a/op-1/branch";
-    let kept = || Some(Kept { ref_name: tip.to_string(), on: ContentOn::Zone });
+    let kept = || Some(Kept { ref_name: tip.to_string(), on: ContentOn::Parent });
     let kept_next = "nothing more for this checkout; its kept refs go only by ccwuji sweep --ref <full ref name>";
     let kept_field = || {
         OutValue::Object(vec![
