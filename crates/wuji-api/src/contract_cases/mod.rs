@@ -7,6 +7,7 @@ mod contract_cases_entropy;
 mod contract_cases_join_ops;
 mod contract_cases_snapshot_ops;
 mod contract_cases_folders_ops;
+mod contract_cases_folder_records;
 mod contract_cases_land_ops;
 mod contract_cases_log_ops;
 mod contract_cases_file_system;
@@ -59,6 +60,9 @@ macro_rules! contract_cases {
     };
     (folders_ops, $factory:ident) => {
         $crate::contract_cases_folders_ops!($factory);
+    };
+    (folder_records, $factory:ident) => {
+        $crate::contract_cases_folder_records!($factory);
     };
     (land_ops, $factory:ident) => {
         $crate::contract_cases_land_ops!($factory);

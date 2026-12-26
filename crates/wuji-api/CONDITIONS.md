@@ -959,6 +959,26 @@
 
 - Refuse a path with a `..` part with Plan naming it, before reading the folder — wuji-api contract::folders_ops::widen_refuses_a_path_outside_the_folder
 
+## FolderRecordsOwner::seeded
+
+- Give one FolderRecords over a fresh folder holding the seeded record, with that folder and its git dir — wuji-api contract::folder_records (every case)
+
+## FolderRecords::read_recorded_base
+
+- Answer None with no record and for a checkout record, the record's base with no partners for a request record, and Record for a record that does not decode — wuji-api contract::folder_records::read_recorded_base_answers_the_folder_record
+
+## FolderRecords::read_checkout_record
+
+- Answer None with no record and for a folder record, and the checkout record for a checkout — wuji-api contract::folder_records::read_checkout_record_answers_the_checkout_record
+
+## FolderRecords::rewrite_request_base
+
+- Answer a request record with the new base; refuse a zone folder with ZoneFolder, an attempt with AttemptFolder, a checkout with CheckoutFolder and a folder with no record with NotAFolder, each naming the folder; read before and after, read_recorded_base answers the seeded base then the new base for a request record, and the same answer twice after every refusal — wuji-api contract::folder_records::rewrite_request_base_rewrites_a_request_record_only
+
+## FolderRecords::rewrite_checkout_base
+
+- Answer a checkout record with the new base; refuse a folder record with DifferentFolder carrying it and a folder with no record with NotAFolder, each naming the folder; read before and after, read_checkout_record answers the seeded checkout record then it with the new base for a checkout record, and the same answer twice after every refusal — wuji-api contract::folder_records::rewrite_checkout_base_rewrites_a_checkout_record_only
+
 ## LandOwner::land
 
 - Give one LandOps bound to a fresh repository — wuji-api contract::land_ops (every case)
