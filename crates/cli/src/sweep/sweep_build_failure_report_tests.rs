@@ -50,6 +50,19 @@ fn a_zone_folder_is_owned_by_the_zones_coordinator() {
 }
 
 #[test]
+fn a_checkout_not_on_its_parent_is_listed_after_deleted_refs() {
+    let error = FolderError::NotOnParent {
+        path: PathBuf::from("/w/fix"),
+        branch: "refs/heads/feature/x".to_string(),
+        parent: "refs/heads/topic/a".to_string(),
+    };
+    let report = sweep_build_failure_report(&deleted(), &error);
+    assert!(report.lines.iter().any(|line| {
+        line == "branch feature/x of /w/fix is not contained in topic/a, and its changes are not on it"
+    }));
+}
+
+#[test]
 fn checkout_errors_list_the_deleted_refs_then_folder_error_whys_line() {
     let rows = [
         (FolderError::ParentMissing { parent: "refs/heads/main".to_string() }, "main does not exist"),

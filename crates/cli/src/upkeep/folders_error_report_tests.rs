@@ -131,6 +131,27 @@ fn a_missing_zone_branch_is_refused_with_folder_refusals_next_owned_by_the_zones
 }
 
 #[test]
+fn a_checkout_not_on_its_parent_is_refused() {
+    let error = FolderError::NotOnParent {
+        path: PathBuf::from("/w/fix"),
+        branch: "refs/heads/feature/x".to_string(),
+        parent: "refs/heads/topic/a".to_string(),
+    };
+    for verb in ["sweep", "uninit"] {
+        let got = folders_error_report(verb, &error);
+        assert_eq!(got.exit, ExitCode::Refused, "{verb}");
+        assert_eq!(got.outcome, "refused", "{verb}");
+        assert_eq!(got.next, "repeat once the checkout has joined its parent", "{verb}");
+        assert_eq!(got.owner.as_deref(), Some("this checkout"), "{verb}");
+        assert_eq!(
+            got.lines,
+            ["branch feature/x of /w/fix is not contained in topic/a, and its changes are not on it"],
+            "{verb}"
+        );
+    }
+}
+
+#[test]
 fn checkout_errors_are_refused_with_folder_refusals_next() {
     let rows = [
         (

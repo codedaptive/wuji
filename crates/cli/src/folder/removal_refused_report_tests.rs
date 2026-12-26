@@ -31,12 +31,23 @@ fn a_checkout_refused_removal_is_told_of_its_parent_and_never_of_a_request() {
         branch: "refs/heads/fix-a".to_string(),
         zone_branch: "refs/heads/topic".to_string(),
     };
+    let not_on_parent = FolderError::NotOnParent {
+        path: PathBuf::from("/w/fix"),
+        branch: "refs/heads/feature/x".to_string(),
+        parent: "refs/heads/topic/a".to_string(),
+    };
     let not_a_folder = FolderError::NotAFolder { path: path(), reason: "its HEAD is on refs/heads/x".to_string() };
     for (error, outcome, line, next) in [
         (
             &not_joined,
             "refused",
             "branch refs/heads/fix-a of /w/a is not contained in refs/heads/topic",
+            "repeat once the checkout has joined its parent",
+        ),
+        (
+            &not_on_parent,
+            "refused",
+            "branch feature/x of /w/fix is not contained in topic/a, and its changes are not on it",
             "repeat once the checkout has joined its parent",
         ),
         (

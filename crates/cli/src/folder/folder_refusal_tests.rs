@@ -269,6 +269,18 @@ fn not_joined() {
 }
 
 #[test]
+fn not_on_parent() {
+    refused(
+        FolderError::NotOnParent {
+            path: path("/w/fix"),
+            branch: "refs/heads/feature/x".to_string(),
+            parent: "refs/heads/topic/a".to_string(),
+        },
+        "repeat once the checkout has joined its parent",
+    );
+}
+
+#[test]
 fn zone_folder() {
     refused(
         FolderError::ZoneFolder { path: path("/w/z"), zone: "core".to_string() },

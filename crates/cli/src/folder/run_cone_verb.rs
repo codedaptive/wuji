@@ -36,10 +36,7 @@ pub(crate) fn run_cone_verb(
     }
     let git = Git::new(&folder.toplevel);
     let key = op_key(context.args.key.as_deref(), &format!("folder-{sub}"), &folder.toplevel, &[]);
-    let lock = match join_lock_of(VERB, &folder.record) {
-        Ok(lock) => lock,
-        Err(refusal) => return refusal,
-    };
+    let lock = join_lock_of(&folder.record);
     with_op_log(&git, &folder.common, |log| {
         note_recovered(locked_act_waiting(log, &lock, &key, context.join_wait(), &wait_notice, VERB, None, || {
             Ok(widen_narrow_report(sub, &folder.toplevel, &act(&git, &folder)?))

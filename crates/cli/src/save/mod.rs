@@ -1,12 +1,5 @@
-//! ccwuji save and ccwuji snapshot: save's runner, the sentence and --path names it takes, the run it reads before its
-//! lock, the save rule it and join check changed paths against (with its default refuse list), the snapshot target a
-//! folder saves to (shared by both verbs), the report of a save and the lines and field of what it saved (shared with
-//! join), of a save that did not happen, of one the save rule refused (shared with join) and of one that failed in a
-//! step that may follow its snapshot ref's move; the line of a file the size cap left unsaved (shared with status and
-//! absorb); snapshot's runner, the report of a snapshot, of a snapshot that did not happen and of one run in a zone
-//! folder.
-
 mod cap_refused_line;
+mod checkout_branch_lock;
 mod checkout_lock;
 mod checkout_paths_refused_report;
 mod checkout_run_for;
@@ -40,6 +33,8 @@ mod zone_folder_refusal;
 
 #[cfg(test)]
 mod cap_refused_line_tests;
+#[cfg(test)]
+mod checkout_branch_lock_tests;
 #[cfg(test)]
 mod checkout_lock_tests;
 #[cfg(test)]
@@ -84,6 +79,7 @@ mod whole_tree_save_rule_tests;
 mod zone_folder_refusal_tests;
 
 pub(crate) use cap_refused_line::cap_refused_line;
+pub(crate) use checkout_branch_lock::checkout_branch_lock;
 pub(crate) use checkout_lock::checkout_lock;
 pub(crate) use checkout_paths_refused_report::checkout_paths_refused_report;
 pub(crate) use checkout_run_for::checkout_run_for;

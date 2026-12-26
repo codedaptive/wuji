@@ -47,6 +47,7 @@ pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
         | FolderError::BranchElsewhere { .. }
         | FolderError::NotRemovedUnsaved { .. }
         | FolderError::NotJoined { .. }
+        | FolderError::NotOnParent { .. }
         | FolderError::ZoneFolder { .. }
         | FolderError::RefMoved { .. }
         | FolderError::AttemptRefsLeft { .. }

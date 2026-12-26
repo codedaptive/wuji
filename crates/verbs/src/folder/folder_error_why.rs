@@ -85,6 +85,12 @@ pub fn folder_error_why(error: &FolderError) -> Vec<String> {
         FolderError::NotJoined { path, branch, zone_branch } => {
             vec![format!("branch {branch} of {} is not contained in {zone_branch}", path.display())]
         }
+        FolderError::NotOnParent { path, branch, parent } => vec![format!(
+            "branch {} of {} is not contained in {}, and its changes are not on it",
+            branch_short_name(branch),
+            path.display(),
+            branch_short_name(parent)
+        )],
         FolderError::ZoneFolder { path, zone } => vec![
             format!("{} is the zone folder of zone {zone}", path.display()),
             "nothing changed".to_string(),

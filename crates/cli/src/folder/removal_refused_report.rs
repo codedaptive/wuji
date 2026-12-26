@@ -1,7 +1,7 @@
 use verbs::report::Report;
 use wuji_types::{FolderError, ListedRecord};
 
-use super::not_removed_report;
+use super::{not_removed_report, CHECKOUT_JOINED_NEXT};
 use verbs::context::branch_short_name;
 
 pub(crate) fn removal_refused_report(record: &ListedRecord, error: &FolderError) -> Report {
@@ -10,7 +10,7 @@ pub(crate) fn removal_refused_report(record: &ListedRecord, error: &FolderError)
         return report;
     };
     let next = match error {
-        FolderError::NotJoined { .. } => "repeat once the checkout has joined its parent".to_string(),
+        FolderError::NotJoined { .. } | FolderError::NotOnParent { .. } => CHECKOUT_JOINED_NEXT.to_string(),
         FolderError::NotAFolder { .. } => format!("put its HEAD back on {}, then repeat", branch_short_name(&checkout.branch)),
         _ => return report,
     };

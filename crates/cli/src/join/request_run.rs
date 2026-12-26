@@ -1,7 +1,3 @@
-//! What a request verb (join, resolve) reads once, before its lock.
-//! A bare type; request_run_for makes it (save_run_for and run_folder_release make it too), and request_run_for_tests
-//! exercises it.
-
 use std::time::Duration;
 
 use gitio::Git;
@@ -10,8 +6,6 @@ use wuji_types::{LockName, SnapshotTarget};
 use verbs::config::{Config, SnapshotSettings};
 use verbs::context::FolderContext;
 
-/// `git` runs in the folder's top; `config` is the Wuji config the run reads (its receipts and save_refuse lists);
-/// `request_ref` is the request branch's full ref name; `lock` the verb's lock and `key` its op key.
 #[derive(Debug, Clone)]
 pub struct RequestRun<'a> {
     pub git: Git,
@@ -22,5 +16,6 @@ pub struct RequestRun<'a> {
     pub target: SnapshotTarget,
     pub request_ref: String,
     pub lock: LockName,
+    pub own_lock: Option<LockName>,
     pub key: String,
 }

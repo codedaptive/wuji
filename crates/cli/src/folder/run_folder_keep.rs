@@ -46,7 +46,7 @@ pub fn run_folder_keep(context: &ShellContext, config: &Config, cwd: &Path, k: u
     let key = op_key(context.args.key.as_deref(), "folder-keep", &folder.toplevel, &[]);
     let lock = LockName::Join(record.zone.clone());
     with_op_log(&git, &folder.common, |log| {
-        set_aside_locked(log, &lock, &key, context.join_wait(), VERB, true, || {
+        set_aside_locked(log, (&lock, None), &key, context.join_wait(), VERB, true, || {
             keep_under_lock(&git, log, &folder, &target, config, k, &key, context.folders_wait)
         })
     })

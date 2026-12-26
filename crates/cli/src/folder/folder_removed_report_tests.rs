@@ -101,7 +101,7 @@ fn a_checkout_removed_names_its_parent_and_its_kept_ref() {
     });
     let gone = || GoneEvidence { record_volume: 7, ancestor: PathBuf::from("/w"), ancestor_volume: 7 };
     let tip = "refs/wuji/kept/fix/a/op-1/branch";
-    let kept = || Some(Kept { ref_name: tip.to_string(), on: ContentOn::Zone });
+    let kept = |on| Some(Kept { ref_name: tip.to_string(), on });
     let kept_next = "nothing more for this checkout; its kept refs go only by ccwuji sweep --ref <full ref name>";
     let kept_field = || {
         OutValue::Object(vec![
@@ -118,14 +118,21 @@ fn a_checkout_removed_names_its_parent_and_its_kept_ref() {
             OutValue::Null,
         ),
         (
-            Removed::Present { kept: kept() },
+            Removed::Present { kept: kept(ContentOn::Parent) },
             "removed /w/fix: its changes are on topic; its branch tip is kept at refs/wuji/kept/fix/a/op-1/branch",
             "present",
             kept_next,
             kept_field(),
         ),
         (
-            Removed::Gone { evidence: gone(), kept: kept() },
+            Removed::Present { kept: kept(ContentOn::Zone) },
+            "removed /w/fix: its changes are on topic; its branch tip is kept at refs/wuji/kept/fix/a/op-1/branch",
+            "present",
+            kept_next,
+            kept_field(),
+        ),
+        (
+            Removed::Gone { evidence: gone(), kept: kept(ContentOn::Parent) },
             "removed /w/fix: its folder was already gone; its changes are on topic; its branch tip is kept at refs/wuji/kept/fix/a/op-1/branch",
             "gone",
             kept_next,

@@ -1,5 +1,5 @@
 use verbs::context::FolderContext;
-use verbs::lock::locked_act_waiting;
+use verbs::lock::locked_two_act_waiting;
 use verbs::report::{ExitCode, Holder, Report};
 use wuji_types::{ListedRecord, SnapshotTarget};
 
@@ -40,9 +40,9 @@ pub fn run_save_push(context: &ShellContext) -> Report {
         return no_remote_report(&facts(Some(run.request_ref.as_str())));
     };
     with_op_log(&run.git, &run.folder.common, |log| {
-        let push_run = match note_recovered(locked_act_waiting(
+        let push_run = match note_recovered(locked_two_act_waiting(
             log,
-            &run.lock,
+            (&run.lock, run.own_lock.as_ref()),
             &run.key,
             context.join_wait(),
             &wait_notice,

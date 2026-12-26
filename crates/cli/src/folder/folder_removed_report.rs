@@ -33,8 +33,11 @@ pub fn folder_removed_report(path: &Path, record: &ListedRecord, removed: &Remov
         ),
         Removed::Present { kept: Some(kept) } | Removed::Gone { kept: Some(kept), .. } => {
             let (place, on) = match (kept.on, record) {
-                (ContentOn::Zone, ListedRecord::Checkout(checkout)) => (branch_short_name(&checkout.parent), "parent"),
+                (ContentOn::Parent | ContentOn::Zone, ListedRecord::Checkout(checkout)) => {
+                    (branch_short_name(&checkout.parent), "parent")
+                }
                 (ContentOn::Zone, ListedRecord::Folder(_)) => ("zone", "zone"),
+                (ContentOn::Parent, ListedRecord::Folder(_)) => ("parent", "parent"),
                 (ContentOn::Origin, _) => ("origin", "origin"),
             };
             let (presence, gone) = match removed {

@@ -1,10 +1,6 @@
-//! The exit code and next step of a `ccwuji folder` that folders refused, by the error's variant (and, for
-//! NotAFolder, whether the folder is the verb's own). Its why lines are folder_error_why_for's; folders' own
-//! Display text is never printed, as it names steps that are not cli commands.
-
 use wuji_types::FolderError;
 
-use super::step_refused_next;
+use super::{step_refused_next, CHECKOUT_JOINED_NEXT};
 use verbs::report::{next_word, ExitCode, OWN_NOT_A_FOLDER_NEXT};
 
 pub fn folder_refusal(error: &FolderError, own_folder: bool) -> Option<(ExitCode, String)> {
@@ -75,6 +71,7 @@ pub fn folder_refusal(error: &FolderError, own_folder: bool) -> Option<(ExitCode
             "read who moved the branch with ccwuji log --ref <full ref name>, then repeat"
         }
         FolderError::NotJoined { .. } => "repeat once the request has joined its zone",
+        FolderError::NotOnParent { .. } => CHECKOUT_JOINED_NEXT,
         FolderError::ZoneFolder { .. } => {
             "leave the zone folder in place; ccwuji folder remove <path> --actor <name> takes request folders only"
         }

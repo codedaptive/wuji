@@ -11,6 +11,12 @@
 - Return an empty recovered record list when there is no open intent — src/lock/locked_act_waiting_tests.rs::the_records_recover_closed_come_back_beside_the_answer[no open intent]
 - On a stopped recovery, answer the oplog refusal without running the act and return the intents recovery closed — src/lock/locked_act_waiting_tests.rs::the_records_recover_closed_come_back_beside_the_answer[recovery stops after closing]
 
+## locked_two_act_waiting
+
+- Hold one lock when the second is none or equal to the first, and both when they differ — src/lock/locked_two_act_waiting_tests.rs::one_or_two_locks_are_held_for_the_act
+- Take the lower key first when the keys are given reversed — src/lock/locked_two_act_waiting_tests.rs::reversed_keys_take_the_lower_key_first
+- Refuse as busy without running the act when the second lock is held — src/lock/locked_two_act_waiting_tests.rs::a_held_second_lock_refuses_without_running_the_act
+
 ## locked_zone
 
 - Return the failed intent closed by recovery beside the successful act answer — src/lock/locked_zone_tests.rs::the_records_recover_closed_come_back_beside_the_zone_answer[open intent, act succeeds]
@@ -129,9 +135,13 @@
 - Answer the record of a zone, request or attempt folder — src/context/folder_record_of_tests.rs::a_folder_answers_its_record_and_a_checkout_is_refused_naming_its_path[zone, request, attempt]
 - Refuse a checkout as CheckoutFolder naming the folder's top — src/context/folder_record_of_tests.rs::a_folder_answers_its_record_and_a_checkout_is_refused_naming_its_path[checkout]
 
+## folder_error_why
+
+- Word NotOnParent as `branch <branch> of <path> is not contained in <parent>, and its changes are not on it`, with short branch names — src/folder/folder_error_why_tests.rs::not_joined
+
 ## lock_name_for
 
-- Answer the join lock named after the branch for a verb that locks a branch — src/lock/lock_name_for_tests.rs::branch_takes_the_join_lock_named_after_the_branch
+- Answer the join lock named after the branch's lock key for a verb that locks a branch: feature/x locks join-feature_x — src/lock/lock_name_for_tests.rs::branch_takes_the_join_lock_named_after_the_branch
 
 ## PUSH_SPEC
 

@@ -4,7 +4,7 @@ use verbs::report::{failure_report, Report};
 use wuji_api::{FoldersOps, GitRepo};
 use wuji_types::FolderError;
 
-use super::{parent_checked_out_report, parent_follower_lock, ParentFollower};
+use super::{parent_checked_out_report, ParentFollower};
 use crate::upkeep::folders_error_report;
 
 const VERB: &str = "join";
@@ -28,7 +28,7 @@ pub(crate) fn parent_followers<F: FoldersOps>(
         let record =
             folders.read_checkout_record(&git_dir).map_err(|error| folders_error_report(VERB, &error))?;
         if record.is_some_and(|record| record.branch == parent_ref) {
-            followers.push(ParentFollower { lock: parent_follower_lock(&path, &git_dir)?, path });
+            followers.push(ParentFollower { path });
         } else {
             others.push(path);
         }
