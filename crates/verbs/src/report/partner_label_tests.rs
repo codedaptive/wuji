@@ -1,3 +1,5 @@
+// codechi:test zut
+
 use super::partner_label;
 
 #[test]

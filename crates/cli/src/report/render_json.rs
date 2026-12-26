@@ -1,6 +1,7 @@
-use verbs::report::{plain_next_words, ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 use wuji_types::{write_json_string, write_json_strings};
 
+use super::plain_next_words;
 use crate::savings::{answer_chars, write_saved_json};
 
 pub fn render_json(report: &Report) -> String {

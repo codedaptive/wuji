@@ -11,6 +11,11 @@
 - Return an empty recovered record list when there is no open intent — src/lock/locked_act_waiting_tests.rs::the_records_recover_closed_come_back_beside_the_answer[no open intent]
 - On a stopped recovery, answer the oplog refusal without running the act and return the intents recovery closed — src/lock/locked_act_waiting_tests.rs::the_records_recover_closed_come_back_beside_the_answer[recovery stops after closing]
 
+## recover_into
+
+- Set the recovered list to the intents recovery closed and answer Ok, whether or not an intent was open — src/lock/recover_into_tests.rs::the_closed_records_are_kept_whether_recovery_ends_or_stops[open intent, no open intent]
+- On a stopped recovery, answer the oplog refusal under the verb given and still set the recovered list to the intents it closed — src/lock/recover_into_tests.rs::the_closed_records_are_kept_whether_recovery_ends_or_stops[recovery stops after closing]
+
 ## locked_two_act_waiting
 
 - Hold one lock when the second is none or equal to the first, and both when they differ — src/lock/locked_two_act_waiting_tests.rs::one_or_two_locks_are_held_for_the_act
@@ -72,9 +77,9 @@
 - Drop an open with no close before a later open, keep the text between as plain text, and fill the later marked word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[14]
 - Give back each word next_word marked, with any marks inside it — src/report/fill_next_words_tests.rs::fill_next_words_gives_back_each_word_next_word_marked
 
-## plain_next_words
+## partner_label
 
-- Give each marked word as its own plain text, keep an escaped close inside the word and drop a stray close; text with no marks is unchanged — src/report/plain_next_words_tests.rs::plain_next_words_gives_each_marked_word_raw
+- Give the zone alone when no request is given, and `<zone>/<request>` when one is — src/report/partner_label_tests.rs::partner_label_cases
 
 ## dash_led
 

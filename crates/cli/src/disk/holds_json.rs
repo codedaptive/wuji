@@ -1,9 +1,9 @@
 use std::path::Path;
 
-use verbs::report::plain_next_words;
 use wuji_types::write_json_string;
 
 use super::{FolderHolds, JoinedAnswer};
+use crate::report::plain_next_words;
 
 pub fn holds_json(path: &Path, holds: &FolderHolds) -> String {
     let mut out = String::from("{\"path\":");

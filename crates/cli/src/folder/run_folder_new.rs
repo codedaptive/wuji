@@ -4,9 +4,9 @@ use folders::make_checkout_folder_waiting;
 use gitio::Git;
 use verbs::config::Config;
 use verbs::context::{repository_error, repository_report};
-use verbs::lock::oplog_report;
+use verbs::lock::recover_into;
 use verbs::report::{failure_report, ExitCode, Report};
-use wuji_api::{GitRefs, GitRepo, LogOps};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::FolderError;
 
 use super::{checkout_made_report, folder_error_report, folder_setup_for, new_usage_report, request_folder_paths};
@@ -52,10 +52,9 @@ pub fn run_folder_new(
     }
     let path = cwd.join(path);
     with_op_log(&git, &common, |log| {
-        note_recovered(match log.recover() {
-            Ok(records) => (Ok(()), records),
-            Err(stop) => (Err(oplog_report(VERB, &stop.error)), stop.closed),
-        })?;
+        let mut recovered = Vec::new();
+        let answer = recover_into(log, &mut recovered, VERB);
+        note_recovered((answer, recovered))?;
         let start = git
             .read_ref(&parent_ref)
             .map_err(FolderError::Git)

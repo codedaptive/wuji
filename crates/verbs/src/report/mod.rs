@@ -25,8 +25,8 @@ mod out_value;
 mod own_git_failure;
 mod own_git_folder_gone;
 mod own_not_a_folder_next;
+mod partner_label;
 mod path_why_value;
-mod plain_next_words;
 mod repeat_head_refusal;
 mod report;
 mod rescoped_lines;
@@ -84,9 +84,9 @@ mod own_git_folder_gone_tests;
 #[cfg(test)]
 mod own_not_a_folder_next_tests;
 #[cfg(test)]
-mod path_why_value_tests;
+mod partner_label_tests;
 #[cfg(test)]
-mod plain_next_words_tests;
+mod path_why_value_tests;
 #[cfg(test)]
 mod repeat_head_refusal_tests;
 #[cfg(test)]
@@ -120,8 +120,8 @@ pub use out_value::OutValue;
 pub use own_git_failure::own_git_failure;
 pub use own_git_folder_gone::own_git_folder_gone;
 pub use own_not_a_folder_next::OWN_NOT_A_FOLDER_NEXT;
+pub use partner_label::partner_label;
 pub use path_why_value::path_why_value;
-pub use plain_next_words::plain_next_words;
 pub use repeat_head_refusal::repeat_head_refusal;
 pub use report::Report;
 pub use rescoped_lines::rescoped_lines;
