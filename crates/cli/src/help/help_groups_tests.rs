@@ -1,4 +1,4 @@
-// codechi:test zit
+// codechi:test zut
 use super::{HelpEntry, HELP_GROUPS};
 use verbs::args::VERBS;
 

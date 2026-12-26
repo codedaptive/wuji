@@ -4,6 +4,8 @@ use wuji_types::Oid;
 
 use super::with_not_replayed;
 
+type Row<'a> = (&'a str, &'a [&'a str], &'a [&'a str], Vec<(String, OutValue)>);
+
 const FIRST: &str = "0123456789abcdef0123456789abcdef01234567";
 const SECOND: &str = "fedcba9876543210fedcba9876543210fedcba98";
 
@@ -23,7 +25,7 @@ fn refused_move(lines: &[&str], fields: Vec<(String, OutValue)>) -> Report {
 fn with_not_replayed_lists_the_commits_before_a_refused_moves_lines() {
     let kept = || ("kept".to_string(), OutValue::Bool(true));
     let ids = OutValue::Texts(vec![FIRST.to_string(), SECOND.to_string()]);
-    let rows: [(&str, &[&str], &[&str], Vec<(String, OutValue)>); 2] = [
+    let rows: [Row; 2] = [
         (
             "two commits",
             &[FIRST, SECOND],
