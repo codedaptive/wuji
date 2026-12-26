@@ -6,4 +6,5 @@ mod json;
 mod support;
 mod checkpoints;
 mod checkout;
+mod checkout_pending_move_head_tests;
 mod push;
