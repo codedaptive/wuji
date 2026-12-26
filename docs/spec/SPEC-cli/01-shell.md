@@ -301,8 +301,11 @@
   - **The folder context's other refusals** (cli #28006; verbs context_report and actor_for):
     - An agent verb run in a zone folder (other than status and resolve, "Actor" above): owner `the zone's
       coordinator`, as a zone folder's own NotAFolder has it.
-    - Not inside a git repository: no repository line; owner `whoever ran this command`, next `run it inside a Wuji
-      folder`.
+    - Not inside a git repository, for an agent verb: Wuji's own line `<dir> is in no git repository` is dropped and
+      git's error text stays as the line, since it can name the real cause (an ownership refusal among them); owner
+      `whoever ran this command`, next `run it inside a Wuji folder`. The repository verbs (init, log, join,
+      `folder new`, restore) meet the same arm through verbs' repository_report and keep its words: owner `whoever
+      sets up Wuji in this repository`, next `run ccwuji <verb> inside the git repository`.
     - A folder record Wuji cannot read (FolderError::Record, `the folder record is not one Wuji writes`): owner
       `whoever makes Wuji folders in this repository`, next `ask whoever makes Wuji folders in this repository to
       make it again`, as for a folder with no record (above).
