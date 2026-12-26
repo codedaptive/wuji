@@ -75,9 +75,13 @@ replace them.
     the parent's tip removes it keeping nothing. Its changes found on the parent by content (SPEC-cli 05's patch-id
     and tree tests, from the record's `base`) keep the tip as above, with Kept's `on` as `ContentOn::Parent`, a
     wuji-types arm only a checkout's removal answers. The line is `removed <path>: its changes are on <parent>; its
-    branch tip is kept at <ref>`, with `<parent>` short, and JSON `kept` is {ref, on: `parent`}. Neither: NotJoined,
-    naming the branch and the parent. No zone appears in a checkout's construction or answer: ContentOn's `Zone`
-    and `Origin` arms are a request folder's, and leave with request folders (SPEC-separation).
+    branch tip is kept at <ref>`, with `<parent>` short, and JSON `kept` is {ref, on: `parent`}. Neither:
+    `FolderError::NotOnParent { path, branch, parent }`, `branch` and `parent` the record's full ref names, a
+    wuji-types arm only a checkout's removal answers, with nothing changed. cli words it `branch <branch> of <path>
+    is not contained in <parent>, and its changes are not on it`, both names short, with the exit, outcome and next
+    it gives a request folder's NotJoined (SPEC-cli 05). No zone appears in a checkout's construction or answer:
+    ContentOn's `Zone` and `Origin` arms and NotJoined, whose `zone_branch` names a zone branch, are a request
+    folder's, and leave with request folders (SPEC-separation, ADR 0175).
   - **uninit** reads a checkout as it reads a request folder (SPEC-cli 09 check 1). A present checkout with unsaved
     work is named. A gone one is named when its snapshot `refs/wuji/checkout-snap/<branch name>` holds a tree its
     own branch's tip lacks and is not held elsewhere (SPEC-folders uninit_folder_checks). The checkout's branch is
@@ -122,7 +126,7 @@ folder (SPEC-cli 02, 03, 04), with these differences:
   verb`.
 - **disk and sweep** list a checkout with the line `<path> is a checkout of <parent> on <branch>` (ADR 0169).
 - **Branch names in lines** are short, without `refs/heads/`, in every checkout line: disk's and sweep's, `folder
-  new`'s made line, ParentMissing's `<parent> does not exist`, the actor. The record keeps the full ref names.
+  new`'s made line, ParentMissing's `<parent> does not exist`, NotOnParent's line, the actor. The record keeps the full ref names.
 - **Usage names one verb** (ADR 0172). The answer of `folder new`, of an upkeep verb and of every agent verb run in
   a checkout prints that verb's own usage forms and no other verb's, a usage refusal included. It never prints the
   `folder` group's other subcommands or the full verb list. Only `ccwuji help` lists every verb. Until removal it
@@ -214,7 +218,9 @@ no evidence, judges no rule and knows no batch: what is ready to publish is the 
     --remote <name> --replace`.
   - **The tip.** Under lock `join-<branch>` (the branch's `branch_lock_key`, SPEC-oplog, ADR 0174), after recover, the branch's tip is read;
     the lock is released before the push, as save-push's is. `<branch>` not a local branch: exit 3, `<branch> does
-    not exist`, nothing ran.
+    not exist`, nothing ran, next `name a local branch: ccwuji push <branch>`. Here `<branch>` is printed as written,
+    a placeholder as in the config refusals' nexts ("Configuration"): the name given is the one that does not exist,
+    so repeating it would only be refused again.
   - **The push** is push_branch with {kind `push`, `refs/heads/<branch>`, the tip, kept None}. The branch keeps its
     name on the remote.
   - **Answers.** `ref` below is `refs/heads/<branch>`.
@@ -231,8 +237,9 @@ no evidence, judges no rule and knows no batch: what is ready to publish is the 
       its own fix.
   - **JSON.** {verb: `push`, ok, outcome, next, branch, commit (the tip pushed), remote, ref, remote_commit (what
     the remote holds at the end, null when not read), reason (as save-push's)}.
-  - **What it never does.** It never moves a local ref, never pushes a branch backward, never pushes without a lease,
-    and pushes no ref but the branch. A remote that guards the branch itself (a guarded origin on this machine
+  - **What it never does.** It never moves a local ref but git's own record of a push that landed (the branch's
+    remote-tracking ref, moved to the tip pushed, as plain `git push` moves it; SPEC-land 08, ADR 0177), never
+    pushes a branch backward, never pushes without a lease, and pushes no ref but the branch. A remote that guards the branch itself (a guarded origin on this machine
     included) judges the push with its own hooks; its refusal is RemoteRefused.
   - undo passes over a push's record, as over save-push's (marked with the remote, SPEC-oplog WO-oplog-2); the
     remote is not moved back.
@@ -259,7 +266,8 @@ no evidence, judges no rule and knows no batch: what is ready to publish is the 
 
 ## Safety in an existing repository
 - Wuji writes only: the branches it makes, the parent a join moves, its folders, its records and refs under
-  `refs/wuji/` and `<git-common-dir>/wuji/`, and the worktree entries of its folders. It never rewrites, deletes or
+  `refs/wuji/` and `<git-common-dir>/wuji/`, the worktree entries of its folders, and the remote-tracking ref git
+  moves to the id a push or save-push landed (SPEC-land 08, ADR 0177). It never rewrites, deletes or
   moves a branch it did not make, except a parent moved forward by a join.
 - Nothing is moved backward and nothing is forced. Every move is an op with its old value checked, so a branch moved
   by someone else meanwhile is refused (exit 4), never overwritten.

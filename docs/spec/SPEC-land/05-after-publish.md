@@ -96,6 +96,16 @@ Read only: the zone's own squash already published on origin's line, if any. cli
   does, with the paths it settled. The caller holds `join-<z>` and has run recover. It runs WO-join-3's resolve on the
   paused replay:
   - The first run writes the conflicted files with markers into the folder.
+  - **A path git would convert** (ADR 0178). After the marker check and before anything is built or committed, land
+    reads each conflicted path's attributes as `git add` in the zone folder would: through gitio's check-attr
+    (merge_attr's command, here with no `--source`, run in the folder, for the attributes below; a gitio row when
+    merge_attr cannot name them). A path is converted when it has a `filter` set, `ident` set, or a
+    `working-tree-encoding`, or when `text` is set or `auto`, or `eol` is set, and the bytes the folder holds contain
+    a CR LF. git would store such a path differently from its bytes (the filter's clean output, LF endings), and land
+    writes the bytes as they are (SPEC-gitio write_blob). Any converted path: `ZoneResolveError::Converted { paths:
+    [(path, [why])] }`, each why naming the filter, `ident`, `working-tree-encoding` or the CR LF endings; nothing
+    is built, committed or moved, and the state is kept. This holds until gitio writes a blob through the path's
+    attributes; then that write replaces the refusal.
   - A next run refuses while a marker remains. Otherwise it takes the conflicted paths from `tree` (the folder's
     tree, from the caller), each conflicted path's entry built from the bytes the folder holds, the same bytes the
     marker check read. So a conflicted path the save rules leave out of `tree` (over the cap, or excluded) is
@@ -141,6 +151,7 @@ Read only: the zone's own squash already published on origin's line, if any. cli
       conflicted path's bytes from the folder failed (`JoinRunError::FileRead`, naming the path).
     - `Tree(TreeWithPathsAnswerError)`: building the resolved tree or folder_tree failed.
     - `Unencodable { path }`: a path in a state to write is not UTF-8; nothing is written.
+    - `Converted { paths }`: a conflicted path git would convert on commit ("A path git would convert" above).
     - `StillMarked { files }`; `StateStale { state, refname, expected, actual }`, for the zone branch moved or a
       record changed since the pause; `NothingToResolve { state }`; and `NotOurs { path, reason }`, for a state file
       that cannot be read or is not land's layout, which is kept.

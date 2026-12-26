@@ -158,6 +158,10 @@ are the ones Dan's ADR 0196 section 32 binds to.
   - Pushed: exit 0, outcome `pushed`, `pushed <ref> to <remote>; <remote> holds <id>`. When the old checkpoint was
     kept, a line before it: `kept <remote>'s earlier <ref> at <kept ref>`.
   - AlreadyThere: exit 0, outcome `already-pushed`, `<ref> on <remote> is already at <id>`.
+  - RemoteAhead: exit 5, outcome `push-failed`, `the commit is saved here; <remote> holds <ref> at <remote id>,
+    which already contains <tip>; nothing was pushed`, next `ccwuji save-push`. save-push's plan always has `kept`
+    Some, and push_branch answers RemoteAhead only with `kept` None (SPEC-land 08 "Decide"), so save-push never
+    meets it. The arm is worded because BranchPush has it. JSON `remote_commit` is the remote id.
   - Unreachable: exit 5, outcome `remote-unreachable`, `the commit is saved here; <remote> could not be reached:
     <git's first stderr line>`, next `ccwuji save-push`.
   - Failed: exit 5, outcome `push-failed`, `the commit is saved here; pushing <ref> to <remote> failed: <reason>`,
