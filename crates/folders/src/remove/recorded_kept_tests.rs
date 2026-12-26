@@ -33,6 +33,6 @@ fn recorded_kept_finds_only_the_created_ref() {
     let unknown = [("kept.on".to_string(), "other".to_string())];
     assert!(matches!(
         recorded_kept("op-91", &[create], &unknown),
-        Err(FolderError::Oplog(wuji_types::OplogError::Malformed { line: None, reason })) if reason.contains("op-91")
+        Err(FolderError::Oplog(wuji_types::OplogError::Malformed { line: None, reason })) if reason.contains("op-91") && reason.contains("parent")
     ));
 }
