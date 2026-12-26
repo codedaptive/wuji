@@ -3,7 +3,7 @@ use super::guard_world::{GuardWorld, OLD_PRE_PUSH, PRE_PUSH, REFERENCE_TRANSACTI
 use gitio::Git;
 use land::guard_uninstall;
 use std::{fs, path::PathBuf};
-use testkit::{test_child, TestRepo};
+use testkit::{raw_git, test_child, RawGitOpts, TestRepo};
 use wuji_api::GitRepo;
 use wuji_system::System;
 use wuji_types::ConfigScope;
@@ -48,7 +48,11 @@ fn uninstall_shared_hooks() {
     let config = home.path.join("external-config");
     let shared = home.path.join("shared-hooks");
     fs::create_dir(&shared).unwrap();
-    fs::write(&config, format!("[core]\n\thooksPath = {}\n", shared.display())).unwrap();
+    raw_git(
+        &home.path,
+        &["config", "--file", config.to_str().unwrap(), "core.hooksPath", shared.to_str().unwrap()],
+        &RawGitOpts::default(),
+    );
     let config_bytes = fs::read(&config).unwrap();
     let output = test_child("land_restore::guard_hooks_path_uninstall::uninstall_shared_worker").unwrap()
         .env("HOME", &home.path)

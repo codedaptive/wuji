@@ -17,8 +17,7 @@ macro_rules! gone_folder_case {
             assert_eq!(w.tip("core"), origin); assert_eq!(w.tip("b"), origin);
             w.folder_at(&w.s.f.zone, &origin, &[("src/file", b"published\n")]);
             if !$zone_folder { w.folder_at(&w.b, &origin, &[("src/file", b"published\n")]); }
-            let listed = raw(&w.s.f.git, &["worktree", "list", "--porcelain"]);
-            assert!(String::from_utf8(listed).unwrap().lines().any(|line| line == format!("worktree {}", gone.display())));
+            crate::folder_gone::assert_worktree_listed(&w.s.f, gone);
             assert!(!gone.exists());
         }
     };

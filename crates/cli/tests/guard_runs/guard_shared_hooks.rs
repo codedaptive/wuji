@@ -17,7 +17,7 @@ fn repo() -> (TestRepo, PathBuf, PathBuf, PathBuf) {
     fs::create_dir(&folder).unwrap();
     let folder = wuji_types::git_path(&folder.canonicalize().unwrap());
     let global = root.join("global-config");
-    fs::write(&global, format!("[core]\n\thooksPath = {}\n", folder.display())).unwrap();
+    raw_git(&root, &["config", "--file", global.to_str().unwrap(), "core.hooksPath", folder.to_str().unwrap()], &RawGitOpts::default());
     let global = wuji_types::git_path(&global.canonicalize().unwrap());
     (repo, root, folder, global)
 }
@@ -55,7 +55,7 @@ fn next(folder: &Path, own: &Path) -> String {
 #[test]
 fn guard_install_shared_hooks_refuses_without_writing() {
     let (_repo, root, folder, global) = repo();
-    let own = root.join(".git/hooks");
+    let own = root.join(".git").join("hooks");
     let report = check(guard(&root, Some(&global), "install"), "guard", 3, "shared-hooks-folder");
     let [first, second, guidance] = lines(&folder, &global);
     assert_eq!(report.strings("lines"), [first, second, "nothing was written".into(), guidance,
@@ -73,7 +73,7 @@ fn guard_install_shared_hooks_refuses_without_writing() {
 }
 
 fn assert_status(root: &Path, folder: &Path, global: &Path, installed: bool) {
-    let own = root.join(".git/hooks");
+    let own = root.join(".git").join("hooks");
     let report = check(guard(root, Some(global), "status"), "guard", 0, "shared-hooks-folder");
     let [first, second, guidance] = lines(folder, global);
     let last = if installed { "the guard's hooks are in that shared folder now" }

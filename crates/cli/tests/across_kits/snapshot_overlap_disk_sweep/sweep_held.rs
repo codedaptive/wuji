@@ -13,7 +13,7 @@ fn sweep_request(w: &World, name: &str, parent: &Path) -> SweepRequest {
     let snapshot = format!("refs/wuji/snap/core/{name}");
     assert_eq!(ref_at(w, &branch), ref_at(w, "refs/heads/zone/core"));
     raw(&w.s.f.git, &["update-ref", &snapshot, w.s.f.base.as_str()]);
-    let listed = fs::canonicalize(&path).unwrap();
+    let listed = wuji_types::git_path(&fs::canonicalize(&path).unwrap());
     let admin = w.s.f.git.git_dir(&path).unwrap();
     SweepRequest { path, listed, admin, branch, snapshot }
 }

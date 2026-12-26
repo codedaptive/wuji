@@ -22,6 +22,7 @@ fn run(program: &str, cwd: &Path, home: &Path, args: &[&str]) -> Output {
         .env("HOME", home)
         .env("USERPROFILE", home)
         .env("GIT_CONFIG_NOSYSTEM", "1")
+        .envs(["SystemRoot", "PATHEXT"].into_iter().filter_map(|k| std::env::var_os(k).map(|v| (k, v))))
         .args(args)
         .output()
         .unwrap()

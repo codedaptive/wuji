@@ -2,6 +2,7 @@
 use std::{fs, path::Path};
 use crate::json;
 use super::uninit::{initialized, run};
+use testkit::{raw_git, RawGitOpts};
 use wuji_api::GitRepo;
 
 #[test]
@@ -39,7 +40,7 @@ fn global_hooks_path_keeps_shared_hooks() {
     let hooks = home.join("shared-hooks");
     fs::create_dir_all(&hooks).unwrap();
     let global = home.join("gitconfig");
-    fs::write(&global, format!("[core]\n hooksPath = {}\n", hooks.display())).unwrap();
+    raw_git(&home, &["config", "--file", global.to_str().unwrap(), "core.hooksPath", hooks.to_str().unwrap()], &RawGitOpts::default());
     let names = ["pre-push", "reference-transaction"];
     for name in names { fs::copy(f.common.join("hooks").join(name), hooks.join(name)).unwrap(); }
     let before = names.map(|name| fs::read(hooks.join(name)).unwrap());

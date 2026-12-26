@@ -12,7 +12,11 @@ fn run_row(name: &str) {
     let shared = home.path.join("shared-hooks");
     fs::create_dir(&shared).unwrap();
     let value = if name == "relative-global" { "myhooks" } else { shared.to_str().unwrap() };
-    fs::write(&config, format!("[core]\n\thooksPath = {value}\n")).unwrap();
+    raw_git(
+        &home.path,
+        &["config", "--file", config.to_str().unwrap(), "core.hooksPath", value],
+        &RawGitOpts::default(),
+    );
     let mut child = test_child("land_restore::guard_hooks_path_shared::shared_hooks_worker").unwrap();
     child.env("HOME", &home.path)
         .env("GIT_CONFIG_NOSYSTEM", "1")

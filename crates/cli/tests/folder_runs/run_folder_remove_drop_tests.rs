@@ -21,7 +21,7 @@ fn drop_case(unsaved: bool, gone: bool, flag_first: bool) {
     let args = if flag_first { ["folder", "remove", "--drop", path] } else { ["folder", "remove", path, "--drop"] };
     let out = f.run(&f.repo.path, &args);
     let report = json::check(out, "folder", 0, "dropped");
-    let listed = f.git.repo().canonicalize().unwrap().join("request-folder");
+    let listed = wuji_types::git_path(&f.git.repo().canonicalize().unwrap()).join("request-folder");
     assert_eq!(report.text("path"), listed.to_str().unwrap());
     assert_eq!(report.text("zone"), "core");
     assert_eq!(report.text("request"), "task");

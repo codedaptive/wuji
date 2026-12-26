@@ -183,7 +183,7 @@ fn sweep_leaves_a_folder_it_cannot_read_and_names_it_unreadable() {
     use crate::json::Value;
 
     let w = World::new();
-    let folder = fs::canonicalize(&w.s.f.request).unwrap();
+    let folder = wuji_types::git_path(&fs::canonicalize(&w.s.f.request).unwrap());
     write(&folder, "target/out", b"kept build");
     let before = observe(&w);
     let denied = DeniedAccess::new(&folder);
@@ -213,7 +213,6 @@ fn sweep_leaves_a_folder_it_cannot_read_and_names_it_unreadable() {
 
 struct SweepRequest { path: PathBuf, listed: PathBuf, admin: PathBuf, branch: String, snapshot: String }
 
-/// A request at its zone's exact tip is already joined; a real snapshot ref makes its deletion observable.
 fn sweep_request(w: &World, name: &str, parent: &Path) -> SweepRequest {
     let path = parent.join(format!("sweep-{name}"));
     app(w, &["folder", "request", "core", name, path.to_str().unwrap(), "--paths", "src", "sub"], 0, "made");
@@ -221,7 +220,7 @@ fn sweep_request(w: &World, name: &str, parent: &Path) -> SweepRequest {
     let snapshot = format!("refs/wuji/snap/core/{name}");
     assert_eq!(ref_at(w, &branch), ref_at(w, "refs/heads/zone/core"));
     raw(&w.s.f.git, &["update-ref", &snapshot, w.s.f.base.as_str()]);
-    let listed = fs::canonicalize(&path).unwrap();
+    let listed = wuji_types::git_path(&fs::canonicalize(&path).unwrap());
     let admin = w.s.f.git.git_dir(&path).unwrap();
     SweepRequest { path, listed, admin, branch, snapshot }
 }

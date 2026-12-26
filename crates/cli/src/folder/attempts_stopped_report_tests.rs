@@ -4,6 +4,7 @@ use std::path::Path;
 use wuji_types::{AttemptsStopped, FolderError, GitError, LockError, LockRecord, RecordError};
 
 use super::attempts_stopped_report;
+use super::failed_checkout_for_tests::failed_checkout;
 use verbs::report::{ExitCode, OutValue, Report};
 
 #[test]
@@ -27,7 +28,7 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
     let two = "made 2 of 3 attempt folders under /work/tries before the stop; they stand";
     let three = "made 3 of 3 attempt folders under /work/tries before the stop; they stand";
     let fault = "the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault";
-    let first = "the attempt folder /work/tries/try-1 was made, but its checkout failed: /work/tries/try-1: the folder was removed before this run's checkout; nothing changed";
+    let first = failed_checkout(1, "/work/tries/try-1: the folder was removed before this run's checkout; nothing changed");
     let gone = "nothing to do: the folder is gone; ccwuji disk lists the folders that stand";
     let rows = [
         (
@@ -37,13 +38,13 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
                 checkouts: vec![(1, removed("/work/tries/try-1"))],
                 made: 1,
             },
-            vec![one, first, fault],
+            vec![one.into(), first.clone(), fault.into()],
             ExitCode::Failure, "failed", None,"report this line", vec![("made".into(), OutValue::Number(1))],
         ),
         (
             "bad refusal without checkouts",
             AttemptsStopped { refusal: Some(bad_name()), checkouts: vec![], made: 0 },
-            vec!["the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault; nothing ran"],
+            vec!["the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault; nothing ran".into()],
             ExitCode::Failure, "failed", None,"report this line; nothing changed", vec![],
         ),
         (
@@ -57,9 +58,9 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
                 made: 2,
             },
             vec![
-                two,
-                "the attempt folder /work/tries/try-1 was made, but its checkout failed: zone branch zone/core does not exist",
-                "the attempt folder /work/tries/try-2 was made, but its checkout failed: request branch req/core/task does not exist",
+                two.into(),
+                failed_checkout(1, "zone branch zone/core does not exist"),
+                failed_checkout(2, "request branch req/core/task does not exist"),
             ],
             ExitCode::Refused, "refused", Some("the zone's coordinator"),
             "ccwuji folder zone <zone> <path> --start <commit> --actor <name>, then repeat",
@@ -73,30 +74,30 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
                 made: 2,
             },
             vec![
-                two,
-                "the attempt folder /work/tries/try-2 was made, but its checkout failed: the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault",
-                "request branch req/core/task does not exist",
+                two.into(),
+                failed_checkout(2, "the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault"),
+                "request branch req/core/task does not exist".into(),
             ],
             ExitCode::Failure, "failed", None,"report this line", vec![("made".into(), OutValue::Number(2))],
         ),
         (
             "bad refusal after clean made folders",
             AttemptsStopped { refusal: Some(bad_name()), checkouts: vec![], made: 2 },
-            vec![two, fault],
+            vec![two.into(), fault.into()],
             ExitCode::Failure, "failed", None,"report this line", vec![("made".into(), OutValue::Number(2))],
         ),
         (
             "removed meanwhile after clean made folders",
             AttemptsStopped { refusal: Some(removed("/work/tries/try-3")), checkouts: vec![], made: 2 },
-            vec![two, "/work/tries/try-3: the folder was removed before this run's checkout"],
+            vec![two.into(), "/work/tries/try-3: the folder was removed before this run's checkout".into()],
             ExitCode::Refused, "folder-gone", None, gone, vec![("folder".into(), OutValue::Text("/work/tries/try-3".into())), ("made".into(), OutValue::Number(2))],
         ),
         (
             "no refusal, one failed checkout",
             AttemptsStopped { refusal: None, checkouts: vec![(2, removed("/work/tries/try-2"))], made: 3 },
             vec![
-                three,
-                "the attempt folder /work/tries/try-2 was made, but its checkout failed: /work/tries/try-2: the folder was removed before this run's checkout; nothing changed",
+                three.into(),
+                failed_checkout(2, "/work/tries/try-2: the folder was removed before this run's checkout; nothing changed"),
             ],
             ExitCode::Refused, "folder-gone", None, gone, vec![("folder".into(), OutValue::Text("/work/tries/try-2".into())), ("made".into(), OutValue::Number(3))],
         ),
@@ -111,8 +112,8 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
                 made: 3,
             },
             vec![
-                three,
-                "the attempt folder /work/tries/try-2 was made, but its checkout failed: /work/tries/try-2 was partly removed: git removed its worktree entry and left .git, build; its saved work is in its branch, but files git ignores or the snapshot leaves out are in no commit, and some may be left there",
+                three.into(),
+                failed_checkout(2, "/work/tries/try-2 was partly removed: git removed its worktree entry and left .git, build; its saved work is in its branch, but files git ignores or the snapshot leaves out are in no commit, and some may be left there"),
             ],
             ExitCode::Failure, "failed", Some("whoever holds files in /work/tries/try-2 open, or may delete them"),
             "copy out of /work/tries/try-2 any file you still need, then delete it by hand (git no longer lists it as a worktree) and run ccwuji sweep",
@@ -126,8 +127,8 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
                 made: 1,
             },
             vec![
-                one,
-                "the attempt folder /work/tries/try-1 was made, but its checkout failed: folders lock: /work/folder.lock is held by pid 17 on host host for op op1 since 42 (unix seconds); wait for it to finish",
+                one.into(),
+                failed_checkout(1, "folders lock: /work/folder.lock is held by pid 17 on host host for op op1 since 42 (unix seconds); wait for it to finish"),
             ],
             ExitCode::Busy, "busy", Some("pid 17 on host"), "repeat the same command later",
             vec![
@@ -142,9 +143,9 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
             "no refusal, held lock before a bad name checkout",
             AttemptsStopped { refusal: None, checkouts: vec![(1, held()), (3, bad_name())], made: 3 },
             vec![
-                three,
-                "the attempt folder /work/tries/try-1 was made, but its checkout failed: folders lock: /work/folder.lock is held by pid 17 on host host for op op1 since 42 (unix seconds); wait for it to finish",
-                "the attempt folder /work/tries/try-3 was made, but its checkout failed: the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault",
+                three.into(),
+                failed_checkout(1, "folders lock: /work/folder.lock is held by pid 17 on host host for op op1 since 42 (unix seconds); wait for it to finish"),
+                failed_checkout(3, "the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault"),
             ],
             ExitCode::Failure, "failed", None, "report this line", vec![("made".into(), OutValue::Number(3))],
         ),
@@ -152,8 +153,8 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
             "held lock refusal after a clean made folder",
             AttemptsStopped { refusal: Some(held()), checkouts: vec![], made: 1 },
             vec![
-                one,
-                "the lock /work/folder.lock is held by pid 17 on host for op op1 since 42 (unix seconds)",
+                one.into(),
+                "the lock /work/folder.lock is held by pid 17 on host for op op1 since 42 (unix seconds)".into(),
             ],
             ExitCode::Busy, "busy", Some("pid 17 on host"), "repeat the same command later",
             vec![
@@ -168,9 +169,9 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
             "held lock refusal before a bad name checkout",
             AttemptsStopped { refusal: Some(held()), checkouts: vec![(1, bad_name())], made: 1 },
             vec![
-                one,
-                "the attempt folder /work/tries/try-1 was made, but its checkout failed: the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault",
-                "the lock /work/folder.lock is held by pid 17 on host for op op1 since 42 (unix seconds)",
+                one.into(),
+                failed_checkout(1, "the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault"),
+                "the lock /work/folder.lock is held by pid 17 on host for op op1 since 42 (unix seconds)".into(),
             ],
             ExitCode::Failure, "failed", None, "report this line", vec![("made".into(), OutValue::Number(1))],
         ),
@@ -178,16 +179,16 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
             "bad name refusal over a held lock checkout",
             AttemptsStopped { refusal: Some(bad_name()), checkouts: vec![(1, held())], made: 1 },
             vec![
-                one,
-                "the attempt folder /work/tries/try-1 was made, but its checkout failed: folders lock: /work/folder.lock is held by pid 17 on host host for op op1 since 42 (unix seconds); wait for it to finish",
-                fault,
+                one.into(),
+                failed_checkout(1, "folders lock: /work/folder.lock is held by pid 17 on host host for op op1 since 42 (unix seconds); wait for it to finish"),
+                fault.into(),
             ],
             ExitCode::Failure, "failed", None, "report this line", vec![("made".into(), OutValue::Number(1))],
         ),
         (
             "no refusal, io checkout",
             AttemptsStopped { refusal: None, checkouts: vec![(1, io())], made: 1 },
-            vec![one, "the attempt folder /work/tries/try-1 was made, but its checkout failed: /work/tries/try-1: checkout unavailable"],
+            vec![one.into(), failed_checkout(1, "/work/tries/try-1: checkout unavailable")],
             ExitCode::Failure, "failed", None, "repeat the same command",
             vec![("made".into(), OutValue::Number(1))],
         ),
@@ -200,7 +201,7 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
                 }))],
                 made: 1,
             },
-            vec![one, "the attempt folder /work/tries/try-1 was made, but its checkout failed: git checkout: exit code 1: checkout failed"],
+            vec![one.into(), failed_checkout(1, "git checkout: exit code 1: checkout failed")],
             ExitCode::Failure, "failed", None, "repeat the same command",
             vec![("made".into(), OutValue::Number(1))],
         ),
@@ -211,14 +212,14 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
                 checkouts: vec![(1, FolderError::StepRefused { why: "path in the way".into() })],
                 made: 1,
             },
-            vec![one, "the attempt folder /work/tries/try-1 was made, but its checkout failed: refused by its step: path in the way"],
+            vec![one.into(), failed_checkout(1, "refused by its step: path in the way")],
             ExitCode::Failure, "failed", None, "move what the step names out of the way, then repeat the same command",
             vec![("made".into(), OutValue::Number(1))],
         ),
         (
             "no refusal, record checkout",
             AttemptsStopped { refusal: None, checkouts: vec![(2, record())], made: 2 },
-            vec![two, "the attempt folder /work/tries/try-2 was made, but its checkout failed: /work/tries/try-2: the folder record is not one Wuji writes: invalid record"],
+            vec![two.into(), failed_checkout(2, "/work/tries/try-2: the folder record is not one Wuji writes: invalid record")],
             ExitCode::Refused, "refused", None,
             "make the folder again at another path with ccwuji folder zone <zone> <path> --actor <name> or ccwuji folder request <zone> <request> <path> --paths <path>... --actor <name>",
             vec![("made".into(), OutValue::Number(2))],
@@ -227,9 +228,9 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
             "no refusal, io before record checkout",
             AttemptsStopped { refusal: None, checkouts: vec![(1, io()), (2, record())], made: 2 },
             vec![
-                two,
-                "the attempt folder /work/tries/try-1 was made, but its checkout failed: /work/tries/try-1: checkout unavailable",
-                "the attempt folder /work/tries/try-2 was made, but its checkout failed: /work/tries/try-2: the folder record is not one Wuji writes: invalid record",
+                two.into(),
+                failed_checkout(1, "/work/tries/try-1: checkout unavailable"),
+                failed_checkout(2, "/work/tries/try-2: the folder record is not one Wuji writes: invalid record"),
             ],
             ExitCode::Failure, "failed", None, "repeat the same command",
             vec![("made".into(), OutValue::Number(2))],
@@ -242,8 +243,8 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
                 made: 3,
             },
             vec![
-                three, first,
-                "the attempt folder /work/tries/try-3 was made, but its checkout failed: the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault",
+                three.into(), first,
+                failed_checkout(3, "the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault"),
             ],
             ExitCode::Failure, "failed", None,"report this line", vec![("made".into(), OutValue::Number(3))],
         ),
@@ -255,7 +256,7 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
             verb: "folder".into(),
             exit,
             outcome: outcome.into(),
-            lines: lines.into_iter().map(str::to_string).collect(),
+            lines,
             owner: owner.map(str::to_string),
             next: next.into(),
             fields,

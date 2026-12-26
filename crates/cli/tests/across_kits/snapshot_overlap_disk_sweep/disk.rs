@@ -190,8 +190,8 @@ fn plain_disk(w: &World, exit: i32) -> String {
 }
 
 fn bare_path(path: &Path) -> PathBuf {
-    let listed = fs::canonicalize(path).unwrap();
-    let bare = |text: &str| text.chars().all(|c| c.is_ascii_alphanumeric() || "-_./,:@=+%".contains(c));
+    let listed = wuji_types::git_path(&fs::canonicalize(path).unwrap());
+    let bare = |text: &str| text.replace('\\', "/").chars().all(|c| c.is_ascii_alphanumeric() || "-_./,:@=+%".contains(c));
     assert!(listed.to_str().is_some_and(bare), "this test needs a path a shell prints bare: {}", listed.display());
     listed
 }
@@ -210,13 +210,20 @@ fn assert_skipped(w: &World, folder: &Path, presence: &str, why: Option<&str>, l
     let plain = plain_disk(w, 0);
     let report = app(w, &["disk"], 0, "measured");
     let next = "the step on each skipped folder's line";
-    for text in measured.iter().map(String::as_str).chain([line]) {
+    let path = folder.display().to_string();
+    let plain_line = if path.contains('\\') {
+        line.replace(step, &step.replace(&path, &format!("'{path}'")))
+    } else {
+        line.to_string()
+    };
+    for text in measured.iter().map(String::as_str).chain([plain_line.as_str()]) {
         assert!(plain.lines().any(|s| s == text), "missing {text}: {plain}");
+    }
+    for text in measured.iter().map(String::as_str).chain([line]) {
         assert!(report.strings("lines").iter().any(|s| s == text), "missing {text}: {report:?}");
     }
     assert_eq!(report.text("next"), next);
     assert!(plain.ends_with(&format!("\nnext: {next}\n")), "{plain}");
-    let path = folder.display().to_string();
     let entry = Value::Object(vec![
         ("path".into(), Value::Text(path.clone())),
         ("presence".into(), Value::Text(presence.into())),

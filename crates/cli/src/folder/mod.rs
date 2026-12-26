@@ -126,6 +126,8 @@ mod dropped_object_tests;
 #[cfg(test)]
 mod dropped_report_tests;
 #[cfg(test)]
+mod failed_checkout_for_tests;
+#[cfg(test)]
 mod first_unknown_zone_tests;
 #[cfg(test)]
 mod folder_error_text_tests;

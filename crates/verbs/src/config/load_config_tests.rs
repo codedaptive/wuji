@@ -1,6 +1,6 @@
 // codechi:test zut
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use system_memory::{Memory, Method};
 use wuji_api::FileSystem;
@@ -10,10 +10,14 @@ use crate::report::{ExitCode, Report};
 
 const CONFIG: &[u8] = br#"{"origin_branch":"main","integration_branch":"integration","remote":"origin","zones":{"a":{"paths":["x"]}},"root_files":[],"build_dirs":["target"],"cap_bytes":10,"floor_bytes":0,"formatter":null}"#;
 
+fn config_file() -> PathBuf {
+    Path::new("/r/.git").join("wuji").join("config.json")
+}
+
 #[test]
 fn load_config_adds_merge_pairs() {
     let fs = Memory::new();
-    fs.write_whole(Path::new("/r/.git/wuji/config.json"), CONFIG).unwrap();
+    fs.write_whole(&config_file(), CONFIG).unwrap();
     let config = load_config(
         &fs, "join", Path::new("/r/.git"), Path::new("/r/merge.toml"),
         Some(Ok(vec![("jobs.toml".into(), "job".into())])), None,
@@ -24,7 +28,7 @@ fn load_config_adds_merge_pairs() {
 #[test]
 fn load_config_takes_the_defaults_only_without_a_config_file() {
     let written = Memory::new();
-    written.write_whole(Path::new("/r/.git/wuji/config.json"), CONFIG).unwrap();
+    written.write_whole(&config_file(), CONFIG).unwrap();
     for (case, fs, origin, cap_bytes) in [
         ("no file", Memory::new(), None, 5_242_880),
         ("file", written, Some("main".to_string()), 10),
@@ -47,7 +51,7 @@ fn load_config_reports_missing_config() {
     let result = load_config(&Memory::new(), "join", Path::new("/r/.git"), Path::new("/r/merge.toml"), None, None);
     assert_eq!(result, Err(Report {
         verb: "join".into(), exit: ExitCode::Usage, outcome: "no-config".into(),
-        lines: vec!["there is no Wuji config at /r/.git/wuji/config.json".into(), "nothing ran".into()],
+        lines: vec![format!("there is no Wuji config at {}", config_file().display()), "nothing ran".into()],
         owner: Some("whoever sets up Wuji in this repository".into()), next: "ccwuji init".into(), fields: vec![],
     }));
 }
@@ -59,16 +63,16 @@ fn load_config_reports_read_failure() {
     let result = load_config(&fs, "join", Path::new("/r/.git"), Path::new("/r/merge.toml"), None, None);
     assert_eq!(result, Err(Report {
         verb: "join".into(), exit: ExitCode::Usage, outcome: "bad-config".into(),
-        lines: vec!["cannot read /r/.git/wuji/config.json: denied".into(), "nothing changed".into()],
+        lines: vec![format!("cannot read {}: denied", config_file().display()), "nothing changed".into()],
         owner: Some("whoever sets up Wuji in this repository".into()),
-        next: "fix or remove /r/.git/wuji/config.json, then repeat the same command".into(), fields: vec![],
+        next: format!("fix or remove {}, then repeat the same command", config_file().display()), fields: vec![],
     }));
 }
 
 #[test]
 fn load_config_reports_merge_failure() {
     let fs = Memory::new();
-    fs.write_whole(Path::new("/r/.git/wuji/config.json"), CONFIG).unwrap();
+    fs.write_whole(&config_file(), CONFIG).unwrap();
     let result = load_config(
         &fs, "join", Path::new("/r/.git"), Path::new("/r/merge.toml"), Some(Err("boom".into())), None,
     );

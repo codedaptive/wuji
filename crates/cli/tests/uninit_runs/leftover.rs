@@ -7,7 +7,7 @@ use wuji_api::GitRepo;
 #[test]
 fn a_stray_file_in_the_locks_folder_is_named_and_uninit_fails() {
     let f = initialized();
-    let stray = f.common.join("wuji/locks/stray.txt");
+    let stray = f.common.join("wuji").join("locks").join("stray.txt");
     fs::create_dir_all(stray.parent().unwrap()).unwrap();
     fs::write(&stray, b"stray").unwrap();
     let report = run(&f, f.git.repo(), &["uninit"], "uninit", 5, "failed");
@@ -23,7 +23,7 @@ fn a_stray_file_in_the_locks_folder_is_named_and_uninit_fails() {
 #[test]
 fn a_live_holder_lock_is_busy_and_the_state_is_kept() {
     let f = initialized();
-    let lock = f.common.join("wuji/locks/folder-ghost.lock");
+    let lock = f.common.join("wuji").join("locks").join("folder-ghost.lock");
     fs::create_dir_all(lock.parent().unwrap()).unwrap();
     fs::write(&lock, format!("pid={}\nhost={}\nkey=ghost\nsince=0\n", std::process::id(), oplog_files::host_name().unwrap())).unwrap();
     let report = run(&f, f.git.repo(), &["uninit"], "uninit", 4, "busy");
