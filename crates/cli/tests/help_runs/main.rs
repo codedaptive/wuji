@@ -7,6 +7,7 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
 
 static NEXT_DIR: AtomicUsize = AtomicUsize::new(0);
 
@@ -89,6 +90,51 @@ fn json_help(output: Output, form: &[&str]) {
     assert!(usage.is_some_and(|forms| forms.iter().any(|line| line.starts_with(&usage_prefix(form)))), "entry: {fields:?}");
 }
 
+enum Expect<'a> {
+    Plain(&'a [&'a str]),
+    Json(&'a [&'a str]),
+    NotUtf8,
+}
+
+struct Row<'a> {
+    name: String,
+    args: Vec<OsString>,
+    expect: Expect<'a>,
+}
+
+fn check_row(row: &Row) {
+    let output = run(&row.args);
+    match row.expect {
+        Expect::Plain(form) => plain_help(output, form),
+        Expect::Json(form) => json_help(output, form),
+        Expect::NotUtf8 => {
+            let report = json::check(output, "", 2, "usage");
+            assert!(report.lines().contains("is not UTF-8"));
+        }
+    }
+}
+
+fn run_rows(rows: &[Row]) -> Vec<String> {
+    let next = AtomicUsize::new(0);
+    let failures = Mutex::new(Vec::new());
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(4, |workers| workers.get()) {
+            scope.spawn(|| {
+                while let Some(row) = rows.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    if let Err(error) = std::panic::catch_unwind(|| check_row(row)) {
+                        let reason = error.downcast_ref::<String>().map(String::as_str)
+                            .or_else(|| error.downcast_ref::<&str>().copied()).unwrap_or("unknown panic");
+                        failures.lock().unwrap().push(format!("{}: {reason}", row.name));
+                    }
+                }
+            });
+        }
+    });
+    let mut failures = failures.into_inner().unwrap();
+    failures.sort();
+    failures
+}
+
 #[test]
 fn help_precedes_every_other_check() {
     let report = json::check(run(&words(&["--json", "nosuch"])), "nosuch", 2, "usage");
@@ -101,51 +147,32 @@ fn help_precedes_every_other_check() {
         vec!["folder", "narrow"], vec!["guard", "install"], vec!["guard", "status"],
         vec!["evidence", "add"], vec!["evidence", "list"],
     ]);
-    let mut failures = Vec::new();
-    let mut count = 0;
-    for form in forms {
+    let mut rows = Vec::new();
+    for form in &forms {
         for flag in ["--help", "-h"] {
             for extra in [&[][..], &["--actor", "someone"], &["--key", "k1"], &["--actor=someone"], &["--json"]] {
-                let mut args = words(&form);
+                let mut args = words(form);
                 args.extend(words(extra));
                 args.push(flag.into());
-                let name = format!("{} {} {flag}", form.join(" "), extra.join(" "));
-                count += 1;
-                let result = std::panic::catch_unwind(|| {
-                    let output = run(&args);
-                    if extra.contains(&"--json") { json_help(output, &form); }
-                    else { plain_help(output, &form); }
+                rows.push(Row {
+                    name: format!("{} {} {flag}", form.join(" "), extra.join(" ")),
+                    args,
+                    expect: if extra.contains(&"--json") { Expect::Json(form) } else { Expect::Plain(form) },
                 });
-                if let Err(error) = result {
-                    let reason = error.downcast_ref::<String>().map(String::as_str)
-                        .or_else(|| error.downcast_ref::<&str>().copied()).unwrap_or("unknown panic");
-                    failures.push(format!("{name}: {reason}"));
-                }
             }
         }
     }
     let invalid = invalid();
-    for (name, args, help) in [
-        ("disk <non-UTF-8> --help", vec![OsString::from("disk"), invalid.clone(), "--help".into()], true),
-        ("save -h <non-UTF-8>", vec![OsString::from("save"), "-h".into(), invalid.clone()], true),
-        ("disk <non-UTF-8> without help", vec![OsString::from("--json"), "disk".into(), invalid.clone()], false),
-        ("help <non-UTF-8>", vec![OsString::from("--json"), "help".into(), invalid.clone()], false),
-        ("--actor <non-UTF-8> help", vec![OsString::from("--json"), "--actor".into(), invalid.clone(), "help".into()], false),
+    for (name, args, expect) in [
+        ("disk <non-UTF-8> --help", vec![OsString::from("disk"), invalid.clone(), "--help".into()], Expect::Plain(&["disk"])),
+        ("save -h <non-UTF-8>", vec![OsString::from("save"), "-h".into(), invalid.clone()], Expect::Plain(&["save"])),
+        ("disk <non-UTF-8> without help", vec![OsString::from("--json"), "disk".into(), invalid.clone()], Expect::NotUtf8),
+        ("help <non-UTF-8>", vec![OsString::from("--json"), "help".into(), invalid.clone()], Expect::NotUtf8),
+        ("--actor <non-UTF-8> help", vec![OsString::from("--json"), "--actor".into(), invalid.clone(), "help".into()], Expect::NotUtf8),
     ] {
-        count += 1;
-        let result = std::panic::catch_unwind(|| {
-            let output = run(&args);
-            if help { plain_help(output, &[if name.starts_with("disk") { "disk" } else { "save" }]); }
-            else {
-                let report = json::check(output, "", 2, "usage");
-                assert!(report.lines().contains("is not UTF-8"));
-            }
-        });
-        if let Err(error) = result {
-            let reason = error.downcast_ref::<String>().map(String::as_str)
-                .or_else(|| error.downcast_ref::<&str>().copied()).unwrap_or("unknown panic");
-            failures.push(format!("{name}: {reason}"));
-        }
+        rows.push(Row { name: name.to_string(), args, expect });
     }
+    let failures = run_rows(&rows);
+    let count = rows.len();
     assert!(failures.is_empty(), "{} of {count} rows failed:\n{}", failures.len(), failures.join("\n"));
 }

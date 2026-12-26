@@ -1,14 +1,14 @@
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, time::Duration};
 use wuji_system::System;
-use crate::support::{Config, OwnDir, ZoneConfig, with_op_log, write_fixture_rule, CHILD_ENV};
+use crate::{set_aside_shape::SetAsideShape, support::{fixture_template, Config, OwnDir, RepoDir, ZoneConfig, with_op_log, write_fixture_rule, CHILD_ENV}};
 use folders::FolderSetup;
 use gitio::Git;
-use testkit::{raw_git, RawGitOpts, TestRepo};
+use testkit::{raw_git, RawGitOpts};
 use wuji_api::{GitRepo, LogOps};
 use wuji_types::SweepEstimate;
 
 pub struct Fixture {
-    pub repo: TestRepo,
+    pub repo: RepoDir,
     pub tmp: OwnDir,
     pub git: Git,
     pub common: PathBuf,
@@ -18,11 +18,11 @@ pub struct Fixture {
 
 impl Fixture {
     pub fn new(receipts: bool) -> Self {
-        Self::with_cap(receipts, wuji_types::DEFAULT_SIZE_CAP)
+        if receipts { fixture_template::<SetAsideShape<true>>() } else { fixture_template::<SetAsideShape<false>>() }
     }
 
     pub fn with_cap(receipts: bool, cap_bytes: u64) -> Self {
-        let repo = TestRepo::new().unwrap();
+        let repo = RepoDir::test();
         let tmp = OwnDir::new();
         fs::create_dir_all(repo.path.join("src/build")).unwrap();
         fs::write(repo.path.join("src/file"), "base\n").unwrap();

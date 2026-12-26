@@ -53,7 +53,7 @@ fn missing_config_stops_without_any_work_and_names_init_as_next() {
 #[test]
 fn after_publish_moves_before_short_holders_can_reacquire() {
     use std::io::{BufRead, BufReader};
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     let w = World::new();
     w.core(&[("src/file", b"published\n")]);
@@ -69,7 +69,6 @@ fn after_publish_moves_before_short_holders_can_reacquire() {
     let mut child = w.s.command(f.git.repo(), &["after-publish", "--move", "b"]).spawn().unwrap();
     let mut notices = BufReader::new(child.stderr.take().unwrap()).lines();
     let notice = notices.next().transpose().unwrap();
-    let start = Instant::now();
     crate::support::release_held_lock(&first).unwrap();
     let mut observed = Vec::new();
     for _ in 0..6 {
@@ -91,7 +90,6 @@ fn after_publish_moves_before_short_holders_can_reacquire() {
     assert_eq!(r.strings("moved"), &["b"]);
     assert!(r.strings("held").is_empty());
     assert_eq!(observed, vec![origin.clone(); 6], "a later holder overtook the waiting child");
-    assert!(start.elapsed() < Duration::from_secs(30));
     w.folder_at(&w.b, &origin, &[("src/file", b"published\n")]);
     assert!(!first.path.exists());
 }

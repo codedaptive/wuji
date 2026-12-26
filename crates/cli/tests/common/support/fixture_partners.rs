@@ -1,24 +1,25 @@
-use super::{oid, raw, stdin, write, write_fixture_config, Config, OwnDir, ZoneConfig, CHILD_ENV, REQUEST, ZONE};
+use super::{fixture_template, oid, raw, stdin, write, write_fixture_config, Config, OwnDir, PartnersShape, RepoDir, ZoneConfig, CHILD_ENV, REQUEST, ZONE};
 use gitio::Git;
 use std::{collections::BTreeMap, path::Path, process::{Command, Output, Stdio}};
-use testkit::{raw_git, RawGitOpts, TestRepo};
+use testkit::{raw_git, RawGitOpts};
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::Oid;
 
 pub struct Partners {
-    pub repo: TestRepo,
+    pub repo: RepoDir,
     pub git: Git,
     pub base: Oid,
     pub web: Oid,
     pub request: std::path::PathBuf,
-    /// The children's TMPDIR, TMP and TEMP: a throwaway folder outside `repo`, so what they leave there never shows
-    /// in its status.
     pub tmp: OwnDir,
 }
 
 impl Partners {
     pub fn new() -> Self {
-        let repo = TestRepo::new().unwrap();
+        fixture_template::<PartnersShape>()
+    }
+    pub(super) fn fresh() -> Self {
+        let repo = RepoDir::test();
         let git = Git::new(&repo.path);
         write(&repo.path, "Cargo.toml", b"[workspace]\n");
         write(&repo.path, "src/core/c.txt", b"core base\n");

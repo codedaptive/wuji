@@ -1,5 +1,5 @@
-//! Owned real CLI/Folders/Join/Land/Oplog setup. Reuses the existing isolated Git/process fixture, never a team repo.
-use crate::{json::{check, Report}, bisect_backup::fixture::{Harness, NO_RECEIPTS, REQUIRE_NONE}, support::{raw, with_land_log, with_store, write}};
+use super::world_shape::WorldShape;
+use crate::{json::{check, Report}, bisect_backup::fixture::{Harness, NO_RECEIPTS, REQUIRE_NONE}, support::{fixture_template, raw, with_land_log, with_store, write}};
 use gitio::Git;
 use std::{fs, path::{Path, PathBuf}};
 use wuji_api::{GitFolder, GitObjects, GitRefs};
@@ -9,10 +9,10 @@ use wuji_types::{BatchLandAnswer, Oid, Person, PublishAnswer, Squash, ZoneReques
 pub struct World { pub s: Harness, pub b: PathBuf }
 impl World {
     pub fn new() -> Self {
-        let f = crate::support::fixture_template("world", Self::fresh);
+        let f = fixture_template::<WorldShape>();
         Self { b: f.root.join("zone-b"), s: Harness::open(f) }
     }
-    fn fresh() -> crate::support::Fixture {
+    pub(super) fn fresh() -> crate::support::Fixture {
         let s = Harness::open(Harness::fresh());
         let mut config = s.f.init_args.clone();
         config.zones.insert("b".into(), crate::support::ZoneConfig { paths: vec!["src".into(), "sub".into()] });

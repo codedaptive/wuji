@@ -17,6 +17,7 @@ mod run_folder_remove_drop_tests;
 mod wait_line_tests;
 mod drop_partner_of_tests;
 mod set_aside_support;
+mod set_aside_shape;
 mod set_aside_remove_tests;
 mod set_aside_attempts_tests;
 mod set_aside_keep_move_tests;

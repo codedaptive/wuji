@@ -6,7 +6,7 @@ use verbs::lock::locked_act;
 use verbs::opkey::op_key;
 use verbs::report::{failure_report, Report};
 use wuji_api::GitRepo;
-use wuji_types::{is_evidence_name, EvidenceEntry, EvidenceError, EvidenceRecord, LockName, Oid, RecordEvidenceAnswer};
+use wuji_types::{is_evidence_detail, is_evidence_name, EvidenceEntry, EvidenceError, EvidenceRecord, LockName, Oid, RecordEvidenceAnswer};
 
 use super::{evidence_add_report, evidence_error_report, read_evidence_file, resolve_evidence_target, EvidenceAddWords};
 use crate::lock::{wait_notice, FOLDERS_WAIT_DEFAULT};
@@ -26,7 +26,7 @@ pub fn run_evidence_add(context: &ShellContext, cwd: &Path, words: &EvidenceAddW
     if !is_evidence_name(&words.name) {
         return evidence_error_report(&EvidenceError::BadName { name: words.name.clone() });
     }
-    if detail.contains(['\n', '\r']) {
+    if !is_evidence_detail(detail) {
         return evidence_error_report(&EvidenceError::BadDetail { detail: detail.to_string() });
     }
     let git = Git::new(cwd);

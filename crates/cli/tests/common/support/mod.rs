@@ -1,5 +1,3 @@
-use wuji_system::System;
-use crate::json::{check, Report};
 mod hook_script;
 #[cfg(unix)]
 mod write_vanish_shim;
@@ -11,30 +9,35 @@ mod signing_config;
 #[cfg(unix)]
 #[allow(unused_imports)]
 pub use signing_config::signing_config;
-// Only the hook tests' targets call it (across_kits, folder_runs, land_runs, save_join_runs); the other targets that
-// share this module (guard_runs, log_restore_runs, rename_runs, resolve_runs, status_need_runs, validation) do not.
 #[allow(unused_imports)]
 pub use hook_script::write_hook;
 mod fixture_config;
 pub mod fixture_partners;
 mod fixture_formatter;
 mod fixture_plain;
+mod fixture_copied;
 mod fixture_template;
 pub use fixture_template::fixture_template;
+mod shape;
+pub use shape::Shape;
+mod main_shape;
+use main_shape::MainShape;
+mod plain_shape;
+use plain_shape::PlainShape;
+mod partners_shape;
+use partners_shape::PartnersShape;
+mod repo_dir;
+pub use repo_dir::RepoDir;
 mod fixture_zone;
 mod child_env;
 pub use child_env::CHILD_ENV;
 mod folder_usage;
-// Only folder_runs and guard_runs (guard_path.rs) assert it; the other targets that share this module do not.
 #[allow(unused_imports)]
 pub use folder_usage::FOLDER_USAGE;
 mod git_words;
 #[allow(unused_imports)]
 pub use git_words::GIT_WORDS;
 mod pass_testkit_real_git;
-// The kill-shim tests' targets call it (folder_runs, log_restore_runs, status_need_runs, across_kits); the other
-// targets that share this module (guard_runs, land_runs, rename_runs, resolve_runs, save_join_runs, validation) do
-// not.
 #[allow(unused_imports)]
 pub use pass_testkit_real_git::pass_testkit_real_git;
 mod set_identity;
@@ -59,167 +62,43 @@ pub use fixture_config::FixtureConfig as Config;
 pub use fixture_formatter::FixtureFormatter as FormatterConfig;
 pub use fixture_zone::FixtureZone as ZoneConfig;
 pub use write_fixture_config::write_fixture_config;
-// Only guard_runs (guard_evidence.rs) and land_runs (land_flow/fixture.rs) call it directly; the other targets that
-// share this module (across_kits, folder_runs, log_restore_runs, rename_runs, resolve_runs, save_join_runs,
-// status_need_runs, validation) do not.
 #[allow(unused_imports)]
 pub use write_fixture_rule::write_fixture_rule;
-use folders::FolderSetup;
-use gitio::Git;
-use wuji_api::{GitRefs, GitRepo, LogOps};
-use wuji_types::{HeldLockError, LockName, Oid, SweepEstimate};
-use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, sync::atomic::{AtomicU64, Ordering}};
-use testkit::{raw_git, RawGitOpts};
-use std::time::Duration;
+mod fixture;
+#[allow(unused_imports)]
+pub use fixture::Fixture;
+mod main_repo;
+use main_repo::main_repo;
+mod main_config;
+use main_config::main_config;
+mod zone_paths;
+use zone_paths::zone_paths;
+mod configure_main;
+use configure_main::configure_main;
+mod setup;
+#[allow(unused_imports)]
+pub use setup::setup;
+mod raw;
+#[allow(unused_imports)]
+pub use raw::raw;
+mod oid;
+#[allow(unused_imports)]
+pub use oid::oid;
+mod write;
+#[allow(unused_imports)]
+pub use write::write;
+#[cfg(unix)]
+mod script;
+#[cfg(unix)]
+#[allow(unused_imports)]
+pub use script::script;
+mod own_dir;
+#[allow(unused_imports)]
+pub use own_dir::OwnDir;
+mod join_wait;
+#[allow(unused_imports)]
+pub use join_wait::join_wait;
 
 pub const REQUEST: &str = "refs/heads/req/core/task";
 pub const ZONE: &str = "refs/heads/zone/core";
 pub const SNAP: &str = "refs/wuji/snap/core/task";
-
-pub fn join_wait(common: &Path, seconds: u64) {
-    let path = common.join("wuji/config.json");
-    let text = fs::read_to_string(&path).unwrap();
-    assert!(!text.contains("\"join_wait_seconds\""));
-    fs::write(path, text.replacen('{', &format!("{{\"join_wait_seconds\":{seconds},"), 1)).unwrap();
-}
-
-pub struct Fixture {
-    pub root: PathBuf, pub git: Git, pub common: PathBuf, pub request: PathBuf, pub zone: PathBuf,
-    pub base: Oid, pub init_args: Config, _owned: OwnDir,
-    /// The children's TMPDIR, TMP and TEMP, outside the repository so ccvcslib's git-slots folder never lands in it.
-    pub tmp: OwnDir,
-}
-impl Fixture {
-    pub fn new() -> Self {
-        fixture_template("fixture", Self::fresh)
-    }
-    pub(crate) fn fresh() -> Self {
-        let (owned, git, base) = main_repo(); let root = owned.0.clone(); let common = git.common_dir().unwrap();
-        let request = root.join("request"); let zone = root.join("zone"); let paths = zone_paths();
-        with_op_log(&git, &common, |log| {
-            log.recover().unwrap();
-            folders::make_zone_folder_waiting(&setup(&git, &zone), log, "core", &paths, Some(&base), wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
-            log.recover().unwrap();
-            folders::make_request_folder_waiting(&setup(&git, &request), log, "core", "task", &paths, wuji_types::LockWait { bound: Duration::ZERO, notify: &|_, _| {} }).unwrap();
-        });
-        let init_args = configure_main(&git);
-        Self { root, git, common, request, zone, base, init_args, _owned: owned, tmp: OwnDir::new() }
-    }
-    pub fn command(&self, cwd: &Path, args: &[&str]) -> Command {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-        c.current_dir(cwd).env_clear().envs(CHILD_ENV)
-            .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.root).env("USERPROFILE", &self.root).env("TMPDIR", &self.tmp.0)
-            .env("TMP", &self.tmp.0).env("TEMP", &self.tmp.0)
-            .env("CODETEAM_SESSION", "harness").args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        c
-    }
-    pub fn app(&self, args: &[&str]) -> Output { self.command(&self.request, args).output().unwrap() }
-    pub fn report(&self, args: &[&str], verb: &str, exit: i32, outcome: &str) -> Report { check(self.app(args), verb, exit, outcome) }
-    pub fn configure(&self, config: &Config) { write_fixture_config(self.git.repo(), config).unwrap(); }
-    /// Read the binary's status; each caller pins the relevant public fields and keeps its raw-state oracle.
-    pub fn status(&self) -> Report { crate::json::read(self.app(&["--json", "status"]), "status", 0) }
-    pub fn last_move(&self) -> wuji_types::ValuedRecord {
-        with_store(&self.common, |store| oplog::read_valued_log_in(store).unwrap().records.into_iter().rev().find(|r| {
-            r.record.phase == wuji_types::OpPhase::Done && r.record.moves.iter().any(|m| m.refname == REQUEST)
-        }).expect("a real request move in this fixture"))
-    }
-    pub fn local(&self) -> Git { Git::new(self.request.clone()) }
-    pub fn head(&self) -> Oid { self.git.read_ref(REQUEST).unwrap().unwrap() }
-    pub fn records(&self) -> Vec<wuji_types::OpRecord> {
-        with_store(&self.common, |store| oplog::read_op_log_in(store).unwrap().records)
-    }
-    pub fn log(&self) -> Option<Vec<u8>> { fs::read(oplog_files::oplog_path(&self.common)).ok() }
-    pub fn lock_path(&self) -> PathBuf { self.common.join("wuji/locks/join-core.lock") }
-    pub fn write(&self, path: &str, bytes: &[u8]) { write(&self.request, path, bytes); }
-    pub fn blob(&self, object: &Oid, path: &str) -> Vec<u8> { raw(&self.git, &["show", &format!("{object}:{path}")]) }
-    pub fn save_topic(&self) -> Oid {
-        self.write("src/file", b"topic work\n"); self.report(&["--json", "save", "Save topic"], "save", 0, "saved"); self.head()
-    }
-    pub fn advance_zone(&self, conflict: bool) -> Oid {
-        let edits: &[(&str, &[u8])] = if conflict { &[("src/file", b"zone work\n")] } else { &[("src/upstream", b"upstream work\n")] };
-        let next = self.commit(&self.base, edits, "zone advanced\n");
-        raw(&self.git, &["update-ref", ZONE, next.as_str()]); next
-    }
-    pub fn commit(&self, parent: &Oid, edits: &[(&str, &[u8])], message: &str) -> Oid {
-        let repo = self.git.repo();
-        let index = RawGitOpts { env: vec![("GIT_INDEX_FILE".into(), self.common.join("validation-oracle-index").into())], ..Default::default() };
-        raw_git(repo, &["read-tree", parent.as_str()], &index);
-        for (path, bytes) in edits {
-            let id = oid(&raw_git(repo, &["hash-object", "-w", "--stdin"], &stdin(bytes)).stdout);
-            raw_git(repo, &["update-index", "--add", "--cacheinfo", "100644", id.as_str(), path], &index);
-        }
-        let tree = oid(&raw_git(repo, &["write-tree"], &index).stdout);
-        oid(&raw_git(repo, &["commit-tree", tree.as_str(), "-p", parent.as_str()], &stdin(message.as_bytes())).stdout)
-    }
-    pub fn pending_rebase(&self) -> (Oid, Oid, Oid) {
-        let old = self.save_topic(); let zone = self.advance_zone(false);
-        let answer = with_op_log(&self.git, &self.common, |log| log.with_lock(&LockName::Join("core".into()), "validation-setup-rebase", || {
-            log.recover().map_err(|stop| wuji_types::JoinRunError::Oplog(stop.error))?;
-            join::join_settling(
-                &self.git,
-                log,
-                &System,
-                &self.request,
-                "core",
-                REQUEST,
-                "core/task",
-                &wuji_types::Receipts(&|_: &Path| false),
-            )
-            .map(|s| s.answer)
-        }));
-        let answer = match answer { Ok(a) => a, Err(HeldLockError::Work(e)) => panic!("setup rebase: {e:?}"), Err(e) => panic!("setup lock: {e:?}") };
-        let wuji_types::JoinAnswer::Rebased { from, to, folder_tree: None, .. } = answer else { panic!("expected plain rebase") };
-        assert_eq!(from, old); assert!(!self.request.join("src/upstream").exists());
-        (old, to, zone)
-    }
-    pub fn observe(&self) -> (Vec<u8>, Vec<u8>, Option<Vec<u8>>, Vec<u8>) {
-        (raw(&self.git, &["for-each-ref", "--format=%(refname) %(objectname)"]),
-         raw(&self.local(), &["ls-files", "--stage", "-z"]), self.log(), fs::read(self.request.join("src/file")).unwrap())
-    }
-}
-fn main_repo() -> (OwnDir, Git, Oid) {
-    let owned = OwnDir::new(); let main = owned.0.join("main");
-    raw_git(&owned.0, &["init", "-q", "--initial-branch=main", main.to_str().unwrap()], &RawGitOpts::default());
-    set_identity(&main);
-    let git = Git::new(main);
-    write(git.repo(), "root.txt", b"root\n"); write(git.repo(), "src/file", b"base\n"); write(git.repo(), "sub/keep", b"keep\n");
-    raw(&git, &["add", "-A"]); raw(&git, &["commit", "-qm", "base"]);
-    raw(&git, &["checkout", "-q", "--detach"]);
-    let base = git.rev_parse("HEAD").unwrap().unwrap();
-    (owned, git, base)
-}
-fn zone_paths() -> Vec<String> { vec!["src".into(), "sub".into()] }
-fn main_config() -> Config {
-    Config { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
-        zones: BTreeMap::from([("core".into(), ZoneConfig { paths: zone_paths() })]), root_files: vec!["root.txt".into()],
-        build_dirs: vec!["d/".into()], cap_bytes: wuji_types::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None }
-}
-fn configure_main(git: &Git) -> Config {
-    let config = main_config();
-    write_fixture_config(git.repo(), &config).unwrap();
-    config
-}
-pub fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a, Git> {
-    FolderSetup { git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None }, fs: &System, actor: "validation-fixture".into() }
-}
-/// `git <args>` in `git`'s repository (testkit's raw_git), its stdout; it panics with git's stderr when git fails.
-pub fn raw(git: &Git, args: &[&str]) -> Vec<u8> { raw_git(git.repo(), args, &RawGitOpts::default()).stdout }
-pub fn oid(bytes: &[u8]) -> Oid { Oid::parse(std::str::from_utf8(bytes).unwrap().trim_end()).unwrap() }
-pub fn write(root: &Path, name: &str, bytes: &[u8]) { let path = root.join(name); fs::create_dir_all(path.parent().unwrap()).unwrap(); fs::write(path, bytes).unwrap(); }
-// An exec bit: the file is run directly as a program, which Windows does by extension, not by a mode bit.
-#[cfg(unix)]
-pub fn script(path: &Path, bytes: &[u8]) {
-    use std::os::unix::fs::PermissionsExt;
-    fs::write(path, bytes).unwrap(); fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
-}
-pub struct OwnDir(pub PathBuf);
-impl OwnDir {
-    pub fn new() -> Self {
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        loop {
-            let path = std::env::temp_dir().join(format!("wuji-cli-validation-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
-            match fs::create_dir(&path) { Ok(()) => return Self(wuji_types::git_path(&path.canonicalize().unwrap())), Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue, Err(e) => panic!("temp directory: {e}") }
-        }
-    }
-}
-impl Drop for OwnDir { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }

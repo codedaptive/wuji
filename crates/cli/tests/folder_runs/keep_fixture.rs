@@ -4,13 +4,16 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::Duration;
 
+#[path = "keep_shape.rs"]
+mod keep_shape;
+use keep_shape::KeepShape;
 use wuji_system::System;
-use crate::support::{Config, OwnDir, ZoneConfig, with_op_log, with_store, write_fixture_config, CHILD_ENV};
+use crate::support::{fixture_template, Config, OwnDir, RepoDir, ZoneConfig, with_op_log, with_store, write_fixture_config, CHILD_ENV};
 use folders::FolderSetup;
 use gitio::Git;
 use wuji_api::{GitRefs, GitRepo, LogOps};
 use wuji_types::{Oid, OpRecord, SweepEstimate, TRYSNAP_REF_PREFIX};
-use testkit::{raw_git, RawGitOpts, TestRepo};
+use testkit::{raw_git, RawGitOpts};
 #[cfg(unix)]
 use {
     crate::support::pass_testkit_real_git,
@@ -23,7 +26,7 @@ pub(crate) const REQUEST: &str = "refs/heads/req/core/task";
 pub(crate) const TRY_PREFIX: &str = "refs/heads/try/core/task/";
 
 pub(crate) struct Fixture {
-    pub(crate) repo: TestRepo,
+    pub(crate) repo: RepoDir,
     pub(crate) tmp: OwnDir,
     pub(crate) git: Git,
     pub(crate) common: PathBuf,
@@ -36,7 +39,11 @@ pub(crate) struct Fixture {
 
 impl Fixture {
     pub(crate) fn new() -> Self {
-        let repo = TestRepo::new().unwrap();
+        fixture_template::<KeepShape>()
+    }
+
+    fn fresh() -> Self {
+        let repo = RepoDir::test();
         let tmp = OwnDir::new();
         let git = Git::new(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();

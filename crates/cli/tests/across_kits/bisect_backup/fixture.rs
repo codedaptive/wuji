@@ -1,6 +1,7 @@
-//! Disposable real-object setup; reuses the support module's isolated process/Git fixture rather than a fake kit
-//! boundary.
-use crate::{json::{check, Report}, support::{raw, set_identity, with_land_log, with_op_log, with_store, Fixture, ZONE}};
+#[path = "harness_shape.rs"]
+mod harness_shape;
+use harness_shape::HarnessShape;
+use crate::{json::{check, Report}, support::{fixture_template, raw, set_identity, with_land_log, with_op_log, with_store, Fixture, ZONE}};
 use gitio::Git;
 use wuji_api::LogOps;
 use std::{fs, path::{Path, PathBuf}, process::Command};
@@ -14,7 +15,7 @@ pub const NO_RECEIPTS: wuji_types::Receipts<'static> = wuji_types::Receipts(&|_:
 pub struct Harness { pub f: Fixture, pub bare: PathBuf }
 impl Harness {
     pub fn new() -> Self {
-        Self::open(crate::support::fixture_template("harness", Self::fresh))
+        Self::open(fixture_template::<HarnessShape>())
     }
     pub(crate) fn open(f: Fixture) -> Self {
         Self { bare: f.root.join("origin.git"), f }

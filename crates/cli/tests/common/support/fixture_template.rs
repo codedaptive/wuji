@@ -1,8 +1,8 @@
-use super::{main_config, Fixture, OwnDir};
-use gitio::Git;
-use std::{fs, path::{Path, PathBuf}, sync::OnceLock};
+use super::{OwnDir, Shape};
+use std::{any::TypeId, collections::BTreeMap, fs, path::{Path, PathBuf}, sync::{Mutex, OnceLock}};
 use testkit::{raw_git, RawGitOpts};
-use wuji_api::{GitRefs, GitRepo};
+
+static TEMPLATES: Mutex<BTreeMap<TypeId, &'static OnceLock<Snapshot>>> = Mutex::new(BTreeMap::new());
 
 struct Snapshot {
     root: PathBuf,
@@ -16,36 +16,26 @@ enum Entry {
     Symlink(PathBuf),
 }
 
-pub fn fixture_template(shape: &str, fresh: fn() -> Fixture) -> Fixture {
-    static FIXTURE: OnceLock<Snapshot> = OnceLock::new();
-    static HARNESS: OnceLock<Snapshot> = OnceLock::new();
-    static WORLD: OnceLock<Snapshot> = OnceLock::new();
-    let cache = match shape {
-        "fixture" => &FIXTURE,
-        "harness" => &HARNESS,
-        "world" => &WORLD,
-        _ => panic!("unknown fixture shape: {shape}"),
+pub fn fixture_template<S: Shape>() -> S::Built {
+    let cell = {
+        let mut templates = TEMPLATES.lock().unwrap();
+        let cell: &&'static OnceLock<Snapshot> = templates.entry(TypeId::of::<S>()).or_insert_with(|| Box::leak(Box::new(OnceLock::new())));
+        *cell
     };
-    let template = cache.get_or_init(|| {
-        let source = fresh();
-        let locks = source.common.join("wuji/locks");
+    let template = cell.get_or_init(|| {
+        let source = S::fresh();
+        let root = S::root(&source);
+        let locks = root.join(S::MAIN).join(".git/wuji/locks");
         if locks.try_exists().unwrap() {
             assert!(fs::read_dir(&locks).unwrap().next().is_none(), "busy fixture: {locks:?}");
         }
-        let mut snapshot = Snapshot { root: source.root.clone(), entries: Vec::new() };
-        capture(&source.root, &mut snapshot);
-        let probe = copy_repo(&snapshot);
-        scan(&probe.0, source.root.to_str().unwrap());
+        let mut snapshot = Snapshot { root: root.to_owned(), entries: Vec::new() };
+        capture(root, &mut snapshot);
+        let probe = copy_repo(&snapshot, S::MAIN);
+        scan(&probe.0, root.to_str().unwrap());
         snapshot
     });
-    let owned = copy_repo(template);
-    let root = owned.0.clone();
-    let git = Git::new(root.join("main"));
-    Fixture {
-        common: git.common_dir().unwrap(), base: git.read_ref("refs/heads/main").unwrap().unwrap(),
-        request: root.join("request"), zone: root.join("zone"), init_args: main_config(),
-        root, git, _owned: owned, tmp: OwnDir::new(),
-    }
+    S::open(copy_repo(template, S::MAIN))
 }
 
 fn capture(dir: &Path, snapshot: &mut Snapshot) {
@@ -93,7 +83,7 @@ fn scan(dir: &Path, old: &str) {
     }
 }
 
-fn copy_repo(snapshot: &Snapshot) -> OwnDir {
+fn copy_repo(snapshot: &Snapshot, main: &str) -> OwnDir {
     let owned = OwnDir::new();
     for (relative, entry) in &snapshot.entries {
         let dest = owned.0.join(relative);
@@ -107,16 +97,21 @@ fn copy_repo(snapshot: &Snapshot) -> OwnDir {
             Entry::Symlink(target) => std::os::unix::fs::symlink(target, dest).unwrap(),
         }
     }
-    relink(&snapshot.root, &owned.0);
+    relink(&snapshot.root, &owned.0, main);
     owned
 }
 
-fn relink(old: &Path, new: &Path) {
-    let main = new.join("main");
+fn relink(old: &Path, new: &Path, main: &str) {
+    let main = new.join(main);
+    let worktrees = main.join(".git/worktrees");
+    let admins: Vec<PathBuf> = if worktrees.try_exists().unwrap() {
+        fs::read_dir(worktrees).unwrap().map(|entry| entry.unwrap().path()).collect()
+    } else {
+        Vec::new()
+    };
     let mut args = vec![PathBuf::from("worktree"), PathBuf::from("repair")];
     let mut links = Vec::new();
-    for entry in fs::read_dir(main.join(".git/worktrees")).unwrap() {
-        let admin = entry.unwrap().path();
+    for admin in admins {
         let target = fs::read_to_string(admin.join("gitdir")).unwrap();
         let dotgit = new.join(Path::new(target.trim_end()).strip_prefix(old).unwrap());
         fs::write(&dotgit, format!("gitdir: {}\n", admin.display())).unwrap();
@@ -124,7 +119,7 @@ fn relink(old: &Path, new: &Path) {
         links.push((admin, dotgit));
     }
     let opts = RawGitOpts::default();
-    raw_git(&main, &args, &opts);
+    if !links.is_empty() { raw_git(&main, &args, &opts); }
     for (admin, dotgit) in links {
         let target = fs::read_to_string(admin.join("gitdir")).unwrap();
         assert_eq!(Path::new(target.trim_end()), dotgit);
