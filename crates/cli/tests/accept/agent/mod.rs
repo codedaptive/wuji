@@ -2,6 +2,7 @@
 //! order, and the pure readings of the wrappers' logs and the op log.
 
 mod actor_kinds;
+#[cfg(unix)]
 mod agent_brief;
 mod agent_checks;
 mod agent_conflict_check;
@@ -59,6 +60,7 @@ mod non_read_git_calls_tests;
 mod parse_log_line_tests;
 
 pub use actor_kinds::actor_kinds;
+#[cfg(unix)]
 pub use agent_brief::AGENT_BRIEF;
 pub use agent_checks::AGENT_CHECKS;
 pub use agent_conflict_check::agent_conflict_check;
