@@ -1,11 +1,8 @@
-//! The report of a `ccwuji folder keep` that kept an attempt, or finished the request folder's move a killed keep
-//! left undone.
-
 use std::path::PathBuf;
 
 use wuji_types::Oid;
 
-use super::with_remade_lines;
+use super::{kept_attempt_line, with_remade_lines};
 use verbs::report::{ExitCode, OutValue, Report};
 
 pub fn kept_report(k: u32, old: &Oid, new: &Oid, remade: &[PathBuf], finished: bool) -> Report {
@@ -17,7 +14,7 @@ pub fn kept_report(k: u32, old: &Oid, new: &Oid, remade: &[PathBuf], finished: b
             outcome: if finished { "already-done" } else { "kept" }.to_string(),
             lines: vec![
                 if finished {
-                    format!("attempt {k} was kept before: the request branch had moved from {old} to {new}")
+                    kept_attempt_line(k, old, new, true)
                 } else {
                     format!("kept attempt {k}: the request branch moved from {old} to {new}")
                 },

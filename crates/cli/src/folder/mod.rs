@@ -30,6 +30,7 @@ mod force_removed_report;
 mod gone_unsaved_report;
 mod holders_present;
 mod keep_move_refused_report;
+mod kept_attempt_line;
 mod kept_report;
 mod listed_snapshot_target;
 mod merge_refresh_report;
@@ -158,6 +159,8 @@ mod gone_unsaved_report_tests;
 #[cfg(test)]
 mod keep_move_refused_report_tests;
 #[cfg(test)]
+mod kept_attempt_line_tests;
+#[cfg(test)]
 mod kept_report_tests;
 #[cfg(test)]
 mod listed_snapshot_target_tests;
@@ -282,6 +285,7 @@ pub(crate) use force_removed_report::force_removed_report;
 pub(crate) use gone_unsaved_report::gone_unsaved_report;
 pub(crate) use holders_present::holders_present;
 pub(crate) use keep_move_refused_report::keep_move_refused_report;
+pub(crate) use kept_attempt_line::kept_attempt_line;
 pub(crate) use kept_report::kept_report;
 pub(crate) use listed_snapshot_target::listed_snapshot_target;
 pub(crate) use merge_refresh_report::merge_refresh_report;
