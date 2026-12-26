@@ -1,6 +1,4 @@
 // codechi:test zit
-//! help_entry_json: one verb's object in the help's "verbs" array: name, group key, line and usage forms.
-//! Unit test: the help groups, find_help_entry, usage_forms and the JSON writers are pure and used directly.
 
 use super::{find_help_entry, help_entry_json};
 
@@ -13,7 +11,7 @@ fn json_of(name: &str) -> String {
 fn guard_has_its_two_forms() {
     assert_eq!(
         json_of("guard"),
-        r#"{"name":"guard","group":"landing","line":"the git hooks that keep integration, origin and the protected branches to Wuji; install's --protect <branch> lists a protected branch","usage":["ccwuji guard install [--chain <hooks folder>] [--protect <branch>]... [--protect-none] --actor <name> [--key <operation key>] [--json]","ccwuji guard status --actor <name> [--key <operation key>] [--json]"]}"#
+        r#"{"name":"guard","group":"folder","line":"the git hooks that let only Wuji's own operations move the guarded branches; install's --protect <branch> lists a protected branch","usage":["ccwuji guard install [--chain <hooks folder>] [--protect <branch>]... [--protect-none] --actor <name> [--key <operation key>] [--json]","ccwuji guard status --actor <name> [--key <operation key>] [--json]"]}"#
     );
 }
 
