@@ -2,8 +2,8 @@ use std::path::Path;
 
 use wuji_types::AttemptsStopped;
 
-use super::{folder_error_report, folder_refusal_outcome, with_checkout_lines};
-use verbs::report::{failure_report, rescoped_lines, ExitCode, OutValue, Report};
+use super::{folder_error_report, with_checkout_lines};
+use verbs::report::{failure_report, rescoped_lines, OutValue, Report};
 
 pub(crate) fn attempts_stopped_report(dir: &Path, n: u32, stopped: &AttemptsStopped) -> Report {
     let refusal = stopped.refusal.as_ref();
@@ -11,17 +11,7 @@ pub(crate) fn attempts_stopped_report(dir: &Path, n: u32, stopped: &AttemptsStop
     let mut base = match (refusal, stopped.checkouts.first()) {
         (Some(error), _) => folder_error_report("attempts", error),
         (None, Some((_, error))) => {
-            let first = folder_error_report("attempts", error);
-            let outcome = folder_refusal_outcome(error);
-            Report {
-                verb: "folder".into(),
-                exit: if outcome == "failed" { ExitCode::Failure } else { ExitCode::Refused },
-                outcome: outcome.into(),
-                lines: Vec::new(),
-                owner: first.owner,
-                next: first.next,
-                fields: Vec::new(),
-            }
+            Report { lines: Vec::new(), fields: Vec::new(), ..folder_error_report("attempts", error) }
         }
         (None, None) => {
             return failure_report("folder", "ccwuji folder attempts: stopped with no refusal and no failed checkout");
