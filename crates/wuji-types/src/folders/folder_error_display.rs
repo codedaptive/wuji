@@ -5,9 +5,11 @@ use crate::Oid;
 use super::attempt_refs_left_text::attempt_refs_left_text;
 use super::attempts_remain_text::attempts_remain_text;
 use super::folder_text::folder_text;
+use super::not_joined_text::not_joined_text;
 use super::not_removed_unsaved_text::not_removed_unsaved_text;
 use super::orphan_error_text::orphan_error_text;
 use super::partly_removed_text::partly_removed_text;
+use super::removed_refs_left_text::removed_refs_left_text;
 use super::FolderError;
 
 impl fmt::Display for FolderError {
@@ -103,11 +105,7 @@ impl fmt::Display for FolderError {
                 path,
                 branch,
                 zone_branch,
-            } => write!(
-                f,
-                "{} was not removed: branch {branch} is not contained in {zone_branch}; next step: ccwuji join",
-                path.display()
-            ),
+            } => f.write_str(&not_joined_text(path, branch, zone_branch)),
             FolderError::NotOnParent { path, branch, parent } => write!(
                 f,
                 "branch {branch} of {} is not contained in {parent}, and its changes are not on it",
@@ -127,14 +125,9 @@ impl fmt::Display for FolderError {
             FolderError::AttemptRefsLeft { moved, at, removed } => {
                 f.write_str(&attempt_refs_left_text(moved, at.as_ref(), removed))
             }
-            FolderError::RemovedRefsLeft { path, branch, moved, at } => write!(
-                f,
-                "{} was removed, but ref {moved} moved (now at {}) before branch {branch} and its snapshot ref were \
-                 deleted; both are left as they are; the work they hold is in the zone; next step: none needed now; \
-                 the harness's ref sweep deletes both once nothing holds the branch",
-                path.display(),
-                at.as_ref().map_or("no commit", Oid::as_str)
-            ),
+            FolderError::RemovedRefsLeft { path, branch, moved, at } => {
+                f.write_str(&removed_refs_left_text(path, branch, moved, at.as_ref()))
+            }
             FolderError::ExtraRefRefused { refname, reason } => write!(
                 f,
                 "extra ref {refname} {reason}; sweep_refs deletes no ref under refs/heads/, refs/wuji/ (but \

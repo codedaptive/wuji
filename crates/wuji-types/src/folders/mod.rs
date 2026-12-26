@@ -38,6 +38,7 @@ mod need_path;
 mod need_paths_checked;
 mod need_record;
 mod needed;
+mod not_joined_text;
 mod not_removed_unsaved_text;
 mod orphan_error_text;
 mod partly_removed_text;
@@ -49,6 +50,7 @@ mod record_error_display;
 mod recorded_base;
 mod remake_stopped;
 mod removed;
+mod removed_refs_left_text;
 mod request_branch;
 mod request_partner;
 mod requests_made;
@@ -171,6 +173,8 @@ mod listed_record_tests;
 #[cfg(test)]
 mod need_path_tests;
 #[cfg(test)]
+mod not_joined_text_tests;
+#[cfg(test)]
 mod not_removed_unsaved_text_tests;
 #[cfg(test)]
 mod orphan_error_text_tests;
@@ -180,6 +184,8 @@ mod partly_removed_text_tests;
 mod plan_error_display_tests;
 #[cfg(test)]
 mod record_error_display_tests;
+#[cfg(test)]
+mod removed_refs_left_text_tests;
 #[cfg(test)]
 mod request_branch_tests;
 #[cfg(test)]

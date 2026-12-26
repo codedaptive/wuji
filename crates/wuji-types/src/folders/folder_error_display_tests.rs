@@ -250,20 +250,6 @@ fn branch_elsewhere_with_no_commit_says_so() {
 }
 
 #[test]
-fn not_joined_names_both_branches_and_the_next_step() {
-    let err = FolderError::NotJoined {
-        path: PathBuf::from("/wt/a"),
-        branch: "refs/heads/req/folders/r1".to_string(),
-        zone_branch: "refs/heads/zone/folders".to_string(),
-    };
-    assert_eq!(
-        text(err),
-        "/wt/a was not removed: branch refs/heads/req/folders/r1 is not contained in refs/heads/zone/folders; \
-         next step: ccwuji join"
-    );
-}
-
-#[test]
 fn not_on_parent_names_the_branch_the_path_and_the_parent() {
     let err = FolderError::NotOnParent {
         path: PathBuf::from("/wt/fix-a"),
@@ -326,40 +312,6 @@ fn attempt_refs_left_names_the_ref_where_it_is_and_the_removed_folders() {
         "ref refs/heads/try/folders/r1/2 moved (now at 2222222222222222222222222222222222222222) before the attempt \
          branches were deleted; every attempt branch is kept; the attempt folders /wt/try-1, /wt/try-2 were already \
          removed; next step: run the same command again with the same saved attempts"
-    );
-}
-
-#[test]
-fn removed_refs_left_names_the_folder_both_refs_and_where_the_moved_one_is() {
-    let err = FolderError::RemovedRefsLeft {
-        path: PathBuf::from("/wt/a"),
-        branch: "refs/heads/req/folders/r1".to_string(),
-        moved: "refs/wuji/snap/folders/r1".to_string(),
-        at: Some(Oid::parse("2222222222222222222222222222222222222222").unwrap()),
-    };
-    assert_eq!(
-        text(err),
-        "/wt/a was removed, but ref refs/wuji/snap/folders/r1 moved (now at \
-         2222222222222222222222222222222222222222) before branch refs/heads/req/folders/r1 and its snapshot ref \
-         were deleted; both are left as they are; the work they hold is in the zone; next step: none needed now; \
-         the harness's ref sweep deletes both once nothing holds the branch"
-    );
-}
-
-#[test]
-fn removed_refs_left_with_no_commit_says_so() {
-    let err = FolderError::RemovedRefsLeft {
-        path: PathBuf::from("/wt/a"),
-        branch: "refs/heads/req/folders/r1".to_string(),
-        moved: "refs/heads/req/folders/r1".to_string(),
-        at: None,
-    };
-    assert_eq!(
-        text(err),
-        "/wt/a was removed, but ref refs/heads/req/folders/r1 moved (now at no commit) before branch \
-         refs/heads/req/folders/r1 and its snapshot ref were deleted; both are left as they are; the work they \
-         hold is in the zone; next step: none needed now; the harness's ref sweep deletes both once nothing holds \
-         the branch"
     );
 }
 
