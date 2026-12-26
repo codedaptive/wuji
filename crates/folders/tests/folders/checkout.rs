@@ -71,10 +71,10 @@ fn remove_set_aside_refuses_a_checkout_whose_work_would_be_lost_without_changes(
                 assert_eq!(named, path);
                 assert!(refused.is_empty(), "{refused:?}");
             }
-            ("not in its parent", FolderError::NotJoined { path: named, branch, zone_branch }) => {
+            ("not in its parent", FolderError::NotOnParent { path: named, branch, parent }) => {
                 assert_eq!(named, path);
                 assert_eq!(branch, "refs/heads/fix-a");
-                assert_eq!(zone_branch, "refs/heads/topic");
+                assert_eq!(parent, "refs/heads/topic");
             }
             ("parent gone", FolderError::ParentMissing { parent }) => assert_eq!(parent, "refs/heads/topic"),
             (case, error) => panic!("{case}: {error:?}"),
