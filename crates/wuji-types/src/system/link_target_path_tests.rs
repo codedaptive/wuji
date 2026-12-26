@@ -3,9 +3,11 @@
 use super::link_target_path;
 use std::io::ErrorKind;
 
+type Row = (&'static str, &'static [u8], Result<&'static [u8], ErrorKind>);
+
 #[test]
 fn link_target_path_turns_the_link_bytes_into_its_path() {
-    let rows: [(&str, &[u8], Result<&[u8], ErrorKind>); 3] = [
+    let rows: [Row; 3] = [
         ("plain name", b"real", Ok(b"real")),
         #[cfg(unix)]
         ("slashes", b"elsewhere/real", Ok(b"elsewhere/real")),

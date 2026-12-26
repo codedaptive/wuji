@@ -3,8 +3,10 @@ use std::io::ErrorKind;
 use std::path::Path;
 use wuji_types::FsEntryKind;
 
+type Row<O> = (&'static str, fn(&O, &Path), &'static [u8], Result<(), ErrorKind>);
+
 pub fn write_link_makes_a_link_replacing_what_was_there<O: FileSystemOwner>(make: impl Fn() -> O) {
-    let rows: &[(&str, fn(&O, &Path), &[u8], Result<(), ErrorKind>)] = &[
+    let rows: &[Row<O>] = &[
         ("missing parent", |_, _| {}, b"elsewhere/real", Ok(())),
         ("over a file", |owner, link| {
             owner.file_system().write_whole(link, b"old").unwrap();
