@@ -1372,6 +1372,5 @@ These rows name tests of restore_join_state and of the helpers it calls; none ru
 
 - cut_partner_side: Accept a reachable full 64-hex commit pin (owner gitio: git-memory makes only 40-hex ids)
 - replay_mapped_by_id_settling: Propagate a failed tip lookup as Git rather than TipMissing (unnamed error path)
-- replay_settling: Do not fill a conflicted entry other than a plain or executable file (unnamed guard)
 - replay_settling: Skip unavailable native replay and use the fallback tip (owner: the program's end-to-end tests, SPEC-join Wave 3)
 - write_conflicted_files: Reject a non-blob commit error naming a different path (owner gitio: git-memory NotABlob naming another path)

@@ -39,6 +39,7 @@ fn a_path_that_is_not_unicode_is_kept_and_never_filled() {
 #[test]
 fn fill_remembered_kind_rows() {
     use crate::fill_remembered::fill_remembered;
+    use crate::resolution::resolution_key_at;
     use crate::write_resolution::write_resolution;
     use git_memory::GitMemory;
     use std::path::PathBuf;
@@ -66,6 +67,7 @@ fn fill_remembered_kind_rows() {
         let tip = git.commit_tree(&side(ours.clone()), &[parent.clone()], "ours", None, None).unwrap();
         let source = git.commit_tree(&side(theirs), &[parent.clone()], "theirs", None, None).unwrap();
         let tree = git.tree_of_entries(&[(path_string, conflicted_kind, ours)]).unwrap();
+        assert_eq!(resolution_key_at(&git, &parent, &tip, &source, &path), Ok(Some(key.clone())), "{case}");
         let result = fill_remembered(&git, &fs, &parent, &tip, &source, &tree, vec![path.clone()]);
         if filled {
             let (new, kept) = result.unwrap_or_else(|error| panic!("{case}: {error:?}"));
