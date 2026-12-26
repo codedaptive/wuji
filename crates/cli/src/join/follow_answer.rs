@@ -81,7 +81,7 @@ fn rewrite_then_move<L: LogOps>(
         })
 }
 
-fn with_followed(mut report: Report, zone: &str, followed: Option<Result<FollowedFolder, String>>) -> Report {
+pub(super) fn with_followed(mut report: Report, zone: &str, followed: Option<Result<FollowedFolder, String>>) -> Report {
     let Some((line, next)) = followed.and_then(|followed| followed_folder_note(zone, &followed)) else {
         return report;
     };
