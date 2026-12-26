@@ -4,7 +4,7 @@ use wuji_api::{FileSystem, GitFolder};
 
 use super::{set_aside_file, set_aside_path, write_set_aside_record, SetAsideRecord, Teardown};
 use wuji_types::{FolderError, SetAside};
-use crate::make::remove_locked_worktree;
+use crate::make::{partly_removed, remove_locked_worktree};
 
 pub(crate) fn set_aside_unchecked<G: GitFolder + ?Sized>(
     git: &G,
@@ -63,9 +63,11 @@ fn modules_present(fs: &dyn FileSystem, admin_dir: &Path) -> bool {
 fn put_back(fs: &dyn FileSystem, path: &Path, set_aside: &Path, file: &Path, refusal: FolderError) -> FolderError {
     let back = fs.rename(set_aside, path);
     let _ = fs.remove_file(file);
-    match back {
-        Ok(()) => refusal,
-        Err(source) => FolderError::Io {
+    match (back, refusal) {
+        (Ok(()), FolderError::PartlyRemoved { .. }) => partly_removed(fs, path),
+        (Ok(()), refusal) => refusal,
+        (Err(_), FolderError::PartlyRemoved { .. }) => partly_removed(fs, set_aside),
+        (Err(source), _) => FolderError::Io {
             path: set_aside.to_path_buf(),
             source,
         },

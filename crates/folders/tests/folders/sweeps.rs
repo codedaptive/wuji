@@ -256,6 +256,7 @@ fn sweep_refuses_a_busy_gone_folder_lock_before_teardown() {
 #[test]
 fn sweep_names_the_folder_git_refuses_to_remove_and_moves_no_refs() {
     let m = Removal::new();
+    m.f.files.write_whole(&m.git_dir.join("gitdir"), b"worktree/.git\n").unwrap();
     m.snapshot();
     m.f.files.remove_tree(&m.folder).unwrap();
     let before = refs(m.f.git);

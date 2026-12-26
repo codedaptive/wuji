@@ -587,6 +587,7 @@ fn remove_reports_lock_writeback_failure_after_git_refuses() {
     let admin = entry.admin_dir.clone().unwrap();
     let locked = admin.join("locked");
     m.f.files.create_dir_all(&admin.join("modules")).unwrap();
+    m.f.files.write_whole(&admin.join("gitdir"), b"worktree/.git\n").unwrap();
     let before_refs = refs(m.f.git);
     let start = records(&m.f).len();
     m.f.git.fail_once("worktree_remove", GitError { args: vec![], code: Some(128), stderr: "fixture worktree removal refused\n".into() });
@@ -602,6 +603,49 @@ fn remove_reports_lock_writeback_failure_after_git_refuses() {
     assert_eq!(ops[start + 1].phase, OpPhase::Failed);
     assert_eq!(ops[start].op_id, ops[start + 1].op_id);
     assert!(matches!(&ops[start + 1].result, Some(OpResult::StepRefused { why }) if why.contains("locked")));
+}
+
+#[test]
+fn remove_in_place_without_gitdir_reports_partly_removed() {
+    let m = Removal::new();
+    m.snapshot();
+    let entry = worktree(m.f.git, BRANCH);
+    let admin = entry.admin_dir.clone().unwrap();
+    m.f.files.create_dir_all(&admin.join("modules")).unwrap();
+    let before_refs = refs(m.f.git);
+    let start = records(&m.f).len();
+    m.f.git.fail_once("worktree_remove", GitError::refusal(vec![], "worktree removal refused"));
+    let error = m.remove_set_aside(Some(ORIGIN)).unwrap_err();
+    let FolderError::PartlyRemoved { path, left } = error else { panic!("expected PartlyRemoved: {error:?}") };
+    assert_eq!(path, m.folder);
+    assert_eq!(left, ["Cargo.toml", "README", "kit"].map(PathBuf::from));
+    assert!(m.f.files.read(&admin.join("locked")).unwrap().is_none());
+    assert!(m.f.git.worktree_list().unwrap().iter().any(|w| w.path == entry.path));
+    assert_eq!(refs(m.f.git), before_refs);
+    let ops = records(&m.f);
+    assert_eq!(ops.len(), start + 2);
+    assert_eq!(ops[start].phase, OpPhase::Intent);
+    assert_eq!(ops[start + 1].phase, OpPhase::Failed);
+    assert_eq!(ops[start].op_id, ops[start + 1].op_id);
+    assert!(matches!(&ops[start + 1].result, Some(OpResult::StepRefused { why }) if why.contains("was partly removed")));
+}
+
+#[test]
+fn remove_keeps_gits_refusal_without_writing_the_lock_when_gitdir_cannot_be_read() {
+    let m = Removal::new();
+    m.snapshot();
+    let entry = worktree(m.f.git, BRANCH);
+    let admin = entry.admin_dir.clone().unwrap();
+    m.f.files.create_dir_all(&admin.join("modules")).unwrap();
+    m.f.files.write_whole(&admin.join("gitdir"), b"worktree/.git\n").unwrap();
+    m.f.files.fail_entry_at(admin.join("gitdir"), io::ErrorKind::PermissionDenied);
+    let before_refs = refs(m.f.git);
+    let refusal = GitError::refusal(vec![], "worktree removal refused");
+    m.f.git.fail_once("worktree_remove", refusal.clone());
+    let error = m.remove_set_aside(Some(ORIGIN)).unwrap_err();
+    assert!(matches!(&error, FolderError::Git(e) if *e == refusal), "{error:?}");
+    assert!(m.f.files.read(&admin.join("locked")).unwrap().is_none());
+    assert_eq!(refs(m.f.git), before_refs);
 }
 
 #[test]

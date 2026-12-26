@@ -23,6 +23,8 @@ mod index_tree_support;
 mod index_tree_moves;
 mod maintenance_support;
 mod removal;
+#[cfg(unix)]
+mod partly_removed_real_git;
 mod drop;
 mod force_remove;
 mod force_remove_zero_head;
