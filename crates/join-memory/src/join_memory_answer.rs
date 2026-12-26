@@ -17,6 +17,7 @@ pub enum JoinMemoryAnswer {
     ReadMarkedFiles(Result<Vec<MarkedFile>, JoinRunError>),
     WriteConflictedFiles(Result<(Vec<PathBuf>, Vec<PathBuf>, Vec<PathBuf>), JoinRunError>),
     Absorb(Result<AbsorbAnswer, JoinRunError>),
+    AbsorbCheckout(Result<AbsorbAnswer, JoinRunError>),
     CheckRestoreJoinState(Result<(), JoinRunError>),
     JoinOnBaseWithOrigin(Result<Settled<BaseJoinWith>, JoinRunError>),
     JoinCheckout(Result<Settled<BaseJoinAnswer>, JoinRunError>),
