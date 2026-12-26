@@ -3,7 +3,10 @@ use folders::Folders;
 use verbs::config::with_receipts;
 use verbs::context::{branch_short_name, FolderContext};
 use verbs::lock::locked_two_act_waiting;
-use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Holder, Report};
+use verbs::report::{
+    failure_report, folder_gone_report, snapshot_step_failure, with_moved_first, with_settled, Holder, Report,
+};
+use verbs::request_base::{read_base_of, BaseReadError};
 use wuji_api::{JoinOps, LogOps};
 use wuji_system::System;
 use wuji_types::{CheckoutRecord, Oid, Settled};
@@ -13,7 +16,7 @@ use super::{
     follow_checkout_answer, parent_followers, read_checkout_join_facts, refuse_unsaved_followers,
     ParentFollower,
 };
-use crate::join::{finish_pending_move, moved_before, read_base_of, save_work, PendingMove, RequestRun};
+use crate::join::{finish_pending_move, moved_before, save_work, PendingMove, RequestRun};
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::save::whole_tree_save_rule;
@@ -50,8 +53,14 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, record: &CheckoutRecord) -> Result<
     let moved_first =
         |report: Report| Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report };
     let folders = Folders::new(&run.git, log, &System);
-    let base =
-        read_base_of(&folders, run.folder).map_err(|why| moved_first(failure_report(VERB, &why)))?.base;
+    let base = read_base_of(&folders, &System, run.folder)
+        .map_err(|error| match error {
+            BaseReadError::Gone => {
+                folder_gone_report(VERB, &run.folder.toplevel, with_moved_first(moved.as_deref(), Vec::new()))
+            }
+            BaseReadError::Failed(why) => moved_first(failure_report(VERB, &why)),
+        })?
+        .base;
     let facts = read_checkout_join_facts(run, record, &base).map_err(moved_first)?;
     let followers = if checkout_join_moves_parent(&facts) {
         parent_followers(&run.git, &folders, &record.parent).map_err(moved_first)?

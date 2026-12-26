@@ -75,8 +75,12 @@ fn plain_help(output: Output, form: &[&str]) {
 fn json_help(output: Output, form: &[&str]) {
     let report = json::check(output, "help", 0, "help");
     let entries = report.items("verbs");
-    assert_eq!(entries.len(), 1, "verbs: {entries:?}");
-    let json::Value::Object(fields) = &entries[0] else { panic!("entry: {:?}", entries[0]) };
+    assert_eq!(entries.len(), if form[0] == "folder" { 3 } else { 1 }, "verbs: {entries:?}");
+    let fields = entries.iter().find_map(|entry| {
+        let json::Value::Object(fields) = entry else { return None };
+        fields.iter().any(|(key, value)| matches!((key.as_str(), value), ("usage", json::Value::Texts(forms)) if forms.iter().any(|line| line.starts_with(&usage_prefix(form)))))
+            .then_some(fields)
+    }).expect("a row for this form");
     assert!(fields.iter().any(|(key, value)| key == "name" && value == &json::Value::Text(form[0].to_string())), "entry: {fields:?}");
     let usage = fields.iter().find_map(|(key, value)| match (key.as_str(), value) {
         ("usage", json::Value::Texts(forms)) => Some(forms),

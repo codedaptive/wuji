@@ -16,6 +16,7 @@ mod dropped_object;
 mod dropped_report;
 mod first_unknown_zone;
 mod folder_command;
+mod folder_error_fields;
 mod folder_error_owner;
 mod folder_error_report;
 mod folder_error_text;
@@ -132,6 +133,8 @@ mod dropped_object_tests;
 mod dropped_report_tests;
 #[cfg(test)]
 mod first_unknown_zone_tests;
+#[cfg(test)]
+mod folder_error_fields_tests;
 #[cfg(test)]
 mod folder_error_owner_tests;
 #[cfg(test)]
@@ -270,6 +273,7 @@ pub(crate) use dropped_object::dropped_object;
 pub(crate) use dropped_report::dropped_report;
 pub(crate) use first_unknown_zone::first_unknown_zone;
 pub(crate) use folder_command::FolderCommand;
+pub(crate) use folder_error_fields::folder_error_fields;
 pub(crate) use folder_error_owner::folder_error_owner;
 pub(crate) use folder_error_report::folder_error_report;
 pub(crate) use folder_error_text::folder_error_text;

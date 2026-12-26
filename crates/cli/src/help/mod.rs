@@ -22,6 +22,7 @@ mod setup_group;
 mod usage_forms;
 mod verb_help_lines;
 mod verb_notes;
+mod verb_rows;
 
 #[cfg(test)]
 mod exit_code_help_lines_tests;
@@ -49,6 +50,8 @@ mod usage_forms_tests;
 mod verb_help_lines_tests;
 #[cfg(test)]
 mod verb_notes_tests;
+#[cfg(test)]
+mod verb_rows_tests;
 
 pub(crate) use help_asked::help_asked;
 pub(crate) use help_report::help_report;
@@ -75,3 +78,4 @@ use setup_group::SETUP_GROUP;
 use usage_forms::usage_forms;
 use verb_help_lines::verb_help_lines;
 use verb_notes::verb_notes;
+use verb_rows::verb_rows;

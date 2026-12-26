@@ -1,6 +1,6 @@
 use super::{
-    help_entry_json, landing_help_lines, operator_help_lines, program_help_lines, verb_help_lines, HelpRequest,
-    HelpTopic, HELP_GROUPS,
+    help_entry_json, landing_help_lines, operator_help_lines, program_help_lines, verb_help_lines, verb_rows,
+    HelpRequest, HelpTopic, HELP_GROUPS,
 };
 use verbs::args::{usage_report, UsageError};
 use verbs::report::{ExitCode, OutValue, Report};
@@ -20,9 +20,9 @@ pub fn help_report(request: &HelpRequest) -> Report {
         HelpTopic::Landing => {
             return answer(landing_help_lines(), "ccwuji init", ("topic", OutValue::Text("landing".to_string())))
         }
-        HelpTopic::Verb(group, entry) => {
-            let verbs = OutValue::Raw(vec![help_entry_json(group, entry)]);
-            return answer(verb_help_lines(entry), "ccwuji status", ("verbs", verbs));
+        HelpTopic::Verb(entry) => {
+            let verbs = verb_rows(entry.name).map(|(group, row)| help_entry_json(group, row)).collect();
+            return answer(verb_help_lines(entry), "ccwuji status", ("verbs", OutValue::Raw(verbs)));
         }
         HelpTopic::Unknown(word) => format!("unknown verb {word:?}"),
         HelpTopic::TooMany => "help takes at most one verb".to_string(),

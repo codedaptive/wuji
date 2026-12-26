@@ -8,7 +8,7 @@ fn asked(words: &[&str]) -> Option<(bool, String)> {
             HelpTopic::Program => "program".to_string(),
             HelpTopic::Operator => "operator".to_string(),
             HelpTopic::Landing => "landing".to_string(),
-            HelpTopic::Verb(group, entry) => format!("verb {} {}", group.key, entry.name),
+            HelpTopic::Verb(entry) => format!("verb {}", entry.name),
             HelpTopic::Unknown(word) => format!("unknown {word}"),
             HelpTopic::TooMany => "too-many".to_string(),
         };
@@ -41,14 +41,14 @@ fn every_form_of_one_verb_asks_for_its_help() {
         &["--help", "save"],
         &["save", "x", "--actor", "a", "-h"],
     ] {
-        assert_eq!(asked(words), yes(false, "verb agent save"), "{words:?}");
+        assert_eq!(asked(words), yes(false, "verb save"), "{words:?}");
     }
 }
 
 #[test]
 fn version_has_a_help() {
-    assert_eq!(asked(&["help", "--version"]), yes(false, "verb setup --version"));
-    assert_eq!(asked(&["--version", "--help"]), yes(false, "verb setup --version"));
+    assert_eq!(asked(&["help", "--version"]), yes(false, "verb --version"));
+    assert_eq!(asked(&["--version", "--help"]), yes(false, "verb --version"));
 }
 
 #[test]
@@ -60,7 +60,7 @@ fn help_has_a_help() {
         (&["--help", "help"], false),
         (&["--json", "help", "-h"], true),
     ] {
-        assert_eq!(asked(words), yes(json, "verb setup help"), "{words:?}");
+        assert_eq!(asked(words), yes(json, "verb help"), "{words:?}");
     }
 }
 

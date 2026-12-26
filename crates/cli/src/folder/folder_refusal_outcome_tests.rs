@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use wuji_types::FolderError;
 
 use super::{folder_error_report, folder_refusal_outcome};
-use verbs::report::{ExitCode, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 #[test]
 fn a_folder_removed_meanwhile_is_folder_gone() {
@@ -14,7 +14,7 @@ fn a_folder_removed_meanwhile_is_folder_gone() {
         verb: "folder".to_string(), exit: ExitCode::Refused, outcome: "folder-gone".to_string(),
         lines: vec!["/w/fix-1: the folder was removed before this run's checkout; nothing changed".to_string()],
         owner: None, next: "nothing to do: the folder is gone; ccwuji disk lists the folders that stand".to_string(),
-        fields: Vec::new(),
+        fields: vec![("folder".to_string(), OutValue::Text("/w/fix-1".to_string()))],
     }, "removed meanwhile");
 }
 

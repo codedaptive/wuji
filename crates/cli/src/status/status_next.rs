@@ -1,11 +1,7 @@
-//! status_next: the one next step `ccwuji status` gives in a request folder; an attempt folder's is
-//! attempt_status_next.
-
-use super::{StatusPhase, StatusState};
+use super::{StatusPhase, StatusState, NO_WORK_NEXT};
 use crate::join::MoveCause;
 use verbs::report::Holder;
 
-/// Save's step, for unsaved work and for a folder keep's stalled move, which save finishes before it saves.
 const SAVE: &str = "ccwuji save \"<sentence>\"";
 
 pub fn status_next(state: &StatusState) -> String {
@@ -18,7 +14,7 @@ pub fn status_next(state: &StatusState) -> String {
         },
         StatusPhase::Paused => "ccwuji resolve",
         StatusPhase::Unsaved => SAVE,
-        StatusPhase::Saved if state.no_work_yet => "make your change, then ccwuji save",
+        StatusPhase::Saved if state.no_work_yet => NO_WORK_NEXT,
         StatusPhase::Saved => "ccwuji join",
         StatusPhase::Joined => Holder::Request.joined_next(),
     }

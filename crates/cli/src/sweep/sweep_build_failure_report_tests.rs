@@ -233,7 +233,10 @@ fn lock_and_removal_reports_follow_the_deleted_refs() {
                 ],
                 owner: None,
                 next: "nothing to do: the folder is gone; ccwuji disk lists the folders that stand".to_string(),
-                fields: vec![("deleted".to_string(), OutValue::Texts(vec!["refs/t3/old".to_string()]))],
+                fields: vec![
+                    ("folder".into(), OutValue::Text("/w/fix-1".into())),
+                    ("deleted".into(), OutValue::Texts(vec!["refs/t3/old".into()])),
+                ],
             },
         ),
     ];

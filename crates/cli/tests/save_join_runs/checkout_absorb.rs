@@ -34,11 +34,15 @@ fn checkout_absorb_folds_an_own_commit_into_the_branch() {
     save_and_edit(&f);
     let branch = raw(&f.git, &["rev-parse", "refs/heads/feature/x"]);
     let main = raw(&f.git, &["rev-parse", "refs/heads/main"]);
-    json::check(f.command(&f.root.join("checkout"), &["--json", "absorb"]).output().unwrap(), "absorb", 0, "absorbed");
+    let report = json::check(f.command(&f.root.join("checkout"), &["--json", "absorb"]).output().unwrap(), "absorb", 0, "absorbed");
+    assert!(report.strings("left").is_empty());
+    assert_eq!(report.text("next"), "make your change, then ccwuji save");
     assert_ne!(raw(&f.git, &["rev-parse", "refs/heads/feature/x"]), branch);
     assert_eq!(raw(&f.git, &["show", "refs/heads/feature/x:src/file"]), b"one fixed\n");
     assert_eq!(raw(&f.git, &["rev-list", "--count", "main..feature/x"]), b"1\n");
     assert_eq!(raw(&f.git, &["rev-parse", "refs/heads/main"]), main);
+    let report = json::check(f.command(&f.root.join("checkout"), &["--json", "absorb"]).output().unwrap(), "absorb", 0, "nothing-to-absorb");
+    assert_eq!(report.text("next"), "make your change, then ccwuji save");
 }
 
 #[test]

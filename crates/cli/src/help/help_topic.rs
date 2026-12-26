@@ -1,11 +1,11 @@
-use super::{HelpEntry, HelpGroup};
+use super::HelpEntry;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HelpTopic {
     Program,
     Operator,
     Landing,
-    Verb(&'static HelpGroup, &'static HelpEntry),
+    Verb(&'static HelpEntry),
     Unknown(String),
     TooMany,
 }

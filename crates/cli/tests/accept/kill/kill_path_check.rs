@@ -10,7 +10,6 @@ pub fn kill_path_check(world: &World, checks: &mut Checks) {
     for (crash, want) in [(Crash::Before, ""), (Crash::After, world.base.as_str())] {
         check_kill(world, checks, crash, want);
     }
-    world.git(&world.work, &["update-ref", "-d", "refs/heads/accept-kill"]);
 }
 
 fn check_kill(world: &World, checks: &mut Checks, crash: Crash, want: &str) {

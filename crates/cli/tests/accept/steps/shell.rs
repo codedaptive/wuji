@@ -1,7 +1,6 @@
-use std::path::Path;
-
 use super::{empty_log, Gate, StepSpec};
 use crate::report::Checks;
+use crate::stage::git_out;
 use crate::world::World;
 
 pub const SHELL: StepSpec = StepSpec {
@@ -35,16 +34,12 @@ fn check_repositories(world: &World, checks: &mut Checks) {
     let origin = world.origin();
     let origin = origin.to_string_lossy();
     let seen = [
-        ("main", rev(world, &world.work, &["rev-parse", "main"])),
-        ("origin main", rev(world, &world.root, &["--git-dir", &origin, "rev-parse", "main"])),
-        ("integration", rev(world, &world.work, &["rev-parse", "integration"])),
-        ("other HEAD", rev(world, &world.other(), &["rev-parse", "HEAD"])),
+        ("main", git_out(world, &world.work, &["rev-parse", "main"])),
+        ("origin main", git_out(world, &world.root, &["--git-dir", &origin, "rev-parse", "main"])),
+        ("integration", git_out(world, &world.work, &["rev-parse", "integration"])),
+        ("other HEAD", git_out(world, &world.other(), &["rev-parse", "HEAD"])),
     ];
     let ok = seen.iter().all(|(_, value)| *value == world.base);
     let saw: Vec<String> = seen.iter().map(|(name, value)| format!("{name} {value}")).collect();
     checks.check(&format!("made the repositories at base {}", world.base), ok, &saw.join(", "));
-}
-
-fn rev(world: &World, cwd: &Path, args: &[&str]) -> String {
-    world.git(cwd, args).stdout.trim().to_string()
 }

@@ -5,7 +5,7 @@ use std::path::Path;
 use wuji_types::{FolderError, LockError, Oid};
 
 use super::{integration_move_error_report, RefusedMoveNext};
-use verbs::report::ExitCode;
+use verbs::report::{ExitCode, OutValue};
 
 #[test]
 fn integration_move_error_report_keeps_done_before_each_error() {
@@ -29,6 +29,7 @@ fn integration_move_error_report_keeps_done_before_each_error() {
         assert_eq!(report.outcome, outcome);
         assert_eq!(report.lines[0], "published", "{outcome}");
         if outcome == "folder-gone" {
+            assert_eq!(report.fields, vec![("folder".into(), OutValue::Text("/w/integration".into()))]);
             assert_eq!(
                 report.lines[1],
                 "/w/integration: the folder was removed before this run's checkout; nothing changed"

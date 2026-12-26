@@ -1,5 +1,19 @@
 # verbs
 
+## with_settled
+
+- Put the settled line before a folder-gone line and keep the settled JSON field — src/report/with_settled_tests.rs::with_settled_adds_the_field_and_the_line
+
+## read_base_of
+
+- Return the checkout record's base with no partners, or the folder's recorded base with its partners — src/request_base/read_base_of_tests.rs::read_base_of_answers_gone_only_when_the_folder_does_not_stand[checkout found,folder found]
+- A failed base read answers Gone only when the folder is absent; when it stands, preserve the joined folder error or the missing checkout record message — src/request_base/read_base_of_tests.rs::read_base_of_answers_gone_only_when_the_folder_does_not_stand[checkout error absent,checkout error present,checkout missing absent,checkout missing present,folder error absent,folder error present]
+
+## gone_or_failed
+
+- Answer Gone for an absent folder — src/request_base/gone_or_failed_tests.rs::gone_or_failed_distinguishes_absence_from_a_failed_entry[absent]
+- Preserve the supplied failure when the folder stands or entry fails — src/request_base/gone_or_failed_tests.rs::gone_or_failed_distinguishes_absence_from_a_failed_entry[present,entry error]
+
 ## skip_gone_folder
 
 - A listed folder whose read fails is skipped only when its presence is Gone or it holds no folder record; present, unreachable or any other presence error stays the read's error — src/folder_records/skip_gone_folder_tests.rs::skip_gone_folder_skips_a_gone_or_record_less_folder

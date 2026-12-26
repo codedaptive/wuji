@@ -2,8 +2,7 @@
 use super::{find_help_entry, verb_help_lines, verb_notes};
 
 fn help_of(name: &str) -> Vec<String> {
-    let (_, entry) = find_help_entry(name).expect("the verb is in the help");
-    verb_help_lines(entry)
+    verb_help_lines(find_help_entry(name).expect("the verb is in the help"))
 }
 
 #[test]

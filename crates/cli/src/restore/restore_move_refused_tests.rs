@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use wuji_types::{FolderError, LockError, Oid};
 
 use super::restore_move_refused;
-use verbs::report::{ExitCode, Report};
+use verbs::report::{ExitCode, OutValue, Report};
 
 fn oid(digit: char) -> Oid {
     Oid::parse(&digit.to_string().repeat(40)).expect("a valid oid")
@@ -119,7 +119,11 @@ fn restore_move_refused_words_each_move_error_with_its_owner() {
                 lines: lines.into_iter().map(str::to_string).collect(),
                 owner: owner.map(str::to_string),
                 next: next.to_string(),
-                fields: Vec::new(),
+                fields: if outcome == "folder-gone" {
+                    vec![("folder".into(), OutValue::Text("/w/b".into()))]
+                } else {
+                    Vec::new()
+                },
             },
             "{error:?}"
         );

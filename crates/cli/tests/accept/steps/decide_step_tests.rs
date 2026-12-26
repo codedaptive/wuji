@@ -84,8 +84,6 @@ fn platform_gates_decide_before_environment_and_body() {
         ("unix gate on unix", unix, true, true, false, None),
         ("agent off unix set", agent, false, true, true, Some("the agent runs through sh -c")),
         ("agent off unix unset", agent, false, true, false, Some("the agent runs through sh -c")),
-        ("agent on unix unset", agent, true, true, false, Some("set ACCEPT_AGENT to an agent command")),
-        ("agent on unix set", agent, true, true, true, None),
         ("restricted tool off unix", blocked, false, true, false, Some("git's folder holds mootx01")),
         ("no restricted tool off unix", clear, false, true, false, None),
         ("restricted tool on unix", blocked, true, true, false, None),

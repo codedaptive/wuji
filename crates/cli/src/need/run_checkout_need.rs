@@ -13,6 +13,7 @@ use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
 use crate::save::checkout_lock;
 use crate::shell::ShellContext;
+use crate::status::NO_WORK_NEXT;
 use crate::with_op_log;
 
 const VERB: &str = "need";
@@ -55,5 +56,5 @@ fn need<L: LogOps>(
         .need_checkout_waiting(&folder.toplevel, clean, folder_wait(context.folders_wait))
         .map_err(|error| need_error_report(&error, &folder.toplevel, Holder::Checkout))?;
     let added: Vec<String> = clean.iter().filter(|path| !held.contains(path)).cloned().collect();
-    Ok(need_report(clean, &added, &[], "make your change, then ccwuji save".to_string()))
+    Ok(need_report(clean, &added, &[], NO_WORK_NEXT.to_string()))
 }

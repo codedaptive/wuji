@@ -1,9 +1,9 @@
 // codechi:test zit
 
-use super::{find_help_entry, help_entry_json};
+use super::{help_entry_json, verb_rows};
 
 fn json_of(name: &str) -> String {
-    let (group, entry) = find_help_entry(name).expect("the verb is in the help");
+    let (group, entry) = verb_rows(name).next().expect("the verb is in the help");
     help_entry_json(group, entry)
 }
 

@@ -3,6 +3,8 @@ use std::path::Path;
 use verbs::report::{ExitCode, OutValue, Report};
 use wuji_types::CheckoutRecord;
 
+use crate::status::NO_WORK_NEXT;
+
 pub(crate) fn checkout_made_report(path: &Path, parent: &str, branch: &str, record: &CheckoutRecord) -> Report {
     let (path, base) = (path.display().to_string(), record.base.as_str());
     Report {
@@ -14,7 +16,7 @@ pub(crate) fn checkout_made_report(path: &Path, parent: &str, branch: &str, reco
             format!("paths {}", record.paths.join(", ")),
         ],
         owner: None,
-        next: "make your change, then ccwuji save".to_string(),
+        next: NO_WORK_NEXT.to_string(),
         fields: vec![
             ("path".to_string(), OutValue::Text(path)),
             ("branch".to_string(), OutValue::Text(branch.to_string())),

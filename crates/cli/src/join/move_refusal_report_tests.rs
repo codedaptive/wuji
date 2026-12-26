@@ -144,7 +144,7 @@ fn a_folder_removed_meanwhile_reports_folder_gone_after_the_snapshot_move() {
             ],
             owner: Some("this request's folder".to_string()),
             next: "nothing to do: the folder is gone; ccwuji disk lists the folders that stand".to_string(),
-            fields: Vec::new(),
+            fields: vec![("folder".into(), OutValue::Text("/w/fix-1".into()))],
         }
     );
 }

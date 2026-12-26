@@ -1,11 +1,12 @@
 use folders::Folders;
 use verbs::folder::folder_error_why_for;
-use verbs::report::{failure_report, with_moved_first, Holder, Report};
+use verbs::report::{failure_report, folder_gone_report, with_moved_first, Holder, Report};
+use verbs::request_base::{read_base_of, BaseReadError};
 use wuji_api::FoldersOps;
 use wuji_system::System;
 use wuji_types::{ListedRecord, Oid, RecordedBase};
 
-use super::{read_base_of, rewrite_refusal, RequestRun};
+use super::{rewrite_refusal, RequestRun};
 use crate::folder::own_folder_gone;
 use crate::with_op_log;
 
@@ -39,7 +40,12 @@ pub(crate) fn rewrite_record_to(
     };
     with_op_log(&run.git, &run.folder.common, |log| {
         let folders = Folders::new(&run.git, log, &System);
-        if read_base_of(&folders, run.folder).map_err(|why| not_rewritten(Some(&base.base), why))? == base {
+        let earlier = || with_moved_first(moved, done.map(str::to_string).into_iter().collect());
+        let current = read_base_of(&folders, &System, run.folder).map_err(|error| match error {
+            BaseReadError::Gone => folder_gone_report(verb, folder, earlier()),
+            BaseReadError::Failed(why) => not_rewritten(Some(&base.base), why),
+        })?;
+        if current == base {
             return Ok(false);
         }
         let rewritten = match &run.folder.record {
@@ -47,8 +53,7 @@ pub(crate) fn rewrite_record_to(
             ListedRecord::Checkout(_) => folders.rewrite_checkout_base(folder, &base.base).map(drop),
         };
         rewritten.map(|()| true).map_err(|error| {
-            let earlier = with_moved_first(moved, done.map(str::to_string).into_iter().collect());
-            own_folder_gone(verb, &error, folder, earlier).unwrap_or_else(|| {
+            own_folder_gone(verb, &error, folder, earlier()).unwrap_or_else(|| {
                 let failed = not_rewritten(Some(&base.base), folder_error_why_for(&error, true).join("; "));
                 rewrite_refusal(failed, &error, Holder::of(&run.target))
             })

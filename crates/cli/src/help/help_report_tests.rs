@@ -6,8 +6,7 @@ use crate::report::{render_json, render_plain};
 use verbs::report::{ExitCode, OutValue};
 
 fn verb(name: &str, json: bool) -> HelpRequest {
-    let (group, entry) = find_help_entry(name).expect("the verb is in the help");
-    HelpRequest { json, topic: HelpTopic::Verb(group, entry) }
+    HelpRequest { json, topic: HelpTopic::Verb(find_help_entry(name).expect("the verb is in the help")) }
 }
 
 #[test]
@@ -72,6 +71,15 @@ fn a_verb_help_as_json_is_one_object_with_its_entry() {
             "\n"
         )
     );
+    let report = help_report(&verb("folder", true));
+    let [(key, OutValue::Raw(entries))] = report.fields.as_slice() else {
+        panic!("one Raw field: {:?}", report.fields);
+    };
+    assert_eq!(key, "verbs");
+    let groups: Vec<String> = entries.iter().map(|entry| {
+        serde_json::from_str::<serde_json::Value>(entry).unwrap()["group"].as_str().unwrap().to_string()
+    }).collect();
+    assert_eq!(groups, ["folder", "folder", "landing"]);
 }
 
 #[test]

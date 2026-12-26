@@ -28,7 +28,8 @@ fn need_error_report_distinguishes_missing_folders() {
         ("removed meanwhile", FolderError::RemovedMeanwhile { folder: PathBuf::from("/w/cli") }, Report {
             verb: "need".to_string(), exit: ExitCode::Refused, outcome: "folder-gone".to_string(),
             lines: vec!["/w/cli: the folder was removed before this run's checkout; nothing changed".to_string()],
-            owner: None, next: "nothing to do: the folder is gone; ccwuji disk lists the folders that stand".to_string(), fields: vec![],
+            owner: None, next: "nothing to do: the folder is gone; ccwuji disk lists the folders that stand".to_string(),
+            fields: vec![("folder".to_string(), OutValue::Text("/w/cli".to_string()))],
         }),
     ];
     for (case, error, expected) in rows {

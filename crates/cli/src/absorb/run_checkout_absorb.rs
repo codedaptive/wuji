@@ -13,7 +13,7 @@ use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::save::{cap_refused_line, checkout_run_for, finish_checkout_move, whole_tree_save_rule};
 use crate::shell::ShellContext;
-use crate::status::next_as_status;
+use crate::status::NO_WORK_NEXT;
 use crate::with_op_log;
 
 const VERB: &str = "absorb";
@@ -33,19 +33,13 @@ pub(crate) fn run_checkout_absorb(context: &ShellContext, folder: &FolderContext
             &wait_notice,
             VERB,
             None,
-            || act(context, &run, log, record, &rule),
+            || act(&run, log, record, &rule),
         ))
     })
     .unwrap_or_else(|report| report)
 }
 
-fn act<L: LogOps>(
-    context: &ShellContext,
-    run: &RequestRun,
-    log: &L,
-    record: &CheckoutRecord,
-    rule: &SaveRule,
-) -> Result<Report, Report> {
+fn act<L: LogOps>(run: &RequestRun, log: &L, record: &CheckoutRecord, rule: &SaveRule) -> Result<Report, Report> {
     finish_checkout_move(run, log, VERB, &[])?;
     let paused = ::join::paused_join(&System, &run.folder.git_dir)
         .map_err(|error| failure_report(VERB, &error.to_string()))?;
@@ -73,7 +67,7 @@ fn act<L: LogOps>(
     let saved = saved_paths(git, &tip_tree, &taken.tree)
         .map_err(|error| snapshot_step_failure(VERB, &error, moved.as_deref(), Holder::Checkout, Some(own)))?;
     if saved.is_empty() {
-        return Ok(nothing_to_absorb_report(cap_lines, &next_as_status(context, run, VERB)));
+        return Ok(nothing_to_absorb_report(cap_lines, NO_WORK_NEXT));
     }
     let (fold, rule_left) = absorb_paths(&saved, &refused_paths(rule, &saved));
     let (parent, branch, actor) = (&record.parent, &record.branch, branch_short_name(&record.branch));
@@ -84,13 +78,13 @@ fn act<L: LogOps>(
             git.commit_info(to)
                 .and_then(|info| git.set_index(own, &info.tree))
                 .map_err(|error| absorb_git_failure(run, error, moved.as_deref(), Some(to)))?;
-            next_as_status(context, run, VERB)
+            NO_WORK_NEXT
         }
-        _ => String::new(),
+        _ => "",
     };
     let subject_of = |id: &Oid| {
         git.commit_info(id).map(|info| info.message.lines().next().unwrap_or_default().to_string()).unwrap_or_default()
     };
-    let report = absorb_report(&answer, &rule_left, &subject_of, &done_next, Holder::Checkout);
+    let report = absorb_report(&answer, &rule_left, &subject_of, done_next, Holder::Checkout);
     Ok(Report { lines: report.lines.into_iter().chain(cap_lines).collect(), ..report })
 }

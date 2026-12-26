@@ -4,8 +4,10 @@ use snapshot::snapshot_folder;
 use verbs::config::with_receipts;
 use verbs::context::{branch_short_name, FolderContext};
 use verbs::lock::locked_two_act_waiting;
-use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Holder, Report};
-use verbs::request_base::recorded_base_of;
+use verbs::report::{
+    failure_report, folder_gone_report, snapshot_step_failure, with_moved_first, with_settled, Holder, Report,
+};
+use verbs::request_base::{read_base_of, recorded_base_of, BaseReadError};
 use wuji_api::{GitRefs, JoinOps, LogOps};
 use wuji_system::System;
 use wuji_types::{CheckoutRecord, FolderError, JoinAnswer, Settled};
@@ -16,7 +18,7 @@ use super::{
 };
 use crate::folder::{move_folder_with_config, own_folder_gone};
 use crate::join::{
-    checkout_join_run, checkout_snapshot_ref, finish_pending_move, index_back_to_old_tip, moved_before, read_base_of,
+    checkout_join_run, checkout_snapshot_ref, finish_pending_move, index_back_to_old_tip, moved_before,
     rewrite_record_to, RequestRun,
 };
 use crate::lock::wait_notice;
@@ -75,16 +77,18 @@ fn act<L: LogOps>(
     });
     let Settled { answer: (answer, base), settled } =
         resolved.map_err(|error| checkout_resolve_refusal_report(&error, branch, parent, moved, Some(folder)))?;
+    let mut rebase_lines = Vec::new();
     if let JoinAnswer::Rebased { from, to, folder_tree, not_replayed, .. } = &answer {
         let listed = |report: Report| with_not_replayed(report, not_replayed);
         let done = format!("rebased: {branch} moved from {from} to {to}");
         let onto = base.as_ref().map(|resolved| recorded_base_of(&resolved.base));
         let line = onto.as_ref().map(|onto| rewritten_base_line(folder, &onto.base));
         let written = rewrite_record_to(run, VERB, Ok(onto), Some(&done), moved).map_err(listed)?;
+        rebase_lines.push(done.clone());
+        rebase_lines.extend(line.filter(|_| written));
         move_folder_with_config(git, log, run.config, folder, from, to, folder_tree.as_ref(), branch, run.folders_wait)
             .map_err(|error| {
-                let earlier =
-                    with_moved_first(moved, [done.clone()].into_iter().chain(line.filter(|_| written)).collect());
+                let earlier = with_moved_first(moved, rebase_lines.clone());
                 if let Some(gone) = own_folder_gone(VERB, &error, folder, earlier) {
                     return listed(gone);
                 }
@@ -98,8 +102,14 @@ fn act<L: LogOps>(
                 })
             })?;
     }
-    let onto = read_base_of(&Folders::new(git, log, &System), run.folder)
-        .map_err(|why| failure_report(VERB, &why))?
+    let onto = read_base_of(&Folders::new(git, log, &System), &System, run.folder)
+        .map_err(|error| match error {
+            BaseReadError::Gone => {
+                let gone = folder_gone_report(VERB, folder, with_moved_first(moved, rebase_lines));
+                with_settled(gone, &settled, parent)
+            }
+            BaseReadError::Failed(why) => failure_report(VERB, &why),
+        })?
         .base;
     let outcome = ResolveOutcome {
         request_ref: run.request_ref.clone(),

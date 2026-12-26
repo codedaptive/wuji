@@ -42,6 +42,10 @@ mod ran_seen_tests;
 #[cfg(test)]
 mod restricted_tool_tests;
 #[cfg(test)]
+mod standalone_git_tests;
+#[cfg(test)]
+mod standalone_lacks_tests;
+#[cfg(test)]
 mod standalone_path_tests;
 #[cfg(test)]
 mod without_verbatim_tests;

@@ -32,7 +32,6 @@ mod partners_conflicted_report;
 mod partners_to_join;
 mod pending_base;
 mod pending_move;
-mod read_base_of;
 mod read_pending_move;
 mod rebased_onto_merge_line;
 mod request_run;
@@ -45,7 +44,6 @@ mod save_part;
 mod save_work;
 mod text_field;
 mod then_moved;
-
 #[cfg(test)]
 mod answer_part_tests;
 #[cfg(test)]
@@ -141,7 +139,6 @@ pub(crate) use parse_join_args::parse_join_args;
 pub(crate) use partners_to_join::partners_to_join;
 pub(crate) use pending_base::pending_base;
 pub(crate) use pending_move::PendingMove;
-pub(crate) use read_base_of::read_base_of;
 pub(crate) use read_pending_move::read_pending_move;
 pub(crate) use rebased_onto_merge_line::rebased_onto_merge_line;
 pub(crate) use request_run::RequestRun;

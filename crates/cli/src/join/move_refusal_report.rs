@@ -1,6 +1,6 @@
 use wuji_types::{FolderError, OplogError};
 
-use crate::folder::{folder_error_owner, folder_refusal};
+use crate::folder::{folder_error_fields, folder_error_owner, folder_refusal};
 use verbs::folder::{folder_error_why, folder_error_why_for};
 use verbs::lock::scoped_lock_report;
 use verbs::report::{failure_report, with_moved_first, ExitCode, Holder, Report};
@@ -57,7 +57,7 @@ pub fn move_refusal_report(
         lines,
         owner: Some(folder_error_owner(error, true, holder).unwrap_or_else(|| holder.folder_owner().to_string())),
         next,
-        fields: Vec::new(),
+        fields: folder_error_fields(error),
     }
 }
 

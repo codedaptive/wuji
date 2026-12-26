@@ -156,13 +156,16 @@ fn a_folder_removed_meanwhile_is_folder_gone() {
     let error = FolderError::RemovedMeanwhile { folder: PathBuf::from("/w/fix-1") };
     assert_eq!(
         folders_error_report("sweep", &error),
-        report(
-            "sweep",
-            ExitCode::Refused,
-            "folder-gone",
-            &["/w/fix-1: the folder was removed before this run's checkout; nothing changed"],
-            "nothing to do: the folder is gone; ccwuji disk lists the folders that stand",
-        )
+        Report {
+            fields: vec![("folder".into(), OutValue::Text("/w/fix-1".into()))],
+            ..report(
+                "sweep",
+                ExitCode::Refused,
+                "folder-gone",
+                &["/w/fix-1: the folder was removed before this run's checkout; nothing changed"],
+                "nothing to do: the folder is gone; ccwuji disk lists the folders that stand",
+            )
+        }
     );
 }
 
