@@ -3,7 +3,7 @@ use std::path::Path;
 use wuji_types::{LandRefs, Oid, PublishAnswer};
 
 use super::origin_moved_report;
-use verbs::report::{next_word, ExitCode, OutValue, Report};
+use verbs::report::{next_word, partner_label, ExitCode, OutValue, Report};
 
 const VERB: &str = "publish";
 
@@ -73,7 +73,8 @@ fn removed_line(zones: &[String], requests: &[(String, String)]) -> String {
             "the landing state and the zone's squash ref are removed".to_string()
         };
     }
-    let members = requests.iter().map(|(zone, request)| format!("{zone}/{request}")).collect::<Vec<_>>().join(", ");
+    let members =
+        requests.iter().map(|(zone, request)| partner_label(zone, Some(request.as_str()))).collect::<Vec<_>>().join(", ");
     if zones.is_empty() {
         format!("the landing state and the request squash refs of {members} are removed")
     } else {
