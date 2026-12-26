@@ -1,5 +1,6 @@
 // codechi:test zut
 use crate::test_files::TestFiles;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use wuji_api::{contract::FileSystemOwner, FileSystem};
 
@@ -43,3 +44,16 @@ fn owner() -> Owner {
 }
 
 wuji_api::contract_cases!(file_system, owner);
+
+#[test]
+fn remove_tree() {
+    let files = TestFiles::default();
+    let (folder, inner) = (Path::new("root/d"), Path::new("root/d/inner"));
+    files.create_dir_all(inner).unwrap();
+    files.set_unreadable(folder);
+    files.set_unreadable(inner);
+    assert_eq!(files.measure_tree(folder, &[]).unwrap_err().kind(), ErrorKind::PermissionDenied);
+    assert!(files.remove_tree(folder).unwrap());
+    files.create_dir_all(inner).unwrap();
+    assert!(files.measure_tree(folder, &[]).is_ok());
+}

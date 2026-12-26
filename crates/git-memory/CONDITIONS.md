@@ -770,6 +770,7 @@
 - Drop the destination's mark when a link moves over a marked file — src/test_files/move_entry_tests.rs::move_entry
 - Refuse a missing source or destination parent with NotFound, a move into itself with InvalidInput, a folder onto a non-empty folder with DirectoryNotEmpty, a file or link onto a folder with IsADirectory, and a folder onto a file or link with NotADirectory — src/test_files/move_entry_tests.rs::move_entry
 - Succeed when source and destination are the same — src/test_files/move_entry_tests.rs::move_entry
+- Move a folder's unreadable marks to the destination, leaving none at the source, and drop the destination's own mark — src/test_files/move_entry_tests.rs::move_entry
 
 ## TestFiles::remove_file
 
@@ -778,6 +779,7 @@
 ## TestFiles::remove_tree
 
 - Drop the executable marks under the folder, so a file appended later there is not runnable on unix — src/test_files/runnable_tests.rs::runnable
+- Drop the unreadable marks at and under the folder, so a folder made again there measures — src/test_files/impl_file_system_tests.rs::remove_tree
 
 ## TestFiles::write_new
 
@@ -802,6 +804,7 @@
 
 - Remove only an empty folder, keeping a non-empty folder and its contents — wuji-api contract::file_system::remove_dir_removes_only_an_empty_folder
 - Refuse a file or link with NotADirectory, a non-empty folder with DirectoryNotEmpty and a missing folder with NotFound — src/test_files/remove_dir_tests.rs::remove_dir
+- Drop the folder's unreadable mark, so a folder made again there measures — src/test_files/remove_dir_tests.rs::remove_dir
 
 ## TestFiles::canonicalize
 
