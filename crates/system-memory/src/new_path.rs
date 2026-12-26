@@ -5,6 +5,9 @@ use std::path::{Path, PathBuf};
 impl State {
     pub fn new_path(&self, path: &Path) -> io::Result<PathBuf> {
         let path = self.resolve(path, false)?;
+        if let Some(parent) = path.parent() {
+            self.refuse_marked(parent)?;
+        }
         if self.tree.contains_key(&path) {
             return Err(ErrorKind::AlreadyExists.into());
         }

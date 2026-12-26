@@ -14,6 +14,9 @@ impl State {
                 None => break,
             }
         }
+        if !missing.is_empty() {
+            self.refuse_marked(path)?;
+        }
         self.tree.extend(missing.into_iter().map(|dir| (dir.to_owned(), Node::Folder(0))));
         Ok(())
     }

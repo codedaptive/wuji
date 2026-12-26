@@ -6,6 +6,9 @@ pub(crate) fn remove_tree(memory: &Memory, path: &Path) -> io::Result<bool> {
     let mut state = memory.lock();
     state.check(Method::RemoveTree)?;
     let path = state.resolve(path, false)?;
+    if let Some(parent) = path.parent() {
+        state.refuse_marked(parent)?;
+    }
     if state.listing_refused.iter()
         .any(|key| key.starts_with(&path) && matches!(state.tree.get(key), Some(Node::Folder(_))))
     {

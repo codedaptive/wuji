@@ -12,16 +12,19 @@
 
 - Create parent folders and replace the bytes on a second write — tests/contract.rs::file_system::write_whole_then_read_gives_the_bytes_back
 - Return NotADirectory for a file blocking a parent — src/write_whole_tests.rs::write_whole_blocked_parent
+- Refuse a new file in a marked folder with PermissionDenied, with nothing changed — src/write_whole_tests.rs::write_whole_refuses_child_of_marked_folder
 
 ## append_line
 
 - Start a new line after a torn tail and create a missing file and parent folders — tests/contract.rs::file_system::append_line_after_a_torn_tail_starts_its_own_line
 - Append after an intact tail without inserting a blank line — src/append_line_tests.rs::append_line_intact_tail
+- Refuse a new file in a marked folder with PermissionDenied, with nothing changed — src/append_line_tests.rs::append_line_refuses_child_of_marked_folder
 
 ## remove_file
 
 - Return true for the first removal and false for a repeat — tests/contract.rs::file_system::remove_file_and_remove_tree_answer_true_then_false
 - Remove a link without its target and refuse a folder with IsADirectory — src/remove_file_tests.rs::remove_file_link_not_folder
+- Refuse removing a child of a marked folder with PermissionDenied; the file is kept — src/remove_file_tests.rs::remove_file_refuses_child_of_marked_folder
 
 ## rename
 
@@ -31,18 +34,37 @@
 - Move a folder with its subtree and links — src/move_tree_tests.rs::rename_moves_subtree_including_links
 - Move a listing-refused folder's mark to the new path, so the old path lists normally — src/move_tree_tests.rs::rename_carries_the_listing_mark["moves the mark"]
 - Move the marks under a renamed parent to the same places under its new path — src/move_tree_tests.rs::rename_carries_the_listing_mark["parent move carries a marked child"]
-- Drop the mark of a marked empty folder the rename replaces — src/move_tree_tests.rs::rename_carries_the_listing_mark["replaced empty folder drops its mark"]
 - Keep the listing marks of a refused rename — src/move_tree_tests.rs::rename_carries_the_listing_mark["refused rename keeps the mark"]
+- Refuse a rename over a marked empty folder with PermissionDenied (macOS; Linux unverified); the source is kept and the destination stays marked — src/move_tree_tests.rs::rename_carries_the_listing_mark["rename over a marked empty folder refused (macOS)"]
+- Refuse moving a marked folder to another parent with PermissionDenied, with nothing changed and the mark kept (macOS; Linux unverified) — src/move_tree_tests.rs::rename_refuses_marked_folder_access["marked folder to another parent refused (macOS)"]
+- Refuse a rename into a marked folder with PermissionDenied, with nothing changed — src/move_tree_tests.rs::rename_refuses_marked_folder_access["rename into a marked folder refused"]
+- Refuse a rename out of a marked folder with PermissionDenied, with nothing changed — src/move_tree_tests.rs::rename_refuses_marked_folder_access["rename out of a marked folder refused"]
+- Refuse a missing source inside a marked folder with PermissionDenied before NotFound — src/move_tree_tests.rs::rename_refuses_marked_folder_access["missing source under marked folder before NotFound"]
+- Refuse a rename onto a marked non-empty folder with PermissionDenied before DirectoryNotEmpty — src/move_tree_tests.rs::rename_refuses_marked_folder_access["rename into marked nonempty folder before DirectoryNotEmpty"]
 
 ## remove_dir
 
 - Remove an empty folder and drop the listing marks at and under it, so a folder made again there lists normally — src/remove_dir_tests.rs::remove_dir_drops_the_listing_mark["removed folder"]
 - Refuse a folder that holds anything with DirectoryNotEmpty and keep its listing mark — src/remove_dir_tests.rs::remove_dir_drops_the_listing_mark["refused removal"]
+- Refuse removing an empty or missing child of a marked folder with PermissionDenied before NotFound, with nothing changed — src/remove_dir_tests.rs::remove_dir_refuses_children_of_marked_folder
+
+## create_dir
+
+- Refuse a new or existing child of a marked folder with PermissionDenied before AlreadyExists, with nothing changed — src/create_dir_tests.rs::create_dir_refuses_child_of_marked_folder
 
 ## create_dir_all
 
 - Create a directory that entry reports as Folder — tests/contract.rs::file_system::entry_tells_a_file_a_folder_and_a_link_apart
 - Return NotADirectory when a file blocks the path — src/create_dir_all_tests.rs::create_dir_all_blocked
+- Refuse a new path under a marked folder with PermissionDenied, with nothing made; the marked folder itself answers Ok — src/create_dir_all_tests.rs::create_dir_all_refuses_new_path_under_marked_folder
+
+## write_new
+
+- Refuse a new or existing child of a marked folder with PermissionDenied before AlreadyExists, with nothing changed — src/write_new_tests.rs::write_new_refuses_child_of_marked_folder
+
+## write_link
+
+- Refuse a new link in a marked folder with PermissionDenied, with nothing changed — src/write_link_tests.rs::write_link_refuses_child_of_marked_folder
 
 ## list
 
@@ -69,6 +91,7 @@
 - Answer PermissionDenied and remove nothing when a folder under the target is marked — src/remove_tree_tests.rs::remove_tree_refuses_a_listing_refused_folder["parent of a marked folder"]
 - Answer a fail_once on RemoveTree before the mark is consulted — src/remove_tree_tests.rs::remove_tree_refuses_a_listing_refused_folder["fail_once first"]
 - Drop the listing marks at and under a removed tree, including a mark on a missing path — src/remove_tree_tests.rs::remove_tree_drops_marks_under_a_removed_tree["marked missing path"]
+- Refuse removing an existing or missing child path of a marked folder with PermissionDenied, with nothing removed — src/remove_tree_tests.rs::remove_tree_refuses_a_listing_refused_folder["child of a marked folder"], ["missing child of a marked folder"]
 
 ## clone_tree
 
@@ -78,6 +101,7 @@
 - Check the source ancestor before the destination ancestor — src/clone_tree_tests.rs::clone_tree_refusals[parent's build/out]
 - Refuse a linked source directory — src/clone_tree_tests.rs::clone_tree_refusals[build]
 - Copy files and leave out links — src/copy_build_dir_tests.rs::clone_tree_copies_files_not_links
+- Refuse a clone from a marked source with Refused, its why starting clonefile refused:, with nothing copied — src/clone_tree_tests.rs::clone_tree_refuses_marked_source
 
 ## measure_tree
 
@@ -217,6 +241,10 @@
 
 ## refuse_listing
 
-- Refuse the folder's listing (list, measure_tree, remove_tree) with PermissionDenied; a mark made through a link marks the folder it reaches — src/refuse_listing_tests.rs::refuse_listing
+- Refuse the folder's listing (list, measure_tree, remove_tree), and writes, renames and removals of its children and clones from it, with PermissionDenied; a mark made through a link marks the folder it reaches — src/refuse_listing_tests.rs::refuse_listing
 - Leave entry on the marked folder answering Folder — src/refuse_listing_tests.rs::refuse_listing["entry"]
 - Leave other folders listing normally — src/refuse_listing_tests.rs::refuse_listing["sibling list"]
+
+## refuse_marked
+
+- The nearest existing node at or above the given path decides: a marked folder refuses with PermissionDenied; an unmarked folder, a file, or nothing at all answers Ok — src/refuse_marked_tests.rs::refuse_marked_uses_nearest_existing_ancestor

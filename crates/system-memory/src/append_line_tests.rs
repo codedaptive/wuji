@@ -1,7 +1,18 @@
 // codechi:test zut
 use crate::Memory;
+use std::io::ErrorKind;
 use std::path::Path;
 use wuji_api::FileSystem;
+
+#[test]
+fn append_line_refuses_child_of_marked_folder() {
+    let m = Memory::new();
+    m.create_dir_all(Path::new("/marked")).unwrap();
+    m.refuse_listing("/marked");
+    let before = m.tree();
+    assert_eq!(m.append_line(Path::new("/marked/file"), b"line").unwrap_err().kind(), ErrorKind::PermissionDenied);
+    assert_eq!(m.tree(), before);
+}
 
 #[test]
 fn append_line_intact_tail() {

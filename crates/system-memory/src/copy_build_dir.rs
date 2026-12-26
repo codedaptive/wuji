@@ -21,6 +21,7 @@ pub(crate) fn copy_build_dir(state: &mut State, parent: &Path, folder: &Path, di
     let linked = matches!(source, Some(Node::Link(_, _)));
     let exists = state.tree.contains_key(&to);
     let copy = matches!(source, Some(Node::File(_, _, _) | Node::Folder(_))).then_some(|| {
+        state.refuse_marked(&from).map_err(|error| format!("clonefile refused: {error}"))?;
         let mut entries = Vec::new();
         for (path, node) in &state.tree {
             if path.starts_with(&from) && !matches!(node, Node::Link(_, _)) {
