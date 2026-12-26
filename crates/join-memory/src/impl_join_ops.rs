@@ -79,6 +79,12 @@ impl<G: ?Sized + GitRefs> JoinOps for JoinMemory<'_, G> {
         record_then_take!(self, "absorb", Absorb { zone, request_ref, base, tree, paths, actor })
     }
 
+    fn absorb_checkout(
+        &self, parent_ref: &str, branch_ref: &str, base: &Oid, tree: &Oid, paths: &[String], actor: &str,
+    ) -> Result<AbsorbAnswer, JoinRunError> {
+        record_then_take!(self, "absorb_checkout", AbsorbCheckout { parent_ref, branch_ref, base, tree, paths, actor })
+    }
+
     fn check_restore_join_state(&self, folder: &Path, op: &ValuedRecord) -> Result<(), JoinRunError> {
         record_then_take!(self, "check_restore_join_state", CheckRestoreJoinState { folder, op })
     }

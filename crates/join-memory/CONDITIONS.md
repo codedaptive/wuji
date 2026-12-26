@@ -81,6 +81,10 @@ Setter and reader names: set_answer, calls.
 
 - Record the call and answer the next answer set for absorb — src/impl_join_ops_tests.rs::absorb
 
+## JoinOps::absorb_checkout (JoinMemory)
+
+- Record the call and answer the next answer set for absorb_checkout — src/impl_join_ops_tests.rs::absorb_checkout
+
 ## JoinOps::check_restore_join_state (JoinMemory)
 
 - Record the call and answer the next answer set for check_restore_join_state — src/impl_join_ops_tests.rs::check_restore_join_state

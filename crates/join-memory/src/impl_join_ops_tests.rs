@@ -219,6 +219,22 @@ fn absorb() {
 }
 
 #[test]
+fn absorb_checkout() {
+    let git = test_git();
+    let join = JoinMemory::new(&git);
+    join.set_answer(Answer::AbsorbCheckout(Ok(AbsorbAnswer::OwnMerge { commit: oid("9") })));
+    let answer = join
+        .absorb_checkout("refs/heads/topic", "refs/heads/topic-fix", &oid("1"), &oid("2"), &["p.txt".to_string()], "bob")
+        .unwrap();
+    assert_eq!(answer, AbsorbAnswer::OwnMerge { commit: oid("9") });
+    let expected = JoinCall::AbsorbCheckout {
+        parent_ref: "refs/heads/topic".into(), branch_ref: "refs/heads/topic-fix".into(), base: oid("1"),
+        tree: oid("2"), paths: vec!["p.txt".into()], actor: "bob".into(),
+    };
+    assert_eq!(join.calls(), [expected]);
+}
+
+#[test]
 fn check_restore_join_state() {
     let git = test_git();
     let join = JoinMemory::new(&git);

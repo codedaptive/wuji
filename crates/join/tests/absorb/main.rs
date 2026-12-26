@@ -116,6 +116,60 @@ fn absorb_refuses_an_own_merge_without_moving_refs_or_logging() {
 }
 
 #[test]
+fn absorb_checkout_folds_own_lines_and_leaves_lines_the_parent_holds() {
+    let f = Fixture::new();
+    let log = LogMemory::new(&f.git);
+    let base = f.commit(&[(PATH, BASE)], &[], "base\n");
+    let first = f.commit(&[(PATH, FIRST)], &[&base], "first\n");
+    let second = f.commit(&[(PATH, SECOND)], &[&first], "second\n");
+    let third = f.commit(&[(PATH, THIRD)], &[&second], "third\n");
+    f.set_ref(PARENT_REF, &second);
+    f.set_ref(BRANCH_REF, &third);
+    let tree = f.tree(&[(PATH, b"one\ntwo\nfirst fixed\nfour\nfive\nsix\nseven\nsecond\nnine\nten\neleven\ntwelve\nthird fixed\nfourteen\nfifteen\n")]);
+    let AbsorbAnswer::Absorbed { from, to, folded, left } = f.absorb_checkout(&log, &base, &tree, &[PATH]).unwrap() else { panic!("expected Absorbed") };
+    assert_eq!(from, third);
+    assert_ne!(to, third);
+    assert_eq!(folded.len(), 1);
+    assert_eq!((&*folded[0].path, folded[0].start, folded[0].count, &folded[0].commit, &folded[0].into), (PATH, 13, 1, &third, &to));
+    assert_eq!(left.len(), 1);
+    assert_eq!((&*left[0].path, left[0].start, left[0].count, &*left[0].why),
+        (PATH, Some(3), Some(1), "the commit that last touched these lines is already in topic"));
+    let partially_fixed = f.tree(&[(PATH, b"one\ntwo\nfirst\nfour\nfive\nsix\nseven\nsecond\nnine\nten\neleven\ntwelve\nthird fixed\nfourteen\nfifteen\n")]);
+    assert_eq!(f.git.commit_info(&to).unwrap().tree, partially_fixed);
+    assert_eq!(f.git.commit_info(&to).unwrap().parents, vec![second.clone()]);
+    assert_eq!(f.git.read_ref(BRANCH_REF).unwrap(), Some(to.clone()));
+    assert_eq!(f.git.read_ref(PARENT_REF).unwrap(), Some(second));
+    assert_eq!(f.git.read_ref(ZONE_REF).unwrap(), None);
+    let records = log.read_op_log().unwrap().records;
+    let done: Vec<_> = records.iter().filter(|record| record.phase == OpPhase::Done).collect();
+    assert_eq!(done.len(), 1);
+    assert_eq!(done[0].kind, "absorb");
+    assert_eq!(done[0].moves, vec![RefMove { refname: BRANCH_REF.into(), old: Some(third), new: to }]);
+}
+
+#[test]
+fn absorb_checkout_refuses_a_missing_parent_or_branch_without_logging() {
+    for (name, parent_present, branch_present) in [("parent", false, true), ("branch", true, false), ("both", false, false)] {
+        let f = Fixture::new();
+        let log = LogMemory::new(&f.git);
+        let base = f.commit(&[(PATH, BASE)], &[], "base\n");
+        let tip = f.commit(&[(PATH, FIRST)], &[&base], "first\n");
+        let tree = f.tree(&[(PATH, FIRST)]);
+        if parent_present { f.set_ref(PARENT_REF, &base); }
+        if branch_present { f.set_ref(BRANCH_REF, &tip); }
+        let answer = f.absorb_checkout(&log, &base, &tree, &[PATH]);
+        match name {
+            "branch" => assert!(matches!(answer, Err(JoinRunError::RequestMissing(ref missing)) if missing == BRANCH_REF), "{name}"),
+            _ => assert!(matches!(answer, Err(JoinRunError::ZoneMissing(ref missing)) if missing == PARENT_REF), "{name}"),
+        }
+        assert_eq!(f.git.read_ref(PARENT_REF).unwrap(), parent_present.then_some(base), "{name}");
+        assert_eq!(f.git.read_ref(BRANCH_REF).unwrap(), branch_present.then_some(tip), "{name}");
+        assert_eq!(f.git.read_ref(ZONE_REF).unwrap(), None, "{name}");
+        assert!(log.read_op_log().unwrap().records.is_empty(), "{name}");
+    }
+}
+
+#[test]
 fn absorb_does_not_fold_into_commits_already_in_zone() {
     let f = Fixture::new();
     let log = LogMemory::new(&f.git);

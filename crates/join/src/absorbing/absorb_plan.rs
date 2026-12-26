@@ -4,6 +4,7 @@ use wuji_types::{line_diff, Left, JoinRunError, Oid, TreeEntryError};
 use super::{hunk_home, kind_why, text_why, HomedHunk, HunkPlace, PathText, Plan};
 use std::path::Path;
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn absorb_plan<G: ?Sized + GitObjects>(
     git: &G,
     base: &Oid,
@@ -12,6 +13,7 @@ pub(crate) fn absorb_plan<G: ?Sized + GitObjects>(
     paths: &[String],
     all: &[Oid],
     rewritable: &[Oid],
+    held_why: &str,
 ) -> Result<Plan, JoinRunError> {
     let t_tree = git.commit_info(t).map_err(JoinRunError::Git)?.tree;
     let mut plan = Plan { texts: Vec::new(), hunks: Vec::new(), left: Vec::new() };
@@ -35,7 +37,7 @@ pub(crate) fn absorb_plan<G: ?Sized + GitObjects>(
         let origins = line_origins(&version(git, base, path)?, &versions(git, all, path)?);
         let before = plan.hunks.len();
         for hunk in line_diff(&t_bytes, &folder_bytes) {
-            match hunk_home(&hunk, &origins, rewritable) {
+            match hunk_home(&hunk, &origins, rewritable, held_why) {
                 HunkPlace::Home(home) => plan.hunks.push(HomedHunk { path: path.clone(), hunk, home }),
                 HunkPlace::Left(why) => {
                     let (start, count) = new_side(&hunk);
@@ -43,7 +45,7 @@ pub(crate) fn absorb_plan<G: ?Sized + GitObjects>(
                         path: path.clone(),
                         start: Some(start),
                         count: Some(count),
-                        why: why.to_string(),
+                        why,
                     });
                 }
             }

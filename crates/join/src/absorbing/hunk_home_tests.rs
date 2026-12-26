@@ -1,13 +1,12 @@
-// codechi:test zit
-//! hunk_home: each row a hunk of T's lines, the origins of those lines, and the home or why, from SPEC-join
-//! WO-join-10's "Each hunk's home". Commits are named "A" and "B" (not in the zone) and "Z" (the zone holds it).
+// codechi:test zut
 
 use wuji_types::LineHunk;
 use super::{hunk_home, HunkPlace};
 
 const REWRITABLE: &[&str] = &["A", "B"];
+const IN_ZONE: &str = "the commit that last touched these lines is already in the zone";
+const IN_TOPIC: &str = "the commit that last touched these lines is already in topic";
 
-/// One row: its name, the hunk, the origins of T's lines, and the home or why expected.
 type Row = (&'static str, LineHunk, Vec<Option<&'static str>>, HunkPlace<&'static str>);
 
 fn hunk(old_start: usize, old_count: usize) -> LineHunk {
@@ -16,9 +15,9 @@ fn hunk(old_start: usize, old_count: usize) -> LineHunk {
 
 #[test]
 fn each_hunk_goes_to_its_one_rewritable_commit_or_is_left_with_why() {
-    let no_commit = HunkPlace::Left("no commit of this request touched these lines");
-    let two_commits = HunkPlace::Left("more than one commit of this request last touched these lines");
-    let in_zone = HunkPlace::Left("the commit that last touched these lines is already in the zone");
+    let no_commit = HunkPlace::Left("no commit of this request touched these lines".to_string());
+    let two_commits = HunkPlace::Left("more than one commit of this request last touched these lines".to_string());
+    let in_zone = HunkPlace::Left(IN_ZONE.to_string());
     let rows: Vec<Row> = vec![
         ("one commit, a replacement", hunk(1, 2), vec![Some("B"), Some("A"), Some("A")], HunkPlace::Home("A")),
         ("an insertion between two lines of one commit", hunk(1, 0), vec![Some("A"), Some("A")], HunkPlace::Home("A")),
@@ -38,6 +37,8 @@ fn each_hunk_goes_to_its_one_rewritable_commit_or_is_left_with_why() {
         ("a deletion of lines of one commit", hunk(2, 1), vec![Some("B"), Some("B"), Some("A")], HunkPlace::Home("A")),
     ];
     for (name, hunk, origins, expected) in rows {
-        assert_eq!(hunk_home(&hunk, &origins, REWRITABLE), expected, "{name}");
+        assert_eq!(hunk_home(&hunk, &origins, REWRITABLE, IN_ZONE), expected, "{name}");
     }
+    let in_topic = hunk_home(&hunk(0, 1), &[Some("Z"), Some("A")], REWRITABLE, IN_TOPIC);
+    assert_eq!(in_topic, HunkPlace::Left(IN_TOPIC.to_string()), "a line of a commit the parent holds");
 }

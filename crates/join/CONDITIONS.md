@@ -19,6 +19,7 @@
 - Report an unknown origin before zone ownership — src/absorbing/hunk_home_tests.rs::each_hunk_goes_to_its_one_rewritable_commit_or_is_left_with_why["an origin none outranks one the zone holds"]
 - A later zone line still takes precedence over mixed ownership — src/absorbing/hunk_home_tests.rs::each_hunk_goes_to_its_one_rewritable_commit_or_is_left_with_why["one the zone holds outranks two commits after it"]
 - Fold a deletion into the commit that owns the deleted lines — src/absorbing/hunk_home_tests.rs::each_hunk_goes_to_its_one_rewritable_commit_or_is_left_with_why["a deletion of lines of one commit"]
+- Leave a held line with the why the caller passes — src/absorbing/hunk_home_tests.rs::each_hunk_goes_to_its_one_rewritable_commit_or_is_left_with_why["a line of a commit the parent holds"]
 - Consider individual hunks for two files — src/absorbing/kind_why_tests.rs::only_two_files_or_two_executable_files_are_not_left_whole["two files"]
 - Consider individual hunks for two executable files — src/absorbing/kind_why_tests.rs::only_two_files_or_two_executable_files_are_not_left_whole["two executable files"]
 - Leave a new file whole and report a new file — src/absorbing/kind_why_tests.rs::only_two_files_or_two_executable_files_are_not_left_whole["a new file"]
@@ -82,6 +83,16 @@
 - Propagate Git failures during selection — src/absorbing/absorb_tests.rs::absorb_propagates_selection_and_planning_git_failures["selection"]
 - Propagate Git failures during planning — src/absorbing/absorb_tests.rs::absorb_propagates_selection_and_planning_git_failures["planning"]
 - Propagate a refused operation without reporting a successful fold — tests/absorb/main.rs::absorb_refused_by_the_op_log_moves_no_ref_and_logs_nothing
+
+## absorb_checkout
+
+- Fold a fix into an own commit the parent does not hold — tests/absorb/main.rs::absorb_checkout_folds_own_lines_and_leaves_lines_the_parent_holds
+- Leave lines of a commit the parent holds with the parent-named why — tests/absorb/main.rs::absorb_checkout_folds_own_lines_and_leaves_lines_the_parent_holds
+- Return ZoneMissing for an absent parent — tests/absorb/main.rs::absorb_checkout_refuses_a_missing_parent_or_branch_without_logging["parent"]
+- Return RequestMissing for an absent branch — tests/absorb/main.rs::absorb_checkout_refuses_a_missing_parent_or_branch_without_logging["branch"]
+- Read the parent before the branch — tests/absorb/main.rs::absorb_checkout_refuses_a_missing_parent_or_branch_without_logging["both"]
+- Propagate Git failures during selection — src/absorbing/absorb_tests.rs::absorb_propagates_selection_and_planning_git_failures["checkout selection"]
+- Propagate Git failures during planning — src/absorbing/absorb_tests.rs::absorb_propagates_selection_and_planning_git_failures["checkout planning"]
 
 ## check_restore_join_state
 
@@ -1013,6 +1024,12 @@ These rows name tests of absorb and of the helpers it calls; none runs through J
 - Propagate Git failures during selection, and this test's other rows under absorb — src/absorbing/absorb_tests.rs::absorb_propagates_selection_and_planning_git_failures
 - Propagate a refused operation without reporting a successful fold — tests/absorb/main.rs::absorb_refused_by_the_op_log_moves_no_ref_and_logs_nothing
 - Answer as absorb with the log Join holds (owner: wuji-api's "## JoinOps::absorb" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/absorbing/absorb_tests.rs::absorb_propagates_selection_and_planning_git_failures
+
+## Join::absorb_checkout
+
+These rows name tests of absorb_checkout and of the helpers it calls; none runs through Join::absorb_checkout.
+
+- Answer as absorb_checkout with the log Join holds (owner: wuji-api's "## JoinOps::absorb_checkout" No case row in crates/wuji-api/CONDITIONS.md; real-only, SPEC-api join_ops) — src/absorbing/absorb_tests.rs::absorb_propagates_selection_and_planning_git_failures["checkout selection"]
 
 ## Join::check_restore_join_state
 
