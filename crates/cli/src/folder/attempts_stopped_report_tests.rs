@@ -9,6 +9,11 @@ use verbs::report::{ExitCode, OutValue, Report};
 #[test]
 fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports_lock_faults() {
     let bad_name = || FolderError::Lock(LockError::BadName("x/y".into()));
+    let held = || FolderError::Lock(LockError::Held {
+        path: "/work/folder.lock".into(),
+        holder: LockRecord { start: None, pid: 17, host: "host".into(), key: "op1".into(), since: 42 },
+        removed_guards: vec![],
+    });
     let removed = |folder: &str| FolderError::RemovedMeanwhile { folder: folder.into() };
     let io = || FolderError::Io {
         path: "/work/tries/try-1".into(),
@@ -117,11 +122,7 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
             "no refusal, held lock checkout",
             AttemptsStopped {
                 refusal: None,
-                checkouts: vec![(1, FolderError::Lock(LockError::Held {
-                    path: "/work/folder.lock".into(),
-                    holder: LockRecord { start: None, pid: 17, host: "host".into(), key: "op1".into(), since: 42 },
-                    removed_guards: vec![],
-                }))],
+                checkouts: vec![(1, held())],
                 made: 1,
             },
             vec![
@@ -129,7 +130,49 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
                 "the attempt folder /work/tries/try-1 was made, but its checkout failed: folders lock: /work/folder.lock is held by pid 17 on host host for op op1 since 42 (unix seconds); wait for it to finish",
             ],
             ExitCode::Busy, "busy", Some("pid 17 on host"), "repeat the same command later",
-            vec![("made".into(), OutValue::Number(1))],
+            vec![
+                ("holder_pid".into(), OutValue::Number(17)),
+                ("holder_host".into(), OutValue::Text("host".into())),
+                ("holder_key".into(), OutValue::Text("op1".into())),
+                ("since".into(), OutValue::Number(42)),
+                ("made".into(), OutValue::Number(1)),
+            ],
+        ),
+        (
+            "no refusal, held lock before a bad name checkout",
+            AttemptsStopped { refusal: None, checkouts: vec![(1, held()), (3, bad_name())], made: 3 },
+            vec![
+                three,
+                "the attempt folder /work/tries/try-1 was made, but its checkout failed: folders lock: /work/folder.lock is held by pid 17 on host host for op op1 since 42 (unix seconds); wait for it to finish",
+                "the attempt folder /work/tries/try-3 was made, but its checkout failed: the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault",
+            ],
+            ExitCode::Failure, "failed", None, "report this line", vec![("made".into(), OutValue::Number(3))],
+        ),
+        (
+            "held lock refusal after a clean made folder",
+            AttemptsStopped { refusal: Some(held()), checkouts: vec![], made: 1 },
+            vec![
+                one,
+                "the lock /work/folder.lock is held by pid 17 on host for op op1 since 42 (unix seconds)",
+            ],
+            ExitCode::Busy, "busy", Some("pid 17 on host"), "repeat the same command later",
+            vec![
+                ("holder_pid".into(), OutValue::Number(17)),
+                ("holder_host".into(), OutValue::Text("host".into())),
+                ("holder_key".into(), OutValue::Text("op1".into())),
+                ("since".into(), OutValue::Number(42)),
+                ("made".into(), OutValue::Number(1)),
+            ],
+        ),
+        (
+            "held lock refusal before a bad name checkout",
+            AttemptsStopped { refusal: Some(held()), checkouts: vec![(1, bad_name())], made: 1 },
+            vec![
+                one,
+                "the attempt folder /work/tries/try-1 was made, but its checkout failed: the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault",
+                "the lock /work/folder.lock is held by pid 17 on host for op op1 since 42 (unix seconds)",
+            ],
+            ExitCode::Failure, "failed", None, "report this line", vec![("made".into(), OutValue::Number(1))],
         ),
         (
             "no refusal, io checkout",
