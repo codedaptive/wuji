@@ -1,5 +1,5 @@
 // codechi:test zut
-use crate::test_files::TestFiles;
+use crate::{test_files::TestFiles, GitMemory};
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
 use wuji_types::GitError;
 
@@ -15,19 +15,35 @@ fn git_dir() {
     git.worktree_add(&second, &commit, None).unwrap();
     let elsewhere = top.with_file_name("elsewhere");
     let missing = top.with_file_name("missing");
-    files.create_dir_all(&elsewhere).unwrap();
-    for (folder, expected) in [
-        (top.to_owned(), Ok(top.join(".git"))),
-        (linked.clone(), Ok(top.join(".git/worktrees/x"))),
-        (second, Ok(top.join(".git/worktrees/x1"))),
-        (top.join("sub/deep"), Ok(top.join(".git"))),
-        (linked.join("sub"), Ok(top.join(".git/worktrees/x"))),
-        (elsewhere.clone(), Err(GitError {
+    let missing_inside = top.join("no-such-folder");
+    let file = top.join("file");
+    let beneath = file.join("sub");
+    let door = top.join("door");
+    let dangling = top.join("dangling");
+    for folder in [&elsewhere, &top.join("sub/deep"), &linked.join("sub")] {
+        files.create_dir_all(folder).unwrap();
+    }
+    files.write_whole(&file, b"bytes").unwrap();
+    files.make_link(&top.join("sub"), &door);
+    files.make_link(&missing_inside, &dangling);
+    let blind = GitMemory::new(top);
+    for (git, folder, expected) in [
+        (&git, top.to_owned(), Ok(top.join(".git"))),
+        (&git, linked.clone(), Ok(top.join(".git/worktrees/x"))),
+        (&git, second, Ok(top.join(".git/worktrees/x1"))),
+        (&git, top.join("sub/deep"), Ok(top.join(".git"))),
+        (&git, linked.join("sub"), Ok(top.join(".git/worktrees/x"))),
+        (&git, door, Ok(top.join(".git"))),
+        (&git, file.clone(), Err(GitError::no_folder(&file))),
+        (&git, beneath.clone(), Err(GitError::no_folder(&beneath))),
+        (&git, dangling.clone(), Err(GitError::no_folder(&dangling))),
+        (&blind, missing_inside.clone(), Ok(top.join(".git"))),
+        (&git, elsewhere.clone(), Err(GitError {
             args: vec!["-C".into(), format!("{}", elsewhere.display())],
             code: Some(128),
             stderr: "fatal: not a git repository".into(),
         })),
-        (missing.clone(), Err(GitError {
+        (&git, missing.clone(), Err(GitError {
             args: vec![], code: None, stderr: format!("no folder at {}", missing.display()),
         })),
     ] {

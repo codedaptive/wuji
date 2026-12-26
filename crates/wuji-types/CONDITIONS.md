@@ -117,6 +117,10 @@
 - Keep the arguments and borrowed message without an exit code — src/git_error_refusal_tests.rs::refusal_has_no_code_and_carries_the_message
 - Accept an owned message and empty arguments — src/git_error_refusal_tests.rs::refusal_takes_an_owned_string
 
+## GitError::no_folder
+
+- Build the no-folder refusal: no arguments, no exit code, stderr `no folder at <folder>` — src/git_error_no_folder_tests.rs::no_folder_is_the_no_folder_refusal
+
 ## GitError::is_killed_by_signal
 
 - Recognize a numeric signal for the command alone — src/git_error_is_killed_by_signal_tests.rs::is_killed_by_signal_only_for_the_signal_tail_of_its_own_args
@@ -158,6 +162,18 @@
 - Reject a reason with arguments — src/git_error_is_unavailable_tests.rs::is_unavailable_only_for_the_unavailable_conversion
 - Reject a reason with an exit code — src/git_error_is_unavailable_tests.rs::is_unavailable_only_for_the_unavailable_conversion
 - Reject a missing space after the colon — src/git_error_is_unavailable_tests.rs::is_unavailable_only_for_the_unavailable_conversion
+
+## GitError::is_no_folder
+
+- Round trip GitError::no_folder to its folder — src/git_error_is_no_folder_tests.rs::is_no_folder_names_the_folder_of_the_no_folder_refusal
+- Recognize the no-folder refusal and name its folder — src/git_error_is_no_folder_tests.rs::is_no_folder_names_the_folder_of_the_no_folder_refusal
+- Keep a trailing newline in the folder — src/git_error_is_no_folder_tests.rs::is_no_folder_names_the_folder_of_the_no_folder_refusal
+- Name an empty folder — src/git_error_is_no_folder_tests.rs::is_no_folder_names_the_folder_of_the_no_folder_refusal
+- Reject an exit code — src/git_error_is_no_folder_tests.rs::is_no_folder_names_the_folder_of_the_no_folder_refusal
+- Reject arguments — src/git_error_is_no_folder_tests.rs::is_no_folder_names_the_folder_of_the_no_folder_refusal
+- Reject other stderr — src/git_error_is_no_folder_tests.rs::is_no_folder_names_the_folder_of_the_no_folder_refusal
+- Reject `no folder` without ` at ` — src/git_error_is_no_folder_tests.rs::is_no_folder_names_the_folder_of_the_no_folder_refusal
+- Reject empty stderr — src/git_error_is_no_folder_tests.rs::is_no_folder_names_the_folder_of_the_no_folder_refusal
 
 ## GitError::is_unreachable
 

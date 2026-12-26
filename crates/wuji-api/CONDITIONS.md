@@ -17,6 +17,7 @@
 
 - At the repository root the absolute Git directory is the shared store — wuji-api contract::repo::git_dir_of_the_top_is_the_common_dir
 - A linked worktree's absolute Git directory is its own admin dir under the shared store's worktrees, the same one worktree_list gives — wuji-api contract::folder::git_dir_of_a_linked_worktree_is_its_admin_dir
+- A missing folder is refused with the no-folder refusal naming it (`is_no_folder()`) — wuji-api contract::repo::git_dir_of_a_missing_folder_is_no_folder
 
 ## GitRepo::common_dir
 
@@ -827,6 +828,10 @@
 ## JoinOps::absorb
 
 - No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops wave 5); join — src/absorbing/absorb_tests.rs::absorb_propagates_selection_and_planning_git_failures
+
+## JoinOps::absorb_checkout
+
+- No case: JoinMemory answers it only from what the test set (SPEC-api, join_ops; SPEC-checkouts "absorb"); join — tests/absorb/main.rs::absorb_checkout_folds_own_lines_and_leaves_lines_the_parent_holds
 
 ## JoinOps::check_restore_join_state
 

@@ -44,9 +44,11 @@ mod git_error_from_tree_entry_error;
 mod git_error_from_tree_with_paths_answer_error;
 mod git_error_is_identity_unknown;
 mod git_error_is_killed_by_signal;
+mod git_error_is_no_folder;
 mod git_error_is_pre_push_refusal;
 mod git_error_is_unavailable;
 mod git_error_is_unreachable;
+mod git_error_no_folder;
 mod git_error_refusal;
 mod git_error_signing_failed;
 mod git_error_unavailable_reason;
@@ -201,11 +203,15 @@ mod git_error_is_identity_unknown_tests;
 #[cfg(test)]
 mod git_error_is_killed_by_signal_tests;
 #[cfg(test)]
+mod git_error_is_no_folder_tests;
+#[cfg(test)]
 mod git_error_is_pre_push_refusal_tests;
 #[cfg(test)]
 mod git_error_is_unavailable_tests;
 #[cfg(test)]
 mod git_error_is_unreachable_tests;
+#[cfg(test)]
+mod git_error_no_folder_tests;
 #[cfg(test)]
 mod git_error_refusal_tests;
 #[cfg(test)]

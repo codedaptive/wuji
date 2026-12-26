@@ -28,8 +28,10 @@ pub(crate) fn folder_move_past_identical_untracked(
         Ok(FolderMoveOutcome::Refused(still_in_the_way(git, &index, &new_oid, &refused)?))
     };
     let vcs = GitVcs::default();
-    let top = vcs.working_copy_root(folder).map_err(|error| git_error_in_folder(folder, error))?;
-    let files = oid_from_revision(vcs.files_as_tree(&top, old, &[]).map_err(|error| git_error_in_folder(&top, error))?)?;
+    let top = vcs.working_copy_root(folder).map_err(|error| git_error_in_folder(folder, error, Path::is_dir))?;
+    let files = oid_from_revision(
+        vcs.files_as_tree(&top, old, &[]).map_err(|error| git_error_in_folder(&top, error, Path::is_dir))?,
+    )?;
     let candidates = identical_untracked_candidates(git, &old_oid, &index, &files, &new_oid)?;
     let receipt_paths = receipt_candidates(git, &old_oid, &index, &files, &new_oid, receipts)?;
     if candidates.is_empty() && receipt_paths.is_empty() {
@@ -39,7 +41,7 @@ pub(crate) fn folder_move_past_identical_untracked(
         return first_refusal();
     };
     delete_receipts(&top, &receipt_paths)?;
-    let in_folder = |error: VcsError| git_error_in_folder(folder, error);
+    let in_folder = |error: VcsError| git_error_in_folder(folder, error, Path::is_dir);
     vcs.set_index(folder, &Revision(taken_in.as_str().to_string())).map_err(in_folder)?;
     let restore = || vcs.set_index(folder, &Revision(index.as_str().to_string())).map_err(in_folder);
     let paths = match vcs.move_working_copy(folder, old, new) {

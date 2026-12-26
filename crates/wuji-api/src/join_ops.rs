@@ -32,6 +32,9 @@ pub trait JoinOps {
     fn absorb(
         &self, zone: &str, request_ref: &str, base: &Oid, tree: &Oid, paths: &[String], actor: &str,
     ) -> Result<AbsorbAnswer, JoinRunError>;
+    fn absorb_checkout(
+        &self, parent_ref: &str, branch_ref: &str, base: &Oid, tree: &Oid, paths: &[String], actor: &str,
+    ) -> Result<AbsorbAnswer, JoinRunError>;
     fn check_restore_join_state(&self, folder: &Path, op: &ValuedRecord) -> Result<(), JoinRunError>;
     #[allow(clippy::too_many_arguments)]
     fn join_on_base_with_origin(

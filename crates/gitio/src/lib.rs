@@ -154,6 +154,8 @@ mod git_version_tests;
 #[cfg(test)]
 mod hooked_commit_outcome_from_vcs_tests;
 #[cfg(test)]
+mod in_folder_tests;
+#[cfg(test)]
 mod index_tree_from_outcome_tests;
 #[cfg(test)]
 mod into_git_error_tests;
