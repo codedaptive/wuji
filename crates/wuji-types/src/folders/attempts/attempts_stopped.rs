@@ -1,4 +1,4 @@
-use super::FolderError;
+use crate::FolderError;
 
 #[derive(Debug)]
 pub struct AttemptsStopped {

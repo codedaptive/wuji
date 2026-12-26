@@ -1,4 +1,4 @@
-use super::{FolderKind, FolderRecord};
+use crate::{FolderKind, FolderRecord};
 
 pub(super) fn folder_text(record: &FolderRecord) -> String {
     match (record.kind, &record.request) {
