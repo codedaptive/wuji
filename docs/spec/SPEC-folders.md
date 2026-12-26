@@ -776,20 +776,28 @@ torn down are separate questions. Only the second removes anything, and only on 
   6. once the verb holds no lock, the files of each folder it set aside are deleted (below).
 
   - **A remove git leaves part done** (ADR 0181). git's worktree remove can fail after it has
-    deleted the folder's admin dir, on a file it cannot unlink (one in use, or one it may not delete). The lock file
-    is written back only into an admin dir that still holds its `gitdir` file. folders never creates the admin dir:
-    one made to hold `locked` alone hides the folder from git's list and from every Wuji verb. When git's remove
-    fails and the admin dir is gone, the step's error is `FolderError::PartlyRemoved { path, left }`. `path` is the
-    folder's path as it stands, and `left` holds the entries git left directly under it, `.git` among them, sorted.
+    deleted the folder's admin dir, or part of it, on a file it cannot unlink (one in use, or one it may not delete).
+    The lock file is written back only into an admin dir that still holds its `gitdir` file. folders never creates
+    the admin dir and writes nothing into one without `gitdir`: git lists no worktree whose admin dir lacks it, so
+    an admin dir holding `locked` alone hides the folder from git's list and from every Wuji verb (folders #28076).
+    When git's remove fails and the admin dir is gone or holds no `gitdir` file, the step writes nothing and its
+    error is `FolderError::PartlyRemoved { path, left }`. `path` is the folder's path as it stands, and `left` holds
+    the entries directly under it, `.git` among them, sorted.
     The op closes step-refused, so no ref moves: the branch and its snapshot ref stand, and a joined branch with no
     worktree goes in a later sweep as before. cli answers exit 5, outcome `failed`, the line `<path> was partly
-    removed: git removed its worktree entry but could not delete <left, comma-joined>`, then `its saved work is in
+    removed: git removed its worktree entry and left <left, comma-joined>`, then `its saved work is in
     its branch, but files git ignores or the snapshot leaves out are in no commit, and some may be left there`.
     The owner is `whoever holds files in <path> open, or may delete them`, and the next is `copy out of <path> any
     file you still need, then delete it by hand (git no longer lists it as a worktree) and run ccwuji sweep`. Remove
     refused unsaved work before the teardown, so the branch holds every tracked and untracked file the folder
     held. What the refs cannot vouch for is the ignored and left-out files, and the next sends the reader through
     them first (Director #28084).
+    - In a set-aside teardown ("Set aside", below) git's remove ran with the root already renamed, so it deleted
+      none of the folder's files. The folder is renamed back and its set-aside file removed, as for any refusal
+      after the rename, so no sweep deletes what it holds: Wuji deletes no file git refused, and the ignored and
+      left-out files in it are in no commit. `path` is then the folder's own path. A rename back that fails still
+      removes the set-aside file, and the error is still PartlyRemoved, its `path` the set-aside path, since that
+      is where the folder stands (Orc #28095).
 
   Steps 2 and 3 are the step of oplog's `apply_protected_with_step` (SPEC-oplog WO-oplog-1). A repeat finishes a
   kill at any point: the folder is then found gone, with evidence, or its entry is already removed, and its joined
@@ -813,7 +821,8 @@ torn down are separate questions. Only the second removes anything, and only on 
     in use) is no refusal: the file goes, and git's remove runs on the folder in place, as before.
   - A refusal before the rename touches nothing, the lock file included. One that comes after it (git's remove of
     the entry failing) writes the lock file back, as git's refusal always does, renames the folder back and removes
-    the file: nothing moved, nothing set aside. A rename back that fails still removes the file, so no sweep deletes
+    the file: nothing moved, nothing set aside. When the admin dir no longer holds `gitdir`, nothing is written back
+    and the answer is PartlyRemoved ("A remove git leaves part done", above). A rename back that fails still removes the file, so no sweep deletes
     a folder whose entry stands, and is Io naming the set-aside path.
   - An op that closes Failed after its step ran (a ref not where it was read: RemovedRefsLeft, AttemptRefsLeft)
     deletes nothing in step 6. The folders it set aside keep their files and set-aside files, and sweep_set_aside
