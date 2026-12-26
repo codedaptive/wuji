@@ -24,6 +24,8 @@ mod worktree_remove_zero_head;
 mod worktree_remove_modules;
 mod worktree_prune_locked;
 mod replay_available;
+#[cfg(unix)]
+mod fetch_ref_warning;
 mod op_label;
 mod object_bytes;
 mod object_bytes_absent;

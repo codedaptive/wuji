@@ -59,6 +59,7 @@
 - Copy the source ref and its objects — wuji-api contract::remote::fetch_ref_copies_a_ref
 - Report MissingSource for a missing remote ref — wuji-api contract::remote::fetch_ref_missing_source
 - Answer code 128 and git's text, read as unreachable, for an unknown remote name — wuji-api contract::remote::unknown_remote_name_is_unreachable
+- Report MissingSource for a missing remote ref when Git prints a warning line before the fatal line — tests/typed/fetch_ref_warning.rs::fetch_ref_warning
 
 ## Git::first_parent_list
 
