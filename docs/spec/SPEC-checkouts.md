@@ -231,8 +231,9 @@ no evidence, judges no rule and knows no batch: what is ready to publish is the 
       its own fix.
   - **JSON.** {verb: `push`, ok, outcome, next, branch, commit (the tip pushed), remote, ref, remote_commit (what
     the remote holds at the end, null when not read), reason (as save-push's)}.
-  - **What it never does.** It never moves a local ref, never pushes a branch backward, never pushes without a lease,
-    and pushes no ref but the branch. A remote that guards the branch itself (a guarded origin on this machine
+  - **What it never does.** It never moves a local ref but git's own record of a push that landed (the branch's
+    remote-tracking ref, moved to the tip pushed, as plain `git push` moves it; SPEC-land 08, ADR 0177), never
+    pushes a branch backward, never pushes without a lease, and pushes no ref but the branch. A remote that guards the branch itself (a guarded origin on this machine
     included) judges the push with its own hooks; its refusal is RemoteRefused.
   - undo passes over a push's record, as over save-push's (marked with the remote, SPEC-oplog WO-oplog-2); the
     remote is not moved back.
@@ -259,7 +260,8 @@ no evidence, judges no rule and knows no batch: what is ready to publish is the 
 
 ## Safety in an existing repository
 - Wuji writes only: the branches it makes, the parent a join moves, its folders, its records and refs under
-  `refs/wuji/` and `<git-common-dir>/wuji/`, and the worktree entries of its folders. It never rewrites, deletes or
+  `refs/wuji/` and `<git-common-dir>/wuji/`, the worktree entries of its folders, and the remote-tracking ref git
+  moves to the id a push or save-push landed (SPEC-land 08, ADR 0177). It never rewrites, deletes or
   moves a branch it did not make, except a parent moved forward by a join.
 - Nothing is moved backward and nothing is forced. Every move is an op with its old value checked, so a branch moved
   by someone else meanwhile is refused (exit 4), never overwritten.
