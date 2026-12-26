@@ -1,14 +1,22 @@
 use verbs::report::{with_moved_first, ExitCode, OutValue, Report};
 use verbs::request_base::recorded_base_of;
-use wuji_types::{Partner, RequestBase};
+use wuji_types::RequestBase;
 
+use crate::args::partner_label;
 use crate::request_base::partners_json;
 
 pub(crate) fn nothing_to_join_report(zone: &str, request: &str, base: &RequestBase, moved: Option<&str>) -> Report {
     let beyond = if base.partners.is_empty() {
         format!("zone {zone} at {}", base.base.short_id())
     } else {
-        format!("its partners {}", base.partners.iter().map(partner_name).collect::<Vec<_>>().join(", "))
+        format!(
+            "its partners {}",
+            base.partners
+                .iter()
+                .map(|partner| partner_label(&partner.zone, partner.request.as_deref()))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
     };
     let lines = vec![
         format!("{zone}/{request} changes nothing beyond {beyond}"),
@@ -28,12 +36,5 @@ pub(crate) fn nothing_to_join_report(zone: &str, request: &str, base: &RequestBa
                 ("partners".to_string(), OutValue::Raw(partners_json(&recorded_base_of(base).partners))),
             ]),
         )],
-    }
-}
-
-fn partner_name(partner: &Partner) -> String {
-    match &partner.request {
-        Some(request) => format!("{}/{request}", partner.zone),
-        None => partner.zone.clone(),
     }
 }
