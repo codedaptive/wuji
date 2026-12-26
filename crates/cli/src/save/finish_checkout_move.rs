@@ -1,6 +1,6 @@
 use folders::Folders;
 use verbs::context::branch_short_name;
-use verbs::report::{failure_report, git_folder_gone, own_git_failure, Report};
+use verbs::report::{failure_report, git_folder_gone, Report};
 use wuji_api::{FoldersOps, GitFolder, GitObjects, GitRefs, LogOps};
 use wuji_system::System;
 use wuji_types::{FolderError, GitError, IndexTreeError, ListedRecord, RecordedBase};
@@ -15,22 +15,23 @@ pub(crate) fn finish_checkout_move<L: LogOps>(
     run: &RequestRun,
     log: &L,
     verb: &str,
+    earlier: &[String],
 ) -> Result<Option<PendingMove>, Report> {
     let fail = |error: &dyn std::fmt::Display| failure_report(verb, &error.to_string());
     let (git, folder) = (&run.git, &run.folder.toplevel);
     let records = crate::read_local_valued_log(&run.folder.common).map_err(|error| fail(&error))?;
     let Some(tip) = git
         .read_ref(&run.request_ref)
-        .map_err(|error| own_git_failure(verb, &error, Some(folder), &error.to_string()))?
+        .map_err(|error| git_folder_gone(verb, &error, folder, earlier.to_vec()).unwrap_or_else(|| fail(&error)))?
     else {
         return Ok(None);
     };
     let Some(left) = find_checkout_move(&records, &run.request_ref, &tip) else {
         return Ok(None);
     };
-    let mut earlier = Vec::new();
+    let mut earlier = earlier.to_vec();
     if let Some(base) = pending_base(&records, &left).map_err(|why| failure_report(verb, &why))? {
-        if rewrite_base(run, log, verb, &base)? {
+        if rewrite_base(run, log, verb, &earlier, &base)? {
             earlier.push(rewritten_base_line(folder, &base.base));
         }
     }
@@ -57,12 +58,18 @@ pub(crate) fn finish_checkout_move<L: LogOps>(
     Ok(Some(left))
 }
 
-fn rewrite_base<L: LogOps>(run: &RequestRun, log: &L, verb: &str, base: &RecordedBase) -> Result<bool, Report> {
+fn rewrite_base<L: LogOps>(
+    run: &RequestRun,
+    log: &L,
+    verb: &str,
+    earlier: &[String],
+    base: &RecordedBase,
+) -> Result<bool, Report> {
     if matches!(&run.folder.record, ListedRecord::Checkout(record) if record.base == base.base) {
         return Ok(false);
     }
     Folders::new(&run.git, log, &System)
         .rewrite_checkout_base(&run.folder.toplevel, &base.base)
         .map(|_| true)
-        .map_err(|error| own_folders_error_report(verb, &error, &run.folder.toplevel))
+        .map_err(|error| own_folders_error_report(verb, &error, &run.folder.toplevel, earlier.to_vec()))
 }
