@@ -783,9 +783,13 @@ torn down are separate questions. Only the second removes anything, and only on 
     folder's path as it stands, and `left` holds the entries git left directly under it, `.git` among them, sorted.
     The op closes step-refused, so no ref moves: the branch and its snapshot ref stand, and a joined branch with no
     worktree goes in a later sweep as before. cli answers exit 5, outcome `failed`, the line `<path> was partly
-    removed: git removed its worktree entry but could not delete <left, comma-joined>`. The owner is `whoever holds
-    files in <path> open, or may delete them`, and the next is `delete <path> by hand (git no longer lists it as a
-    worktree), then ccwuji sweep`.
+    removed: git removed its worktree entry but could not delete <left, comma-joined>`, then `its saved work is in
+    its branch, but files git ignores or the snapshot leaves out are in no commit, and some may be left there`.
+    The owner is `whoever holds files in <path> open, or may delete them`, and the next is `copy out of <path> any
+    file you still need, then delete it by hand (git no longer lists it as a worktree) and run ccwuji sweep`. Remove
+    refused unsaved work before the teardown, so the branch holds every tracked and untracked file the folder
+    held. What the refs cannot vouch for is the ignored and left-out files, and the next sends the reader through
+    them first (Director #28084).
 
   Steps 2 and 3 are the step of oplog's `apply_protected_with_step` (SPEC-oplog WO-oplog-1). A repeat finishes a
   kill at any point: the folder is then found gone, with evidence, or its entry is already removed, and its joined
