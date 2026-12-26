@@ -4,11 +4,10 @@ use wuji_types::JoinRunError;
 
 use super::{ask_coordinator_next, restore_why};
 use crate::join::join_run_git_error;
-use verbs::report::{git_folder_gone, ExitCode, Holder, Report};
+use verbs::report::{own_git_folder_gone, ExitCode, Holder, Report};
 
 pub fn restore_check_report(error: &JoinRunError, holder: Holder, own: Option<&Path>) -> Report {
-    let gone =
-        own.zip(join_run_git_error(error)).and_then(|(own, git)| git_folder_gone("undo", git, own, Vec::new()));
+    let gone = own_git_folder_gone("undo", own, join_run_git_error(error), Vec::new());
     if let Some(report) = gone {
         return report;
     }

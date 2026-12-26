@@ -6,7 +6,7 @@ use wuji_types::OplogError;
 use crate::lock::scoped_lock_report;
 
 use super::{
-    commit_signing_report, failure_report, git_folder_gone, index_not_set_lines, repeat_head_refusal,
+    commit_signing_report, failure_report, index_not_set_lines, own_git_folder_gone, repeat_head_refusal,
     snapshot_error_detail, snapshot_git_error, with_moved_first, ExitCode, Holder, Report,
 };
 
@@ -17,9 +17,8 @@ pub fn snapshot_step_failure(
     holder: Holder,
     own: Option<&Path>,
 ) -> Report {
-    let gone = own
-        .zip(snapshot_git_error(error))
-        .and_then(|(own, git)| git_folder_gone(verb, git, own, with_moved_first(moved, index_not_set_lines(error))));
+    let earlier = with_moved_first(moved, index_not_set_lines(error));
+    let gone = own_git_folder_gone(verb, own, snapshot_git_error(error), earlier);
     let answered = gone.or_else(|| match error {
         SnapshotError::Git(git) => commit_signing_report(verb, git, moved),
         _ => None,

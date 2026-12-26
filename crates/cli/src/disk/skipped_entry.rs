@@ -1,4 +1,4 @@
-use verbs::report::{fill_next_words, next_word};
+use verbs::report::{next_word, plain_next_words};
 use wuji_types::{write_json_string, FolderKind, FolderRecord, ListedRecord, SkipKind, SkippedFolder};
 
 pub fn skipped_entry(folder: &SkippedFolder) -> (String, String) {
@@ -27,11 +27,11 @@ pub fn skipped_entry(folder: &SkippedFolder) -> (String, String) {
     write_json_string(&mut json, presence);
     json.push_str(",\"why\":");
     match why {
-        Some(text) => write_json_string(&mut json, &fill_next_words(text, str::to_string)),
+        Some(text) => write_json_string(&mut json, &plain_next_words(text)),
         None => json.push_str("null"),
     }
     json.push_str(",\"next\":");
-    write_json_string(&mut json, &fill_next_words(&step, str::to_string));
+    write_json_string(&mut json, &plain_next_words(&step));
     json.push('}');
     (format!("{path} was not measured: {reason}; next: {step}"), json)
 }

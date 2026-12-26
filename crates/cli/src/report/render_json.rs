@@ -1,4 +1,4 @@
-use verbs::report::{fill_next_words, ExitCode, OutValue, Report};
+use verbs::report::{plain_next_words, ExitCode, OutValue, Report};
 use wuji_types::{write_json_string, write_json_strings};
 
 use crate::savings::{answer_chars, write_saved_json};
@@ -9,11 +9,11 @@ pub fn render_json(report: &Report) -> String {
     out.push_str(&format!(",\"ok\":{},\"outcome\":", report.exit == ExitCode::Done));
     write_json_string(&mut out, &report.outcome);
     out.push_str(&format!(",\"exit\":{},\"next\":", report.exit as i32));
-    write_json_string(&mut out, &fill_next_words(&report.next, str::to_string));
+    write_json_string(&mut out, &plain_next_words(&report.next));
     out.push_str(",\"lines\":");
     write_json_strings(
         &mut out,
-        &report.lines.iter().map(|line| fill_next_words(line, str::to_string)).collect::<Vec<_>>(),
+        &report.lines.iter().map(|line| plain_next_words(line)).collect::<Vec<_>>(),
     );
     out.push_str(",\"owner\":");
     match &report.owner {
