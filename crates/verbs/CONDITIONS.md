@@ -72,6 +72,14 @@
 - Drop an open with no close before a later open, keep the text between as plain text, and fill the later marked word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[14]
 - Give back each word next_word marked, with any marks inside it — src/report/fill_next_words_tests.rs::fill_next_words_gives_back_each_word_next_word_marked
 
+## plain_next_words
+
+- Give each marked word as its own plain text, keep an escaped close inside the word and drop a stray close; text with no marks is unchanged — src/report/plain_next_words_tests.rs::plain_next_words_gives_each_marked_word_raw
+
+## dash_led
+
+- Answer true only for a word whose first character is a dash; an empty word or a dash later in the word is not dash-led — src/args/dash_led_tests.rs::only_a_word_starting_with_a_dash_is_dash_led
+
 ## decode_config
 
 - Decode an absent or present checkpoint remote and refuse a non-string, empty or dash-led one — src/config/decode_config_tests.rs::checkpoint_remote_is_optional_and_must_be_a_string
@@ -113,6 +121,10 @@
 
 - With no config file, answer the defaults given with the merge pairs added — src/config/load_config_tests.rs::load_config_takes_the_defaults_only_without_a_config_file[no file]
 - With a config file, answer the file's config and leave the defaults unused — src/config/load_config_tests.rs::load_config_takes_the_defaults_only_without_a_config_file[file]
+
+## toml_refusal_text
+
+- Give the toml path, a colon and a space, then the reason — src/config/toml_refusal_text_tests.rs::the_text_is_the_path_then_the_reason
 
 ## protected_refs
 
@@ -176,6 +188,10 @@
 ## git_folder_gone
 
 - Answer folder-gone only for a no-folder error naming the verb's own folder; another folder's, or any other git error, answers nothing; earlier lines come first and the line then ends `nothing else changed` — src/report/git_folder_gone_tests.rs::only_a_no_folder_answer_for_the_own_folder_is_folder_gone
+
+## own_git_folder_gone
+
+- Answer folder-gone only when both an own folder and a git error are given and the error is the no-folder refusal naming that folder; no own folder, no git error, another git error or another folder's answers nothing; earlier lines come first and the line then ends `nothing else changed` — src/report/own_git_folder_gone_tests.rs::own_git_folder_gone_answers_only_the_own_folder_missing
 
 ## own_git_failure
 
