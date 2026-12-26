@@ -782,16 +782,26 @@ torn down are separate questions. Only the second removes anything, and only on 
     an admin dir holding `locked` alone hides the folder from git's list and from every Wuji verb (folders #28076).
     When git's remove fails and the admin dir is gone or holds no `gitdir` file, the step writes nothing and its
     error is `FolderError::PartlyRemoved { path, left }`. `path` is the folder's path as it stands, and `left` holds
-    the entries directly under it, `.git` among them, sorted.
+    the entries directly under it, `.git` among them, sorted. When that listing fails, the error is still
+    PartlyRemoved, with `left` empty, never Io: git has dropped the entry either way, and that is what the answer must
+    carry. When whether the admin dir holds `gitdir` cannot be read (an error other than not found), folders writes
+    nothing back and git's refusal stands as the step's error: an entry it cannot see is neither rebuilt nor named
+    gone (Orc #28215, Kong #28214).
     The op closes step-refused, so no ref moves: the branch and its snapshot ref stand, and a joined branch with no
     worktree goes in a later sweep as before. cli answers exit 5, outcome `failed`, the line `<path> was partly
-    removed: git removed its worktree entry and left <left, comma-joined>`, then `its saved work is in
+    removed: git removed its worktree entry and left <left, comma-joined>` (with `left` empty, `<path> was partly
+    removed: git removed its worktree entry, and what it left there could not be listed`), then `its saved work is in
     its branch, but files git ignores or the snapshot leaves out are in no commit, and some may be left there`.
     The owner is `whoever holds files in <path> open, or may delete them`, and the next is `copy out of <path> any
     file you still need, then delete it by hand (git no longer lists it as a worktree) and run ccwuji sweep`. Remove
     refused unsaved work before the teardown, so the branch holds every tracked and untracked file the folder
     held. What the refs cannot vouch for is the ignored and left-out files, and the next sends the reader through
     them first (Director #28084).
+    - These words are the error's, and this is their one place: SPEC-cli gives none of its own. cli gives them
+      wherever it meets PartlyRemoved, in remove, keep and drop, a checkout's remove, uninit's teardown and sweep
+      alike. They come after the lines the verb already gives for what moved before it (uninit's guard-hooks line,
+      sweep's deleted refs), and the next is never a repeat: no rerun finishes a removal git left half done (cli
+      #28165).
     - In a set-aside teardown ("Set aside", below) git's remove ran with the root already renamed, so it deleted
       none of the folder's files. The folder is renamed back and its set-aside file removed, as for any refusal
       after the rename, so no sweep deletes what it holds: Wuji deletes no file git refused, and the ignored and
