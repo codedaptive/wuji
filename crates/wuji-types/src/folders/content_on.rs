@@ -2,4 +2,5 @@
 pub enum ContentOn {
     Zone,
     Origin,
+    Parent,
 }

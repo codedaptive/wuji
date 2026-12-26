@@ -47,6 +47,7 @@ fn resolve_zone_replay_preserves_first_of_two_resolutions() {
             tree: original.clone(), files: vec![b.clone()] },
         mapped: vec![MappedCommit { source: first.clone(), replayed: first_new.clone() }],
     }, settled: vec![] })));
+    fs.write_whole(&folder.join(&a), b"resolved-a\n").unwrap();
     let answer = resolve_zone_replay(&git, &log, &join, &fs, folder, &first_tree, ACTOR, &receipts, &[]).unwrap();
     let ZoneResolved::Paused { pause: second, .. } = answer.answer else { panic!("expected second pause") };
     assert_eq!(second.commit, tip);
@@ -64,6 +65,7 @@ fn resolve_zone_replay_preserves_first_of_two_resolutions() {
         result: ReplayResult::Clean(new.clone()),
         mapped: vec![MappedCommit { source: tip.clone(), replayed: new.clone() }],
     }, settled: vec![] })));
+    fs.write_whole(&folder.join(&b), b"resolved-b\n").unwrap();
     let answer = resolve_zone_replay(&git, &log, &join, &fs, folder, &final_tree, ACTOR, &receipts, &[]).unwrap();
     assert_eq!(join.calls(), vec![
         JoinCall::WriteConflictedFiles { folder: folder.to_path_buf(), tree: original.clone(), files: vec![a.clone()] },
@@ -83,6 +85,172 @@ fn resolve_zone_replay_preserves_first_of_two_resolutions() {
     assert_eq!(git.read_ref(&format!("refs/wuji/replayed/b/{first}")).unwrap(), Some(first_new));
     assert_eq!(git.read_ref(&format!("refs/wuji/replayed/b/{tip}")).unwrap(), Some(new));
     assert_eq!(fs.read(&state).unwrap(), None);
+}
+
+const MARKED: &[u8] = b"<<<<<<< 0123456789abcdef0123456789abcdef01234567\nA long paragraph describes the first version of the document with enough detail to stand alone on one line without any wrapping in the underlying file.\n=======\nA shorter paragraph describes the other version of the document.\n>>>>>>> fedcba9876543210fedcba9876543210fedcba98\n";
+
+fn second_conflict_still_marked(second_name: &str) {
+    let (git, _, origin, first) = setup();
+    let tip = commit(&git, std::slice::from_ref(&first), "second\n");
+    set_ref(&git, "refs/heads/zone/b", &tip);
+    let log = LogMemory::new(&git);
+    let join = JoinMemory::new(&git);
+    let fs = Memory::new();
+    let folder = Path::new("/repo");
+    let a = PathBuf::from("a.txt");
+    let second_file = PathBuf::from(second_name);
+    let original = git.tree_of(&tip).unwrap();
+    let clean_tree = git.tree_of_files(&[("a.txt".into(), git.write_blob(b"first resolution\n").unwrap())]).unwrap();
+    let first_new = commit(&git, std::slice::from_ref(&origin), "first resolved\n");
+    let mut paused = pause(&origin, &tip, &original);
+    paused.commit = first.clone();
+    paused.remaining = vec![tip.clone()];
+    let state = pause_zone_replay(&git, &fs, folder, &paused).unwrap();
+    let receipts = Receipts(&|_: &Path| false);
+    join.set_answer(JoinMemoryAnswer::WriteConflictedFiles(Ok((vec![a.clone()], vec![], vec![]))));
+    assert_eq!(resolve_zone_replay(&git, &log, &join, &fs, folder, &original, ACTOR, &receipts, &[]).unwrap().answer,
+        ZoneResolved::FilesWritten { written: vec![a.clone()], skipped: vec![], gitlinks: vec![] });
+    fs.write_whole(&folder.join(&a), b"first resolution\n").unwrap();
+    join.set_answer(JoinMemoryAnswer::ReadMarkedFiles(Ok(vec![])));
+    join.set_answer(JoinMemoryAnswer::ContinueLine(Ok(ContinueLine { replay: vec![tip.clone()], not_replayed: vec![] })));
+    join.set_answer(JoinMemoryAnswer::ResolvedCommitOf(Ok(first_new.clone())));
+    join.set_answer(JoinMemoryAnswer::ReplayMappedContinued(Ok(Settled { answer: MappedReplay {
+        result: ReplayResult::Conflicted { commit: tip.clone(), replayed_tip: first_new.clone(), remaining: vec![],
+            tree: original.clone(), files: vec![second_file.clone()] },
+        mapped: vec![MappedCommit { source: first.clone(), replayed: first_new.clone() }],
+    }, settled: vec![] })));
+    let next = resolve_zone_replay(&git, &log, &join, &fs, folder, &clean_tree, ACTOR, &receipts, &[]).unwrap();
+    assert!(matches!(next.answer, ZoneResolved::Paused { pause, .. } if pause.commit == tip && pause.files == vec![second_file.clone()]));
+    join.set_answer(JoinMemoryAnswer::WriteConflictedFiles(Ok((vec![second_file.clone()], vec![], vec![]))));
+    assert_eq!(resolve_zone_replay(&git, &log, &join, &fs, folder, &clean_tree, ACTOR, &receipts, &[]).unwrap().answer,
+        ZoneResolved::FilesWritten { written: vec![second_file.clone()], skipped: vec![], gitlinks: vec![] });
+    fs.write_whole(&folder.join(&second_file), MARKED).unwrap();
+    let marked = MarkedFile { path: second_file.clone(), lines: vec![1, 3, 5] };
+    join.set_answer(JoinMemoryAnswer::ReadMarkedFiles(Ok(vec![marked.clone()])));
+    let before = fs.read(&state).unwrap();
+    let error = resolve_zone_replay(&git, &log, &join, &fs, folder, &clean_tree, ACTOR, &receipts, &[]).unwrap_err();
+    assert!(matches!(error, ZoneResolveError::StillMarked { files } if files == vec![marked]));
+    assert_eq!(fs.read(&state).unwrap(), before);
+    assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(tip.clone()));
+    assert_eq!(join.calls(), vec![
+        JoinCall::WriteConflictedFiles { folder: folder.to_path_buf(), tree: original.clone(), files: vec![a.clone()] },
+        JoinCall::ReadMarkedFiles { folder: folder.to_path_buf(), files: vec![a] },
+        JoinCall::ContinueLine { commit: first.clone(), remaining: vec![tip.clone()], tip: tip.clone() },
+        JoinCall::ResolvedCommitOf { commit: first.clone(), replayed_tip: origin.clone(), resolved_tree: clean_tree },
+        JoinCall::ReplayMappedContinued { onto: origin.clone(), commit: first, resolved: first_new,
+            replayed_tip: origin, remaining: vec![tip] },
+        JoinCall::WriteConflictedFiles { folder: folder.to_path_buf(), tree: original, files: vec![second_file.clone()] },
+        JoinCall::ReadMarkedFiles { folder: folder.to_path_buf(), files: vec![second_file] },
+    ]);
+}
+
+#[test]
+fn resolve_zone_replay_second_conflict_on_same_file_refuses_markers() {
+    second_conflict_still_marked("a.txt");
+}
+
+#[test]
+fn resolve_zone_replay_second_conflict_on_different_file_refuses_markers() {
+    second_conflict_still_marked("b.txt");
+}
+
+fn folder_bytes_override_caller_tree(caller_bytes: &[u8], folder_bytes: Option<&[u8]>) {
+    let (git, _, origin, tip) = setup();
+    let log = LogMemory::new(&git);
+    let join = JoinMemory::new(&git);
+    let fs = Memory::new();
+    let folder = Path::new("/repo");
+    let a = PathBuf::from("a.txt");
+    let empty = git.tree_of(&tip).unwrap();
+    let caller_tree = git.tree_of_files(&[("a.txt".into(), git.write_blob(caller_bytes).unwrap())]).unwrap();
+    let expected = match folder_bytes {
+        Some(bytes) => git.tree_of_files(&[("a.txt".into(), git.write_blob(bytes).unwrap())]).unwrap(),
+        None => git.tree_of_files(&[]).unwrap(),
+    };
+    pause_zone_replay(&git, &fs, folder, &pause(&origin, &tip, &empty)).unwrap();
+    let receipts = Receipts(&|_: &Path| false);
+    join.set_answer(JoinMemoryAnswer::WriteConflictedFiles(Ok((vec![a.clone()], vec![], vec![]))));
+    assert_eq!(resolve_zone_replay(&git, &log, &join, &fs, folder, &caller_tree, ACTOR, &receipts, &[]).unwrap().answer,
+        ZoneResolved::FilesWritten { written: vec![a.clone()], skipped: vec![], gitlinks: vec![] });
+    if let Some(bytes) = folder_bytes { fs.write_whole(&folder.join(&a), bytes).unwrap(); }
+    let new = commit(&git, std::slice::from_ref(&origin), "resolved\n");
+    join.set_answer(JoinMemoryAnswer::ReadMarkedFiles(Ok(vec![])));
+    join.set_answer(JoinMemoryAnswer::ContinueLine(Ok(ContinueLine { replay: vec![], not_replayed: vec![] })));
+    join.set_answer(JoinMemoryAnswer::ResolvedCommitOf(Ok(new.clone())));
+    join.set_answer(JoinMemoryAnswer::ReplayMappedContinued(Ok(Settled { answer: MappedReplay {
+        result: ReplayResult::Clean(new.clone()), mapped: vec![MappedCommit { source: tip.clone(), replayed: new.clone() }],
+    }, settled: vec![] })));
+    let answer = resolve_zone_replay(&git, &log, &join, &fs, folder, &caller_tree, ACTOR, &receipts, &[]).unwrap();
+    let calls = join.calls();
+    let resolved = calls.iter().find_map(|call| match call {
+        JoinCall::ResolvedCommitOf { resolved_tree, .. } => Some(resolved_tree),
+        _ => None,
+    }).unwrap();
+    assert_eq!(resolved, &expected);
+    assert_eq!(answer.answer, ZoneResolved::Moved { zone_move: ZoneMove::Moved { zone: "b".into(),
+        old: tip, new: new.clone(), rebase: vec![] }, folder_tree: expected, not_replayed: vec![] });
+    assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(new));
+}
+
+#[test]
+fn resolve_zone_replay_clean_folder_overrides_marked_caller_tree() {
+    folder_bytes_override_caller_tree(MARKED, Some(b"folder resolution\n"));
+}
+
+#[test]
+fn resolve_zone_replay_clean_folder_overrides_other_caller_bytes() {
+    folder_bytes_override_caller_tree(b"different caller bytes\n", Some(b"folder resolution\n"));
+}
+
+#[test]
+fn resolve_zone_replay_deleted_folder_file_overrides_caller_tree() {
+    folder_bytes_override_caller_tree(b"caller retains file\n", None);
+}
+
+#[test]
+fn resolve_zone_replay_repeated_marked_refusals_then_clean_resolution() {
+    let (git, _, origin, tip) = setup();
+    let log = LogMemory::new(&git);
+    let join = JoinMemory::new(&git);
+    let fs = Memory::new();
+    let folder = Path::new("/repo");
+    let a = PathBuf::from("a.txt");
+    let tree = git.tree_of(&tip).unwrap();
+    let state = pause_zone_replay(&git, &fs, folder, &pause(&origin, &tip, &tree)).unwrap();
+    let receipts = Receipts(&|_: &Path| false);
+    join.set_answer(JoinMemoryAnswer::WriteConflictedFiles(Ok((vec![a.clone()], vec![], vec![]))));
+    assert_eq!(resolve_zone_replay(&git, &log, &join, &fs, folder, &tree, ACTOR, &receipts, &[]).unwrap().answer,
+        ZoneResolved::FilesWritten { written: vec![a.clone()], skipped: vec![], gitlinks: vec![] });
+    fs.write_whole(&folder.join(&a), MARKED).unwrap();
+    let marked = MarkedFile { path: a.clone(), lines: vec![1, 3, 5] };
+    let before = fs.read(&state).unwrap();
+    for _ in 0..2 {
+        join.set_answer(JoinMemoryAnswer::ReadMarkedFiles(Ok(vec![marked.clone()])));
+        let error = resolve_zone_replay(&git, &log, &join, &fs, folder, &tree, ACTOR, &receipts, &[]).unwrap_err();
+        assert!(matches!(error, ZoneResolveError::StillMarked { files } if files == vec![marked.clone()]));
+        assert_eq!(fs.read(&state).unwrap(), before);
+        assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(tip.clone()));
+    }
+    fs.write_whole(&folder.join(&a), b"clean resolution after retries\n").unwrap();
+    let clean_tree = git.tree_of_files(&[("a.txt".into(), git.write_blob(b"clean resolution after retries\n").unwrap())]).unwrap();
+    let new = commit(&git, std::slice::from_ref(&origin), "resolved\n");
+    join.set_answer(JoinMemoryAnswer::ReadMarkedFiles(Ok(vec![])));
+    join.set_answer(JoinMemoryAnswer::ContinueLine(Ok(ContinueLine { replay: vec![], not_replayed: vec![] })));
+    join.set_answer(JoinMemoryAnswer::ResolvedCommitOf(Ok(new.clone())));
+    join.set_answer(JoinMemoryAnswer::ReplayMappedContinued(Ok(Settled { answer: MappedReplay {
+        result: ReplayResult::Clean(new.clone()), mapped: vec![MappedCommit { source: tip.clone(), replayed: new.clone() }],
+    }, settled: vec![] })));
+    let answer = resolve_zone_replay(&git, &log, &join, &fs, folder, &clean_tree, ACTOR, &receipts, &[]).unwrap();
+    assert_eq!(answer.answer, ZoneResolved::Moved { zone_move: ZoneMove::Moved { zone: "b".into(),
+        old: tip, new: new.clone(), rebase: vec![] }, folder_tree: clean_tree, not_replayed: vec![] });
+    assert_eq!(git.read_ref("refs/heads/zone/b").unwrap(), Some(new));
+    let calls = join.calls();
+    let resolved = calls.iter().find_map(|call| match call {
+        JoinCall::ResolvedCommitOf { resolved_tree, .. } => Some(resolved_tree),
+        _ => None,
+    }).unwrap();
+    let blob = git.tree_entry(resolved, &a).unwrap().unwrap();
+    assert_eq!(git.object_bytes(&[blob]).unwrap(), vec![b"clean resolution after retries\n".to_vec()]);
 }
 
 #[test]
