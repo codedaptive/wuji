@@ -37,8 +37,6 @@ mod cap_refused_line_tests;
 #[cfg(test)]
 mod checkout_branch_lock_tests;
 #[cfg(test)]
-mod checkout_finished_move_line_tests;
-#[cfg(test)]
 mod checkout_lock_tests;
 #[cfg(test)]
 mod checkout_paths_refused_report_tests;

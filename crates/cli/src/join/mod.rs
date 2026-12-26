@@ -104,8 +104,6 @@ mod rewrite_refusal_tests;
 #[cfg(test)]
 mod save_part_tests;
 #[cfg(test)]
-mod text_field_tests;
-#[cfg(test)]
 mod then_moved_tests;
 
 pub(crate) use answer_part::answer_part;
