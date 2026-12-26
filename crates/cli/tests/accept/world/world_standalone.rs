@@ -1,12 +1,19 @@
+#[cfg(unix)]
 use std::fs;
 use std::io;
+#[cfg(unix)]
 use std::os::unix::fs::symlink;
+#[cfg(unix)]
 use std::path::PathBuf;
 
-use super::{executable, world_bin_path, Scratch, World};
+use super::World;
+#[cfg(unix)]
+use super::{executable, world_bin_path, Scratch};
+#[cfg(unix)]
 use super::standalone_path::standalone_path;
 
 impl World {
+    #[cfg(unix)]
     pub fn standalone() -> io::Result<World> {
         let scratch = Scratch::new()?;
         let root = scratch.path().to_path_buf();
@@ -29,5 +36,10 @@ impl World {
         if base.code != Some(0) { return Err(io::Error::other(base.seen())); }
         world.base = base.stdout.trim().to_string();
         Ok(world)
+    }
+
+    #[cfg(not(unix))]
+    pub fn standalone() -> io::Result<World> {
+        Err(io::Error::new(io::ErrorKind::Unsupported, "the standalone world links git by a Unix symlink: Unix only"))
     }
 }

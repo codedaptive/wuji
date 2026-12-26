@@ -64,6 +64,7 @@ fn target_cursor_is_a_usage_error_and_writes_nothing() {
         .current_dir(&home)
         .env_clear()
         .env("PATH", std::env::var_os("PATH").unwrap())
+        .envs(std::env::var_os("SystemRoot").map(|root| ("SystemRoot", root)))
         .env("HOME", &home)
         .env("USERPROFILE", &home)
         .env("TMPDIR", &tmp)
