@@ -97,6 +97,7 @@
 - At the repository root the absolute Git directory is the shared store — wuji-api contract::repo::git_dir_of_the_top_is_the_common_dir
 - A linked worktree's absolute Git directory is its own admin dir under the shared store's worktrees, the same one worktree_list gives — wuji-api contract::folder::git_dir_of_a_linked_worktree_is_its_admin_dir
 - Refuse an existing folder outside every repository with code 128 and a missing folder with no code, each naming the folder — tests/typed/folder_named_in_error.rs::folder_named_in_error
+- A missing folder is refused with the no-folder refusal naming it (`is_no_folder()`) — wuji-api contract::repo::git_dir_of_a_missing_folder_is_no_folder
 
 ## Git::head
 
@@ -554,6 +555,10 @@
 - Name the folder on a non-repository error — src/git_error_in_folder_tests.rs::git_error_in_folder_names_the_folder_only_where_git_ran
 - Retain signal classification after adding the folder — src/git_error_in_folder_tests.rs::git_error_in_folder_names_the_folder_only_where_git_ran
 - Leave refusals and unavailable Git unprefixed — src/git_error_in_folder_tests.rs::git_error_in_folder_names_the_folder_only_where_git_ran
+- A gone folder after NotAWorkingCopy answers the no-folder refusal — src/git_error_in_folder_tests.rs::git_error_in_folder_names_the_folder_only_where_git_ran
+- A standing folder after NotAWorkingCopy keeps `-C <folder>` with code 128 — src/git_error_in_folder_tests.rs::git_error_in_folder_names_the_folder_only_where_git_ran
+- A gone folder after a failed start answers the no-folder refusal — src/git_error_in_folder_tests.rs::git_error_in_folder_names_the_folder_only_where_git_ran
+- A standing folder after a failed start keeps the could-not-be-run error — src/git_error_in_folder_tests.rs::git_error_in_folder_names_the_folder_only_where_git_ran
 
 ## hooked_commit_outcome_from_vcs
 
@@ -776,3 +781,7 @@
 - Mark a missing root prunable — src/worktrees_from_siblings_tests.rs::derives_each_worktree_from_its_sibling
 - Keep sibling order — src/worktrees_from_siblings_tests.rs::keeps_order_and_refuses_a_revision_that_is_not_a_full_id
 - Refuse a shortened revision — src/worktrees_from_siblings_tests.rs::keeps_order_and_refuses_a_revision_that_is_not_a_full_id
+
+## in_folder
+
+- A folder removed during the run answers the no-folder refusal — src/in_folder_tests.rs::in_folder_answers_no_folder_when_the_folder_goes_during_the_run

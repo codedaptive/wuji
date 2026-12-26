@@ -8,7 +8,7 @@ pub(crate) fn in_folder<T, E: IntoGitError>(
     run: impl FnOnce() -> Result<T, E>,
 ) -> Result<T, GitError> {
     if !folder.is_dir() {
-        return Err(GitError::refusal(Vec::new(), format!("no folder at {}", folder.to_string_lossy())));
+        return Err(GitError::no_folder(folder));
     }
-    run().map_err(|error| git_error_in_folder(folder, error))
+    run().map_err(|error| git_error_in_folder(folder, error, Path::is_dir))
 }
