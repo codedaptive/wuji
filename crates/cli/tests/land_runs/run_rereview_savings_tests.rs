@@ -1,13 +1,12 @@
 // codechi:test rit
 use std::{fs, path::Path, process::Command};
-use crate::{json::{self, Value}, support::OwnDir};
+use crate::{json::{self, Value}, support::{OwnDir, CHILD_ENV}};
 use super::run_rereview_tests::{repo, commit_on, squash_in_setup};
 
 pub(super) fn git_count(cwd: &Path, home: &Path, args: &[&str]) -> usize {
-    let out = Command::new("git").arg("-C").arg(cwd).args(args).env_clear()
+    let out = Command::new("git").arg("-C").arg(cwd).args(args).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", home).env("USERPROFILE", home).env("TMPDIR", home)
         .env("TMP", home).env("TEMP", home)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1")
         .env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0").env("GIT_OPTIONAL_LOCKS", "0").output().unwrap();
     assert!(out.status.success(), "{out:?}");
     out.stdout.iter().filter(|b| **b & 0xc0 != 0x80).count()
@@ -25,10 +24,10 @@ fn savings_rereview_real_diff_and_log() {
     let b = git_count(&root, &home.0, &["--no-pager", "-c", "color.ui=never", "diff", "--no-color", "--no-ext-diff", reviewed.commit.as_str(), new.commit.as_str(), "--"]);
     let run = |json: bool| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-        c.current_dir(&root).env_clear().env("PATH", std::env::var_os("PATH").unwrap())
+        c.current_dir(&root).env_clear().envs(CHILD_ENV).env("PATH", std::env::var_os("PATH").unwrap())
             .env("HOME", &home.0).env("USERPROFILE", &home.0).env("TMPDIR", &home.0)
-            .env("TMP", &home.0).env("TEMP", &home.0).env("GIT_CONFIG_GLOBAL", "/dev/null")
-            .env("GIT_CONFIG_NOSYSTEM", "1").env("CODETEAM_SESSION", "rereview-test");
+            .env("TMP", &home.0).env("TEMP", &home.0)
+            .env("CODETEAM_SESSION", "rereview-test");
         if json { c.arg("--json"); }
         c.args(["--actor", "accept", "rereview", reviewed.commit.as_str(), new.commit.as_str()]).output().unwrap()
     };
