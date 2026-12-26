@@ -58,7 +58,7 @@ fn file_answer<G: ?Sized + GitObjects>(
         None => Ok(absent_answer(held)),
         Some(EntryFacts { kind: FsEntryKind::Link, target, .. }) => {
             let target = target.unwrap_or_default();
-            link_answer(git, tree, file, held, target.as_os_str().as_encoded_bytes())
+            link_answer(git, tree, file, held, &target)
         }
         Some(_) => match fs.read(&path).map_err(unread)? {
             Some(bytes) => bytes_answer(git, tree, file, held, &bytes),
@@ -81,12 +81,17 @@ fn link_answer<G: ?Sized + GitObjects>(
     tree: &Oid,
     file: &Path,
     held: Option<TreeEntryKind>,
-    target: &[u8],
+    target: &Path,
 ) -> Result<Answer, GitError> {
     if held != Some(TreeEntryKind::Link) {
         return Err(refusal(file, "the folder holds a link the caller's tree does not hold"));
     }
-    if blob_bytes(git, tree, file)? == target {
+    let blob = blob_bytes(git, tree, file)?;
+    let keep = match path_text(target) {
+        Ok(text) => text.as_bytes() == blob,
+        Err(_) => target.as_os_str().as_encoded_bytes() == blob,
+    };
+    if keep {
         return Ok(Answer::Keep);
     }
     Err(refusal(file, "the caller's tree holds this link with another target"))

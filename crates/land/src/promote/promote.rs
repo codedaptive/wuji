@@ -1,7 +1,7 @@
 use super::{decide_promote, fetch_branch, holds, promote_op, push_promote};
 use crate::landing::push_intent_close;
 use wuji_api::{GitFolder, GitHistory, GitRefs, GitRemote, LogOps};
-use wuji_types::{open_intents, ApplyOutcome, LandRefs, Oid, PromoteError, Promoted, ProtectedRef};
+use wuji_types::{check_protected_branch, open_intents, ApplyOutcome, LandRefs, Oid, PromoteError, Promoted, ProtectedRef};
 
 pub fn promote<G: ?Sized + GitRefs + GitRemote + GitHistory + GitFolder, L: ?Sized + LogOps>(
     git: &G,
@@ -12,9 +12,7 @@ pub fn promote<G: ?Sized + GitRefs + GitRemote + GitHistory + GitFolder, L: ?Siz
     commit: &str,
     actor: &str,
 ) -> Result<Promoted, PromoteError> {
-    if !protected.iter().any(|name| name == branch) {
-        return Err(PromoteError::NotProtected { branch: branch.into() });
-    }
+    check_protected_branch(protected, branch)?;
     let to = git.rev_parse(commit).map_err(PromoteError::Git)?
         .ok_or_else(|| PromoteError::NoCommit { commit: commit.into() })?;
     let refname = format!("refs/heads/{branch}");

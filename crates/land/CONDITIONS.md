@@ -41,6 +41,14 @@
 - A remote past the tip is RemoteAhead only with no kept prefix; with one, it is Diverged unless it is the last verified push — src/backup/decide_checkpoint_tests.rs::leases_every_update_and_keeps_only_a_rewritten_verified_tip
 - With no kept prefix the last verified push never counts: a remote at it is Diverged with missing_here false, whether or not it is here — src/backup/decide_checkpoint_tests.rs::leases_every_update_and_keeps_only_a_rewritten_verified_tip
 
+## record_evidence
+
+- A detail holding a line feed or carriage return answers BadDetail naming the detail, with nothing written — tests/evidence_zit/recording.rs::record_evidence_refuses_a_detail_with_a_line_break
+
+## restore_backup
+
+- A host holding a slash answers BadHost naming the host, with nothing written — tests/backup_zit.rs::restore_backup_refuses_a_host_with_a_slash
+
 ## attached_checkouts
 
 - List the paths of worktrees whose branch is refs/heads/<branch>, in the list's order — src/checkout/attached_paths_tests.rs::checked_out_attached_paths
@@ -291,6 +299,11 @@
 - Leave the tree's entry where the folder holds a folder — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["a folder is skipped"]
 - Keep a link whose target is the tree's — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["a link with the tree's target is kept"]
 - Refuse a link the tree holds with another target, saying so — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["a link with another target is refused"]
+- Keep a link whose target, read with / as git reads it, is the tree's — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["a link with a slashed target is kept"]
+- Refuse a link whose slashed target differs from the tree's, saying so — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["a link with another slashed target is refused"]
+- Keep a link read back with \ on Windows whose target the tree holds with / — src/after_publish/folder_answered_tree_tests.rs::keeps_a_link_read_back_with_backslashes
+- Refuse a link on Windows whose blob holds \, as git for Windows reads it back with / — src/after_publish/folder_answered_tree_tests.rs::refuses_a_link_whose_blob_holds_backslashes
+- Keep a link whose non-UTF-8 target's raw bytes equal the tree's on Unix — src/after_publish/folder_answered_tree_tests.rs::keeps_a_link_whose_non_utf8_target_equals_its_blob
 - Refuse a folder link where the tree holds no link — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["a link the tree lacks is refused"]
 - Remove a held path whose file is gone before its read — src/after_publish/folder_answered_tree_tests.rs::answers_a_file_gone_before_its_read_as_absent["a held file is removed"]
 - Leave an unheld path absent when its file is gone before its read — src/after_publish/folder_answered_tree_tests.rs::answers_a_file_gone_before_its_read_as_absent["an unheld file stays absent"]

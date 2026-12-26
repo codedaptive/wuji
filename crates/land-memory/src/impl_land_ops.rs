@@ -3,7 +3,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use wuji_api::LandOps;
 use wuji_types::{
-    is_evidence_name, AfterPublishError, Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember,
+    check_backup_host, check_protected_branch, is_evidence_detail, is_evidence_name, AfterPublishError,
+    Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember,
     BisectError, BisectReport, BranchPush, ChainError, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError,
     EvidenceFile, EvidenceGap, EvidenceRule, EvidenceStage, GitError, GuardChainState, GuardError, GuardFile,
     GuardHook, GuardRemoved, GuardState, HookedCommitFilesCommitError, HookedCommitSquashError, HooksPathError,
@@ -203,6 +204,9 @@ impl LandOps for LandMemory {
         if !is_evidence_name(name) {
             return Err(EvidenceError::BadName { name: name.to_string() });
         }
+        if !is_evidence_detail(detail) {
+            return Err(EvidenceError::BadDetail { detail: detail.to_string() });
+        }
         take!(self, "record_evidence", RecordEvidence)
     }
     fn evidence_for(&self, commit: &Oid) -> Result<Vec<EvidenceEntry>, GitError> {
@@ -231,9 +235,11 @@ impl LandOps for LandMemory {
         record_and_take!(self, "backup", Backup { refs: refs.clone(), actor: actor.to_string() })
     }
     fn restore_backup(&self, refs: &LandRefs, host: &str, actor: &str) -> Result<Vec<Restored>, BackupError> {
-        record_and_take!(self, "restore_backup", RestoreBackup {
+        self.lock().calls.push(LandCall::RestoreBackup {
             refs: refs.clone(), host: host.to_string(), actor: actor.to_string(),
-        })
+        });
+        check_backup_host(host)?;
+        take!(self, "restore_backup", RestoreBackup)
     }
     fn push_branch(&self, remote: &str, plan: PushPlan, actor: &str) -> BranchPush {
         record_and_take!(self, "push_branch", PushBranch {
@@ -243,10 +249,12 @@ impl LandOps for LandMemory {
     fn promote(
         &self, refs: &LandRefs, protected: &[String], branch: &str, commit: &str, actor: &str,
     ) -> Result<Promoted, PromoteError> {
-        record_and_take!(self, "promote", Promote {
+        self.lock().calls.push(LandCall::Promote {
             refs: refs.clone(), protected: protected.to_vec(), branch: branch.to_string(), commit: commit.to_string(),
             actor: actor.to_string(),
-        })
+        });
+        check_protected_branch(protected, branch)?;
+        take!(self, "promote", Promote)
     }
     fn answer_rereview(&self, reviewed: &Oid, new: &Oid) -> Result<RereviewAnswer, RereviewError> {
         record_and_take!(self, "answer_rereview", AnswerRereview { reviewed: reviewed.clone(), new: new.clone() })

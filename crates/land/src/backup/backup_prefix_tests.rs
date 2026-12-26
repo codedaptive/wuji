@@ -1,8 +1,6 @@
-// codechi:test zit
-//! backup_prefix: one host's namespace under refs/wuji-backup/, and the host names refused.
+// codechi:test zut
 
 use super::backup_prefix;
-use wuji_types::BackupError;
 
 #[test]
 fn names_the_host_under_refs_wuji_backup() {
@@ -12,28 +10,4 @@ fn names_the_host_under_refs_wuji_backup() {
 #[test]
 fn keeps_a_dotted_host_name_whole() {
     assert_eq!(backup_prefix("box.local").ok(), Some("refs/wuji-backup/box.local/".to_string()));
-}
-
-#[test]
-fn an_empty_host_is_bad_host() {
-    match backup_prefix("") {
-        Err(BackupError::BadHost(host)) => assert_eq!(host, ""),
-        other => panic!("expected BadHost, got {other:?}"),
-    }
-}
-
-#[test]
-fn a_host_with_a_slash_is_bad_host() {
-    match backup_prefix("a/b") {
-        Err(BackupError::BadHost(host)) => assert_eq!(host, "a/b"),
-        other => panic!("expected BadHost, got {other:?}"),
-    }
-}
-
-#[test]
-fn a_host_that_is_only_a_slash_is_bad_host() {
-    match backup_prefix("/") {
-        Err(BackupError::BadHost(host)) => assert_eq!(host, "/"),
-        other => panic!("expected BadHost, got {other:?}"),
-    }
 }

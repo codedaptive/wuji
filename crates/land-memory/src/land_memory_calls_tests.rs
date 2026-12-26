@@ -110,7 +110,7 @@ fn evidence_rows() -> Vec<(&'static str, LandCall)> {
             actor: "ann".into(),
         }),
         ("promote", Promote {
-            refs: refs(), protected: vec!["stable".into()], branch: "release".into(), commit: "HEAD".into(),
+            refs: refs(), protected: vec!["release".into()], branch: "release".into(), commit: "HEAD".into(),
             actor: "ann".into(),
         }),
         ("answer_rereview", AnswerRereview { reviewed: oid("4"), new: oid("5") }),

@@ -4,7 +4,6 @@ mod encode_evidence_record;
 mod evidence_for;
 mod evidence_prefix;
 mod evidence_refname;
-mod is_evidence_detail;
 mod missing_evidence;
 mod missing_names;
 mod read_evidence_ref;
@@ -23,8 +22,6 @@ mod evidence_prefix_tests;
 #[cfg(test)]
 mod evidence_refname_tests;
 #[cfg(test)]
-mod is_evidence_detail_tests;
-#[cfg(test)]
 mod missing_names_tests;
 #[cfg(test)]
 mod read_evidence_rule_tests;
@@ -35,7 +32,6 @@ pub use decode_evidence_rule::decode_evidence_rule;
 pub use evidence_for::evidence_for;
 pub use evidence_prefix::evidence_prefix;
 pub use evidence_refname::evidence_refname;
-pub use is_evidence_detail::is_evidence_detail;
 pub use missing_evidence::missing_evidence;
 pub use missing_names::missing_names;
 pub use record_evidence::record_evidence;

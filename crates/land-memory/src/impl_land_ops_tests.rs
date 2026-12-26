@@ -2,18 +2,18 @@
 use crate::test_answers::every_answer;
 use crate::test_calls::every_call;
 use crate::test_values::{change_id, none, oid, pause, refs, rule, settled, squash, zone_requests};
-use crate::{LandMemory, LandMemoryAnswer};
+use crate::{LandCall, LandMemory, LandMemoryAnswer};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use wuji_api::LandOps;
 use wuji_types::{
-    Backup, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectAnswer, BisectNotFound, BisectReport, BranchPush,
-    CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceGap, EvidenceStage, GuardChainState,
-    GuardFile, GuardHook, GuardRemoved, GuardState, HookState, HotfixJudged, Promoted, PublishJudged,
-    PushPlan, Receipts, RecordEvidenceAnswer, RefFacts, RereviewAnswer, ResolvedLandAnswer, Restored, SquashAnswer, SquashPart,
-    SquashPartAnswer, SquashRequestAnswer, TestCommand, WithdrawAnswer, WouldMerge, WouldMergeWith, ZoneMove,
-    ZoneResolved,
+    Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectAnswer, BisectNotFound,
+    BisectReport, BranchPush, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceGap,
+    EvidenceStage, GuardChainState, GuardFile, GuardHook, GuardRemoved, GuardState, HookState, HotfixJudged,
+    PromoteError, Promoted, PublishJudged, PushPlan, Receipts, RecordEvidenceAnswer, RefFacts, RereviewAnswer,
+    ResolvedLandAnswer, Restored, SquashAnswer, SquashPart, SquashPartAnswer, SquashRequestAnswer, TestCommand,
+    WithdrawAnswer, WouldMerge, WouldMergeWith, ZoneMove, ZoneResolved,
 };
 
 fn answering() -> LandMemory {
@@ -117,7 +117,7 @@ fn evidence_and_recovery(land: &LandMemory) {
     let plan = PushPlan { kind: "push".into(), refname: "refs/heads/feature".into(), tip: one.clone(), kept: None };
     let ahead = BranchPush::RemoteAhead { remote_id: oid("b") };
     assert_eq!(land.push_branch("origin", plan, "ann"), ahead, "push_branch");
-    assert_eq!(land.promote(&refs, &[], "b", "c", "a").unwrap(), Promoted::Held { to: oid("8") }, "promote");
+    assert_eq!(land.promote(&refs, &["b".into()], "b", "c", "a").unwrap(), Promoted::Held { to: oid("8") }, "promote");
     let rereview = RereviewAnswer { text: "same".into(), same_patch: true };
     assert_eq!(land.answer_rereview(&one, &one).unwrap(), rereview, "answer_rereview");
     assert_eq!(land.withdraw(&refs, "z", "a").unwrap(), WithdrawAnswer::Absent, "withdraw");
@@ -143,6 +143,48 @@ fn record_evidence_with_a_bad_name_keeps_the_set_answer() {
     let refused = land.record_evidence("Bad Name", &oid("1"), "ann", "passed", None);
     assert!(matches!(refused, Err(EvidenceError::BadName { name }) if name == "Bad Name"), "bad name");
     assert_eq!(land.record_evidence("unit", &oid("1"), "ann", "passed", None).unwrap(), recorded(), "good name");
+}
+
+#[test]
+fn record_evidence_with_a_bad_detail_keeps_the_set_answer() {
+    let land = LandMemory::new();
+    let recorded = || RecordEvidenceAnswer::Recorded { refname: "refs/evidence/unit".into() };
+    land.set_answer(LandMemoryAnswer::RecordEvidence(Ok(recorded())));
+    let refused = land.record_evidence("unit", &oid("1"), "ann", "two\nlines", None);
+    assert!(matches!(refused, Err(EvidenceError::BadDetail { detail }) if detail == "two\nlines"), "bad detail");
+    let call = LandCall::RecordEvidence {
+        name: "unit".into(), commit: oid("1"), actor: "ann".into(), detail: "two\nlines".into(), file: None,
+    };
+    assert_eq!(land.calls(), vec![call], "refused call recorded");
+    assert_eq!(land.record_evidence("unit", &oid("1"), "ann", "passed", None).unwrap(), recorded(), "good detail");
+}
+
+#[test]
+fn restore_backup_with_a_bad_host_keeps_the_set_answer() {
+    let land = LandMemory::new();
+    let restored = || vec![Restored::Same { refname: "refs/heads/zone".into() }];
+    land.set_answer(LandMemoryAnswer::RestoreBackup(Ok(restored())));
+    let refused = land.restore_backup(&refs(), "a/b", "ann");
+    assert!(matches!(refused, Err(BackupError::BadHost(host)) if host == "a/b"), "bad host");
+    let call = LandCall::RestoreBackup { refs: refs(), host: "a/b".into(), actor: "ann".into() };
+    assert_eq!(land.calls(), vec![call], "refused call recorded");
+    assert_eq!(land.restore_backup(&refs(), "omega", "ann").unwrap(), restored(), "good host");
+}
+
+#[test]
+fn promote_with_an_unprotected_branch_keeps_the_set_answer() {
+    let land = LandMemory::new();
+    let protected = ["main".to_string()];
+    land.set_answer(LandMemoryAnswer::Promote(Ok(Promoted::Held { to: oid("8") })));
+    let refused = land.promote(&refs(), &protected, "other", "HEAD", "ann");
+    assert!(matches!(refused, Err(PromoteError::NotProtected { branch }) if branch == "other"), "not protected");
+    let call = LandCall::Promote {
+        refs: refs(), protected: vec!["main".into()], branch: "other".into(), commit: "HEAD".into(),
+        actor: "ann".into(),
+    };
+    assert_eq!(land.calls(), vec![call], "refused call recorded");
+    let promoted = land.promote(&refs(), &protected, "main", "HEAD", "ann");
+    assert_eq!(promoted.unwrap(), Promoted::Held { to: oid("8") }, "protected branch");
 }
 
 #[test]

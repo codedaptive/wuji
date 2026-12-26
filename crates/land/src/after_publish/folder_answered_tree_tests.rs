@@ -40,7 +40,7 @@ fn put(fs: &Memory, path: &Path, held: InFolder) {
 fn answers_each_file_from_the_folder() {
     use TreeEntryKind::{ExecutableFile, File, Link};
     let link_refused = "a.txt: the folder holds a link the caller's tree does not hold";
-    let rows: [(&str, Entry, InFolder, Result<Entry, &str>); 10] = [
+    let rows: [(&str, Entry, InFolder, Result<Entry, &str>); 12] = [
         ("equal bytes keep the tree", Some((File, b"same\n")), InFolder::File(b"same\n"), Ok(Some((File, b"same\n")))),
         ("different bytes take the folder's", Some((File, b"tree\n")), InFolder::File(b"folder\n"), Ok(Some((File, b"folder\n")))),
         (
@@ -54,6 +54,8 @@ fn answers_each_file_from_the_folder() {
         ("a folder is skipped", Some((File, b"tree\n")), InFolder::Folder, Ok(Some((File, b"tree\n")))),
         ("a link with the tree's target is kept", Some((Link, b"target")), InFolder::Link(b"target"), Ok(Some((Link, b"target")))),
         ("a link with another target is refused", Some((Link, b"target")), InFolder::Link(b"elsewhere"), Err("a.txt: the caller's tree holds this link with another target")),
+        ("a link with a slashed target is kept", Some((Link, b"dir/target")), InFolder::Link(b"dir/target"), Ok(Some((Link, b"dir/target")))),
+        ("a link with another slashed target is refused", Some((Link, b"dir/target")), InFolder::Link(b"dir/other"), Err("a.txt: the caller's tree holds this link with another target")),
         ("a link the tree lacks is refused", None, InFolder::Link(b"target"), Err(link_refused)),
         ("an executable the tree lacks is added as a file", None, InFolder::Executable(b"folder\n"), Ok(Some((File, b"folder\n")))),
     ];
@@ -74,6 +76,42 @@ fn answers_each_file_from_the_folder() {
         }
     }
     assert!(failed.is_empty(), "{failed:#?}");
+}
+
+#[cfg(windows)]
+#[test]
+fn keeps_a_link_read_back_with_backslashes() {
+    let (git, fs) = (GitMemory::new("/repo"), Memory::new());
+    fs.create_dir_all(Path::new("/repo")).unwrap();
+    put(&fs, Path::new("/repo/a.txt"), InFolder::Link(b"dir\\target"));
+    let tree = tree_of(&git, Some((TreeEntryKind::Link, b"dir/target")));
+    let actual = folder_answered_tree(&git, &fs, Path::new("/repo"), &tree, &[PathBuf::from("a.txt")]);
+    let expected = tree_of(&git, Some((TreeEntryKind::Link, b"dir/target")));
+    assert!(matches!(&actual, Ok(answered) if *answered == expected), "{actual:?}");
+}
+
+#[cfg(windows)]
+#[test]
+fn refuses_a_link_whose_blob_holds_backslashes() {
+    let (git, fs) = (GitMemory::new("/repo"), Memory::new());
+    fs.create_dir_all(Path::new("/repo")).unwrap();
+    put(&fs, Path::new("/repo/a.txt"), InFolder::Link(b"dir\\target"));
+    let tree = tree_of(&git, Some((TreeEntryKind::Link, b"dir\\target")));
+    let actual = folder_answered_tree(&git, &fs, Path::new("/repo"), &tree, &[PathBuf::from("a.txt")]);
+    let expected = GitError::refusal(Vec::new(), "a.txt: the caller's tree holds this link with another target");
+    assert!(matches!(&actual, Err(ZoneResolveError::Git(error)) if *error == expected), "{actual:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn keeps_a_link_whose_non_utf8_target_equals_its_blob() {
+    let (git, fs) = (GitMemory::new("/repo"), Memory::new());
+    fs.create_dir_all(Path::new("/repo")).unwrap();
+    put(&fs, Path::new("/repo/a.txt"), InFolder::Link(b"dir/\xfftarget"));
+    let tree = tree_of(&git, Some((TreeEntryKind::Link, b"dir/\xfftarget")));
+    let actual = folder_answered_tree(&git, &fs, Path::new("/repo"), &tree, &[PathBuf::from("a.txt")]);
+    let expected = tree_of(&git, Some((TreeEntryKind::Link, b"dir/\xfftarget")));
+    assert!(matches!(&actual, Ok(answered) if *answered == expected), "{actual:?}");
 }
 
 #[test]

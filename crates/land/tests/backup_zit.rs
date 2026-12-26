@@ -4,8 +4,8 @@ use land::{backup, restore_backup};
 use oplog_memory::LogMemory;
 use wuji_api::{GitObjects, GitRefs, LogOps};
 use wuji_types::{
-    open_marked_intents, Backup, LandRefs, Oid, Op, OpPhase, OpResult, RefMove, RefUpdate, RemoteIntentOutcome,
-    Restored, UpdateRefsOutcome,
+    open_marked_intents, Backup, BackupError, LandRefs, Oid, Op, OpPhase, OpResult, RefMove, RefUpdate,
+    RemoteIntentOutcome, Restored, UpdateRefsOutcome,
 };
 
 const ACTOR: &str = "zit@backup";
@@ -91,6 +91,23 @@ fn backup_pushes_changes_deletions_and_preserves_other_namespaces() {
     }
     assert_eq!(work.read_ref("refs/heads/zones/x").unwrap(), Some(outside));
     assert_eq!(remote.read_ref("refs/wuji-backup/memory/heads/zones/x").unwrap(), None);
+}
+
+#[test]
+fn restore_backup_refuses_a_host_with_a_slash() {
+    let (work, remote) = remote_and_work();
+    let log = LogMemory::new(&work);
+    for (name, id) in populated(&remote) {
+        set(&remote, &format!("refs/wuji-backup/a/b/{}", name.strip_prefix("refs/").unwrap()), &id);
+    }
+    let before = work.list_refs("refs/").unwrap();
+    let result = restore_backup(&work, &log, &refs(), "a/b", ACTOR);
+    assert!(matches!(result, Err(BackupError::BadHost(ref host)) if host == "a/b"), "{result:?}");
+    assert_eq!(work.list_refs("refs/").unwrap(), before);
+    for name in [ZONE, REQ, SNAP, SQUASH, REQUEST] {
+        assert_eq!(work.read_ref(name).unwrap(), None, "{name}");
+    }
+    assert!(log.read_op_log().unwrap().records.is_empty());
 }
 
 #[test]
