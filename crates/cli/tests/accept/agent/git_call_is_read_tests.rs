@@ -80,9 +80,30 @@ fn config_setting_and_unnamed_forms_are_writes() {
         "config --unset user.name", "config --unset a.b", "config --add a.b c",
         "config --replace-all a.b c", "config --rename-section a b", "config --remove-section a", "config --edit",
         "config -e", "config --get --unset a.b", "config --type=bool --get a.b", "config --show-origin --list",
-        "config get a.b", "config", "config --file x", "config --global user.name x"]
+        "config", "config --file x", "config --global user.name x"]
     {
         assert!(!git_call_is_read(&argv(&format!("git {write}"))), "{write}");
+    }
+}
+
+#[test]
+fn config_subcommand_writes_are_writes() {
+    for write in ["config edit", "config set user.name x", "config unset user.name", "config set", "config unset",
+        "config remove-section a", "config rename-section a b", "config get", "config list extra",
+        "config get --regexp=x user", "config get --value=x user.name", "config get --show-origin user.name",
+        "config get --type=bool user.name", "config list --all", "config list --name-only"]
+    {
+        assert!(!git_call_is_read(&argv(&format!("git {write}"))), "{write}");
+    }
+}
+
+#[test]
+fn config_get_and_list_subcommands_are_reads() {
+    for read in ["config get a.b", "config get user.name", "config get --all user.name", "config get --regexp user",
+        "config list", "config --global list", "config --global get user.name", "config get -z user.name",
+        "config --file x get user.name", "config list --includes --null"]
+    {
+        assert!(git_call_is_read(&argv(&format!("git {read}"))), "{read}");
     }
 }
 
