@@ -3,13 +3,19 @@ use wuji_types::{write_json_string, write_json_strings};
 use super::Config;
 
 pub fn encode_config(config: &Config) -> String {
-    let mut out = String::from("{\"origin_branch\":");
-    write_json_string(&mut out, &config.origin_branch);
-    out.push_str(",\"integration_branch\":");
-    write_json_string(&mut out, &config.integration_branch);
-    out.push_str(",\"remote\":");
-    write_json_string(&mut out, &config.remote);
-    out.push_str(",\"zones\":{");
+    let mut out = String::from("{");
+    for (key, name) in [
+        ("origin_branch", &config.origin_branch),
+        ("integration_branch", &config.integration_branch),
+        ("remote", &config.remote),
+    ] {
+        if let Some(name) = name {
+            out.push_str(&format!("\"{key}\":"));
+            write_json_string(&mut out, name);
+            out.push(',');
+        }
+    }
+    out.push_str("\"zones\":{");
     for (i, (name, zone)) in config.zones.iter().enumerate() {
         if i > 0 {
             out.push(',');

@@ -8,7 +8,8 @@ use verbs::context::context_report;
 use verbs::lock::locked_act_waiting;
 use verbs::opkey::op_key;
 use verbs::report::{
-    failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, with_settled, Report,
+    failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, with_settled, Holder,
+    Report,
 };
 use verbs::request_base::{read_request_base, recorded_base_of, request_base_of};
 use wuji_api::LogOps;
@@ -86,7 +87,8 @@ fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Repo
         let remain = FolderError::AttemptsRemain { path: folder.toplevel.clone(), attempts };
         return Err(folder_error_report("release", &remain));
     }
-    let (_, finish_written) = finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
+    let (_, finish_written) =
+        finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None, Holder::Request))?;
     let recorded = read_request_base(&Folders::new(git, log, &System), folder).map_err(failed)?;
     if recorded.partners.is_empty() {
         return Ok(with_settled(release_report(request, &ReleaseAnswer::NotOnPartners, None), &[], "zone"));
@@ -97,12 +99,15 @@ fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Repo
     let Settled { answer, settled } = with_receipts(run.config, |receipts| {
         release_partners_settling(git, log, &System, &run.request_ref, &base, actor, receipts)
     })
-    .map_err(|error| join_refusal_report(VERB, &error, moved))?;
+    .map_err(|error| join_refusal_report(VERB, &error, moved, Holder::Request))?;
     if let ReleaseAnswer::Released { from, to, base } = &answer {
         let done = format!("released: {} moved from {from} to {to}, replayed onto {}", run.request_ref, base.base);
         rewrite_record_to(run, VERB, Ok(Some(recorded_base_of(base))), Some(&done), moved)?;
         move_folder_with_config(git, log, run.config, &folder.toplevel, from, to, None, actor, run.folders_wait)
-            .map_err(|error| Report { verb: VERB.to_string(), ..move_refusal_report(&error, vec![done], moved) })?;
+            .map_err(|error| Report {
+                verb: VERB.to_string(),
+                ..move_refusal_report(&error, vec![done], moved, Holder::Request)
+            })?;
     }
     Ok(with_settled(release_report(request, &answer, moved), &settled, "zone"))
 }
@@ -119,7 +124,9 @@ fn save_work<L: LogOps>(
         .map_err(|(error, written)| {
             let moved = moved_before(false, finish_written || written, &run.request_ref);
             match error {
-                SaveError::Snapshot(error) => snapshot_step_failure(VERB, &error, moved.as_deref()),
+                SaveError::Snapshot(error) => {
+                    snapshot_step_failure(VERB, &error, moved.as_deref(), Holder::Request)
+                }
                 SaveError::HookRefused(refusal) => {
                     let report = hooked_commit_refusal_report(VERB, &refusal, NOTHING_MOVED);
                     Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }

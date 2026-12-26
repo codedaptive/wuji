@@ -46,6 +46,10 @@ pub fn run_after_publish(context: &ShellContext, cwd: &Path) -> Report {
         Ok(common) => common,
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
+    let refs = match guard_refs_for(config, VERB) {
+        Ok(refs) => refs,
+        Err(report) => return report,
+    };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     let zones: Vec<String> = words.published.iter().chain(&words.moves).cloned().collect();
     with_op_log(&git, &common, |log| {
@@ -62,9 +66,8 @@ pub fn run_after_publish(context: &ShellContext, cwd: &Path) -> Report {
                     .collect();
                 split_paused_zones(&git, read_named_zones(&git, &free)?)?;
             }
-            let refs = guard_refs_for(config);
             if words.published.is_none() {
-                refuse_published_squashes(&git, &refs, &words.moves, &config.integration_branch)?;
+                refuse_published_squashes(&git, &refs, &words.moves, &refs.integration_branch)?;
             }
             let mut held = Vec::new();
             let mut outcomes = Vec::new();
@@ -85,7 +88,7 @@ pub fn run_after_publish(context: &ShellContext, cwd: &Path) -> Report {
                             land::after_hotfix_pausing(&git, log, &join, &refs, &[request], actor, receipts)
                         }
                     })
-                    .map_err(|error| after_publish_error_report(&error, &config.integration_branch))?;
+                    .map_err(|error| after_publish_error_report(&error, &refs.integration_branch))?;
                     let records = crate::read_local_op_log(&common).map_err(|_| {
                         after_publish_failure(vec![format!(
                             "the op log could not be read after processing zone {zone}"

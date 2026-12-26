@@ -69,10 +69,48 @@
 ## decode_config
 
 - Decode an absent or present checkpoint remote and refuse a non-string, empty or dash-led one — src/config/decode_config_tests.rs::checkpoint_remote_is_optional_and_must_be_a_string
+- Decode a config without origin_branch, integration_branch or remote, each absent one as None — src/config/decode_config_tests.rs::origin_integration_and_remote_are_optional
 
 ## encode_config
 
 - Encode a set checkpoint remote after join_wait_seconds and omit an unset one — src/config/encode_config_tests.rs::checkpoint_remote_is_written_only_when_set_after_join_wait
+- Omit each of origin_branch, integration_branch and remote that is not set — src/config/encode_config_tests.rs::origin_integration_and_remote_are_written_only_when_set
+
+## take_name_optional
+
+- Answer None for an absent key — src/config/take_name_optional_tests.rs::an_optional_name_is_absent_taken_or_refused[absent]
+- Take a present string — src/config/take_name_optional_tests.rs::an_optional_name_is_absent_taken_or_refused[present]
+- Refuse an empty string — src/config/take_name_optional_tests.rs::an_optional_name_is_absent_taken_or_refused[empty]
+- Refuse a value that is not a string — src/config/take_name_optional_tests.rs::an_optional_name_is_absent_taken_or_refused[null, number]
+
+## require_origin_branch
+
+- Answer the value when it is set, else refuse as bad-config naming origin_branch with init --origin as next — src/config/config_require_origin_branch_tests.rs::require_origin_branch_gives_the_value_or_refuses_naming_the_key
+
+## require_integration_branch
+
+- Answer the value when it is set, else refuse as bad-config naming integration_branch with init --integration as next — src/config/config_require_integration_branch_tests.rs::require_integration_branch_gives_the_value_or_refuses_naming_the_key
+
+## require_remote
+
+- Answer the value when it is set, else refuse as bad-config naming remote with init --remote as next — src/config/config_require_remote_tests.rs::require_remote_gives_the_value_or_refuses_naming_the_key
+
+## key_not_set_report
+
+- Report a key that is not set as usage, bad-config, with its init flag and --replace as next — src/config/key_not_set_report_tests.rs::a_key_not_set_is_bad_config_with_its_init_flag_as_next
+
+## default_config
+
+- Name no origin, integration or remote and hold init's default build folder, size cap and floor — src/config/default_config_tests.rs::the_default_config_names_no_branch_and_holds_the_init_defaults
+
+## load_config
+
+- With no config file, answer the defaults given with the merge pairs added — src/config/load_config_tests.rs::load_config_takes_the_defaults_only_without_a_config_file[no file]
+- With a config file, answer the file's config and leave the defaults unused — src/config/load_config_tests.rs::load_config_takes_the_defaults_only_without_a_config_file[file]
+
+## protected_refs
+
+- List the origin branch before the guard branches when it is set, and only the guard branches when it is absent — src/config/protected_refs_tests.rs::origin_when_set_precedes_guard_branches_in_file_order
 
 ## actor_for
 
@@ -90,3 +128,12 @@
 
 - Answer the record of a zone, request or attempt folder — src/context/folder_record_of_tests.rs::a_folder_answers_its_record_and_a_checkout_is_refused_naming_its_path[zone, request, attempt]
 - Refuse a checkout as CheckoutFolder naming the folder's top — src/context/folder_record_of_tests.rs::a_folder_answers_its_record_and_a_checkout_is_refused_naming_its_path[checkout]
+
+## lock_name_for
+
+- Answer the join lock named after the branch for a verb that locks a branch — src/lock/lock_name_for_tests.rs::branch_takes_the_join_lock_named_after_the_branch
+
+## PUSH_SPEC
+
+- List push after publish-hotfix and before rereview — src/args/verbs_tests.rs::built_verbs_are_listed_alphabetically
+- Make push a harness verb under the branch lock that needs the config — src/args/verbs_tests.rs::push_is_a_harness_verb_under_the_branch_lock_that_needs_the_config

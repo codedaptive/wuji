@@ -1,6 +1,4 @@
 // codechi:test rit
-//! decide_init: no config writes; equal is already done, with or without --replace; different replaces or is
-//! refused, naming the differing keys in config order.
 
 use std::collections::BTreeMap;
 
@@ -11,9 +9,9 @@ use verbs::config::{Config, FormatterConfig, ZoneConfig};
 
 fn config() -> Config {
     Config {
-        origin_branch: "main".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
+        origin_branch: Some("main".to_string()),
+        integration_branch: Some("integration".to_string()),
+        remote: Some("origin".to_string()),
         zones: BTreeMap::from([("cli".to_string(), ZoneConfig { paths: vec!["crates/cli".to_string()] })]),
         root_files: vec!["Cargo.toml".to_string()],
         build_dirs: vec!["target".to_string()],
@@ -49,7 +47,7 @@ fn the_same_values_are_already_done_with_or_without_replace() {
 
 #[test]
 fn other_values_are_refused_naming_the_key() {
-    let wanted = Config { remote: "upstream".to_string(), ..config() };
+    let wanted = Config { remote: Some("upstream".to_string()), ..config() };
     assert_eq!(decide_init(Some(&config()), &wanted, false), InitDecision::Refused { keys: keys(&["remote"]) });
 }
 
@@ -94,7 +92,6 @@ fn a_differing_receipts_list_is_named() {
 fn a_differing_moot_key_is_named() {
     let refused = InitDecision::Refused { keys: keys(&["moot"]) };
     let replaced = InitDecision::Replace { keys: keys(&["moot"]) };
-    // The stored moot, the wanted moot, the wanted remote, --replace, the decision.
     let rows = [
         (None, None, "origin", false, InitDecision::AlreadyDone),
         (Some(true), Some(true), "origin", false, InitDecision::AlreadyDone),
@@ -108,7 +105,7 @@ fn a_differing_moot_key_is_named() {
     ];
     for (old, moot, remote, replace, expected) in rows {
         let existing = Config { moot: old, ..config() };
-        let wanted = Config { moot, remote: remote.to_string(), ..config() };
+        let wanted = Config { moot, remote: Some(remote.to_string()), ..config() };
         assert_eq!(decide_init(Some(&existing), &wanted, replace), expected, "{old:?} to {moot:?} {remote} {replace}");
     }
 }
@@ -130,6 +127,32 @@ fn checkpoint_remote_changes_follow_init_replacement_rules() {
 }
 
 #[test]
+fn a_landing_name_differs_only_when_one_is_held() {
+    let with = |key: &str, value: Option<&str>| {
+        let (value, mut config) = (value.map(str::to_string), config());
+        match key {
+            "origin_branch" => config.origin_branch = value,
+            "integration_branch" => config.integration_branch = value,
+            _ => config.remote = value,
+        }
+        config
+    };
+    for key in ["origin_branch", "integration_branch", "remote"] {
+        let rows = [
+            (None, None, false, InitDecision::AlreadyDone),
+            (None, Some("new"), false, InitDecision::Write),
+            (Some("held"), Some("held"), false, InitDecision::AlreadyDone),
+            (Some("held"), Some("new"), false, InitDecision::Refused { keys: keys(&[key]) }),
+            (Some("held"), Some("new"), true, InitDecision::Replace { keys: keys(&[key]) }),
+        ];
+        for (held, wanted, replace, expected) in rows {
+            let decision = decide_init(Some(&with(key, held)), &with(key, wanted), replace);
+            assert_eq!(decision, expected, "{key} {held:?} {wanted:?} {replace}");
+        }
+    }
+}
+
+#[test]
 fn other_values_with_replace_are_replaced_naming_the_key() {
     let wanted = Config { cap_bytes: 101, ..config() };
     assert_eq!(decide_init(Some(&config()), &wanted, true), InitDecision::Replace { keys: keys(&["cap_bytes"]) });
@@ -138,9 +161,9 @@ fn other_values_with_replace_are_replaced_naming_the_key() {
 #[test]
 fn every_key_differing_is_named_in_config_order() {
     let wanted = Config {
-        origin_branch: "trunk".to_string(),
-        integration_branch: "int".to_string(),
-        remote: "up".to_string(),
+        origin_branch: Some("trunk".to_string()),
+        integration_branch: Some("int".to_string()),
+        remote: Some("up".to_string()),
         zones: BTreeMap::new(),
         root_files: Vec::new(),
         build_dirs: vec![".build".to_string()],

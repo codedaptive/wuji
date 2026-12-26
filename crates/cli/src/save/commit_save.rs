@@ -1,6 +1,6 @@
 use gitio::Git;
 use snapshot::save;
-use verbs::report::{hooked_commit_refusal_report, with_moved_first, Report};
+use verbs::report::{hooked_commit_refusal_report, with_moved_first, Holder, Report};
 use wuji_system::System;
 use wuji_types::{FormatterRun, SaveError, SaveOutcome, SaveRule, SnapshotTarget};
 
@@ -37,7 +37,7 @@ const SAVE_LINE: &str = "no save commit was written and the branch did not move;
 
 fn failure(target: &SnapshotTarget, error: SaveError, moved: Option<&str>) -> Report {
     match (error, target) {
-        (SaveError::Snapshot(error), _) => save_step_failure(&error, moved),
+        (SaveError::Snapshot(error), _) => save_step_failure(&error, moved, Holder::of(target)),
         (SaveError::HookRefused(refusal), _) => {
             let report = hooked_commit_refusal_report("save", &refusal, SAVE_LINE);
             Report { lines: with_moved_first(moved, report.lines), ..report }

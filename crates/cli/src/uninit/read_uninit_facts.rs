@@ -20,7 +20,7 @@ type Requests = BTreeMap<String, (PathBuf, Option<Oid>)>;
 pub fn read_uninit_facts(git: &Git, config: &Config, actor: &str) -> Result<UninitFacts, Report> {
     let mut facts = UninitFacts::default();
     let refs = git.list_refs("refs/").map_err(failed)?;
-    let keepers = keeper_tips(git, &refs, &config.origin_branch).map_err(failed)?;
+    let keepers = keeper_tips(git, &refs, config.origin_branch.as_deref()).map_err(failed)?;
     let requests = read_folders(git, config, actor, &mut facts)?;
     for left in folders::uninit_folder_checks(git, &System).map_err(failed)? {
         if let FolderLeft::GoneSnapshot { snapshot, .. } = &left {

@@ -1,0 +1,89 @@
+use gitio::Git;
+use wuji_api::{GitRefs, GitRepo};
+use crate::{json, support::{raw, set_identity, write, Fixture}};
+
+#[test]
+fn push_a_local_branch() {
+    let mut failures = Vec::new();
+    for case in ["first", "repeat", "ahead", "diverged", "missing", "configured-remote", "no-remote", "no-config-remote", "no-config"] {
+        let result = std::panic::catch_unwind(|| {
+            let f = Fixture::plain();
+            let git = if matches!(case, "no-remote" | "no-config-remote" | "no-config") {
+                let repo = f.root.join("without-config");
+                raw(&f.git, &["init", "-q", "--initial-branch=main", repo.to_str().unwrap()]);
+                set_identity(&repo);
+                let git = Git::new(repo.clone());
+                write(&repo, "base.txt", b"base\n");
+                raw(&git, &["add", "-A"]);
+                raw(&git, &["commit", "-qm", "base"]);
+                if case == "no-remote" {
+                    json::check(f.command(&repo, &["--json", "--actor", "test", "init"]).output().unwrap(), "init", 0, "written");
+                }
+                git
+            } else {
+                Git::new(f.git.repo())
+            };
+            let path = f.root.join("cloud.git");
+            raw(&git, &["init", "-q", "--bare", "--initial-branch=main", path.to_str().unwrap()]);
+            raw(&git, &["remote", "add", "origin", path.to_str().unwrap()]);
+            raw(&git, &["remote", "add", "cloud", path.to_str().unwrap()]);
+            let bare = Git::new(path.clone());
+            let tip = git.read_ref("refs/heads/main").unwrap().unwrap();
+            let refs = raw(&git, &["for-each-ref", "--format=%(refname) %(objectname)", "refs/heads/"]);
+            let push = |branch: &str, explicit: bool, exit: i32, outcome: &str| {
+                let mut args = vec!["--json", "--actor", "test", "push", branch];
+                if explicit { args.extend(["--remote", "cloud"]); }
+                json::check(f.command(git.repo(), &args).output().unwrap(), "push", exit, outcome)
+            };
+            if case == "missing" {
+                let answer = json::read(f.command(git.repo(), &["--json", "--actor", "test", "push", "missing", "--remote", "cloud"]).output().unwrap(), "push", 3);
+                assert!(answer.strings("lines").iter().any(|line| line == "missing does not exist"));
+                assert_eq!(bare.read_ref("refs/heads/main").unwrap(), None);
+            } else if case == "no-remote" || case == "no-config" {
+                let answer = push("main", false, 2, "bad-config");
+                assert_eq!(answer.strings("lines"), ["no remote is named, so push has nowhere to push; nothing ran"]);
+                assert_eq!(answer.text("next"), "ccwuji push <branch> --remote <name>, or ccwuji init --remote <name> --replace");
+                assert_eq!(bare.read_ref("refs/heads/main").unwrap(), None);
+            } else {
+                let explicit = case != "configured-remote";
+                let remote = if explicit { "cloud" } else { "origin" };
+                let first = push("main", explicit, 0, "pushed");
+                assert_eq!(first.text("branch"), "main");
+                assert_eq!(first.text("commit"), tip.as_str());
+                assert_eq!(first.text("remote"), remote);
+                assert_eq!(first.text("ref"), "refs/heads/main");
+                assert_eq!(first.text("remote_commit"), tip.as_str());
+                assert!(first.is_null("reason"));
+                assert_eq!(bare.read_ref("refs/heads/main").unwrap(), Some(tip.clone()));
+                if case == "repeat" {
+                    let answer = push("main", true, 0, "already-pushed");
+                    assert_eq!(answer.text("remote_commit"), tip.as_str());
+                }
+                if case == "ahead" || case == "diverged" {
+                    let clone = f.root.join("publisher");
+                    raw(&f.git, &["clone", "-q", "-b", "main", path.to_str().unwrap(), clone.to_str().unwrap()]);
+                    set_identity(&clone);
+                    let other = Git::new(clone.clone());
+                    if case == "diverged" { raw(&other, &["checkout", "-q", "--orphan", "different"]); }
+                    write(&clone, "publisher.txt", b"another commit\n");
+                    raw(&other, &["add", "-A"]);
+                    raw(&other, &["commit", "-qm", "another commit"]);
+                    let remote_tip = other.read_ref(if case == "ahead" { "refs/heads/main" } else { "refs/heads/different" }).unwrap().unwrap();
+                    raw(&other, &["push", "-q", "--force", "origin", "HEAD:refs/heads/main"]);
+                    if case == "ahead" { raw(&git, &["fetch", "-q", "cloud", "main"]); }
+                    let answer = if case == "ahead" { push("main", true, 0, "remote-ahead") } else { push("main", true, 3, "remote-diverged") };
+                    assert_eq!(answer.text("remote_commit"), remote_tip.as_str());
+                    assert_eq!(bare.read_ref("refs/heads/main").unwrap(), Some(remote_tip));
+                    if case == "diverged" {
+                        assert_eq!(answer.text("owner"), "whoever else pushed refs/heads/main to cloud");
+                        assert_eq!(answer.text("next"), "decide which line stands; Wuji pushes a branch only forward");
+                    }
+                }
+            }
+            assert_eq!(raw(&git, &["for-each-ref", "--format=%(refname) %(objectname)", "refs/heads/"]), refs);
+            assert!(raw(&bare, &["for-each-ref", "--format=%(refname)", "refs/wuji/evidence/"]).is_empty());
+        });
+        if result.is_err() { failures.push(case); }
+    }
+    assert!(failures.is_empty(), "failed cases: {failures:?}");
+}

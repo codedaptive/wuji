@@ -15,7 +15,7 @@ fn status_reads_clean_saved_unjoined_and_joined_tips_without_changing_the_reposi
     f.report(&["--json", "join"], "join", 0, "joined");
     let joined = status(&f, "joined");
     assert!(joined.flag("saved")); assert!(joined.flag("joined")); assert!(!joined.flag("zone_moved"));
-    assert_eq!(joined.text("next"), "wait for the zone's tests");
+    assert_eq!(joined.text("next"), "nothing to do: the request is on the zone");
     assert!(joined.strings("changed").is_empty()); assert!(joined.strings("untracked").is_empty());
 }
 

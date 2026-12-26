@@ -2,7 +2,8 @@
 
 use wuji_types::BaseJoinAnswer;
 
-use super::{base_answer_part, moved_before, save_part, JoinOutcome};
+use super::base_answer_part::base_answer_part;
+use super::{moved_before, save_part, JoinOutcome};
 use verbs::report::{failure_report, OutValue, Report};
 use verbs::request_base::as_zone_lines;
 use verbs::zone_folder_move::followed_folder_note;

@@ -1,4 +1,4 @@
-use verbs::report::{ExitCode, OutValue};
+use verbs::report::{ExitCode, Holder, OutValue};
 use wuji_types::{BaseJoinAnswer, JoinAnswer};
 
 use crate::join::{answer_part, AnswerPart};
@@ -36,11 +36,7 @@ pub(crate) fn checkout_answer_part(
             Some(done(line, fields, "rebased", "ccwuji join"))
         }
         BaseJoinAnswer::Plain(conflicted @ JoinAnswer::Conflicted { .. }) => {
-            let mut part = answer_part(conflicted, branch, moved)?;
-            if let Some(first) = part.lines.first_mut() {
-                *first = first.replace("the request tip", "the checkout's tip");
-            }
-            Some(part)
+            answer_part(conflicted, branch, moved, Holder::Checkout)
         }
         BaseJoinAnswer::Plain(JoinAnswer::Rebased { .. } | JoinAnswer::FilesWritten { .. })
         | BaseJoinAnswer::ZoneJoined { .. }

@@ -2,13 +2,14 @@ use wuji_types::JoinAnswer;
 
 use super::{files_written_part, ResolveOutcome};
 use crate::join::{answer_part, finished_move_part, moved_before, not_replayed_part, rebased_onto_merge_line};
-use verbs::report::{failure_report, OutValue, Report};
+use verbs::report::{failure_report, Holder, OutValue, Report};
 
 const VERB: &str = "resolve";
 
 pub fn resolve_report(outcome: &ResolveOutcome) -> Report {
     let moved = moved_before(false, outcome.snapshot_written, &outcome.request_ref);
-    let mut part = match (&outcome.answer, answer_part(&outcome.answer, &outcome.request_ref, moved.as_deref())) {
+    let answered = answer_part(&outcome.answer, &outcome.request_ref, moved.as_deref(), Holder::Request);
+    let mut part = match (&outcome.answer, answered) {
         (JoinAnswer::FilesWritten { commit, files, skipped, gitlinks }, _) => {
             files_written_part(commit, files, skipped, gitlinks, moved.as_deref())
         }

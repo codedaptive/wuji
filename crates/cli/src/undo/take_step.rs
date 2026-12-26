@@ -1,5 +1,5 @@
 use verbs::join::snapshot_failure;
-use verbs::report::Report;
+use verbs::report::{Holder, Report};
 use wuji_api::LogOps;
 use wuji_system::System;
 use wuji_types::ValuedRecord;
@@ -21,8 +21,8 @@ pub(super) fn take_step<L: LogOps>(
 ) -> Result<Report, Report> {
     if step == UndoStep::RestoreJoin {
         ::join::check_restore_join_state(&run.git, &System, &run.folder.toplevel, &records[index])
-            .map_err(|error| restore_check_report(&error))?;
+            .map_err(|error| restore_check_report(&error, Holder::of(&run.target)))?;
     }
-    finish_pending_move(run, log, VERB, &|error| snapshot_failure(VERB, error))?;
+    finish_pending_move(run, log, VERB, &|error| snapshot_failure(VERB, error, Holder::of(&run.target)))?;
     reverse_and_step(context, run, log, records, index, step)
 }

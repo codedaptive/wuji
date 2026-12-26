@@ -1,11 +1,9 @@
 // codechi:test rit
-//! refused_paths_report: every refused path is one line with its why, in order, then "nothing changed"; exit 3,
-//! this request's to fix, with refused_paths [{path, why}] and the commit.
 
 use wuji_types::Oid;
 
 use super::refused_paths_report;
-use verbs::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, Holder, OutValue, Report};
 
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const BAD: &str = "sparse path \"../x\" has a \".\", \"..\" or empty component";
@@ -37,19 +35,26 @@ fn expected(lines: &[&str], items: Vec<OutValue>) -> Report {
 #[test]
 fn each_refused_path_is_a_line_and_an_item_in_order() {
     let commit = Oid::parse(COMMIT).unwrap();
-    let rows: Vec<(Vec<(&str, &str)>, Report)> = vec![
+    let missing = || expected(&[MISSING, "nothing changed"], vec![item("kit/nowhere", MISSING)]);
+    let rows: Vec<(Holder, Vec<(&str, &str)>, Report)> = vec![
         (
+            Holder::Request,
             vec![("../x", BAD), (".", DOT), ("kit/nowhere", MISSING)],
             expected(
                 &[BAD, DOT, MISSING, "nothing changed"],
                 vec![item("../x", BAD), item(".", DOT), item("kit/nowhere", MISSING)],
             ),
         ),
-        (vec![("kit/nowhere", MISSING)], expected(&[MISSING, "nothing changed"], vec![item("kit/nowhere", MISSING)])),
+        (Holder::Request, vec![("kit/nowhere", MISSING)], missing()),
+        (
+            Holder::Checkout,
+            vec![("kit/nowhere", MISSING)],
+            Report { owner: Some("this checkout".to_string()), ..missing() },
+        ),
     ];
-    for (refused, want) in rows {
+    for (holder, refused, want) in rows {
         let refused: Vec<(String, String)> =
             refused.iter().map(|(path, why)| (path.to_string(), why.to_string())).collect();
-        assert_eq!(refused_paths_report(&refused, &commit), want, "{refused:?}");
+        assert_eq!(refused_paths_report(&refused, &commit, holder), want, "{holder:?} {refused:?}");
     }
 }

@@ -23,8 +23,8 @@ pub fn parse_init_args(rest: &[String]) -> Result<InitOptions, String> {
 }
 
 fn finish(mut read: InitRead) -> Result<InitOptions, String> {
-    let mut name = |flag: &str| read.once.remove(flag).ok_or(format!("{flag} is required"));
-    let (origin_branch, integration_branch, remote) = (name("--origin")?, name("--integration")?, name("--remote")?);
+    let [origin_branch, integration_branch, remote] =
+        ["--origin", "--integration", "--remote"].map(|flag| read.once.remove(flag));
     let cap_bytes = number(&read.once, "--cap-bytes")?.unwrap_or(DEFAULT_SIZE_CAP);
     let floor_bytes = number(&read.once, "--floor-bytes")?.unwrap_or(DEFAULT_FLOOR_BYTES);
     let (evidence, hotfix, save_refuse, receipts) = rules(&mut read)?;

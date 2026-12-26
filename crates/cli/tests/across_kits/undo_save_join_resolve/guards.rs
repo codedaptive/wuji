@@ -16,7 +16,7 @@ fn actual_live_join_lock_refuses_undo_with_the_complete_holder_report_and_no_act
     assert_eq!(r.text("holder_key"), holder.key); assert_eq!(r.number("since"), holder.since);
     assert_eq!(r.text("owner"), format!("pid {} on {}", holder.pid, holder.host)); assert_eq!(r.text("next"), "repeat the same command later");
     assert_eq!(r.strings("lines"), &[format!("the lock {} is held by pid {} on {} for op {} since 1700000000 (unix seconds); nothing ran", lock.path.display(), holder.pid, holder.host, holder.key)]);
-    assert_eq!(observe(&w), before); assert!(lock.path.exists()); oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap();
+    assert_eq!(observe(&w), before); assert!(lock.path.exists()); crate::support::release_held_lock(&lock).unwrap();
     ours(&w, &["undo"], 0, "undone"); assert_eq!(w.s.f.head(), w.s.f.base); assert!(!lock.path.exists());
 }
 

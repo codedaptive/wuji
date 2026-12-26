@@ -8,14 +8,16 @@ fn uninit_removed_report_cases() {
     let remote = "the remote origin keeps what Wuji pushed: list it with git ls-remote origin 'refs/wuji/*' 'refs/wuji-backup/*' and delete each with git push origin --delete <ref>";
     let machine = "the machine keeps what is not this repository's: the folder ccvcslib-git-slots-<user id> in the system's temporary folder, and ~/.local/state/ccwuji";
     let config = "git set extensions.worktreeConfig for Wuji's sparse folders; it stays, since Wuji cannot tell whether it was set before: git config --unset extensions.worktreeConfig removes it";
-    let empty = UninitRemoval { hooks: vec![], folders: vec![], branches: vec![], refs: vec![], guard_line: None, set_aside_left: vec![], worktree_config: false, remote: "origin".into() };
+    let empty = UninitRemoval { hooks: vec![], folders: vec![], branches: vec![], refs: vec![], guard_line: None, set_aside_left: vec![], worktree_config: false, remote: Some("origin".into()) };
+    let no_remote = UninitRemoval { remote: None, ..empty.clone() };
     let populated = UninitRemoval {
         hooks: vec!["pre-push".into(), "applypatch-msg".into()], folders: vec!["/z".into(), "/a".into()],
         branches: vec!["zone/z".into(), "req/z/r".into()], refs: vec!["refs/wuji/z".into(), "refs/wuji/a".into()],
-        guard_line: Some("guard line".into()), set_aside_left: vec![SetAsideLeft { path: "/aside".into(), why: "denied".into() }], worktree_config: true, remote: "origin".into(),
+        guard_line: Some("guard line".into()), set_aside_left: vec![SetAsideLeft { path: "/aside".into(), why: "denied".into() }], worktree_config: true, remote: Some("origin".into()),
     };
     let rows = [
         (empty, vec!["removed the guard's 0 hooks, 0 folders, 0 branches and 0 hidden refs, and Wuji's state", remote, machine], vec![vec![], vec![], vec![], vec![]]),
+        (no_remote, vec!["removed the guard's 0 hooks, 0 folders, 0 branches and 0 hidden refs, and Wuji's state", machine], vec![vec![], vec![], vec![], vec![]]),
         (populated, vec!["removed the guard's 2 hooks, 2 folders, 2 branches and 2 hidden refs, and Wuji's state", "guard line", "left files set aside at /aside: denied; delete it yourself", config, remote, machine], vec![vec!["applypatch-msg", "pre-push"], vec!["/a", "/z"], vec!["req/z/r", "zone/z"], vec!["refs/wuji/a", "refs/wuji/z"]]),
     ];
     for (removal, lines, lists) in rows {

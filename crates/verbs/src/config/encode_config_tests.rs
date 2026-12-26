@@ -12,9 +12,9 @@ fn strings(items: &[&str]) -> Vec<String> {
 
 fn bare() -> Config {
     Config {
-        origin_branch: "main".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
+        origin_branch: Some("main".to_string()),
+        integration_branch: Some("integration".to_string()),
+        remote: Some("origin".to_string()),
         zones: BTreeMap::new(),
         root_files: Vec::new(),
         build_dirs: strings(&["target"]),
@@ -40,6 +40,26 @@ fn a_config_without_zones_or_formatter() {
          \"root_files\":[],\"build_dirs\":[\"target\"],\"cap_bytes\":104857600,\"floor_bytes\":0,\
          \"formatter\":null}\n"
     );
+}
+
+#[test]
+fn origin_integration_and_remote_are_written_only_when_set() {
+    let rest = "\"zones\":{},\"root_files\":[],\"build_dirs\":[\"target\"],\"cap_bytes\":104857600,\"floor_bytes\":0,\
+                \"formatter\":null}\n";
+    let rows = [
+        (None, None, None, "{"),
+        (Some("main"), None, None, "{\"origin_branch\":\"main\","),
+        (None, Some("next"), None, "{\"integration_branch\":\"next\","),
+        (None, None, Some("up"), "{\"remote\":\"up\","),
+        (Some("main"), None, Some("up"), "{\"origin_branch\":\"main\",\"remote\":\"up\","),
+    ];
+    for (origin, integration, remote, start) in rows {
+        let mut config = bare();
+        config.origin_branch = origin.map(str::to_string);
+        config.integration_branch = integration.map(str::to_string);
+        config.remote = remote.map(str::to_string);
+        assert_eq!(encode_config(&config), format!("{start}{rest}"), "{origin:?} {integration:?} {remote:?}");
+    }
 }
 
 #[test]
@@ -149,7 +169,7 @@ fn moot_is_written_last_after_receipts_only_when_set() {
 #[test]
 fn strings_are_escaped_and_stay_on_one_line() {
     let mut config = bare();
-    config.remote = "a\"b\nc".to_string();
+    config.remote = Some("a\"b\nc".to_string());
     let text = encode_config(&config);
     assert!(text.contains(r#""remote":"a\"b\nc""#), "{text}");
     assert_eq!(text.matches('\n').count(), 1);

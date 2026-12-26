@@ -1,6 +1,6 @@
 use snapshot::folder_saved_state;
 use verbs::context::branch_short_name;
-use verbs::report::{failure_report, snapshot_step_failure, Report};
+use verbs::report::{failure_report, snapshot_step_failure, Holder, Report};
 use wuji_api::{GitHistory, GitObjects, GitRefs};
 use wuji_system::System;
 use wuji_types::{CheckoutRecord, JoinRunError, Oid};
@@ -29,14 +29,14 @@ pub(crate) fn read_checkout_join_facts(
         .ok_or_else(|| refused(JoinRunError::RequestMissing(record.branch.clone())))?;
     let settings = &run.settings;
     let folder_tree = folder_saved_state(git, &System, &run.target, &settings.excludes, settings.cap_bytes)
-        .map_err(|error| snapshot_step_failure(VERB, &error, None))?
+        .map_err(|error| snapshot_step_failure(VERB, &error, None, Holder::Checkout))?
         .tree;
     Ok(CheckoutJoinFacts {
         folder_tree,
         branch_tree: git.commit_info(&branch_tip).map_err(fail)?.tree,
         base_tree: git.commit_info(base).map_err(fail)?.tree,
         parent_in_branch: git.is_ancestor(&parent_tip, &branch_tip).map_err(fail)?,
-        base: base.clone(),
+        commits_since_base: !git.rev_list(base, &branch_tip).map_err(fail)?.is_empty(),
         parent_tip,
         branch_tip,
     })

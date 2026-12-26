@@ -5,3 +5,5 @@ mod json;
 #[path = "../common/support/mod.rs"]
 mod support;
 mod checkpoints;
+mod checkout;
+mod push;

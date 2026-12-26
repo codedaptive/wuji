@@ -34,10 +34,13 @@ pub fn run_bisect(context: &ShellContext, cwd: &Path) -> Report {
         Ok(common) => common,
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
+    let refs = match guard_refs_for(config, VERB) {
+        Ok(refs) => refs,
+        Err(report) => return report,
+    };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     with_op_log(&git, &common, |log| {
         note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {
-            let refs = guard_refs_for(config);
             let (probe_root, command) = (std::env::temp_dir(), &words.command);
             let bisected =
                 land::bisect(&git, log, &System, &probe_root, &refs, &words.last_pass, &words.failed, command, words.timeout);

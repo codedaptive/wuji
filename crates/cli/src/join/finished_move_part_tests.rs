@@ -1,6 +1,4 @@
 // codechi:test rit
-//! finished_move_part: no move is no line and two Null fields; a move is its line and its two tips as text, the
-//! line saying whether a rebase, an undo, an absorb or a folder keep put the branch where the folder now stands.
 
 use wuji_types::Oid;
 
@@ -35,6 +33,7 @@ fn a_move_is_its_line_and_its_tips() {
         (MoveCause::Absorb, "the folder's index stands at the absorb's tip: 1111111111111111111111111111111111111111 -> 2222222222222222222222222222222222222222"),
         (MoveCause::UndoAbsorb, "the folder's index stands where the undo put the branch back: 1111111111111111111111111111111111111111 -> 2222222222222222222222222222222222222222"),
         (MoveCause::Keep { attempt: 2 }, "the folder stands at folder keep 2's tip: 1111111111111111111111111111111111111111 -> 2222222222222222222222222222222222222222"),
+        (MoveCause::FastForward, "the folder stands where a join fast-forwarded the branch: 1111111111111111111111111111111111111111 -> 2222222222222222222222222222222222222222"),
     ] {
         let answer = finished_move_part(Some(&PendingMove { cause, ..moved.clone() }));
         assert_eq!(answer.0, vec![line], "{cause:?}");

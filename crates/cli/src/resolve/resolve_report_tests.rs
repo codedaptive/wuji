@@ -116,7 +116,6 @@ fn a_rebase_reports_as_join_does_with_the_snapshot_after_a_finished_move() {
                 "rebased: refs/heads/req/core/fix-1 moved from 1111111111111111111111111111111111111111 to \
                  2222222222222222222222222222222222222222, replayed onto the zone; the folder moved with it"
                     .to_string(),
-                "the unit tests must run again".to_string(),
             ],
             owner: None,
             next: "ccwuji join".to_string(),

@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 use wuji_types::FolderError;
 
 use super::{restore_move_refusal_report, restored_lines};
-use crate::folder::{folder_error_owner, folder_error_text, folder_refusal, OWN_FOLDER_OWNER};
+use crate::folder::{folder_error_owner, folder_error_text, folder_refusal};
 use verbs::lock::folder_lock_fault_after;
-use verbs::report::{ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
+use verbs::report::{ExitCode, Holder, Report, OWN_NOT_A_FOLDER_NEXT};
 
 pub(crate) fn restore_move_refused(
     op_id: &str,
@@ -22,11 +22,11 @@ pub(crate) fn restore_move_refused(
     let why = folder_error_text(error, true);
     match error {
         FolderError::NotAFolder { .. } => Report {
-            owner: folder_error_owner(error, true),
+            owner: folder_error_owner(error, true, Holder::Request),
             ..restore_move_refusal_report(op_id, moved, folder, refname, &why, Some(OWN_NOT_A_FOLDER_NEXT))
         },
         FolderError::MoveRefused { .. } | FolderError::BranchElsewhere { .. } => Report {
-            owner: Some(OWN_FOLDER_OWNER.to_string()),
+            owner: Some(Holder::Request.folder_owner().to_string()),
             ..restore_move_refusal_report(op_id, moved, folder, refname, &why, None)
         },
         FolderError::RemovedMeanwhile { .. } => {

@@ -1,14 +1,11 @@
-//! The branches and remote the guard is to protect, as the Wuji config names them.
-
+use verbs::config::Config;
+use verbs::report::Report;
 use wuji_types::LandRefs;
 
-use verbs::config::Config;
-
-/// The config's origin branch, integration branch and remote, as land's LandRefs.
-pub fn guard_refs_for(config: &Config) -> LandRefs {
-    LandRefs {
-        origin_branch: config.origin_branch.clone(),
-        integration_branch: config.integration_branch.clone(),
-        remote: config.remote.clone(),
-    }
+pub fn guard_refs_for(config: &Config, verb: &str) -> Result<LandRefs, Report> {
+    Ok(LandRefs {
+        origin_branch: config.require_origin_branch(verb)?.to_string(),
+        integration_branch: config.require_integration_branch(verb)?.to_string(),
+        remote: config.require_remote(verb)?.to_string(),
+    })
 }

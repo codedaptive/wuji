@@ -20,7 +20,7 @@ fn uninit_steps_lines_cases() {
         let removal = UninitRemoval {
             hooks: vec!["pre-push".into()], folders: vec!["a".into(), "b".into()], branches: vec![],
             refs: vec!["x".into(), "y".into(), "z".into()], guard_line, set_aside_left,
-            worktree_config: true, remote: "origin".into(),
+            worktree_config: true, remote: Some("origin".into()),
         };
         assert_eq!(uninit_steps_lines(&removal, tail), expected, "tail: {tail}");
     }

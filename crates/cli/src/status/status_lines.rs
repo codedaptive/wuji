@@ -6,16 +6,6 @@ use super::StatusState;
 use crate::join::MoveCause;
 use crate::save::cap_refused_line;
 
-/// Where the folder stands, one fact per line: the request and its zone; the changed and untracked paths (one line
-/// per non-empty list, or one line saying there are none), then the paths the snapshot leaves out by folder when
-/// there are any (`left_out`, which stay in the changed and untracked lines too), then git's unmerged paths when
-/// there are any (the `paths.conflicted` list, worded "unmerged" so that "conflicted" names only a paused join);
-/// whether everything is saved ("everything else is saved" when paths are left out, since a save cannot keep them;
-/// the unsaved line is the same either way), then each file the size cap refused in save's wording; whether the
-/// zone has commits this request has not taken in, then whether the request is joined; a paused join with its
-/// conflicted files; a stalled folder move, worded for the rebase, the undo, the absorb, the undo of an absorb or the
-/// folder keep that left it (an absorb's is the index's); each overlapping request with the shared paths; and the gaps.
-/// Ids are written by `as_str`.
 pub fn status_lines(state: &StatusState) -> Vec<String> {
     let mut lines = vec![format!("request {} in zone {}", state.request, state.zone)];
     let path_lines: Vec<String> = [("changed", &state.paths.changed), ("untracked", &state.paths.untracked)]
@@ -62,6 +52,9 @@ pub fn status_lines(state: &StatusState) -> Vec<String> {
             MoveCause::Rebase => {
                 format!("a folder move is stalled: {request_ref} stands at {new}, the folder at {old}")
             }
+            MoveCause::FastForward => format!(
+                "a folder move is stalled: a join fast-forwarded {request_ref} to {new}, the folder at {old}"
+            ),
             MoveCause::Undo => format!(
                 "an undo's folder move is stalled: the undo put {request_ref} back at {new}, the folder at {old}"
             ),

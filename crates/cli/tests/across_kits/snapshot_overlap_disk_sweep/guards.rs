@@ -24,7 +24,7 @@ fn snapshot_and_sweep_respect_the_actual_join_and_folders_locks_with_exact_holde
         assert_eq!(r.text("owner"), format!("pid {} on {}", holder.pid, holder.host));
         assert_eq!(r.strings("lines"), &[format!("the lock {} is held by pid {} on {} for op {} since 1700000000 (unix seconds); nothing ran", lock.path.display(), holder.pid, holder.host, holder.key)]);
         assert_eq!(r.text("next"), "repeat the same command later"); assert_eq!(observe(&w), before);
-        assert!(lock.path.exists()); oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap();
+        assert!(lock.path.exists()); crate::support::release_held_lock(&lock).unwrap();
         let done = run(&w, &w.s.f.request, &words, 0, outcome); assert!(!lock.path.exists());
         if verb == "snapshot" {
             let id = wuji_types::Oid::parse(done.text("commit")).unwrap(); assert_eq!(w.s.f.blob(&id, "src/file"), b"unsaved bytes\n");

@@ -18,7 +18,7 @@ fn live_join_lock_refuses_join_and_save_with_exact_holder_and_no_act() {
         assert_eq!(busy.text("holder_key"), "validation-live-holder"); assert_eq!(busy.number("since"), 123);
         assert!(busy.lines().contains("nothing ran")); assert_eq!(f.observe(), before);
         assert_eq!(fs::read(f.lock_path()).unwrap(), lock_bytes); assert_eq!(f.git.read_ref(SNAP).unwrap(), None);
-        oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap(); assert!(!f.lock_path().exists());
+        crate::support::release_held_lock(&held).unwrap(); assert!(!f.lock_path().exists());
     }
 }
 

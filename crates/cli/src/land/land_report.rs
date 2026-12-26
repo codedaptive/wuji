@@ -11,21 +11,6 @@ use verbs::report::{ExitCode, OutValue, Report};
 
 const VERB: &str = "land";
 
-/// `batch` is the landing batch's members in landing order, read after a Landed or Conflicted answer (empty when
-/// there is none, and for Busy and ZoneInBatch).
-/// - Landed: exit 0 "landed", naming its `integration` as integration's tip and the integration folder (`folder`,
-///   None for no folder); the caller gives integration's real tip there, which for a repeat of an earlier member
-///   is the batch's tip, not that member's commit. In a batch of more than one, a second line names this squash's
-///   place in it. Next runs the integration tests, then publish or back-out. Fields change_id, commit, integration,
-///   folder (Null for none) and batch (the batch's change IDs; this squash's alone when the batch is empty).
-/// - Conflicted: exit 1 "conflict", each conflicting file on its own line, owner the change's zone; next is
-///   CHANGE_CONFLICT_NEXT, and with a batch in flight the last line names it and next says it is kept for another
-///   zone's squash. Fields change_id, commit, files and batch; with no batch in flight batch is [], since the
-///   conflicting squash did not join one.
-/// - Busy: exit 4 "busy", owned by the other change's landing; next finishes that landing, then lands this
-///   commit again. Fields change_id, commit and busy_with.
-/// - ZoneInBatch: exit 3 "zone-in-batch", owned by the landing of the member holding the zone; next publishes or
-///   backs out the batch, then lands this commit again. Fields change_id, commit, zone and member.
 pub fn land_report(
     squash: &Squash,
     answer: &BatchLandAnswer,
@@ -45,8 +30,7 @@ pub fn land_report(
             let mut lines = vec![format!("landed change {id} (commit {commit}): integration is at {integration}")];
             lines.extend(batch_place_line(&id.to_string(), &ids));
             lines.push(integration_folder_line(folder, integration));
-            let next = "run the integration tests on integration, then ccwuji publish --actor <name> when they pass, \
-                        or ccwuji back-out --actor <name> when they fail";
+            let next = "ccwuji publish --actor <name>, or ccwuji back-out --actor <name>";
             (ExitCode::Done, "landed", lines, None, next.to_string())
         }
         BatchLandAnswer::Conflicted { files } => {

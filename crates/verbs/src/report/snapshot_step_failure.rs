@@ -5,10 +5,10 @@ use crate::lock::scoped_lock_report;
 
 use super::{
     commit_signing_report, failure_report, repeat_head_refusal, snapshot_error_detail, with_moved_first, ExitCode,
-    Report,
+    Holder, Report,
 };
 
-pub fn snapshot_step_failure(verb: &str, error: &SnapshotError, moved: Option<&str>) -> Report {
+pub fn snapshot_step_failure(verb: &str, error: &SnapshotError, moved: Option<&str>, holder: Holder) -> Report {
     let signing = match error {
         SnapshotError::Git(git) => commit_signing_report(verb, git, moved),
         _ => None,
@@ -17,7 +17,7 @@ pub fn snapshot_step_failure(verb: &str, error: &SnapshotError, moved: Option<&s
         return report;
     }
     if let SnapshotError::UnbornHead { .. } | SnapshotError::DetachedHead { .. } = error {
-        return repeat_head_refusal(verb, with_moved_first(moved, vec![snapshot_error_detail(error)]));
+        return repeat_head_refusal(verb, with_moved_first(moved, vec![snapshot_error_detail(error)]), holder);
     }
     if let SnapshotError::Oplog(OplogError::Lock(lock)) = error {
         let report = scoped_lock_report(verb, lock, "the op that needed it moved nothing");

@@ -18,7 +18,7 @@ fn a_live_land_lock_refuses_before_after_publish_and_names_the_exact_holder() {
     assert_eq!(r.text("owner"), format!("pid {} on {}", holder.pid, holder.host));
     assert_eq!(r.text("next"), "repeat the same command later");
     assert_eq!(w.store(), before); assert_eq!((w.folder_state(&w.s.f.zone), w.folder_state(&w.b)), folders);
-    assert!(lock.path.exists()); oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap(); assert!(!lock.path.exists());
+    assert!(lock.path.exists()); crate::support::release_held_lock(&lock).unwrap(); assert!(!lock.path.exists());
     let done = w.after(0, "after-published"); assert_eq!(done.strings("moved"), &["core", "b"]);
 }
 
@@ -36,7 +36,7 @@ fn held_join_lock_skips_that_zone_but_finishes_the_other() {
     assert!(r.text("next").starts_with("repeat the same command: ccwuji after-publish"));
     assert_eq!(w.tip("b"), before_tip); assert_eq!(w.folder_state(&w.b), before_folder);
     assert_eq!(w.tip("core"), origin); w.folder_at(&w.s.f.zone, &origin, &[("src/file", b"published\n")]);
-    oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap();
+    crate::support::release_held_lock(&lock).unwrap();
 }
 
 #[test]
@@ -70,7 +70,7 @@ fn after_publish_moves_before_short_holders_can_reacquire() {
     let mut notices = BufReader::new(child.stderr.take().unwrap()).lines();
     let notice = notices.next().transpose().unwrap();
     let start = Instant::now();
-    oplog::release_lock_in(oplog_files::Files::of_lock(&first.path).store(), &first).unwrap();
+    crate::support::release_held_lock(&first).unwrap();
     let mut observed = Vec::new();
     for _ in 0..6 {
         with_op_log(&f.git, &f.common, |log| {

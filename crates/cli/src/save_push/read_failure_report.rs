@@ -8,12 +8,13 @@ use crate::save::SavedLocal;
 pub fn read_failure_report(
     local: Option<&SavedLocal>,
     finished: Option<&PendingMove>,
+    checkout: Option<&str>,
     commit: Option<&Oid>,
     remote: &str,
     refname: &str,
     error: &str,
 ) -> Report {
-    let (mut lines, fields) = save_step_part(local, finished);
+    let (mut lines, fields) = save_step_part(local, finished, checkout);
     let reading = format!("reading {refname} before the push failed: {error}");
     lines.push(if local.is_some_and(|local| local.saved.written) {
         format!("the commit is saved here; {reading}")

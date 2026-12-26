@@ -73,7 +73,7 @@ fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
             let mut held = vec![LockName::Land];
             held.extend(zones.iter().cloned().map(LockName::Join));
             held.push(LockName::Folders);
-            remove_uninit(git, &common, &context.actor, &config.remote, wait, &held)
+            remove_uninit(git, &common, &context.actor, config.remote.as_deref(), wait, &held)
         }))
     })?;
     let left = finish_state(&state);

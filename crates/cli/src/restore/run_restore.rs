@@ -44,9 +44,13 @@ pub fn run_restore(context: &ShellContext, cwd: &Path) -> Report {
     let Some(config) = &context.config else {
         return failure_report(VERB, "no config for a verb that needs it; the shell loads it before restore runs");
     };
-    let lock = match restore_lock(refs, &config.origin_branch, &config.integration_branch) {
-        Ok(lock) => lock,
-        Err(reason) => return usage(reason),
+    let landing = config
+        .require_origin_branch(VERB)
+        .and_then(|origin| Ok((origin, config.require_integration_branch(VERB)?)));
+    let lock = match landing.map(|(origin, integration)| restore_lock(refs, origin, integration)) {
+        Ok(Ok(lock)) => lock,
+        Ok(Err(reason)) => return usage(reason),
+        Err(refusal) => return refusal,
     };
     let git = Git::new(cwd);
     let common = match git.common_dir() {

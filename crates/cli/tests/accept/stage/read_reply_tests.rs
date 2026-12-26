@@ -3,7 +3,7 @@ use super::{read_reply, test_ran as ran};
 use crate::json::JsonValue;
 
 const JOINED: &str = "{\"verb\":\"join\",\"ok\":true,\"outcome\":\"joined\",\"exit\":0,\
-                      \"next\":\"wait for the zone's tests\",\"lines\":[\"saved\",\"joined: zone moved\"],\
+                      \"next\":\"nothing to do: the request is on the zone\",\"lines\":[\"saved\",\"joined: zone moved\"],\
                       \"owner\":null,\"to\":\"abc\"}\n";
 
 #[test]
@@ -11,7 +11,7 @@ fn a_report_gives_its_outcome_next_and_lines() {
     let reply = read_reply(&ran(Some(0), JOINED));
     assert_eq!(reply.exit, Some(0));
     assert_eq!(reply.outcome, "joined");
-    assert_eq!(reply.next, "wait for the zone's tests");
+    assert_eq!(reply.next, "nothing to do: the request is on the zone");
     assert_eq!(reply.lines, vec!["saved".to_string(), "joined: zone moved".to_string()]);
     assert_eq!(reply.saw, "exit 0; outcome joined");
 }

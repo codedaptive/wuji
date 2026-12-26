@@ -2,7 +2,8 @@ use super::{push_fields, save_step_part, PushAnswer, PushFacts, PushRun};
 use verbs::report::Report;
 
 pub fn save_push_report(answer: &PushAnswer, run: &PushRun, done_next: &str) -> Report {
-    let (mut lines, mut fields) = save_step_part(run.local.as_ref(), run.finished.as_ref());
+    let (mut lines, mut fields) =
+        save_step_part(run.local.as_ref(), run.finished.as_ref(), run.checkout.as_deref());
     if !run.unsaved.is_empty() {
         lines.push(format!("not saved, so not pushed: {}", run.unsaved.join(", ")));
     }

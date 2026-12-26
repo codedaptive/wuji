@@ -1,27 +1,11 @@
-//! The report of a resolve that resolve_on_base_settling refused.
-//! resolve_refusal_report_tests covers no paused join, markers left and the refusals that carry join's own text
-//! (through join_refusal_report and join's exported, pure Display, so a unit test may use it).
-
 use wuji_types::JoinRunError;
 
 use crate::join::join_refusal_report;
-use verbs::report::{with_moved_first, ExitCode, Report};
+use verbs::report::{with_moved_first, ExitCode, Holder, Report};
 
 const VERB: &str = "resolve";
-const REQUEST: &str = "this request";
 
-/// `moved` is moved_before's line for what the steps before resolve moved; `resolve` is the resolve command a next
-/// names: `ccwuji resolve` in a request folder, `ccwuji resolve --actor <name>` in a zone folder, which requires
-/// --actor. No paused join is exit 0 "nothing-to-resolve", next "ccwuji join", with `moved` as its first line and no
-/// fields (run_resolve adds `settled`, empty, with with_settled). Markers left are exit 1 "still-marked", each file
-/// with its marker line numbers, next "fix the files, then <resolve>"; `moved` is named in its first line, which then
-/// says no other commit or ref moved. A request ref moved since the pause (StateStale), a conflicted path that is a
-/// folder or that gitio refused, and a state file join did not write (StateCorrupt, which is kept) are exit 3
-/// "refused", owned by this request, with `moved` as the first line and then the error's text. StateStale has next
-/// "put <ref> back at <id>, then <resolve>"; a folder, or a refusal naming its path, "put a file at that path, then
-/// <resolve>"; a refusal naming no path "fix what the reason says, then <resolve>". Every other error is
-/// join_refusal_report's report, given `moved`, under the verb resolve, a signing failure included.
-pub fn resolve_refusal_report(error: &JoinRunError, moved: Option<&str>, resolve: &str) -> Report {
+pub fn resolve_refusal_report(error: &JoinRunError, moved: Option<&str>, resolve: &str, holder: Holder) -> Report {
     let (lines, next) = match error {
         JoinRunError::NothingToResolve { .. } => {
             return Report {
@@ -71,14 +55,14 @@ pub fn resolve_refusal_report(error: &JoinRunError, moved: Option<&str>, resolve
             vec![error.to_string(), "the file is kept".to_string()],
             "mend or remove that file by hand, then ccwuji join".to_string(),
         ),
-        _ => return join_refusal_report(VERB, error, moved),
+        _ => return join_refusal_report(VERB, error, moved, holder),
     };
     Report {
         verb: VERB.to_string(),
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines: with_moved_first(moved, lines),
-        owner: Some(REQUEST.to_string()),
+        owner: Some(holder.owner().to_string()),
         next,
         fields: Vec::new(),
     }

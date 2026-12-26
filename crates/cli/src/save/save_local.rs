@@ -1,5 +1,5 @@
 use gitio::Git;
-use verbs::report::Report;
+use verbs::report::{Holder, Report};
 use wuji_types::SaveRule;
 
 use super::{commit_save, save_step_failure, SavedLocal};
@@ -11,7 +11,8 @@ pub fn save_local(
     sentence: &str,
     rule: &SaveRule,
 ) -> Result<SavedLocal, Report> {
-    let (finished, finish_wrote) = finish_pending_move(run, log, "save", &|error| save_step_failure(&error, None))?;
+    let (finished, finish_wrote) =
+        finish_pending_move(run, log, "save", &|error| save_step_failure(&error, None, Holder::of(&run.target)))?;
     let (saved, formatted, moved) = commit_save(run, log, sentence, rule, finish_wrote)?;
     Ok(SavedLocal { saved, formatted, finished, moved })
 }

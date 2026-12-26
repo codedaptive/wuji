@@ -31,6 +31,10 @@ pub(crate) fn run_promote(context: &ShellContext, cwd: &Path) -> Report {
         Ok(common) => common,
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
+    let refs = match guard_refs_for(config, VERB) {
+        Ok(refs) => refs,
+        Err(report) => return report,
+    };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     with_op_log(&git, &common, |log| {
         note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {
@@ -40,9 +44,9 @@ pub(crate) fn run_promote(context: &ShellContext, cwd: &Path) -> Report {
                 Err(error @ GuardError::BadConfig { .. }) => return Err(guard_file_refusal(&common, Some(&error))),
                 Err(_) => return Err(failure_report(VERB, "the guard config guard.json could not be read")),
             };
-            land::promote(&git, log, &guard_refs_for(config), &file.protected, &branch, &commit, &context.actor)
-                .map(|answer| promoted_report(&answer, &branch, &config.remote))
-                .map_err(|error| promote_error_report(&error, &file, &config.remote, &branch, &commit))
+            land::promote(&git, log, &refs, &file.protected, &branch, &commit, &context.actor)
+                .map(|answer| promoted_report(&answer, &branch, &refs.remote))
+                .map_err(|error| promote_error_report(&error, &file, &refs.remote, &branch, &commit))
         }))
     })
     .unwrap_or_else(|report| report)

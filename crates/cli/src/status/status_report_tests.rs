@@ -92,7 +92,7 @@ fn full() -> StatusState {
 }
 
 #[test]
-fn a_clean_saved_joined_folder_waits_for_the_zones_tests() {
+fn a_clean_saved_joined_folder_has_nothing_left_to_do() {
     assert_eq!(
         status_report(&clean()),
         Report {
@@ -107,7 +107,7 @@ fn a_clean_saved_joined_folder_waits_for_the_zones_tests() {
                 "the request is joined to the zone".to_string(),
             ],
             owner: None,
-            next: "wait for the zone's tests".to_string(),
+            next: "nothing to do: the request is on the zone".to_string(),
             fields: vec![
                 field("zone", text("core")),
                 field("request", text("fix-1")),
@@ -194,11 +194,11 @@ fn a_clean_folder_renders_plain_and_json() {
          everything is saved\n\
          the zone has no commits this request has not taken in\n\
          the request is joined to the zone\n\
-         next: wait for the zone's tests\n"
+         next: nothing to do: the request is on the zone\n"
     );
     assert_eq!(
         render_json(&report),
-        "{\"verb\":\"status\",\"ok\":true,\"outcome\":\"joined\",\"exit\":0,\"next\":\"wait for the zone's tests\",\
+        "{\"verb\":\"status\",\"ok\":true,\"outcome\":\"joined\",\"exit\":0,\"next\":\"nothing to do: the request is on the zone\",\
          \"lines\":[\"request fix-1 in zone core\",\"no changed or untracked paths\",\
          \"everything is saved\",\"the zone has no commits this request has not taken in\",\
          \"the request is joined to the zone\"],\"owner\":null,\"zone\":\"core\",\"request\":\"fix-1\",\

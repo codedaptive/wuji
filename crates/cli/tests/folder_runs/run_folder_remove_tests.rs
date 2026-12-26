@@ -171,7 +171,7 @@ fn remove_is_busy_while_the_folders_lock_is_held_and_removes_once_released() {
     assert!(fx.request.is_dir(), "{out}");
     fx.assert_request_untouched(&out);
 
-    oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap();
+    crate::support::release_held_lock(&lock).unwrap();
     let removed = remove();
     let out = text(&removed);
     assert_eq!(removed.status.code(), Some(0), "{out}");

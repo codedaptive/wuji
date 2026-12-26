@@ -20,12 +20,12 @@ fn need_obeys_folders_wait_bound_on_child_binary() {
         command.env("WUJI_FOLDERS_WAIT_SECS", bound);
         let output = if exit == 4 {
             let output = command.output().unwrap();
-            oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
+            crate::support::release_held_lock(&held).unwrap();
             output
         } else {
             let release = thread::spawn(move || {
                 thread::sleep(Duration::from_secs(2));
-                oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
+                crate::support::release_held_lock(&held).unwrap();
             });
             let output = command.output().unwrap();
             release.join().unwrap();

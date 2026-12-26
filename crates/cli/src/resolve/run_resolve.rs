@@ -3,7 +3,7 @@ use snapshot::snapshot_folder;
 use verbs::config::with_receipts;
 use verbs::context::FolderContext;
 use verbs::lock::locked_act_waiting;
-use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Report};
+use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Holder, Report};
 use verbs::request_base::{read_request_base, recorded_base_of};
 use wuji_api::LogOps;
 use wuji_system::System;
@@ -57,7 +57,7 @@ pub fn run_resolve(context: &ShellContext) -> Report {
 
 fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Report, Report> {
     let (finished_move, finish_written) =
-        finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
+        finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None, Holder::Request))?;
     read_request_base(&Folders::new(&run.git, log, &System), run.folder).map_err(|why| {
         let (report, moved) = (failure_report(VERB, &why), moved_before(false, finish_written, &run.request_ref));
         Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
@@ -66,7 +66,8 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
     let folder = &run.folder.toplevel;
     let taken = snapshot_folder(&run.git, log, &System, &run.target, &run.settings.excludes, run.settings.cap_bytes)
         .map_err(|error| {
-            snapshot_step_failure(VERB, &error, moved_before(false, finish_written, &run.request_ref).as_deref())
+            let moved = moved_before(false, finish_written, &run.request_ref);
+            snapshot_step_failure(VERB, &error, moved.as_deref(), Holder::Request)
         })?;
     let snapshot_written = finish_written || taken.written;
     let moved = moved_before(false, snapshot_written, &run.request_ref);
@@ -82,7 +83,8 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
         rewrite_record_to(run, VERB, Ok(rewritten), Some(&done), moved.as_deref()).map_err(listed)?;
         move_folder_with_config(&run.git, log, run.config, folder, from, to, folder_tree.as_ref(), actor, run.folders_wait)
         .map_err(|error| {
-            let report = resolve_move_refusal_report(&error, snapshot_ref, &taken.commit, vec![done], moved.as_deref());
+            let (kept, moved) = (&taken.commit, moved.as_deref());
+            let report = resolve_move_refusal_report(&error, snapshot_ref, kept, vec![done], moved, Holder::Request);
             listed(match (error, folder_tree) {
                 (FolderError::MoveRefused { .. }, Some(tree)) => {
                     index_back_to_old_tip(&run.git, folder, from, tree, report)
@@ -98,10 +100,7 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
         snapshot_written,
         snapshot_commit: taken.commit,
         answer,
-        kept_merge: base
-            .as_ref()
-            .filter(|resolved| resolved.left_partners.is_empty() && !resolved.base.partners.is_empty())
-            .map(|resolved| resolved.base.base.clone()),
+        kept_merge: base.as_ref().and_then(::join::kept_partner_merge).cloned(),
     });
     let report = match &base {
         Some(resolved) => resolve_partners_report(report, resolved),
@@ -111,7 +110,7 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
 }
 
 fn refusal(run: &RequestRun, error: &JoinRunError, moved: Option<&str>) -> Report {
-    let report = resolve_refusal_report(error, moved, "ccwuji resolve");
+    let report = resolve_refusal_report(error, moved, "ccwuji resolve", Holder::Request);
     let git_dir = &run.folder.git_dir;
     match error {
         JoinRunError::NothingToResolve { .. } => with_settled(report, &[], "zone"),

@@ -31,7 +31,11 @@ pub(super) fn run_commit_files_integration(
         Ok(common) => common,
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
-    let integration = &config.integration_branch;
+    let refs = match guard_refs_for(config, VERB) {
+        Ok(refs) => refs,
+        Err(report) => return report,
+    };
+    let integration = &refs.integration_branch;
     let integration_ref = format!("refs/heads/{integration}");
     let key = op_key(context.args.key.as_deref(), VERB, &common, &[]);
     with_op_log(&git, &common, |log| {
@@ -42,7 +46,6 @@ pub(super) fn run_commit_files_integration(
                 Ok(None) => return Err(failure_report(VERB, &format!("{integration_ref} does not exist"))),
                 Err(_) => return Err(failure_report(VERB, &format!("git could not read {integration_ref}"))),
             };
-            let refs = guard_refs_for(config);
             let committed =
                 land::commit_files_with_commit_hooks(&git, log, &snapshot, &System, &refs, paths, message, &context.actor);
             Ok(match committed {

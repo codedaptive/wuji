@@ -156,7 +156,7 @@ fn attempts_report_checkout_failure_before_later_make_refusal() {
     let out = command(&fx.repo.path, &fx.tmp.0, &fx.request)
         .env("WUJI_FOLDERS_WAIT_SECS", "0")
         .args(["--actor", ACTOR, "--json", "folder", "attempts", "3", fx.dir_arg()]).output().unwrap();
-    oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap();
+    crate::support::release_held_lock(&lock).unwrap();
     let report = crate::json::check(out, "folder", 3, "refused");
     let lines = report.strings("lines");
     assert_eq!(lines[0], format!("made 2 of 3 attempt folders under {} before the stop; they stand", fx.dir.display()));

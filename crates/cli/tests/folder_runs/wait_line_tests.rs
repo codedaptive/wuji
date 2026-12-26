@@ -38,7 +38,7 @@ fn remove_drop_reports_folder_lock_wait() {
             if json_output { command.arg("--json"); }
             command.args(["--actor", "harness", "folder", "remove", f.request.to_str().unwrap(), "--drop"]);
             let output = command.output().unwrap();
-            oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
+            crate::support::release_held_lock(&held).unwrap();
             let stderr = output.stderr.clone();
             let expected = if bound == "0" { String::new() } else {
                 format!("waiting for folder-{id} held by pid {} on {} for op {} since {} (unix seconds)\n",

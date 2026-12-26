@@ -1,17 +1,17 @@
 use std::path::Path;
 
 use gitio::Git;
-use wuji_api::GitRepo;
+use wuji_api::{FileSystem, GitRepo};
 use wuji_system::System;
 
 use super::{
     checkout_with_refusal, dispatch, fill_repeat, floor_command, git_floor, left_old_lines, moves_store,
-    with_own_usage, ShellContext, ShellIo,
+    runs_on_defaults, with_own_usage, ShellContext, ShellIo,
 };
 use crate::args::{parse_args, ParsedArgs};
 use crate::config_toml::read_merge_toml;
 use verbs::args::usage_report;
-use verbs::config::{config_path, load_config, protected_refs};
+use verbs::config::{config_path, default_config, load_config, protected_refs};
 use verbs::context::{actor_for, context_report, repository_error, repository_report, FolderContext};
 use crate::moot::{facts_from_context, RUN_FACTS};
 use verbs::report::Report;
@@ -63,25 +63,20 @@ fn shell_context(args: ParsedArgs, cwd: &Path, io: &ShellIo) -> Result<ShellCont
     if let Some(refusal) = folder.as_ref().and_then(|folder| checkout_with_refusal(&args, &folder.record)) {
         return Err(refusal);
     }
+    let load = |common: &Path| {
+        let path = config_path(common);
+        let defaults = (matches!(System.entry(&path), Ok(None))
+            && runs_on_defaults(&args, folder.as_ref(), cwd, io.read_folder))
+        .then(default_config);
+        load_config(&System, verb, common, &path.with_extension("toml"), read_merge_toml(common), defaults)
+    };
     let config = match (args.verb.needs_config, &folder) {
         (false, _) => None,
-        (true, Some(folder)) => Some(load_config(
-            &System,
-            verb,
-            &folder.common,
-            &config_path(&folder.common).with_extension("toml"),
-            read_merge_toml(&folder.common),
-        )?),
+        (true, Some(folder)) => Some(load(&folder.common)?),
         (true, None) => {
             let common =
                 Git::new(cwd).common_dir().map_err(|error| repository_report(verb, &repository_error(cwd, error)))?;
-            Some(load_config(
-                &System,
-                verb,
-                &common,
-                &config_path(&common).with_extension("toml"),
-                read_merge_toml(&common),
-            )?)
+            Some(load(&common)?)
         }
     };
     let protected = match &config {

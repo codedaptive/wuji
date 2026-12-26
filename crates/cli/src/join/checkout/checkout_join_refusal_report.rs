@@ -1,7 +1,6 @@
-use verbs::report::{with_moved_first, ExitCode, Report};
+use verbs::report::{with_moved_first, ExitCode, Holder, Report};
 use wuji_types::{FolderError, JoinError, JoinRunError, OplogError};
 
-use crate::checkout_words;
 use crate::join::join_refusal_report;
 use crate::upkeep::folders_error_report;
 
@@ -17,11 +16,11 @@ pub(crate) fn checkout_join_refusal_report(
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines: with_moved_first(moved, vec![line]),
-        owner: Some("this checkout".to_string()),
+        owner: Some(Holder::Checkout.owner().to_string()),
         next,
         fields: Vec::new(),
     };
-    let report = checkout_words(join_refusal_report(verb, error, moved));
+    let report = join_refusal_report(verb, error, moved, Holder::Checkout);
     match error {
         JoinRunError::ZoneMissing(_) => {
             let missing = folders_error_report(verb, &FolderError::ParentMissing { parent: parent.to_string() });

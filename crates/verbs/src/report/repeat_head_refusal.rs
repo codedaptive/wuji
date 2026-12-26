@@ -1,5 +1,6 @@
-use super::{head_refusal, Report};
+use super::{head_refusal, Holder, Report};
 
-pub fn repeat_head_refusal(verb: &str, lines: Vec<String>) -> Report {
-    head_refusal(verb, lines, "check out the request's branch in the folder, then repeat the same command")
+pub fn repeat_head_refusal(verb: &str, lines: Vec<String>, holder: Holder) -> Report {
+    let next = format!("check out {} in the folder, then repeat the same command", holder.branch());
+    head_refusal(verb, lines, &next)
 }

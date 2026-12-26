@@ -244,5 +244,5 @@ fn refresh_with_the_join_lock_held_by_a_live_pid_is_busy_and_changes_nothing() {
     assert!(!s.zone.join("sub/keep").exists());
     assert!(!s.zone.join("src/joined").exists());
     assert_eq!(s.state(&s.zone), before);
-    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
+    crate::support::release_held_lock(&held).unwrap();
 }

@@ -11,9 +11,9 @@ use super::{snapshot_settings_for, Config, FormatterConfig};
 
 fn config(build_dirs: &[&str], formatter: Option<FormatterConfig>) -> Config {
     Config {
-        origin_branch: "main".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
+        origin_branch: Some("main".to_string()),
+        integration_branch: Some("integration".to_string()),
+        remote: Some("origin".to_string()),
         zones: BTreeMap::new(),
         root_files: Vec::new(),
         build_dirs: build_dirs.iter().map(|d| d.to_string()).collect(),

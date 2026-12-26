@@ -76,7 +76,7 @@ pub const LANDING_GROUP: HelpGroup = HelpGroup {
         HelpEntry {
             name: "bisect",
             term: "bisect <last pass> <failed> --timeout <s> -- <command>...",
-            line: "find the landing that broke a test",
+            line: "find the first landing where the given command fails",
         },
         HelpEntry { name: "backup", term: BACKUP_TERM, line: BACKUP_LINE },
         HelpEntry { name: "restore-backup", term: BACKUP_TERM, line: BACKUP_LINE },

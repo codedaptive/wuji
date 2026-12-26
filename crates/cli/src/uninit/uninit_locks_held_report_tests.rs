@@ -8,7 +8,7 @@ use verbs::report::{ExitCode, OutValue, Report};
 fn uninit_locks_held_report_cases() {
     let removal = UninitRemoval {
         hooks: vec![], folders: vec![], branches: vec!["zone".into()], refs: vec![],
-        guard_line: None, set_aside_left: vec![], worktree_config: false, remote: "origin".into(),
+        guard_line: None, set_aside_left: vec![], worktree_config: false, remote: Some("origin".into()),
     };
     for (error, line, owner, fields) in [
         (

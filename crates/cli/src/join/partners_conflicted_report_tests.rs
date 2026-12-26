@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use super::partners_conflicted_report;
+use super::partners_conflicted_report::partners_conflicted_report;
 use verbs::report::{ExitCode, OutValue, Report};
 
 fn refusal(lines: &[&str]) -> Report {

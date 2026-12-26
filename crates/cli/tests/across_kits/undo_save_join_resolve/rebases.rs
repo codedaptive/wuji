@@ -86,7 +86,6 @@ fn refused_reverse_move_then_clear_and(finisher: &str) {
         "join" => vec![
             stands, "no unsaved work".to_string(),
             format!("rebased: {REQUEST} moved from {old} to {}, replayed onto the zone; the folder moved with it; {named}", w.s.f.head()),
-            "the unit tests must run again".to_string(),
         ],
         "resolve" => vec![named, "no join is paused in this folder; nothing to resolve".to_string()],
         _ => unreachable!(),

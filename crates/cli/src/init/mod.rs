@@ -8,6 +8,7 @@ mod init_flag_value;
 mod init_read;
 mod init_options;
 mod init_report;
+mod keep_held_values;
 mod parse_init_args;
 mod parse_zone_flag;
 mod read_list_flag;
@@ -26,6 +27,8 @@ mod decide_init_tests;
 mod init_flag_value_tests;
 #[cfg(test)]
 mod init_report_tests;
+#[cfg(test)]
+mod keep_held_values_tests;
 #[cfg(test)]
 mod parse_init_args_tests;
 #[cfg(test)]
@@ -50,6 +53,7 @@ pub(crate) use check_require_name::check_require_name;
 pub(crate) use check_save_pattern::check_save_pattern;
 pub(crate) use init_flag_value::init_flag_value;
 pub(crate) use init_read::InitRead;
+pub(crate) use keep_held_values::keep_held_values;
 pub(crate) use parse_zone_flag::parse_zone_flag;
 pub(crate) use read_list_flag::read_list_flag;
 pub(crate) use read_moot_flag::read_moot_flag;

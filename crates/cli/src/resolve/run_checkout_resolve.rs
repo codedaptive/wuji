@@ -4,9 +4,9 @@ use snapshot::snapshot_folder;
 use verbs::config::with_receipts;
 use verbs::context::{branch_short_name, FolderContext};
 use verbs::lock::locked_act_waiting;
-use verbs::report::{failure_report, snapshot_step_failure, with_settled, Report};
+use verbs::report::{failure_report, snapshot_step_failure, with_settled, Holder, Report};
 use verbs::request_base::recorded_base_of;
-use wuji_api::{JoinOps, LogOps};
+use wuji_api::{GitRefs, JoinOps, LogOps};
 use wuji_system::System;
 use wuji_types::{snapshot_ref_name, CheckoutRecord, FolderError, JoinAnswer, Settled};
 
@@ -22,7 +22,7 @@ use crate::join::{
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
-use crate::{checkout_words, with_op_log};
+use crate::with_op_log;
 
 const VERB: &str = "resolve";
 
@@ -35,12 +35,17 @@ pub(crate) fn run_checkout_resolve(context: &ShellContext, folder: &FolderContex
         Ok(name) => name,
         Err(error) => return failure_report(VERB, &error.to_string()),
     };
+    match run.git.check_ref_format(&snapshot_ref) {
+        Ok(true) => {}
+        Ok(false) => return failure_report(VERB, &format!("{snapshot_ref} is not a valid ref name")),
+        Err(error) => return failure_report(VERB, &error.to_string()),
+    }
     with_op_log(&run.git, &folder.common, |log| {
         note_recovered(locked_act_waiting(log, &run.lock, &run.key, context.join_wait(), &wait_notice, VERB, None, || {
             act(&run, log, record, &snapshot_ref)
         }))
     })
-    .unwrap_or_else(checkout_words)
+    .unwrap_or_else(|report| report)
 }
 
 fn act<L: LogOps>(
@@ -52,10 +57,11 @@ fn act<L: LogOps>(
     let (branch, parent) = (branch_short_name(&record.branch), branch_short_name(&record.parent));
     let (git, folder) = (&run.git, &run.folder.toplevel);
     let (finished_move, finish_written) =
-        finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
+        finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None, Holder::Checkout))?;
     let taken = snapshot_folder(git, log, &System, &run.target, &run.settings.excludes, run.settings.cap_bytes)
         .map_err(|error| {
-            snapshot_step_failure(VERB, &error, moved_before(false, finish_written, &run.request_ref).as_deref())
+            let moved = moved_before(false, finish_written, &run.request_ref);
+            snapshot_step_failure(VERB, &error, moved.as_deref(), Holder::Checkout)
         })?;
     let snapshot_written = finish_written || taken.written;
     let moved = moved_before(false, snapshot_written, &run.request_ref);

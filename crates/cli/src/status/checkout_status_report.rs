@@ -19,7 +19,7 @@ pub(crate) fn checkout_status_report(status: &CheckoutStatus) -> Report {
             format!("{parent} {moved} since the base"),
         ],
         owner: None,
-        next: "nothing to do".to_string(),
+        next: String::new(),
         fields: vec![
             ("branch".to_string(), OutValue::Text(branch.clone())),
             ("parent".to_string(), OutValue::Text(parent.clone())),

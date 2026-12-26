@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use wuji_types::Oid;
 
-use super::join_paused_refusal;
+use super::join_paused_refusal::join_paused_refusal;
 use crate::report::shell_word_for;
 use verbs::report::{fill_next_words, ExitCode, OutValue, Report};
 use verbs::zone_pause::PausedZone;

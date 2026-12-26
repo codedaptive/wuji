@@ -3,7 +3,7 @@ use folders::Folders;
 use verbs::config::with_receipts;
 use verbs::context::{branch_short_name, FolderContext};
 use verbs::lock::locked_act_waiting;
-use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Report};
+use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Holder, Report};
 use wuji_api::{JoinOps, LogOps};
 use wuji_system::System;
 use wuji_types::{CheckoutRecord, Oid, Settled};
@@ -18,7 +18,7 @@ use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::save::whole_tree_save_rule;
 use crate::shell::ShellContext;
-use crate::{checkout_words, with_op_log};
+use crate::with_op_log;
 
 const VERB: &str = "join";
 
@@ -32,12 +32,12 @@ pub(crate) fn run_checkout_join(context: &ShellContext, folder: &FolderContext, 
             act(&run, log, record)
         }))
     })
-    .unwrap_or_else(checkout_words)
+    .unwrap_or_else(|report| report)
 }
 
 fn act<L: LogOps>(run: &RequestRun, log: &L, record: &CheckoutRecord) -> Result<Report, Report> {
     let (finished, finish_written) =
-        finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
+        finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None, Holder::Checkout))?;
     let moved = moved_before(false, finish_written, &run.request_ref);
     let moved_first =
         |report: Report| Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report };

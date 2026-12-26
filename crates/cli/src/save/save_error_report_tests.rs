@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zut
 //! save_error_report: each SnapshotError's exit, outcome, lines, owner and next, whether the lines are cli's
 //! own text, a reason carried as data, or gitio's or oplog's own text (an index not set, git, op log, trailers and
 //! change ID errors); a held op log lock is busy naming its holder, without oplog's text.
@@ -9,11 +9,11 @@ use std::path::PathBuf;
 
 use wuji_types::{
     ChangeIdError, GitError, LockError, LockRecord, Oid, OpPhase, OpRecord, OpResult, OplogError, SnapshotError,
-    WujiTrailerError, WUJI_CHANGE_ID_KEY,
+    WujiTrailerError,
 };
 
 use super::save_error_report;
-use verbs::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, Holder, OutValue, Report};
 
 const HEAD: &str = "0123456789abcdef0123456789abcdef01234567";
 
@@ -63,7 +63,7 @@ fn failed(what: &str) -> Report {
 fn a_bad_sentence_is_refused_with_its_reason() {
     let error = SnapshotError::BadSentence { reason: "the sentence is empty or only whitespace".to_string() };
     assert_eq!(
-        save_error_report(&error),
+        save_error_report(&error, Holder::Request),
         report(
             ExitCode::Refused,
             "refused",
@@ -77,23 +77,30 @@ fn a_bad_sentence_is_refused_with_its_reason() {
 #[test]
 fn an_unborn_head_is_refused_naming_the_folder() {
     let error = SnapshotError::UnbornHead { folder: PathBuf::from("/w/a-r1") };
-    assert_eq!(
-        save_error_report(&error),
-        report(
-            ExitCode::Refused,
-            "refused",
-            &["HEAD of the folder /w/a-r1 has no commit", "no save commit was written"],
-            Some("the folder's HEAD"),
-            "check out the request's branch in this folder, then ccwuji save again",
-        )
-    );
+    let rows = [
+        (Holder::Request, "check out the request's branch in this folder, then ccwuji save again"),
+        (Holder::Checkout, "check out the checkout's branch in the folder, then repeat the same command"),
+    ];
+    for (holder, next) in rows {
+        assert_eq!(
+            save_error_report(&error, holder),
+            report(
+                ExitCode::Refused,
+                "refused",
+                &["HEAD of the folder /w/a-r1 has no commit", "no save commit was written"],
+                Some("the folder's HEAD"),
+                next,
+            ),
+            "{holder:?}"
+        );
+    }
 }
 
 #[test]
 fn a_detached_head_is_refused_naming_the_folder() {
     let error = SnapshotError::DetachedHead { folder: PathBuf::from("/w/a-r1") };
     assert_eq!(
-        save_error_report(&error),
+        save_error_report(&error, Holder::Request),
         report(
             ExitCode::Refused,
             "refused",
@@ -106,25 +113,37 @@ fn a_detached_head_is_refused_naming_the_folder() {
 
 #[test]
 fn a_head_without_a_change_id_is_refused_naming_the_commit() {
-    assert_eq!(
-        save_error_report(&SnapshotError::ChangeIdMissing { head: oid() }),
-        report(
-            ExitCode::Refused,
-            "refused",
-            &[
-                &format!("HEAD 0123456789abcdef0123456789abcdef01234567 is this request's but carries no {WUJI_CHANGE_ID_KEY}"),
-                "no save commit was written; the snapshot ref may have moved",
-            ],
-            Some("the commit 0123456789abcdef0123456789abcdef01234567"),
+    let rows = [
+        (
+            Holder::Request,
+            "HEAD 0123456789abcdef0123456789abcdef01234567 is this request's but carries no Wuji-Change-Id",
             "ask the zone's coordinator to mend HEAD's trailers",
-        )
-    );
+        ),
+        (
+            Holder::Checkout,
+            "HEAD 0123456789abcdef0123456789abcdef01234567 is this checkout's but carries no Wuji-Change-Id",
+            "ask whoever made this checkout to mend HEAD's trailers",
+        ),
+    ];
+    for (holder, line, next) in rows {
+        assert_eq!(
+            save_error_report(&SnapshotError::ChangeIdMissing { head: oid() }, holder),
+            report(
+                ExitCode::Refused,
+                "refused",
+                &[line, "no save commit was written; the snapshot ref may have moved"],
+                Some("the commit 0123456789abcdef0123456789abcdef01234567"),
+                next,
+            ),
+            "{holder:?}"
+        );
+    }
 }
 
 #[test]
 fn a_path_that_is_not_utf8_is_refused_naming_the_file() {
     assert_eq!(
-        save_error_report(&SnapshotError::PathNotUtf8 { path: PathBuf::from("data/big.bin") }),
+        save_error_report(&SnapshotError::PathNotUtf8 { path: PathBuf::from("data/big.bin") }, Holder::Request),
         report(
             ExitCode::Refused,
             "refused",
@@ -140,7 +159,7 @@ fn a_path_that_is_not_utf8_is_refused_naming_the_file() {
 fn a_moved_branch_is_busy_naming_the_ref() {
     let stale = OpResult::Stale { refname: "refs/heads/a/r1".to_string(), actual: Some(oid()) };
     assert_eq!(
-        save_error_report(&SnapshotError::BranchMoved(record(Some(stale)))),
+        save_error_report(&SnapshotError::BranchMoved(record(Some(stale))), Holder::Request),
         report(
             ExitCode::Busy,
             "busy",
@@ -157,7 +176,7 @@ fn a_moved_branch_is_busy_naming_the_ref() {
 #[test]
 fn a_moved_branch_without_a_stale_result_is_busy() {
     assert_eq!(
-        save_error_report(&SnapshotError::BranchMoved(record(None))),
+        save_error_report(&SnapshotError::BranchMoved(record(None)), Holder::Request),
         report(
             ExitCode::Busy,
             "busy",
@@ -174,7 +193,7 @@ fn a_moved_branch_without_a_stale_result_is_busy() {
 #[test]
 fn a_moved_snapshot_ref_without_a_stale_result_is_busy() {
     assert_eq!(
-        save_error_report(&SnapshotError::RefMoved(record(None))),
+        save_error_report(&SnapshotError::RefMoved(record(None)), Holder::Request),
         report(
             ExitCode::Busy,
             "busy",
@@ -188,7 +207,7 @@ fn a_moved_snapshot_ref_without_a_stale_result_is_busy() {
 #[test]
 fn a_repeated_op_is_already_done() {
     assert_eq!(
-        save_error_report(&SnapshotError::OpRepeated(record(Some(OpResult::Moved)))),
+        save_error_report(&SnapshotError::OpRepeated(record(Some(OpResult::Moved))), Holder::Request),
         report(ExitCode::Done, "already-done", &["this save was already done"], None, "ccwuji join")
     );
 }
@@ -197,7 +216,7 @@ fn a_repeated_op_is_already_done() {
 fn a_cap_mismatch_is_a_failure_naming_the_paths() {
     let error = SnapshotError::CapMismatch { paths: vec![PathBuf::from("a/x.bin"), PathBuf::from("b/[y].log")] };
     assert_eq!(
-        save_error_report(&error),
+        save_error_report(&error, Holder::Request),
         failed(
             "the capped tree did not differ from the full tree by the refused files only: a/x.bin, b/[y].log; \
              git read an exclude differently than intended, or the folder changed while save ran"
@@ -212,7 +231,7 @@ fn a_file_size_error_is_a_failure_naming_the_file() {
         error: std::io::Error::other("too many levels of symbolic links"),
     };
     assert_eq!(
-        save_error_report(&error),
+        save_error_report(&error, Holder::Request),
         failed("the size of data/loop could not be read: too many levels of symbolic links")
     );
 }
@@ -220,13 +239,13 @@ fn a_file_size_error_is_a_failure_naming_the_file() {
 #[test]
 fn a_bad_target_is_a_failure_with_its_reason() {
     let error = SnapshotError::BadTarget { reason: "the zone \"..\" cannot name a ref".to_string() };
-    assert_eq!(save_error_report(&error), failed("the snapshot ref cannot be named: the zone \"..\" cannot name a ref"));
+    assert_eq!(save_error_report(&error, Holder::Request), failed("the snapshot ref cannot be named: the zone \"..\" cannot name a ref"));
 }
 
 #[test]
 fn an_index_not_set_is_a_failure_a_repeat_mends() {
     assert_eq!(
-        save_error_report(&SnapshotError::IndexNotSet { commit: oid(), error: git_error() }),
+        save_error_report(&SnapshotError::IndexNotSet { commit: oid(), error: git_error() }, Holder::Request),
         report(
             ExitCode::Failure,
             "failed",
@@ -266,7 +285,7 @@ fn a_git_error_is_a_failure_with_its_text() {
         ),
     ];
     for (error, expected) in rows {
-        assert_eq!(save_error_report(&SnapshotError::Git(error)), expected, "{}", expected.outcome);
+        assert_eq!(save_error_report(&SnapshotError::Git(error), Holder::Request), expected, "{}", expected.outcome);
     }
 }
 
@@ -274,7 +293,7 @@ fn a_git_error_is_a_failure_with_its_text() {
 fn an_oplog_error_is_a_failure_with_its_text() {
     let error = SnapshotError::Oplog(OplogError::Malformed { line: None, reason: "no op_id".to_string() });
     assert_eq!(
-        save_error_report(&error),
+        save_error_report(&error, Holder::Request),
         failed("malformed op data: no op_id; Wuji did not write this text, so check what did")
     );
 }
@@ -283,7 +302,7 @@ fn an_oplog_error_is_a_failure_with_its_text() {
 fn a_trailers_error_is_a_failure_with_its_text() {
     let error = SnapshotError::Trailers(WujiTrailerError::Git(git_error()));
     assert_eq!(
-        save_error_report(&error),
+        save_error_report(&error, Holder::Request),
         failed("git trailers failed: git read-tree HEAD: exit code 128: fatal: index.lock exists")
     );
 }
@@ -291,7 +310,7 @@ fn a_trailers_error_is_a_failure_with_its_text() {
 #[test]
 fn a_change_id_error_is_a_failure_with_its_text() {
     let error = SnapshotError::ChangeId(ChangeIdError::Malformed { text: "abc".to_string(), reason: "too short".to_string() });
-    assert_eq!(save_error_report(&error), failed("not a change ID: \"abc\": too short"));
+    assert_eq!(save_error_report(&error, Holder::Request), failed("not a change ID: \"abc\": too short"));
 }
 
 #[test]
@@ -308,7 +327,7 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
         removed_guards: Vec::new(),
     });
     let shown = oplog.to_string();
-    let report = save_error_report(&SnapshotError::Oplog(oplog));
+    let report = save_error_report(&SnapshotError::Oplog(oplog), Holder::Request);
     assert_eq!((report.verb.as_str(), report.exit, report.outcome.as_str()), ("save", ExitCode::Busy, "busy"));
     assert_eq!(report.owner.as_deref(), Some("pid 4242 on build-7"));
     assert_eq!(report.next, "repeat the same command later");

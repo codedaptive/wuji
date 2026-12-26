@@ -9,9 +9,9 @@ use verbs::config::{Config, ZoneConfig};
 
 fn config(zones: &[&str]) -> Config {
     Config {
-        origin_branch: "main".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
+        origin_branch: Some("main".to_string()),
+        integration_branch: Some("integration".to_string()),
+        remote: Some("origin".to_string()),
         zones: zones
             .iter()
             .map(|zone| (zone.to_string(), ZoneConfig { paths: vec![format!("crates/{zone}")] }))

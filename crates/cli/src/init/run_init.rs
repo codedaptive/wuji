@@ -10,7 +10,7 @@ use wuji_api::GitRepo;
 use wuji_system::System;
 use wuji_types::{HooksPathError, SharedHooksPath};
 
-use super::{decide_init, init_report, parse_init_args, InitDecision};
+use super::{decide_init, init_report, keep_held_values, parse_init_args, InitDecision};
 use crate::args::ParsedArgs;
 
 const VERB: &str = "init";
@@ -32,18 +32,8 @@ pub fn run_init(args: &ParsedArgs, cwd: &Path) -> Report {
         Ok(existing) => existing,
         Err(error) => return config_refusal(VERB, &error, &path),
     };
-    if let Some(old) = &existing {
-        options.config.merge = old.merge.clone();
-        options.config.join_wait_seconds = old.join_wait_seconds;
-    }
-    if options.config.receipts.is_none() {
-        options.config.receipts = existing.as_ref().and_then(|old| old.receipts.clone());
-    }
-    if options.config.moot.is_none() {
-        options.config.moot = existing.as_ref().and_then(|old| old.moot);
-    }
-    if options.config.checkpoint_remote.is_none() {
-        options.config.checkpoint_remote = existing.as_ref().and_then(|old| old.checkpoint_remote.clone());
+    if let Some(held) = &existing {
+        keep_held_values(&mut options.config, held);
     }
     let decision = decide_init(existing.as_ref(), &options.config, options.replace);
     if matches!(decision, InitDecision::Write | InitDecision::Replace { .. }) {

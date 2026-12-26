@@ -24,6 +24,7 @@ pub fn case_push(state: &mut State<'_>) -> Result<String, String> {
     state.world.git_ok(&clone, &["config", "user.name", "Accept Drive"])?;
     state.world.git_ok(&clone, &["config", "user.email", "accept@example.invalid"])?;
     let ahead = publish(state.world, &clone, "ahead", &["push", "-q", "origin", "main"])?;
+    state.world.git_ok(&work, &["fetch", "-q", "--refmap=", "pub", "main"])?;
     let reply = state.command(&work, &["push", "main", "--remote", "pub"], &[])?;
     if !reply.is(0, "remote-ahead") { return Err(reply.saw); }
     remote_holds(state.world, &work, &ahead)?;

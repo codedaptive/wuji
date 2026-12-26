@@ -1,7 +1,7 @@
 use wuji_types::{attempt_branch, SnapshotError, SnapshotTarget};
 
 use verbs::join::snapshot_failure;
-use verbs::report::{attempt_head_next, Report};
+use verbs::report::{attempt_head_next, Holder, Report};
 
 const VERB: &str = "folder";
 
@@ -11,7 +11,7 @@ pub fn saved_state_failure(target: &SnapshotTarget, error: SnapshotError) -> Rep
         SnapshotTarget::Request { attempt: None, .. } | SnapshotTarget::Checkout { .. } => None,
     };
     let next = attempt_head_next(&error, branch.as_deref());
-    let report = snapshot_failure(VERB, error);
+    let report = snapshot_failure(VERB, error, Holder::of(target));
     match next {
         Some(next) => Report { next, ..report },
         None => report,

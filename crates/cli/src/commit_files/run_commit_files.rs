@@ -37,13 +37,17 @@ pub fn run_commit_files(context: &ShellContext, cwd: &Path) -> Report {
     let Some(config) = &context.config else {
         return failure_report(VERB, "no config for a verb that needs it; the shell loads it before commit-files runs");
     };
+    let integration = match config.require_integration_branch(VERB) {
+        Ok(branch) => branch,
+        Err(refusal) => return refusal,
+    };
     let message = message.unwrap_or_else(|| default_commit_message(&paths));
     let git = Git::new(cwd);
     let top = match git.toplevel() {
         Ok(top) => top,
         Err(error) => return repository_report(VERB, &repository_error(cwd, error)),
     };
-    match integration_folder(&git, &config.integration_branch) {
+    match integration_folder(&git, integration) {
         Ok(Some(folder)) if same_path(&folder, &top) => {
             return run_commit_files_integration(context, config, &top, &paths, &message);
         }

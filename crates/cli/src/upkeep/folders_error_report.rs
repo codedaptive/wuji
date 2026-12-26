@@ -3,7 +3,7 @@ use wuji_types::{FolderError, OplogError};
 use crate::folder::{folder_error_owner, folder_refusal};
 use verbs::folder::folder_error_why;
 use verbs::lock::{folder_lock_fault, lock_report};
-use verbs::report::{failure_report, next_word, ExitCode, Report};
+use verbs::report::{failure_report, next_word, ExitCode, Holder, Report};
 
 pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
     if let Some(report) = folder_lock_fault(verb, error) {
@@ -60,8 +60,6 @@ pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
     }
 }
 
-/// folder_error_why's lines under `verb` with `exit`, `next` and folder_error_owner's owner; outcome "refused" for
-/// exit 3, else "failed".
 fn why_report(verb: &str, error: &FolderError, exit: ExitCode, next: String) -> Report {
     let outcome = if exit == ExitCode::Refused { "refused" } else { "failed" };
     Report {
@@ -69,7 +67,7 @@ fn why_report(verb: &str, error: &FolderError, exit: ExitCode, next: String) -> 
         exit,
         outcome: outcome.to_string(),
         lines: folder_error_why(error),
-        owner: folder_error_owner(error, false),
+        owner: folder_error_owner(error, false, Holder::Request),
         next,
         fields: Vec::new(),
     }

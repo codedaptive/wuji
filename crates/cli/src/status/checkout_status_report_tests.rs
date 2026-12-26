@@ -34,7 +34,7 @@ fn a_checkouts_status_is_one_line_per_fact() {
                     last.to_string(),
                 ],
                 owner: None,
-                next: "nothing to do".to_string(),
+                next: String::new(),
                 fields: vec![
                     ("branch".to_string(), text("work-a")),
                     ("parent".to_string(), text("main")),

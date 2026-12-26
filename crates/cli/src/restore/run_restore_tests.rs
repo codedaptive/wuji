@@ -1,10 +1,4 @@
 // codechi:test zit
-//! run_restore: no op id, an op id with no ref, refs of two zones, a zone's ref with a landing ref and a ref that is
-//! neither a zone's nor a landing ref are each restore's usage (exit 2, next restore's usage line), returned before any
-//! lock or git run.
-//! Unit tests: restore_lock and usage_report are plain functions, used directly; the context is built by hand with a cwd
-//! that does not exist, so a run that took a lock or ran git would answer a refusal or a failure, not exit 2. The
-//! BadMove case, with real git, is an integration test in crates/cli/tests/log_restore_runs/run_restore_tests.rs.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -22,9 +16,9 @@ const RESTORE_USAGE: &str =
 
 fn context(rest: &[&str]) -> ShellContext {
     let config = Config {
-        origin_branch: "main".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
+        origin_branch: Some("main".to_string()),
+        integration_branch: Some("integration".to_string()),
+        remote: Some("origin".to_string()),
         zones: BTreeMap::new(),
         root_files: Vec::new(),
         build_dirs: Vec::new(),
@@ -90,6 +84,26 @@ fn a_zone_ref_with_a_landing_ref_is_restores_usage_naming_both() {
     let line = &usage(&["op-1", "refs/heads/integration", "refs/wuji/snap/core/fix-1"]).lines[0];
     assert!(line.contains("refs/heads/integration"), "{line}");
     assert!(line.contains("refs/wuji/snap/core/fix-1"), "{line}");
+}
+
+#[test]
+fn a_landing_branch_not_set_is_bad_config_naming_the_key_and_its_flag() {
+    let rows = [
+        (None, Some("integration"), "origin_branch", "ccwuji init --origin <branch> --replace"),
+        (Some("main"), None, "integration_branch", "ccwuji init --integration <branch> --replace"),
+    ];
+    for (origin, integration, key, next) in rows {
+        let mut context = context(&["op-1", "refs/heads/zone/core"]);
+        let config = context.config.as_mut().expect("the context holds a config");
+        config.origin_branch = origin.map(str::to_string);
+        config.integration_branch = integration.map(str::to_string);
+        let report = run_restore(&context, Path::new("/nonexistent/wuji-run-restore-zut"));
+        assert_eq!(report.verb, "restore", "{key}");
+        assert_eq!(report.exit, ExitCode::Usage, "{key}");
+        assert_eq!(report.outcome, "bad-config", "{key}");
+        assert_eq!(report.lines, [format!("{key} is not set in the Wuji config"), "nothing ran".to_string()]);
+        assert_eq!(report.next, next);
+    }
 }
 
 #[test]

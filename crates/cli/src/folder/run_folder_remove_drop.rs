@@ -8,7 +8,7 @@ use verbs::config::{snapshot_settings_for, with_receipts, Config};
 use verbs::join::snapshot_failure;
 use verbs::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
 use verbs::opkey::op_key;
-use verbs::report::{failure_report, Report};
+use verbs::report::{failure_report, Holder, Report};
 use wuji_system::System;
 use wuji_types::{
     Dropped, FolderError, FolderKind, FolderRecord, ListedRecord, LockName, Presence, Removed, SetAside, SnapshotTarget,
@@ -90,7 +90,7 @@ fn drop_under_lock<L: wuji_api::LogOps>(
     let moved = match (present, saved) {
         (true, false) => {
             let outcome = snapshot_folder(&Git::new(folder), log, &System, target, excludes, cap)
-                .map_err(|error| snapshot_failure(VERB, error))?;
+                .map_err(|error| snapshot_failure(VERB, error, Holder::of(target)))?;
             moved_before(false, outcome.written, "")
         }
         _ => None,

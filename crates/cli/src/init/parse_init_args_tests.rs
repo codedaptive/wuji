@@ -1,7 +1,4 @@
 // codechi:test rit
-//! parse_init_args: the required names, each default, --zone forms and refusals, the formatter with and
-//! without its timeout, the evidence, hotfix, save-refuse, receipts and moot flags and their refusals, repeats and
-//! unknown words.
 
 use std::collections::BTreeMap;
 
@@ -10,10 +7,10 @@ use wuji_types::{EvidenceRule, HotfixRule};
 
 use verbs::config::{Config, FormatterConfig, ZoneConfig};
 
-const REQUIRED: [&str; 6] = ["--origin", "main", "--integration", "integration", "--remote", "origin"];
+const NAMES: [&str; 6] = ["--origin", "main", "--integration", "integration", "--remote", "origin"];
 
 fn words(extra: &[&str]) -> Vec<String> {
-    REQUIRED.iter().chain(extra).map(|w| w.to_string()).collect()
+    NAMES.iter().chain(extra).map(|w| w.to_string()).collect()
 }
 
 fn ok(extra: &[&str]) -> InitOptions {
@@ -32,7 +29,7 @@ fn err(all: &[&str]) -> String {
 }
 
 fn err_with(extra: &[&str]) -> String {
-    err(&REQUIRED.iter().chain(extra).copied().collect::<Vec<_>>())
+    err(&NAMES.iter().chain(extra).copied().collect::<Vec<_>>())
 }
 
 #[test]
@@ -41,9 +38,9 @@ fn the_three_names_alone_take_every_default() {
         ok(&[]),
         InitOptions {
             config: Config {
-                origin_branch: "main".to_string(),
-                integration_branch: "integration".to_string(),
-                remote: "origin".to_string(),
+                origin_branch: Some("main".to_string()),
+                integration_branch: Some("integration".to_string()),
+                remote: Some("origin".to_string()),
                 zones: BTreeMap::new(),
                 root_files: Vec::new(),
                 build_dirs: vec!["target".to_string()],
@@ -91,16 +88,28 @@ fn every_flag_given() {
 
 #[test]
 fn flags_may_come_in_any_order() {
-    let options = parse_init_args(&["--remote", "up", "--replace", "--origin", "o", "--integration", "i"].map(String::from));
-    let config = options.expect("parses").config;
-    assert_eq!((config.origin_branch.as_str(), config.integration_branch.as_str(), config.remote.as_str()), ("o", "i", "up"));
+    assert_eq!(
+        names(&["--remote", "up", "--replace", "--origin", "o", "--integration", "i"]),
+        [Some("o"), Some("i"), Some("up")].map(|name| name.map(String::from))
+    );
+}
+
+fn names(all: &[&str]) -> [Option<String>; 3] {
+    let config = parse_init_args(&strings(all)).expect("parses").config;
+    [config.origin_branch, config.integration_branch, config.remote]
 }
 
 #[test]
-fn each_name_is_required() {
-    assert_eq!(err(&["--integration", "i", "--remote", "r"]), "--origin is required");
-    assert_eq!(err(&["--origin", "o", "--remote", "r"]), "--integration is required");
-    assert_eq!(err(&["--origin", "o", "--integration", "i"]), "--remote is required");
+fn each_name_is_optional() {
+    let rows: [(&[&str], [Option<&str>; 3]); 4] = [
+        (&[], [None, None, None]),
+        (&["--integration", "i", "--remote", "r"], [None, Some("i"), Some("r")]),
+        (&["--origin", "o", "--remote", "r"], [Some("o"), None, Some("r")]),
+        (&["--origin", "o", "--integration", "i"], [Some("o"), Some("i"), None]),
+    ];
+    for (all, expected) in rows {
+        assert_eq!(names(all), expected.map(|name| name.map(String::from)), "{all:?}");
+    }
 }
 
 #[test]

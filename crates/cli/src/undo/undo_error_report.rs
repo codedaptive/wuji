@@ -1,24 +1,12 @@
-//! undo_error_report: the report of an undo the op log refused or failed, one arm per OplogError, in the cli's own
-//! words: no arm prints oplog's Display or an inner git or io error's, except that lock_report prints a lock error it
-//! has no words for (any other lock error) through its own, and StepRefused prints its step's why as the step gave it.
-
 use wuji_types::OplogError;
 
 use verbs::lock::scoped_lock_report;
-use verbs::report::{failure_report, ExitCode, Report};
+use verbs::report::{failure_report, ExitCode, Holder, Report};
 
 const VERB: &str = "undo";
-/// The snapshot is taken before oplog's undo, so a refusal or a held lock keeps it.
 const KEPT: &str = "nothing was undone; the snapshot taken first is kept";
 
-/// Refused (exit 3): MovedSince, naming the op, the ref and the op and actor that moved it (or that it moved outside
-/// Wuji), to the zone's coordinator; Protected, to its protector; Mixed, an open op with its refs half moved,
-/// whose next asks the zone's coordinator in words to settle the op (a repeat meets the same refs); EvidenceRecord,
-/// a ref under refs/wuji/evidence/, which is never moved, its next to the zone's coordinator in words. Lock, the op
-/// log's own lock, is scoped_lock_report's (held: busy, exit 4, naming the holder, "the undo did not run" in place
-/// of "nothing ran"), then KEPT unless the report is a failure. Every other arm is failure_report, naming what failed;
-/// StepRefused, which undo never receives (it runs no step), says "refused by its step: <why>".
-pub fn undo_error_report(error: &OplogError) -> Report {
+pub fn undo_error_report(error: &OplogError, holder: Holder) -> Report {
     match error {
         OplogError::MovedSince { op_id, refname, moved_by, .. } => {
             let (by, owner) = match moved_by {
@@ -28,7 +16,7 @@ pub fn undo_error_report(error: &OplogError) -> Report {
             refused(
                 format!("op {op_id} cannot be undone: {refname} moved since, {by}"),
                 owner,
-                format!("ask the zone's coordinator about {refname}"),
+                format!("ask {} about {refname}", holder.overseer()),
             )
         }
         OplogError::Protected { refname, by, .. } => refused(
@@ -37,18 +25,17 @@ pub fn undo_error_report(error: &OplogError) -> Report {
             format!("ask {by} about {refname}"),
         ),
         OplogError::Mixed { op_id, refs, .. } => {
-            // An agent runs only the agent verbs, so the next is a request in words, not a harness command.
             let on = refs.first().map_or(String::new(), |(one, _)| format!(" on {}", one.refname));
             refused(
                 format!("op {op_id} is open with its refs neither all moved nor all unmoved"),
                 None,
-                format!("ask the zone's coordinator to settle op {op_id}{on}"),
+                format!("ask {} to settle op {op_id}{on}", holder.overseer()),
             )
         }
         OplogError::EvidenceRecord { refname } => refused(
             format!("{refname} is an evidence record, which is never moved"),
             None,
-            format!("leave {refname} as it is; ask the zone's coordinator if the op must still be undone"),
+            format!("leave {refname} as it is; ask {} if the op must still be undone", holder.overseer()),
         ),
         OplogError::Malformed { line: Some(line), .. } => {
             failure_report(VERB, &format!("line {line} of the op log is not a record Wuji wrote"))
@@ -75,12 +62,9 @@ pub fn undo_error_report(error: &OplogError) -> Report {
         OplogError::NotOpen { op_id } => {
             failure_report(VERB, &format!("op {op_id} has no open intent in the op log"))
         }
-        // Undo runs no step, so oplog never gives it one; the arm keeps the match exhaustive. oplog's Display is the
-        // bare why, so the line says whose refusal it is.
         OplogError::StepRefused { why } => failure_report(VERB, &format!("refused by its step: {why}")),
         OplogError::Lock(lock) => {
             let mut report = scoped_lock_report(VERB, lock, "the undo did not run");
-            // A failure may be a release after the undo ran (taking errors are failures too), so KEPT is left out.
             if report.exit != ExitCode::Failure {
                 report.lines.push(KEPT.to_string());
             }

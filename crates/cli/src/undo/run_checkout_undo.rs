@@ -1,14 +1,13 @@
 use verbs::context::{branch_short_name, FolderContext};
 use verbs::lock::locked_act_waiting;
-use verbs::report::{failure_report, Report};
+use verbs::report::{failure_report, Holder, Report};
 use wuji_api::LogOps;
 use wuji_types::{snapshot_ref_name, CheckoutRecord};
 
 use super::already_undone::already_undone;
 use super::take_step::take_step;
 use super::{
-    checkout_joined_refusal, checkout_undo_words, choose_undo, nothing_to_undo_report, undo_error_report, undo_refusal,
-    UndoChoice,
+    checkout_joined_refusal, choose_undo, nothing_to_undo_report, undo_error_report, undo_refusal, UndoChoice,
 };
 use crate::join::{checkout_join_run, RequestRun};
 use crate::lock::wait_notice;
@@ -28,7 +27,7 @@ pub(crate) fn run_checkout_undo(context: &ShellContext, folder: &FolderContext, 
             act(context, &run, log, record)
         }))
     });
-    checkout_undo_words(undone.unwrap_or_else(|report| report))
+    undone.unwrap_or_else(|report| report)
 }
 
 fn act<L: LogOps>(
@@ -40,13 +39,15 @@ fn act<L: LogOps>(
     let snapshot_ref =
         snapshot_ref_name(&run.target).map_err(|error| failure_report(VERB, &error.to_string()))?;
     let own = [record.branch.clone(), snapshot_ref];
-    let records = crate::read_local_valued_log(&run.folder.common).map_err(|error| undo_error_report(&error))?;
+    let records = crate::read_local_valued_log(&run.folder.common)
+        .map_err(|error| undo_error_report(&error, Holder::Checkout))?;
     let choice = choose_undo(&records, &context.actor, &own, &record.parent);
     match choice {
         UndoChoice::Nothing => Ok(nothing_to_undo_report("ccwuji status")),
         UndoChoice::ZoneOwns { op_id } => Ok(checkout_joined_refusal(branch_short_name(&record.parent), &op_id)),
         UndoChoice::Resolved { .. } | UndoChoice::NotAStep { .. } => {
-            undo_refusal(&choice).ok_or_else(|| failure_report(VERB, "a refused choice gave no refusal"))
+            undo_refusal(&choice, Holder::Checkout)
+                .ok_or_else(|| failure_report(VERB, "a refused choice gave no refusal"))
         }
         UndoChoice::Step { index, step } => take_step(context, run, log, &records, index, step),
         UndoChoice::AlreadyUndone { undo_op, reversed_op, step } => {

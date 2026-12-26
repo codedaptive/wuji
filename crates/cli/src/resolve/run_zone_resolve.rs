@@ -9,7 +9,7 @@ use verbs::config::{snapshot_settings_for, with_receipts, Config};
 use verbs::context::FolderContext;
 use verbs::lock::{lock_name_for, locked_act_waiting};
 use verbs::opkey::op_key;
-use verbs::report::{failure_report, snapshot_step_failure, with_settled, Report};
+use verbs::report::{failure_report, snapshot_step_failure, with_settled, Holder, Report};
 use verbs::zone_pause::{read_zone_pause, ZONE_PAUSE_FILE};
 use wuji_api::GitFolder;
 use wuji_types::{FolderError, GitError, SnapshotTarget, ZoneMove, ZoneResolveError, ZoneResolved};
@@ -83,7 +83,7 @@ fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: 
         actor: context.actor.clone(),
     };
     let tree = folder_saved_state(git, &System, &target, &settings.excludes, settings.cap_bytes)
-        .map_err(|error| snapshot_step_failure(VERB, &error, None))?
+        .map_err(|error| snapshot_step_failure(VERB, &error, None, Holder::Request))?
         .tree;
     let requests = read_named_zones(git, &[zone.to_string()])
         .map_err(|report| Report { verb: VERB.to_string(), ..report })?

@@ -34,7 +34,6 @@ mod merge_refresh_report;
 mod move_folder_with_config;
 mod new_usage_report;
 mod not_removed_report;
-mod own_folder_owner;
 mod parse_folder_args;
 mod parse_new_args;
 mod parse_refresh_args;
@@ -160,8 +159,6 @@ mod new_usage_report_tests;
 #[cfg(test)]
 mod not_removed_report_tests;
 #[cfg(test)]
-mod own_folder_owner_tests;
-#[cfg(test)]
 mod parse_folder_args_tests;
 #[cfg(test)]
 mod parse_new_args_tests;
@@ -272,7 +269,6 @@ pub(crate) use merge_refresh_report::merge_refresh_report;
 pub(crate) use move_folder_with_config::move_folder_with_config;
 pub(crate) use new_usage_report::new_usage_report;
 pub(crate) use not_removed_report::not_removed_report;
-pub(crate) use own_folder_owner::OWN_FOLDER_OWNER;
 pub(crate) use parse_folder_args::parse_folder_args;
 pub(crate) use parse_new_args::parse_new_args;
 pub(crate) use parse_refresh_args::parse_refresh_args;

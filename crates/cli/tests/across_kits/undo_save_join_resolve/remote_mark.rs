@@ -1,16 +1,22 @@
 use super::fixture::*;
 use crate::support::{with_land_log, with_store, REQUEST};
-use land::{push_checkpoint, Checkpoint};
+use land::push_branch;
 use testkit::{raw_git, RawGitOpts};
-use wuji_types::{Oid, OpPhase};
+use wuji_types::{BranchPush, Oid, OpPhase, PushPlan};
 
 fn checkpoint(w: &World, tip: &Oid) {
     let remote = w.s.f.root.join("checkpoint.git");
     let remote = remote.to_str().unwrap();
     raw_git(&w.s.f.root, &["init", "-q", "--bare", remote], &RawGitOpts::default());
+    let plan = PushPlan {
+        kind: "save-push".to_string(),
+        refname: REQUEST.to_string(),
+        tip: tip.clone(),
+        kept: Some("refs/wuji/checkpoints/core/task/".to_string()),
+    };
     assert_eq!(
-        with_land_log(&w.s.f.git, |log| push_checkpoint(&w.s.f.git, log, remote, REQUEST, tip, "core/task")),
-        Checkpoint::Pushed { id: tip.clone(), kept: None }
+        with_land_log(&w.s.f.git, |log| push_branch(&w.s.f.git, log, remote, plan, "core/task")),
+        BranchPush::Pushed { id: tip.clone(), kept: None }
     );
     assert!(with_store(&w.s.f.common, oplog::read_marked_log_in).unwrap().records.iter().any(|r| {
         r.remote.as_deref() == Some(remote) && r.record.phase == OpPhase::Done

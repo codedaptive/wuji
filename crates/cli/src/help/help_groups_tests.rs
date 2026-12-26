@@ -47,7 +47,7 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
         names,
         vec![
             vec!["status", "save", "save-push", "join", "resolve", "need", "undo", "absorb"],
-            vec!["init", "zone", "folder", "snapshot", "overlap", "disk", "sweep", "log", "restore", "stats"],
+            vec!["init", "zone", "folder", "push", "snapshot", "overlap", "disk", "sweep", "log", "restore", "stats"],
             vec![
                 "squash",
                 "withdraw",
@@ -104,6 +104,18 @@ fn folder_has_its_subcommands_as_term() {
             name: "folder",
             term: "folder zone|restart|request|remove|attempts|keep|drop|refresh|release|widen|narrow",
             line: "make, refresh and remove zone, request and attempt folders; release a request from its partners; widen a folder for one run, then narrow it",
+        }
+    );
+}
+
+#[test]
+fn push_has_the_branch_term_and_lease_line() {
+    assert_eq!(
+        entry("push"),
+        &HelpEntry {
+            name: "push",
+            term: "push <branch> [--remote <name>]",
+            line: "push a branch forward to a remote under a lease and check it is there",
         }
     );
 }

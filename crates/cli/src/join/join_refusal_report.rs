@@ -2,18 +2,17 @@ use wuji_types::{JoinError, JoinRunError, OplogError};
 
 use super::{fresh_replay, join_signing_report};
 use verbs::lock::lock_report;
-use verbs::report::{failure_report, with_moved_first, ExitCode, Report};
+use verbs::report::{failure_report, with_moved_first, ExitCode, Holder, Report};
 
-pub fn join_refusal_report(verb: &str, error: &JoinRunError, moved: Option<&str>) -> Report {
+pub fn join_refusal_report(verb: &str, error: &JoinRunError, moved: Option<&str>, holder: Holder) -> Report {
     if let Some(report) = join_signing_report(verb, error, moved) {
         return report;
     }
-    let report = refusal(error);
+    let report = refusal(error, holder);
     Report { verb: verb.to_string(), lines: with_moved_first(moved, report.lines), ..report }
 }
 
-fn refusal(error: &JoinRunError) -> Report {
-    const REQUEST: &str = "this request";
+fn refusal(error: &JoinRunError, holder: Holder) -> Report {
     const COORDINATOR: &str = "the zone's coordinator";
     let mut fields = Vec::new();
     let (owner, next) = match error {
@@ -22,17 +21,17 @@ fn refusal(error: &JoinRunError) -> Report {
             (COORDINATOR, format!("ask the zone's coordinator why {refname} moved, then ccwuji join"))
         }
         JoinRunError::Oplog(OplogError::Lock(lock)) => return lock_report("join", lock),
-        JoinRunError::RequestMissing(_) => (REQUEST, "make the request folder again, then ccwuji join".to_string()),
-        JoinRunError::Unrelated { .. } => (REQUEST, "cut the request again from the zone".to_string()),
-        JoinRunError::StatePath(_) => (REQUEST, "rename that file to a UTF-8 name, then ccwuji join".to_string()),
+        JoinRunError::RequestMissing(_) => (holder.owner(), "make the request folder again, then ccwuji join".to_string()),
+        JoinRunError::Unrelated { .. } => (holder.owner(), "cut the request again from the zone".to_string()),
+        JoinRunError::StatePath(_) => (holder.owner(), "rename that file to a UTF-8 name, then ccwuji join".to_string()),
         JoinRunError::Replay(JoinError::MergeCommit(_) | JoinError::RootCommit(_) | JoinError::EmptyAuthorDate(_)) => (
-            REQUEST,
+            holder.owner(),
             "rewrite the request's commits as one-parent commits with author dates, then ccwuji join".to_string(),
         ),
         JoinRunError::Replay(JoinError::PausedOffLine { tip, .. }) => {
             let (next, field) = fresh_replay(tip, None, "ccwuji join");
             fields.push(field);
-            (REQUEST, next)
+            (holder.owner(), next)
         }
         _ => return failure_report("join", &error.to_string()),
     };

@@ -8,9 +8,9 @@ use verbs::config::Config;
 
 fn config(root_files: &[&str]) -> Config {
     Config {
-        origin_branch: "main".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
+        origin_branch: Some("main".to_string()),
+        integration_branch: Some("integration".to_string()),
+        remote: Some("origin".to_string()),
         zones: BTreeMap::new(),
         root_files: root_files.iter().map(ToString::to_string).collect(),
         build_dirs: Vec::new(),

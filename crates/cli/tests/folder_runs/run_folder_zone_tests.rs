@@ -425,5 +425,5 @@ fn restart_with_the_join_lock_held_by_a_live_pid_is_busy_and_changes_nothing() {
     assert_eq!(files(&fx.path), before_files);
     assert_eq!(fx.git.head(&fx.path).unwrap(), head);
     assert_eq!(ops(&fx.common), before_ops);
-    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
+    crate::support::release_held_lock(&held).unwrap();
 }

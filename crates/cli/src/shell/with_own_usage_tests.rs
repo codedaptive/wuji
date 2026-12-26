@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use verbs::args::{usage_report, UsageError};
 use verbs::context::{ContextError, FolderContext};
 use verbs::report::failure_report;
-use wuji_types::{CheckoutRecord, ListedRecord, Oid};
+use wuji_types::{CheckoutRecord, FolderKind, FolderRecord, ListedRecord, Oid};
 
 use super::with_own_usage;
 
@@ -58,27 +58,44 @@ fn only_an_agent_verbs_usage_answer_in_a_checkout_loses_the_verb_list() {
 }
 
 #[test]
-fn folder_new_and_upkeep_show_only_their_own_forms_without_reading_a_checkout() {
+fn folder_new_and_upkeep_narrow_usage_only_in_a_checkout() {
     let report = usage_report(&UsageError { verb: Some("folder".to_string()), reason: "why".to_string(), json: false });
+    let cwd = Path::new("/w/a");
+    let zone = |path: &Path| {
+        Ok(FolderContext {
+            record: ListedRecord::Folder(FolderRecord {
+                kind: FolderKind::Zone,
+                zone: "core".into(),
+                request: None,
+                base: Oid::parse(&"a".repeat(40)).unwrap(),
+                work_order_paths: vec!["src".into()],
+                needed_paths: Vec::new(),
+                parent: None,
+            }),
+            ..checkout(path)
+        })
+    };
     let rows = [
-        ("folder new", Some("new <path> --parent <branch> --branch <branch> --paths <path>...")),
-        ("--json folder --json remove", Some("remove <path> [--drop | --force]")),
-        ("folder --actor new widen", Some("widen <folder path> <path>...")),
-        ("folder -- narrow", Some("narrow <folder path>")),
-        ("folder keep new", None),
+        ("folder new", "new <path> --parent <branch> --branch <branch> --paths <path>..."),
+        ("--json folder --json remove", "remove <path> [--drop | --force]"),
+        ("folder --actor new widen", "widen <folder path> <path>..."),
+        ("folder -- narrow", "narrow <folder path>"),
     ];
     for (command, form) in rows {
         let argv = command.split_whitespace().map(String::from).collect::<Vec<_>>();
-        let answer = with_own_usage(report.clone(), &argv, Path::new("/r"), &|_| panic!("{command}"));
-        let Some(form) = form else {
-            assert_eq!(answer, report, "{command}");
-            continue;
-        };
+        let answer = with_own_usage(report.clone(), &argv, cwd, &|path| Ok(checkout(path)));
         assert_eq!(answer.lines, ["why"], "{command}");
         assert_eq!(
             answer.next,
             format!("ccwuji folder {form} --actor <name> [--key <operation key>] [--json]"),
             "{command}"
         );
+        assert_eq!(with_own_usage(report.clone(), &argv, cwd, &zone), report, "{command} in a zone");
+        let outside = with_own_usage(report.clone(), &argv, cwd, &|path| {
+            Err(ContextError::NotAFolder { toplevel: path.to_path_buf() })
+        });
+        assert_eq!(outside, report, "{command} outside a checkout");
     }
+    let keep = ["folder".into(), "keep".into(), "new".into()];
+    assert_eq!(with_own_usage(report.clone(), &keep, cwd, &|_| panic!("folder keep")), report);
 }

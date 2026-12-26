@@ -15,25 +15,24 @@ pub(crate) fn with_own_usage(
     if report.exit != ExitCode::Usage {
         return report;
     }
+    let in_checkout = || matches!(read_folder(cwd), Ok(FolderContext { record: ListedRecord::Checkout(_), .. }));
     if report.verb == "folder" && report.outcome == "usage" {
-        return folder_usage(report, argv);
+        let sub = scan_help_words(argv).words.get(1).copied().or_else(|| first_after_separator(argv));
+        return match sub {
+            Some(sub @ ("new" | "remove" | "widen" | "narrow")) if in_checkout() => folder_usage(report, sub),
+            _ => report,
+        };
     }
     let runs_in_a_checkout =
         find_verb(&report.verb).is_some_and(|verb| verb.kind == VerbKind::Agent || verb.name == "snapshot");
-    if !runs_in_a_checkout {
-        return report;
-    }
-    match read_folder(cwd) {
-        Ok(FolderContext { record: ListedRecord::Checkout(_), .. }) => own_usage_report(report),
-        _ => report,
+    if runs_in_a_checkout && in_checkout() {
+        own_usage_report(report)
+    } else {
+        report
     }
 }
 
-fn folder_usage(report: Report, argv: &[String]) -> Report {
-    let sub = scan_help_words(argv).words.get(1).copied().or_else(|| first_after_separator(argv));
-    let Some(sub @ ("new" | "remove" | "widen" | "narrow")) = sub else {
-        return report;
-    };
+fn folder_usage(report: Report, sub: &str) -> Report {
     let prefix = format!("ccwuji folder {sub} ");
     let mut own = own_usage_report(report);
     own.next = split_usage_forms(&own.next)

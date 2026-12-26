@@ -5,7 +5,7 @@
 use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 use super::failed_undo_report;
-use verbs::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Holder, Report};
 
 const REQ: &str = "refs/heads/req/a/r1";
 
@@ -31,7 +31,7 @@ fn failed(result: Option<OpResult>) -> OpRecord {
 fn a_stale_ref_is_refused_naming_the_op_undone_and_the_ref_moved_outside_wuji() {
     let stale = Some(OpResult::Stale { refname: REQ.to_string(), actual: Some(oid('d')) });
     assert_eq!(
-        failed_undo_report("op-7", &failed(stale)),
+        failed_undo_report("op-7", &failed(stale), Holder::Request),
         Report {
             verb: "undo".to_string(),
             exit: ExitCode::Refused,
@@ -55,7 +55,7 @@ fn a_failed_record_with_no_stale_ref_is_a_failure_naming_the_undo_op() {
         (Some(OpResult::NotMoved { refs: Vec::new() }), "the undo op op-12 failed and moved nothing"),
     ];
     for (result, line) in cases {
-        let report = failed_undo_report("op-7", &failed(result));
+        let report = failed_undo_report("op-7", &failed(result), Holder::Request);
         assert_eq!(report.exit, ExitCode::Failure);
         assert_eq!(report.lines[0], line);
     }

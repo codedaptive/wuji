@@ -62,7 +62,7 @@ fn fields(answer: Vec<(String, OutValue)>) -> Vec<(String, OutValue)> {
 }
 
 #[test]
-fn joined_waits_for_the_zones_tests() {
+fn joined_has_nothing_left_to_do() {
     let answer = JoinAnswer::Joined { zone_ref: ZONE.to_string(), request_tip: oid(TO) };
     assert_eq!(
         join_report(&outcome(answer)),
@@ -77,7 +77,7 @@ fn joined_waits_for_the_zones_tests() {
                     .to_string(),
             ],
             owner: None,
-            next: "wait for the zone's tests".to_string(),
+            next: "nothing to do: the request is on the zone".to_string(),
             fields: fields(vec![text("zone_ref", ZONE), text("request_tip", TO)]),
         }
     );
@@ -99,7 +99,7 @@ fn fast_forwarded_is_joined() {
                     .to_string(),
             ],
             owner: None,
-            next: "wait for the zone's tests".to_string(),
+            next: "nothing to do: the request is on the zone".to_string(),
             fields: fields(vec![text("zone_ref", ZONE), text("from", FROM), text("to", TO)]),
         }
     );
@@ -125,7 +125,6 @@ fn rebased_is_done_and_joins_again() {
                 "rebased: refs/heads/req/core/fix-1 moved from 1111111111111111111111111111111111111111 to \
                  2222222222222222222222222222222222222222, replayed onto the zone; the folder moved with it"
                     .to_string(),
-                "the unit tests must run again".to_string(),
             ],
             owner: None,
             next: "ccwuji join".to_string(),
@@ -213,7 +212,7 @@ fn joined_names_a_snapshot_only_move() {
             "no unsaved work".to_string(),
             "joined: the request tip 2222222222222222222222222222222222222222 is already in refs/heads/zone/core; the snapshot ref moved as the work was saved first; nothing else moved".to_string(),
         ],
-        owner: None, next: "wait for the zone's tests".to_string(),
+        owner: None, next: "nothing to do: the request is on the zone".to_string(),
         fields: vec![
             ("request_ref".to_string(), OutValue::Text("refs/heads/req/core/fix-1".to_string())),
             ("finished_move_from".to_string(), OutValue::Null), ("finished_move_to".to_string(), OutValue::Null),
@@ -245,7 +244,7 @@ fn as_zone_partners_are_named_before_the_answer() {
             "partner api/r3 read as zone api's tip: holds this request's own work".to_string(),
             "joined: the request tip 2222222222222222222222222222222222222222 is already in refs/heads/zone/core; nothing moved".to_string(),
         ],
-        owner: None, next: "wait for the zone's tests".to_string(),
+        owner: None, next: "nothing to do: the request is on the zone".to_string(),
         fields: fields(vec![
             text("zone_ref", ZONE),
             text("request_tip", TO),
@@ -289,7 +288,7 @@ fn a_fast_forward_notes_the_zone_folder_it_followed() {
             Ok(FollowedFolder::Brought(ZoneFolderOutcome::Moved { folder: folder.clone() })),
             vec!["no unsaved work", joined_line],
             None,
-            "wait for the zone's tests",
+            "nothing to do: the request is on the zone",
         ),
         (
             "left on a partner merge",
@@ -300,7 +299,7 @@ fn a_fast_forward_notes_the_zone_folder_it_followed() {
                 "left /work/zones/core: on a partner merge for a run; ccwuji folder refresh brings it to the tip",
             ],
             None,
-            "wait for the zone's tests",
+            "nothing to do: the request is on the zone",
         ),
         (
             "worktrees not listed",

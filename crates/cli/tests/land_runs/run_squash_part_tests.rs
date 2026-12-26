@@ -226,7 +226,7 @@ fn lock_case(name: wuji_types::LockName) {
     let report = check(squash(&root, &["--without", "r2"]), "squash", 4, "busy");
     assert_eq!(report.number("holder_pid"), u64::from(holder.pid));
     assert_eq!(refs(&root), before);
-    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
+    crate::support::release_held_lock(&held).unwrap();
 }
 
 #[test] fn squash_part_land_lock_busy() { lock_case(wuji_types::LockName::Land); }

@@ -1,13 +1,11 @@
 // codechi:test rit
-//! rewrite_refusal: a NotAFolder turns the failed rewrite into a refusal owned by this request with the
-//! new-request-folder next; any other error keeps the failure, owned as folder_error_owner says for the own folder.
 
 use std::path::PathBuf;
 
 use wuji_types::FolderError;
 
 use super::rewrite_refusal;
-use verbs::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Holder, Report};
 
 #[test]
 fn rewrite_refusal_refuses_a_not_a_folder_and_keeps_any_other_failure() {
@@ -24,15 +22,27 @@ fn rewrite_refusal_refuses_a_not_a_folder_and_keeps_any_other_failure() {
         next: "repeat the same command".to_string(),
         fields: Vec::new(),
     };
+    let not_a_folder =
+        || FolderError::NotAFolder { path: PathBuf::from("/w/fix-1"), reason: "it has no worktree".to_string() };
     let rows = [
         (
-            FolderError::NotAFolder { path: PathBuf::from("/w/fix-1"), reason: "it has no worktree".to_string() },
+            Holder::Request,
+            not_a_folder(),
             ExitCode::Refused,
             "refused",
             Some("this request"),
             "ask the zone coordinator for a new request folder",
         ),
         (
+            Holder::Checkout,
+            not_a_folder(),
+            ExitCode::Refused,
+            "refused",
+            Some("this checkout"),
+            "ask the zone coordinator for a new request folder",
+        ),
+        (
+            Holder::Request,
             FolderError::NotSaved { path: PathBuf::from("/w/fix-1") },
             ExitCode::Failure,
             "failed",
@@ -40,9 +50,9 @@ fn rewrite_refusal_refuses_a_not_a_folder_and_keeps_any_other_failure() {
             "repeat the same command",
         ),
     ];
-    for (error, exit, outcome, owner, next) in rows {
+    for (holder, error, exit, outcome, owner, next) in rows {
         assert_eq!(
-            rewrite_refusal(failed.clone(), &error),
+            rewrite_refusal(failed.clone(), &error, holder),
             Report {
                 verb: "join".to_string(),
                 exit,
@@ -52,7 +62,7 @@ fn rewrite_refusal_refuses_a_not_a_folder_and_keeps_any_other_failure() {
                 next: next.to_string(),
                 fields: Vec::new(),
             },
-            "{error:?}"
+            "{holder:?} {error:?}"
         );
     }
 }

@@ -2,7 +2,7 @@
 
 use wuji_types::{Oid, Partner, RequestBase};
 
-use super::nothing_to_join_report;
+use super::nothing_to_join_report::nothing_to_join_report;
 use verbs::report::{ExitCode, OutValue, Report};
 
 fn oid(hex: &str) -> Oid {

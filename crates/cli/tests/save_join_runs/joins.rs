@@ -23,7 +23,7 @@ fn zone_folder_follows_plain_join() {
     f.commit_request("src/core/c.txt", b"request work\n");
     let request = f.tip(REQUEST);
     let report = crate::json::check(f.app("join"), "join", 0, "joined");
-    assert_eq!(report.text("next"), "wait for the zone's tests");
+    assert_eq!(report.text("next"), "nothing to do: the request is on the zone");
     assert_ne!(before, request);
     assert_eq!(f.zone(), request);
     let local = gitio::Git::new(&zone);
@@ -100,7 +100,7 @@ fn join_saves_unsaved_work_then_fast_forwards_zone_and_repeat_is_inert() {
     let report = f.report(&["--json", "join"], "join", 0, "joined");
     let head = f.head(); assert!(report.flag("saved_written")); assert_eq!(report.text("saved_commit"), head.as_str());
     assert!(report.is_null("finished_move_from")); assert!(report.is_null("finished_move_to"));
-    assert_eq!(report.text("next"), "wait for the zone's tests"); assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(head.clone()));
+    assert_eq!(report.text("next"), "nothing to do: the request is on the zone"); assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(head.clone()));
     let info = f.git.commit_info(&head).unwrap();
     assert!(info.message.starts_with("task: work saved at join\n\n")); assert_eq!(info.parents, vec![f.base.clone()]);
     assert_eq!(f.blob(&head, "src/file"), b"unsaved join work\n");
@@ -270,7 +270,7 @@ fn join_saves_on_branch_moved_by_formatter_then_fast_forwards_zone() {
     assert_eq!(report.text("saved_commit"), head.as_str());
     assert!(report.is_null("finished_move_from"));
     assert!(report.is_null("finished_move_to"));
-    assert_eq!(report.text("next"), "wait for the zone's tests");
+    assert_eq!(report.text("next"), "nothing to do: the request is on the zone");
     assert_eq!(f.git.commit_info(&formatter_commit).unwrap().parents, vec![f.base.clone()]);
     assert_eq!(f.git.commit_info(&head).unwrap().parents, vec![formatter_commit]);
     assert_eq!(f.blob(&head, "src/file"), b"unsaved join work\n");

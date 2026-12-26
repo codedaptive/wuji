@@ -50,7 +50,7 @@ const ONE_PER_PHASE: [(bool, bool, bool, bool, &str); 5] = [
     (false, true, true, true, "ccwuji resolve"),
     (false, false, false, true, "ccwuji save \"<sentence>\""),
     (false, false, true, false, "ccwuji join"),
-    (false, false, true, true, "wait for the zone's tests"),
+    (false, false, true, true, "nothing to do: the request is on the zone"),
 ];
 
 #[test]
@@ -78,6 +78,7 @@ fn a_stalled_move_is_finished_by_the_step_its_cause_names() {
         (MoveCause::Absorb, "ccwuji absorb"),
         (MoveCause::UndoAbsorb, "ccwuji undo"),
         (MoveCause::Keep { attempt: 2 }, "ccwuji save \"<sentence>\""),
+        (MoveCause::FastForward, "ccwuji join"),
     ] {
         assert_eq!(status_next(&stalled_by(cause)), expected, "{cause:?}");
     }

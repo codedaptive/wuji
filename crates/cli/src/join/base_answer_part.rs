@@ -1,14 +1,15 @@
 use wuji_types::{BaseJoinAnswer, JoinAnswer, Oid};
 
-use super::{answer_part, rebased_onto_merge_line, then_moved, AnswerPart};
-use verbs::report::{ExitCode, OutValue};
+use super::then_moved::then_moved;
+use super::{answer_part, rebased_onto_merge_line, AnswerPart};
+use verbs::report::{ExitCode, Holder, OutValue};
 use verbs::request_base::recorded_base_of;
 
 use crate::request_base::partners_json;
 
 pub(crate) fn base_answer_part(answer: &BaseJoinAnswer, request_ref: &str, moved: Option<&str>) -> Option<AnswerPart> {
     Some(match answer {
-        BaseJoinAnswer::Plain(plain) => return answer_part(plain, request_ref, moved),
+        BaseJoinAnswer::Plain(plain) => return answer_part(plain, request_ref, moved, Holder::Request),
         BaseJoinAnswer::Rebased { from, to, base, .. } if base.partners.is_empty() => {
             let plain = JoinAnswer::Rebased {
                 request_ref: request_ref.to_string(),
@@ -17,7 +18,7 @@ pub(crate) fn base_answer_part(answer: &BaseJoinAnswer, request_ref: &str, moved
                 folder_tree: None,
                 not_replayed: Vec::new(),
             };
-            return answer_part(&plain, request_ref, moved);
+            return answer_part(&plain, request_ref, moved, Holder::Request);
         }
         BaseJoinAnswer::ZoneJoined { zone_ref, from, request_from, to, .. } => AnswerPart {
             lines: vec![format!(
@@ -33,13 +34,10 @@ pub(crate) fn base_answer_part(answer: &BaseJoinAnswer, request_ref: &str, moved
             ],
             exit: ExitCode::Done,
             outcome: "joined",
-            next: "wait for the zone's tests",
+            next: "nothing to do: the request is on the zone",
         },
         BaseJoinAnswer::Rebased { from, to, base, .. } => AnswerPart {
-            lines: vec![
-                rebased_onto_merge_line(request_ref, from, to, &base.base, moved),
-                "the unit tests must run again on the new merge".to_string(),
-            ],
+            lines: vec![rebased_onto_merge_line(request_ref, from, to, &base.base, moved)],
             fields: vec![
                 text("from", from),
                 text("to", to),
@@ -48,7 +46,7 @@ pub(crate) fn base_answer_part(answer: &BaseJoinAnswer, request_ref: &str, moved
             ],
             exit: ExitCode::Done,
             outcome: "rebased",
-            next: "run the unit tests, then ccwuji join",
+            next: "ccwuji join",
         },
         BaseJoinAnswer::PartnersConflicted { .. } => return None,
         BaseJoinAnswer::NothingToJoin { .. } => return None,

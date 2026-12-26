@@ -9,20 +9,6 @@ use verbs::report::{ExitCode, OutValue, Report};
 /// Who sets the config's rule, as the config refusal names them.
 const RULE_OWNER: &str = "whoever sets up Wuji in this repository";
 
-/// `publish` is None for `ccwuji land`, and Some(push) for `ccwuji publish`, push false under --no-push; a publish
-/// report also ends its fields with `pushed`, false, since nothing was pushed. Missing items read in lines and next
-/// through land::evidence_items_text; when any item has '|', next names them that way (evidence_names_text) in place
-/// of "each" or "them". Field `missing` keeps the items as written. Every refusal is exit 3 (Refused):
-/// - NoRule: outcome "no-evidence-rule", NO_RULE_SET then that nothing was landed (or published); next NO_RULE_NEXT;
-///   no fields beyond publish's `pushed`.
-/// - EvidenceMissing: outcome "evidence-missing", the commit and its missing items, and that nothing was landed with
-///   integration not moved (publish: nothing was pushed or moved); owned by whoever proves and reviews the commit;
-///   next records each with `ccwuji evidence add` for that commit, then the same verb again (land names the
-///   commit; publish keeps --no-push when given). Fields commit and missing.
-/// - OriginUnevidenced: outcome "origin-unevidenced", the remote's origin branch moved to `found` without the
-///   items, the local origin branch kept, nothing backed out and the landing still in flight; owned by whoever
-///   pushed `found`; next records them for `found` or asks that pusher, then publishes again. Fields found and
-///   missing.
 pub(crate) fn evidence_refusal_report(refusal: &EvidenceRefusal, publish: Option<bool>, refs: &LandRefs) -> Report {
     let (verb, not_done, not_moved) = match publish {
         None => ("land", "nothing was landed", "nothing was landed and integration was not moved"),
@@ -46,7 +32,7 @@ pub(crate) fn evidence_refusal_report(refusal: &EvidenceRefusal, publish: Option
             lines: vec![format!("{commit} lacks the evidence {}, so {not_moved}", evidence_items_text(names))],
             owner: Some(format!("whoever proves and reviews {commit}")),
             next: format!(
-                "record {} with ccwuji evidence add <name> {commit} --actor <name> once it is proven, then {}",
+                "record {} with ccwuji evidence add <name> {commit} --actor <name>, then {}",
                 evidence_names_text(names).unwrap_or_else(|| "each".to_string()),
                 repeat(commit.to_string())
             ),
@@ -69,7 +55,7 @@ pub(crate) fn evidence_refusal_report(refusal: &EvidenceRefusal, publish: Option
                 ],
                 owner: Some(format!("whoever pushed {found} to {remote}")),
                 next: format!(
-                    "record {} with ccwuji evidence add <name> {found} --actor <name> once it is proven, or ask \
+                    "record {} with ccwuji evidence add <name> {found} --actor <name>, or ask \
                      whoever pushed it, then {} again",
                     evidence_names_text(names).unwrap_or_else(|| "them".to_string()),
                     repeat(found.to_string())

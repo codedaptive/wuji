@@ -18,9 +18,9 @@ fn config(core: &[&str], root_files: &[&str], extra: Option<(&str, &[&str])>) ->
         zones.insert(zone.to_string(), ZoneConfig { paths: paths(zone_paths) });
     }
     Config {
-        origin_branch: "main".into(),
-        integration_branch: "integration".into(),
-        remote: "origin".into(),
+        origin_branch: Some("main".into()),
+        integration_branch: Some("integration".into()),
+        remote: Some("origin".into()),
         zones,
         root_files: paths(root_files),
         build_dirs: paths(&["target/", "build/"]),

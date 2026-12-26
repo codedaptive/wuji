@@ -6,13 +6,18 @@ mod config_join_wait;
 mod config_merge_rules;
 mod config_path;
 mod config_refusal;
+mod config_require_integration_branch;
+mod config_require_origin_branch;
+mod config_require_remote;
 mod decode_config;
 mod decode_evidence;
 mod decode_formatter;
 mod decode_merge;
 mod decode_zones;
+mod default_config;
 mod encode_config;
 mod formatter_config;
+mod key_not_set_report;
 mod load_config;
 mod missing_config_report;
 mod origin_tip;
@@ -22,6 +27,7 @@ mod snapshot_settings;
 mod snapshot_settings_for;
 mod take_members;
 mod take_name;
+mod take_name_optional;
 mod take_number;
 mod take_strings;
 mod with_receipts;
@@ -35,6 +41,12 @@ mod config_path_tests;
 #[cfg(test)]
 mod config_refusal_tests;
 #[cfg(test)]
+mod config_require_integration_branch_tests;
+#[cfg(test)]
+mod config_require_origin_branch_tests;
+#[cfg(test)]
+mod config_require_remote_tests;
+#[cfg(test)]
 mod decode_config_numbers_tests;
 #[cfg(test)]
 mod decode_config_syntax_tests;
@@ -47,7 +59,11 @@ mod decode_formatter_tests;
 #[cfg(test)]
 mod decode_zones_tests;
 #[cfg(test)]
+mod default_config_tests;
+#[cfg(test)]
 mod encode_config_tests;
+#[cfg(test)]
+mod key_not_set_report_tests;
 #[cfg(test)]
 mod load_config_tests;
 #[cfg(test)]
@@ -60,6 +76,8 @@ mod protected_refs_tests;
 mod snapshot_settings_for_tests;
 #[cfg(test)]
 mod take_members_tests;
+#[cfg(test)]
+mod take_name_optional_tests;
 #[cfg(test)]
 mod take_name_tests;
 #[cfg(test)]
@@ -75,8 +93,10 @@ pub use config_error::ConfigError;
 pub use config_path::config_path;
 pub use config_refusal::config_refusal;
 pub(crate) use decode_config::decode_config;
+pub use default_config::default_config;
 pub(crate) use encode_config::encode_config;
 pub use formatter_config::FormatterConfig;
+pub use key_not_set_report::key_not_set_report;
 pub use load_config::load_config;
 pub use missing_config_report::missing_config_report;
 pub use origin_tip::origin_tip;
@@ -93,6 +113,7 @@ pub(crate) use decode_formatter::decode_formatter;
 pub(crate) use decode_zones::decode_zones;
 pub(crate) use take_members::take_members;
 pub(crate) use take_name::take_name;
+pub(crate) use take_name_optional::take_name_optional;
 pub(crate) use take_number::take_number;
 pub(crate) use take_strings::take_strings;
 pub use with_receipts::with_receipts;

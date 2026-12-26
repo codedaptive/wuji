@@ -3,7 +3,7 @@ use gitio::Git;
 use verbs::context::FolderContext;
 use verbs::lock::locked_act_waiting;
 use verbs::opkey::op_key;
-use verbs::report::Report;
+use verbs::report::{Holder, Report};
 use wuji_api::{FoldersOps, LogOps};
 use wuji_system::System;
 use wuji_types::CheckoutRecord;
@@ -13,12 +13,12 @@ use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
 use crate::save::checkout_lock;
 use crate::shell::ShellContext;
-use crate::{checkout_words, with_op_log};
+use crate::with_op_log;
 
 const VERB: &str = "need";
 
 pub(crate) fn run_checkout_need(context: &ShellContext, folder: &FolderContext, record: &CheckoutRecord) -> Report {
-    act(context, folder, record).unwrap_or_else(checkout_words)
+    act(context, folder, record).unwrap_or_else(|report| report)
 }
 
 fn act(context: &ShellContext, folder: &FolderContext, record: &CheckoutRecord) -> Result<Report, Report> {
@@ -27,7 +27,7 @@ fn act(context: &ShellContext, folder: &FolderContext, record: &CheckoutRecord) 
     let whole_tree = |path: &String| checkout_need_paths(std::slice::from_ref(path)) == ["."];
     let inside: Vec<String> = args.rest.iter().filter(|path| !whole_tree(path)).cloned().collect();
     if !inside.is_empty() {
-        read_need_paths(&git, &folder.toplevel, &inside)?;
+        read_need_paths(&git, &folder.toplevel, &inside, Holder::Checkout)?;
     }
     let clean = checkout_need_paths(&args.rest);
     let lock = checkout_lock(VERB, record)?;
@@ -49,11 +49,11 @@ fn need<L: LogOps>(
     let folders = Folders::new(git, log, &System);
     let held = folders
         .read_checkout_record(&folder.git_dir)
-        .map_err(|error| need_error_report(&error))?
+        .map_err(|error| need_error_report(&error, Holder::Checkout))?
         .map_or_else(Vec::new, |record| record.paths);
     folders
         .need_checkout_waiting(&folder.toplevel, clean, folder_wait(context.folders_wait))
-        .map_err(|error| need_error_report(&error))?;
+        .map_err(|error| need_error_report(&error, Holder::Checkout))?;
     let added: Vec<String> = clean.iter().filter(|path| !held.contains(path)).cloned().collect();
     Ok(need_report(clean, &added, &[], "make your change, then ccwuji save".to_string()))
 }

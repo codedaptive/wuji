@@ -27,7 +27,7 @@ fn all_three_verbs_refuse_a_real_live_land_lock_and_name_its_holder_without_runn
         assert_eq!(r.text("owner"), format!("pid {} on {}", holder.pid, holder.host));
         assert_eq!(r.text("next"), "repeat the same command later"); assert_eq!(s.observe(), before);
     }
-    oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap(); assert!(!lock.path.exists()); s.assert_no_probes_left();
+    crate::support::release_held_lock(&lock).unwrap(); assert!(!lock.path.exists()); s.assert_no_probes_left();
 }
 
 #[test]

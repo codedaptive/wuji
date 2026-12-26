@@ -2,7 +2,7 @@ use gitio::Git;
 use wuji_api::GitObjects;
 use wuji_types::{FolderKind, Oid, SnapshotTarget};
 
-use verbs::report::{failure_report, ExitCode, Report};
+use verbs::report::{failure_report, ExitCode, Holder, Report};
 use crate::status::{branchless_request_line, progress_branch, ref_tip};
 
 pub fn branch_tip_tree(git: &Git, target: &SnapshotTarget, verb: &str) -> Result<Oid, Report> {
@@ -15,9 +15,8 @@ pub fn branch_tip_tree(git: &Git, target: &SnapshotTarget, verb: &str) -> Result
             format!("refs/heads/{branch}")
         }
     };
-    let tip = ref_tip(git, &refname, false, verb).map_err(|report| match target {
+    let tip = ref_tip(git, &refname, false, Holder::of(target), verb).map_err(|report| match target {
         SnapshotTarget::Checkout { .. } if report.exit == ExitCode::Refused => Report {
-            owner: Some("this checkout".to_string()),
             next: "ccwuji folder remove <path> --force --actor <name>".to_string(),
             ..report
         },

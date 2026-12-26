@@ -9,7 +9,7 @@ use verbs::opkey::op_key;
 use verbs::report::{failure_report, Report};
 use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
-use wuji_types::{CheckedPublish, HotfixOutcome, LockName, Oid, PublishError, PublishRecordedError};
+use wuji_types::{CheckedPublish, HotfixOutcome, LandRefs, LockName, Oid, PublishError, PublishRecordedError};
 
 use super::{
     as_publish_hotfix, hotfix_refusal_report, hotfix_remote_stand_report, parse_publish_hotfix_args,
@@ -41,15 +41,30 @@ pub fn run_publish_hotfix(context: &ShellContext, cwd: &Path) -> Report {
         Ok(common) => common,
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
+    let refs = match guard_refs_for(config, VERB) {
+        Ok(refs) => refs,
+        Err(report) => return report,
+    };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     let repeat = publish_hotfix_repeat(&words.commit, words.push);
     with_op_log(&git, &common, |log| {
         note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {
-            let integration = &config.integration_branch;
+            let integration = &refs.integration_branch;
             let finished =
                 finish_stopped_move(&git, log, config, &common, VERB, integration, &context.actor, &repeat, context.folders_wait)?;
             let hotfix = resolve(&git, &words.commit)?;
-            publish_hotfix(&git, log, config, &context.actor, words.push, words.catch_up, &hotfix, &repeat, context.folders_wait)
+            publish_hotfix(
+                &git,
+                log,
+                config,
+                &refs,
+                &context.actor,
+                words.push,
+                words.catch_up,
+                &hotfix,
+                &repeat,
+                context.folders_wait,
+            )
                 .map(|report| note_finished_move(report, finished.as_ref()))
                 .map_err(|report| note_finished_move(report, finished.as_ref()))
         }))
@@ -76,6 +91,7 @@ fn publish_hotfix<L: wuji_api::LogOps>(
     git: &Git,
     log: &L,
     config: &Config,
+    refs: &LandRefs,
     actor: &str,
     push: bool,
     catch_up: bool,
@@ -83,20 +99,19 @@ fn publish_hotfix<L: wuji_api::LogOps>(
     repeat: &str,
     folders_wait: Duration,
 ) -> Result<Report, Report> {
-    let refs = guard_refs_for(config);
     let integration = &refs.integration_branch;
     let before = integration_tip(git, VERB, integration, TipRead::BeforeWrite)?;
     let in_flight = !read_batch(git, VERB)?.is_empty();
     let rule = config.evidence.as_ref();
-    let refused = |refusal: EvidenceRefusal| Ok(hotfix_refusal_report(&refusal, push, &refs, hotfix));
+    let refused = |refusal: EvidenceRefusal| Ok(hotfix_refusal_report(&refusal, push, refs, hotfix));
     let hotfix_rule = config.hotfix.as_ref();
     let judged = with_guarded_origin(git, &refs.remote, push, |origin| {
-        land::publish_hotfix_recorded(git, log, origin, &System, &refs, actor, push, catch_up, rule, hotfix_rule, hotfix)
+        land::publish_hotfix_recorded(git, log, origin, &System, refs, actor, push, catch_up, rule, hotfix_rule, hotfix)
     })
     .map_err(|error| PublishRecordedError::Publish(PublishError::Git(error)))
     .and_then(|judged| judged)
-    .map_err(|error| as_publish_hotfix(publish_recorded_error_report(&error, &refs), hotfix))?;
-    let outcome = match hotfix_remote_stand_report(judged, &refs, hotfix)? {
+    .map_err(|error| as_publish_hotfix(publish_recorded_error_report(&error, refs), hotfix))?;
+    let outcome = match hotfix_remote_stand_report(judged, refs, hotfix)? {
         CheckedPublish::Done(outcome) => outcome,
         CheckedPublish::NoRule => return refused(EvidenceRefusal::NoRule),
         CheckedPublish::EvidenceMissing { commit, names } => {
@@ -128,5 +143,5 @@ fn publish_hotfix<L: wuji_api::LogOps>(
         }
     };
     let zones: Vec<String> = config.zones.keys().cloned().collect();
-    Ok(publish_hotfix_report(&outcome, push, &refs, in_flight, &zones, folder.as_deref()))
+    Ok(publish_hotfix_report(&outcome, push, refs, in_flight, &zones, folder.as_deref()))
 }

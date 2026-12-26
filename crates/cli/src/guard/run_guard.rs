@@ -25,8 +25,12 @@ pub fn run_guard(context: &ShellContext, cwd: &Path) -> Report {
         return failure_report(VERB, "no config for a verb that needs it; the shell loads it before guard runs");
     };
     if let Some(names) = &protect {
+        let refs = match guard_refs_for(config, VERB) {
+            Ok(refs) => refs,
+            Err(report) => return report,
+        };
         if let Some(report) = protect_names_report(
-            check_protect_names(names, &guard_refs_for(config), |r| Git::new(cwd).check_ref_format(r)),
+            check_protect_names(names, &refs, |r| Git::new(cwd).check_ref_format(r)),
             VERB,
             args.json,
         ) {

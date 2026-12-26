@@ -1,5 +1,4 @@
 // codechi:test rit
-use crate::support::with_land_log;
 use wuji_system::System;
 use crate::land_restore::{owed_ops::refs, push_fixture::{with_lock, Prepared, ACTOR, ANSWER}, support::REQUIRE_NONE};
 use gitio::Git;
@@ -26,8 +25,8 @@ fn worker_git() -> (Git, PathBuf) {
 fn rit_remote_push_worker() {
     let (git, common) = worker_git();
     let answer = crate::support::with_op_log(&git, &common, |log| log.with_lock(&LockName::Land, "rit3-killed-worker", || {
-        crate::support::with_op_log(&git, &common, |log| log.recover()).unwrap();
-        with_land_log(&git, |log| land::publish_with_push_judged_recorded(&git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)))
+        log.recover().unwrap();
+        land::publish_with_push_judged_recorded(&git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))
     }));
     panic!("the selected push boundary must kill this worker before publish returns: {answer:?}");
 }
@@ -37,8 +36,8 @@ fn rit_remote_push_worker() {
 fn rit_publish_worker() {
     let (git, common) = worker_git();
     let answer = crate::support::with_op_log(&git, &common, |log| log.with_lock(&LockName::Land, "rit3-publish-worker", || {
-        crate::support::with_op_log(&git, &common, |log| log.recover()).unwrap();
-        Ok::<_, wuji_types::OplogError>(with_land_log(&git, |log| land::publish_with_push_judged_recorded(&git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))))
+        log.recover().unwrap();
+        Ok::<_, wuji_types::OplogError>(land::publish_with_push_judged_recorded(&git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)))
     })).unwrap();
     println!("\n{ANSWER}{answer:?}");
 }
@@ -48,8 +47,8 @@ fn rit_publish_worker() {
 fn rit_recover_worker() {
     let (git, common) = worker_git();
     crate::support::with_op_log(&git, &common, |log| log.with_lock(&LockName::Land, "rit3-recover-worker", || {
-        assert_eq!(crate::support::with_op_log(&git, &common, |log| log.recover()).unwrap(), vec![]);
-        assert_eq!(crate::support::with_op_log(&git, &common, |log| log.recover()).unwrap(), vec![]);
+        assert_eq!(log.recover().unwrap(), vec![]);
+        assert_eq!(log.recover().unwrap(), vec![]);
         Ok::<_, wuji_types::OplogError>(())
     })).unwrap();
 }

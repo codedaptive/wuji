@@ -1,5 +1,5 @@
 // codechi:test zut
-use super::then_moved;
+use super::then_moved::then_moved;
 
 #[test]
 fn then_moved_cases() {
