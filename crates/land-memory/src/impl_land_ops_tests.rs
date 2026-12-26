@@ -8,10 +8,10 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use wuji_api::LandOps;
 use wuji_types::{
-    Backup, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectAnswer, BisectNotFound, BisectReport,
+    Backup, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectAnswer, BisectNotFound, BisectReport, BranchPush,
     CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceGap, EvidenceStage, GuardChainState,
     GuardFile, GuardHook, GuardRemoved, GuardState, HookState, HotfixJudged, Promoted, PublishJudged,
-    Receipts, RecordEvidenceAnswer, RefFacts, RereviewAnswer, ResolvedLandAnswer, Restored, SquashAnswer, SquashPart,
+    PushPlan, Receipts, RecordEvidenceAnswer, RefFacts, RereviewAnswer, ResolvedLandAnswer, Restored, SquashAnswer, SquashPart,
     SquashPartAnswer, SquashRequestAnswer, TestCommand, WithdrawAnswer, WouldMerge, WouldMergeWith, ZoneMove,
     ZoneResolved,
 };
@@ -114,6 +114,9 @@ fn evidence_and_recovery(land: &LandMemory) {
     assert_eq!(land.backup(&refs, "a").unwrap(), backup, "backup");
     let same = Restored::Same { refname: "refs/heads/zone".into() };
     assert_eq!(land.restore_backup(&refs, "h", "a").unwrap(), vec![same], "restore_backup");
+    let plan = PushPlan { kind: "push".into(), refname: "refs/heads/feature".into(), tip: one.clone(), kept: None };
+    let ahead = BranchPush::RemoteAhead { remote_id: oid("b") };
+    assert_eq!(land.push_branch("origin", plan, "ann"), ahead, "push_branch");
     assert_eq!(land.promote(&refs, &[], "b", "c", "a").unwrap(), Promoted::Held { to: oid("8") }, "promote");
     let rereview = RereviewAnswer { text: "same".into(), same_patch: true };
     assert_eq!(land.answer_rereview(&one, &one).unwrap(), rereview, "answer_rereview");
@@ -195,6 +198,7 @@ fn no_answer_left_panics_naming_the_method() {
         "LandMemory: no answer set for culprit_resolution",
         "LandMemory: no answer set for backup",
         "LandMemory: no answer set for restore_backup",
+        "LandMemory: no answer set for push_branch",
         "LandMemory: no answer set for promote",
         "LandMemory: no answer set for answer_rereview",
         "LandMemory: no answer set for withdraw",

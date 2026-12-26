@@ -6,7 +6,7 @@ use crate::LandCall::{self, *};
 use crate::LandMemory;
 use std::time::Duration;
 use wuji_api::LandOps;
-use wuji_types::{EvidenceFile, EvidenceStage, GuardHook, HotfixRule, SquashPart, TestCommand};
+use wuji_types::{EvidenceFile, EvidenceStage, GuardHook, HotfixRule, PushPlan, SquashPart, TestCommand};
 
 fn squash_rows() -> Vec<(&'static str, LandCall)> {
     vec![
@@ -104,6 +104,11 @@ fn evidence_rows() -> Vec<(&'static str, LandCall)> {
         ("culprit_resolution", CulpritResolution { commit: oid("3") }),
         ("backup", Backup { refs: refs(), actor: "ann".into() }),
         ("restore_backup", RestoreBackup { refs: refs(), host: "omega".into(), actor: "ann".into() }),
+        ("push_branch", PushBranch {
+            remote: "origin".into(),
+            plan: PushPlan { kind: "push".into(), refname: "refs/heads/feature".into(), tip: oid("6"), kept: None },
+            actor: "ann".into(),
+        }),
         ("promote", Promote {
             refs: refs(), protected: vec!["stable".into()], branch: "release".into(), commit: "HEAD".into(),
             actor: "ann".into(),
@@ -127,8 +132,8 @@ fn calls() {
     let _ = land.record_evidence("Bad Name", &oid("6"), "ann", "passed", None);
     let rows = [squash_rows(), publish_rows(), guard_rows(), evidence_rows()].concat();
     let calls = land.calls();
-    assert_eq!(rows.len(), 42);
-    assert_eq!(calls.len(), 42);
+    assert_eq!(rows.len(), 43);
+    assert_eq!(calls.len(), 43);
     for ((label, expected), call) in rows.into_iter().zip(calls) {
         assert_eq!(call, expected, "{label}");
     }
