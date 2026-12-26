@@ -477,6 +477,7 @@
 ## GitRepo::git_dir
 
 - At the repository root the absolute Git directory is the shared store — wuji-api contract::repo::git_dir_of_the_top_is_the_common_dir
+- Holding a FileSystem, refuse a missing folder or a file under a worktree with "no folder at"; holding none, answer as for an existing subfolder — src/store_git_dir_tests.rs::git_dir, wuji-api contract::repo::git_dir_of_a_missing_folder_is_no_folder
 - A linked worktree answers its admin directory — src/store_git_dir_tests.rs::git_dir, wuji-api contract::folder::git_dir_of_a_linked_worktree_is_its_admin_dir
 - A subfolder answers with its nearest worktree's Git directory — src/store_git_dir_tests.rs::git_dir
 - Refuse a folder outside every worktree: code 128 "fatal: not a git repository" for an existing folder, "no folder at" for a missing one — src/store_git_dir_tests.rs::git_dir, wuji-api contract::repo::git_dir_of_a_missing_folder_is_no_folder
