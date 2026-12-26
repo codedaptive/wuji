@@ -775,6 +775,18 @@ torn down are separate questions. Only the second removes anything, and only on 
   5. the op closes;
   6. once the verb holds no lock, the files of each folder it set aside are deleted (below).
 
+  - **A remove git leaves part done** (ADR 0181). git's worktree remove can fail after it has
+    deleted the folder's admin dir, on a file it cannot unlink (one in use, or one it may not delete). The lock file
+    is written back only into an admin dir that still holds its `gitdir` file. folders never creates the admin dir:
+    one made to hold `locked` alone hides the folder from git's list and from every Wuji verb. When git's remove
+    fails and the admin dir is gone, the step's error is `FolderError::PartlyRemoved { path, left }`. `path` is the
+    folder's path as it stands, and `left` holds the entries git left directly under it, `.git` among them, sorted.
+    The op closes step-refused, so no ref moves: the branch and its snapshot ref stand, and a joined branch with no
+    worktree goes in a later sweep as before. cli answers exit 5, outcome `failed`, the line `<path> was partly
+    removed: git removed its worktree entry but could not delete <left, comma-joined>`. The owner is `whoever holds
+    files in <path> open, or may delete them`, and the next is `delete <path> by hand (git no longer lists it as a
+    worktree), then ccwuji sweep`.
+
   Steps 2 and 3 are the step of oplog's `apply_protected_with_step` (SPEC-oplog WO-oplog-1). A repeat finishes a
   kill at any point: the folder is then found gone, with evidence, or its entry is already removed, and its joined
   branch, now with no worktree, goes in the next sweep as before.
