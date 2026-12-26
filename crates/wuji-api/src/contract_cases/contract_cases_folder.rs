@@ -28,6 +28,7 @@ macro_rules! contract_cases_folder {
             worktree_list_marks_a_gone_folder_prunable($gone),
             #[cfg(unix)] worktree_list_judges_prunable_through_links($gone, $link),
             worktree_remove_of_a_gone_folder_drops_its_entry($gone),
+            worktree_remove_of_an_unregistered_folder_is_refused,
             git_dir_of_a_linked_worktree_is_its_admin_dir, linked_toplevel_is_its_own_folder,
             maintenance_succeeds,
             conflicted_index_is_reported_and_refused($unmerge),
