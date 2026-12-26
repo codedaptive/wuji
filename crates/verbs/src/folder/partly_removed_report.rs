@@ -5,13 +5,7 @@ use wuji_types::FolderError;
 use crate::report::{ExitCode, Report};
 
 pub fn partly_removed_report(verb: &str, error: &FolderError, path: &Path) -> Report {
-    let first = match error {
-        FolderError::PartlyRemoved { left, .. } if left.is_empty() => format!(
-            "{} was partly removed: git removed its worktree entry, and what it left there could not be listed",
-            path.display()
-        ),
-        _ => error.to_string(),
-    };
+    let first = error.to_string();
     Report {
         verb: verb.to_string(),
         exit: ExitCode::Failure,
