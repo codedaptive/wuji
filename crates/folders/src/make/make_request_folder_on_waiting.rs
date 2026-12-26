@@ -1,12 +1,11 @@
 use wuji_api::{GitFolder, GitRefs, GitRepo, LogOps};
-use wuji_types::{FolderError, FolderKind, FolderRecord, LockWait, Oid, RecordedBase, request_branch, sparse_paths, zone_branch};
+use wuji_types::{FolderError, FolderKind, FolderRecord, LockWait, Oid, RecordedBase, check_partner, request_branch, sparse_paths, zone_branch};
 
 use super::make_or_refill::make_or_refill;
 use super::other_base_refusal::other_base_refusal;
 use super::read_record_and_partners::read_record_and_partners;
 use super::with_folders_lock::with_folders_lock;
 use super::{checkout_made, existing_folder, repeat_decision, FolderSetup, Repeat};
-use crate::plan::check_partner;
 
 pub fn make_request_folder_on_waiting<G: GitRepo + GitRefs + GitFolder + ?Sized, L: LogOps>(
     setup: &FolderSetup<'_, G>,

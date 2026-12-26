@@ -6,7 +6,6 @@ mod check;
 mod clone_tree;
 mod copy_build_dir;
 mod create_dir_all;
-mod denied;
 mod directories;
 mod entry;
 mod executable;

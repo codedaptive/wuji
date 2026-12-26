@@ -1,8 +1,8 @@
-use crate::{denied::DENIED, state::State, Node};
+use crate::{state::State, Node};
 use std::path::Path;
 use wuji_types::{
     ancestor_refusal, build_dir_outcome, clone_folder_not_opened, clone_holder_not_made, clonefile_refused,
-    BuildDirClone,
+    BuildDirClone, DENIED,
 };
 
 pub(crate) fn copy_build_dir(state: &mut State, parent: &Path, folder: &Path, dir: &str) -> BuildDirClone {

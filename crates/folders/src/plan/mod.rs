@@ -1,5 +1,4 @@
 mod branch_op;
-mod check_partner;
 mod cone_folders;
 mod dropped_ref;
 mod dropped_ref_prefix;
@@ -13,8 +12,6 @@ mod zone_sparse_paths;
 
 #[cfg(test)]
 mod branch_op_tests;
-#[cfg(test)]
-mod check_partner_tests;
 #[cfg(test)]
 mod cone_folders_tests;
 #[cfg(test)]
@@ -31,7 +28,6 @@ mod kept_ref_tests;
 mod zone_sparse_paths_tests;
 
 pub(crate) use branch_op::branch_op;
-pub(crate) use check_partner::check_partner;
 pub(crate) use cone_folders::cone_folders;
 pub(crate) use dropped_ref::dropped_ref;
 pub(crate) use dropped_ref_prefix::DROPPED_REF_PREFIX;

@@ -2,7 +2,7 @@
 use crate::{Memory, Method};
 use std::{io::{self, ErrorKind}, path::{Path, PathBuf}};
 use wuji_api::FileSystem;
-use wuji_types::TreeSize;
+use wuji_types::{TreeSize, DENIED};
 
 #[test]
 fn measure_tree_refuses_a_path_beneath_a_marked_folder() {
@@ -12,8 +12,8 @@ fn measure_tree_refuses_a_path_beneath_a_marked_folder() {
     m.refuse_listing("/m");
     let mut failed = Vec::new();
     for (path, expected) in [
-        ("/m/x", "/m/x: Permission denied (os error 13)"),
-        ("/l/x", "/l/x: Permission denied (os error 13)"),
+        ("/m/x", format!("/m/x: {DENIED}")),
+        ("/l/x", format!("/l/x: {DENIED}")),
     ] {
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let error = m.measure_tree(Path::new(path), &[]).unwrap_err();

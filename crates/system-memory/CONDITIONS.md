@@ -57,8 +57,8 @@
 
 - Create a directory that entry reports as Folder — tests/contract.rs::file_system::entry_tells_a_file_a_folder_and_a_link_apart
 - Return NotADirectory when a file blocks the path — src/create_dir_all_tests.rs::create_dir_all_blocked
-- Refuse a new path under a marked folder with PermissionDenied, with nothing made; the marked folder itself answers Ok — src/create_dir_all_tests.rs::create_dir_all_refuses_new_path_under_marked_folder
-- Refuse with PermissionDenied when a folder above the path is marked, whether the path exists or not, and leave the tree unchanged; the marked folder itself answers Ok — src/create_dir_all_tests.rs::create_dir_all_refuses_an_existing_child_under_a_marked_folder
+- Refuse a new path under a marked folder with PermissionDenied, with nothing made, whether the folder between them is missing or an existing unmarked child; the marked folder itself answers Ok — src/create_dir_all_tests.rs::create_dir_all_refuses_new_path_under_marked_folder["new path beneath the mark"], ["missing beneath unmarked child"]
+- Refuse an existing path under a marked folder with PermissionDenied, tree unchanged — src/create_dir_all_tests.rs::create_dir_all_refuses_an_existing_child_under_a_marked_folder
 
 ## write_new
 
@@ -110,7 +110,7 @@
 - Refuse a clone into a marked folder root with Refused, why could not open <folder>: Permission denied (os error 13); nothing copied, and the tree unchanged — src/clone_tree_tests.rs::clone_tree_names_a_marked_folder_root
 - Answer Absent, with nothing copied, for a source whose parent or parent root is marked — src/clone_tree_tests.rs::clone_tree_answers_absent_for_a_source_under_a_marked_parent["marked source holder"], ["marked parent root"]
 - Answer the holder refusal, not Kept, for an existing target under a marked folder — src/clone_tree_tests.rs::clone_tree_does_not_keep_a_target_under_a_mark
-- Ignore a linked ancestor beneath a marked folder in the parent root and answer Absent, tree unchanged — src/clone_tree_tests.rs::clone_tree_answers_absent_for_a_linked_ancestor_under_a_marked_parent
+- Ignore a linked ancestor beneath a marked folder in the parent root, or directly beneath the marked parent root itself, and answer Absent, tree unchanged — src/clone_tree_tests.rs::clone_tree_answers_absent_for_a_linked_ancestor_under_a_marked_parent["marked folder under the parent root"], ["marked parent root"]
 - Ignore a linked ancestor beneath a marked folder root and refuse with could not open <folder>: Permission denied (os error 13); nothing copied, tree unchanged — src/clone_tree_tests.rs::clone_tree_names_a_marked_folder_root_past_a_link_beneath_it
 
 ## measure_tree
@@ -265,7 +265,3 @@
 ## first_marked
 
 - Answer the outermost marked folder above a path, or None when no folder above it is marked — src/first_marked_tests.rs::first_marked_finds_the_outermost_marked_folder
-
-## denied
-
-- Answer every marked-folder denial with the fixed macOS text Permission denied (os error 13) on every host, never the host's decoding of error 13 — src/clone_tree_tests.rs::clone_tree_refuses_marked_source, src/set_mtime_tests.rs::set_mtime_panics_beneath_a_marked_folder

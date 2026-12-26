@@ -12,6 +12,8 @@ use wuji_api::FileSystem;
 #[cfg(any(target_os = "macos", windows))]
 use wuji_types::BuildDirClone;
 use wuji_types::BuildDirClone::Refused;
+#[cfg(target_os = "macos")]
+use wuji_types::DENIED;
 
 fn write(root: &Path, rel: &str, bytes: &[u8]) {
     let path = root.join(rel);
@@ -178,7 +180,7 @@ fn clone_tree_refuses_a_folder_root_it_cannot_open() {
         actual,
         Refused {
             dir: "target".into(),
-            why: format!("could not open {}: Permission denied (os error 13); nothing copied", folder.display()),
+            why: format!("could not open {}: {DENIED}; nothing copied", folder.display()),
         },
     );
     assert_eq!(fs::symlink_metadata(folder.join("target")).unwrap_err().kind(), std::io::ErrorKind::NotFound);
@@ -196,13 +198,13 @@ fn clone_tree_permission_outcomes() {
         ("parent can't be looked up", "build/out", true, 0o600,
             Some(BuildDirClone::Absent { dir: "build/out".into() })),
         ("seen but can't be opened", "target", true, 0o000,
-            Some(Refused { dir: "target".into(), why: "clonefile refused: Permission denied (os error 13)".into() })),
+            Some(Refused { dir: "target".into(), why: format!("clonefile refused: {DENIED}") })),
         ("search-only folder ancestor", "build/out", false, 0o300,
             Some(BuildDirClone::Shared { dir: "build/out".into() })),
         ("search-only parent ancestor", "build/out", true, 0o100,
             Some(BuildDirClone::Shared { dir: "build/out".into() })),
         ("folder ancestor without search", "build/out", false, 0o600,
-            Some(Refused { dir: "build/out".into(), why: "clonefile refused: Permission denied (os error 13)".into() })),
+            Some(Refused { dir: "build/out".into(), why: format!("clonefile refused: {DENIED}") })),
         ("deeper folder ancestor without search", "a/b/out", false, 0o600, None),
         ("unreadable file as the holder", "build/out", false, 0o000, None),
     ] {
@@ -223,7 +225,7 @@ fn clone_tree_permission_outcomes() {
             why: if case == "unreadable file as the holder" {
                 format!("could not make {}: File exists (os error 17); nothing copied", folder.join("build").display())
             } else {
-                format!("could not make {}: Permission denied (os error 13); nothing copied", folder.join("a/b").display())
+                format!("could not make {}: {DENIED}; nothing copied", folder.join("a/b").display())
             },
         });
         let guard = RestoreMode(changed.clone(), fs::metadata(&changed).unwrap().permissions());

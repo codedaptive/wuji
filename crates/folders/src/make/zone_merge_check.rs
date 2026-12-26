@@ -1,11 +1,7 @@
 use std::path::Path;
 
-use wuji_types::{FolderError, FolderKind, FolderRecord, PlanError, RecordedBase};
-use crate::plan::check_partner;
+use wuji_types::{FolderError, FolderKind, FolderRecord, PlanError, RecordedBase, check_partner};
 
-/// Refuses any record but a zone folder's as DifferentFolder at `folder`, carrying `existing`. With a `merge`,
-/// refuses as Plan a merge with no partners, a partner that names a request (a zone folder's merge holds zones
-/// only), and a partner whose zone name check_partner refuses. No merge (removing the key) passes on a zone record.
 pub(crate) fn zone_merge_check(
     folder: &Path,
     existing: &FolderRecord,

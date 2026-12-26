@@ -2,6 +2,7 @@
 use crate::{Memory, Node};
 use std::path::Path;
 use wuji_api::FileSystem;
+use wuji_types::DENIED;
 
 #[test]
 fn set_mtime_follows_links_to_the_named_node() {
@@ -32,12 +33,12 @@ fn set_mtime_follows_links_to_the_named_node() {
 }
 
 #[test]
-#[should_panic(expected = "set_mtime /m/f: Permission denied (os error 13)")]
 fn set_mtime_panics_beneath_a_marked_folder() {
     let m = Memory::new();
     m.write_whole(Path::new("/m/f"), b"file").unwrap();
     m.refuse_listing("/m");
-    m.set_mtime(Path::new("/m/f"), 5);
+    let panic = std::panic::catch_unwind(|| m.set_mtime(Path::new("/m/f"), 5)).unwrap_err();
+    assert_eq!(*panic.downcast::<String>().unwrap(), format!("set_mtime /m/f: {DENIED}"));
 }
 
 #[test]

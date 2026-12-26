@@ -1,5 +1,6 @@
-use crate::{denied::DENIED, Memory, Node};
+use crate::{Memory, Node};
 use std::path::Path;
+use wuji_types::DENIED;
 
 impl Memory {
     pub fn set_mtime(&self, path: &Path, secs: u64) {
