@@ -1,15 +1,6 @@
-//! The whole environment of every git and `ccwuji` child the drive runs, and of the guard hooks under them.
-
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
-/// PATH as given; HOME and USERPROFILE the throwaway root; TMPDIR, TMP and TEMP `tmp`, a throwaway folder outside
-/// the root, so what a child leaves there (ccvcslib's git-slots folder) never lands in the root beside the
-/// repositories; no global or system git config (a global core.hooksPath would otherwise leak in) and no system
-/// gitattributes; C locale and no terminal prompts, so output is plain.
-/// The author and committer come from each repository's own config (world_new writes them), never from this
-/// environment.
-/// Nothing else: callers env_clear first, so nothing of the caller's environment reaches the child.
 pub fn world_env(root: &Path, tmp: &Path, path: &OsStr) -> Vec<(OsString, OsString)> {
     let fixed = [
         ("GIT_CONFIG_GLOBAL", "/dev/null"),
@@ -27,5 +18,7 @@ pub fn world_env(root: &Path, tmp: &Path, path: &OsStr) -> Vec<(OsString, OsStri
         (OsString::from("TEMP"), tmp.as_os_str().to_os_string()),
     ];
     env.extend(fixed.iter().map(|(key, value)| (OsString::from(key), OsString::from(value))));
+    #[cfg(windows)]
+    env.extend(std::env::var_os("SystemRoot").map(|value| (OsString::from("SystemRoot"), value)));
     env
 }
