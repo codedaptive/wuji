@@ -40,6 +40,7 @@ pub fn save_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<Request
         target,
         request_ref: format!("refs/heads/{branch}"),
         lock,
+        own_lock: None,
         key: op_key(context.args.key.as_deref(), verb, &folder.toplevel, &[]),
     })
 }

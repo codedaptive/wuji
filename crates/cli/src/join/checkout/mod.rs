@@ -11,13 +11,11 @@ mod follow_parent;
 mod not_followed_line;
 mod parent_checked_out_report;
 mod parent_follower;
-mod parent_follower_lock;
 mod parent_followers;
 mod parent_unsaved_report;
 mod read_checkout_join_facts;
 mod refuse_unsaved_followers;
 mod run_checkout_join;
-mod with_followers_locked;
 
 #[cfg(test)]
 mod checkout_answer_part_tests;
@@ -36,8 +34,6 @@ mod not_followed_line_tests;
 #[cfg(test)]
 mod parent_checked_out_report_tests;
 #[cfg(test)]
-mod parent_follower_lock_tests;
-#[cfg(test)]
 mod parent_unsaved_report_tests;
 
 pub(crate) use checkout_answer_part::checkout_answer_part;
@@ -55,9 +51,7 @@ use follow_parent::follow_parent;
 use not_followed_line::not_followed_line;
 use parent_checked_out_report::parent_checked_out_report;
 use parent_follower::ParentFollower;
-use parent_follower_lock::parent_follower_lock;
 use parent_followers::parent_followers;
 use parent_unsaved_report::parent_unsaved_report;
 use read_checkout_join_facts::read_checkout_join_facts;
 use refuse_unsaved_followers::refuse_unsaved_followers;
-use with_followers_locked::with_followers_locked;

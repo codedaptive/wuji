@@ -154,6 +154,8 @@ mod check_need_paths_tests;
 #[cfg(test)]
 mod checkout_record_tests;
 #[cfg(test)]
+mod content_on_tests;
+#[cfg(test)]
 mod folder_error_display_tests;
 #[cfg(test)]
 mod folder_error_source_tests;

@@ -937,7 +937,7 @@
 
 ## LandOps::push_branch
 
-- No case: one call of land's push_branch, proved by land's ZIT
+- No case: one call of land's push_branch, proved by land tests/push_branch_zit/push_cases.rs and tests/push_branch_zit/checkpoint_cases.rs; land-memory's answer is proved by src/impl_land_ops_tests.rs::answered_from_what_the_test_set
 
 ## read_ref_value
 

@@ -58,6 +58,7 @@ mod release_paused_report;
 mod release_report;
 mod remake_stopped_report;
 mod removal_refused_report;
+mod remove_origin;
 mod remove_saved_state;
 mod remove_target;
 mod request_dropped_report;
@@ -199,6 +200,8 @@ mod remake_stopped_report_tests;
 #[cfg(test)]
 mod removal_refused_report_tests;
 #[cfg(test)]
+mod remove_origin_tests;
+#[cfg(test)]
 mod request_dropped_report_tests;
 #[cfg(test)]
 mod request_folder_paths_tests;
@@ -293,6 +296,7 @@ pub(crate) use release_paused_report::release_paused_report;
 pub(crate) use release_report::release_report;
 pub(crate) use remake_stopped_report::remake_stopped_report;
 pub(crate) use removal_refused_report::removal_refused_report;
+pub(crate) use remove_origin::remove_origin;
 pub(crate) use remove_saved_state::remove_saved_state;
 pub(crate) use remove_target::remove_target;
 pub(crate) use request_dropped_report::request_dropped_report;

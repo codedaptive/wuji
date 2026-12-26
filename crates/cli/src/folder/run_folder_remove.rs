@@ -8,14 +8,14 @@ use verbs::opkey::op_key;
 use verbs::report::{failure_report, ExitCode, Holder, Report, OWN_NOT_A_FOLDER_NEXT};
 use wuji_api::GitRepo;
 use wuji_system::System;
-use wuji_types::{FolderError, ListedRecord, LockName, Presence};
+use wuji_types::{FolderError, LockName, Presence};
 
 use super::{
     folder_error_owner, folder_error_report, folder_removed_report, gone_unsaved_report, listed_snapshot_target,
-    record_name, removal_refused_report, remove_saved_state, remove_target, run_folder_remove_drop,
+    record_name, removal_refused_report, remove_origin, remove_saved_state, remove_target, run_folder_remove_drop,
     run_folder_remove_force, set_aside_locked,
 };
-use crate::lock::{folder_wait, join_lock_of, wait_notice};
+use crate::lock::{folder_wait, join_lock_of, own_lock_of, wait_notice};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
@@ -53,23 +53,15 @@ pub fn run_folder_remove(
         if drop {
             return run_folder_remove_drop(context, config, &git, log, entry, &record, presence);
         }
-        let origin = match &record {
-            ListedRecord::Checkout(checkout) => checkout.parent.clone(),
-            ListedRecord::Folder(_) => match config.require_origin_branch(VERB) {
-                Ok(branch) => format!("refs/heads/{branch}"),
-                Err(refusal) => return refusal,
-            },
-        };
+        let origin = remove_origin(&record, config);
         let present = presence == Presence::Present;
         let folder = entry.path;
         let settings = snapshot_settings_for(config);
         let actor = &context.actor;
         let key = op_key(context.args.key.as_deref(), "folder-remove", &folder, &[]);
-        let lock = match join_lock_of(VERB, &record) {
-            Ok(lock) => lock,
-            Err(refusal) => return refusal,
-        };
-        set_aside_locked(log, &lock, &key, context.join_wait(), VERB, false, || {
+        let join = join_lock_of(&record);
+        let own = own_lock_of(&record);
+        set_aside_locked(log, (&join, own.as_ref()), &key, context.join_wait(), VERB, false, || {
             let target = listed_snapshot_target(&record, actor);
             let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), present, &settings)?;
             let wait = context.folders_wait;
@@ -92,7 +84,7 @@ pub fn run_folder_remove(
                             &refused,
                             Some(settings.cap_bytes),
                             receipts.0,
-                            &origin,
+                            origin.as_deref(),
                             actor,
                             folder_wait(wait),
                         )

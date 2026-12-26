@@ -42,7 +42,7 @@ pub fn run_folder_drop(context: &ShellContext, config: &Config, cwd: &Path) -> R
     let key = op_key(context.args.key.as_deref(), "folder-drop", &folder.toplevel, &[]);
     let lock = LockName::Join(zone.clone());
     with_op_log(&git, &folder.common, |log| {
-        set_aside_locked(log, &lock, &key, context.join_wait(), VERB, true, || {
+        set_aside_locked(log, (&lock, None), &key, context.join_wait(), VERB, true, || {
             let wait = context.folders_wait;
             let remade = remake_orphans(&git, log, &System, zone, request, actor, folder_wait(wait))
                 .map_err(|stopped| remake_stopped_report("drop", stopped))?;

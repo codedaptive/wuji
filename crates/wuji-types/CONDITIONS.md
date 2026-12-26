@@ -491,6 +491,13 @@
 - Reject empty and longer names — src/locks/zone_is_valid_tests.rs::zone_is_valid_accepts_exactly_100_bytes[&"a".repeat(101)]
 - Reject leading dots, separators, controls, spaces and non-ASCII — src/locks/zone_is_valid_tests.rs::zone_is_valid_accepts_exactly_100_bytes[".x"]
 
+## branch_lock_key
+
+- Keep a name already meeting the zone rule as its own key — src/locks/branch_lock_key_tests.rs::branch_lock_key_maps_each_byte_and_cuts_to_100["main"]
+- Replace each byte outside ASCII letters, digits, hyphens, underscores and dots with an underscore, so a/b and a_b share a key — src/locks/branch_lock_key_tests.rs::branch_lock_key_maps_each_byte_and_cuts_to_100["a/b"]
+- Replace each byte of a multi-byte character, so é gives two underscores — src/locks/branch_lock_key_tests.rs::branch_lock_key_maps_each_byte_and_cuts_to_100["é"]
+- Cut the key to 100 bytes — src/locks/branch_lock_key_tests.rs::branch_lock_key_maps_each_byte_and_cuts_to_100[&long_name]
+
 ## ChangeId::parse
 
 - Preserve exactly 32 letters k through z — src/change_id/change_id_parse_tests.rs::accepts_32_letters_k_to_z_keeping_text
@@ -1166,6 +1173,10 @@
 - Hold the branch, parent, base, paths and actor it was made with, through a clone — src/folders/checkout_record_tests.rs::checkout_record_holds_branch_parent_base_paths_and_actor
 - Compare equal only when branch, parent, base, paths and actor all match — src/folders/checkout_record_tests.rs::checkout_record_is_equal_only_when_every_field_is
 
+## ContentOn
+
+- Parent differs from Zone and Origin — src/folders/content_on_tests.rs::content_on_parent_differs_from_zone_and_origin
+
 ## ListedRecord
 
 - Hold a folder record or a checkout record with every field it was made with — src/folders/listed_record_tests.rs::listed_record_holds_a_folder_or_a_checkout_record
@@ -1214,6 +1225,7 @@
 - List files refused by the snapshot cap and its byte limit — src/folders/not_removed_unsaved_text_tests.rs::not_removed_unsaved_names_the_refused_files_and_the_cap
 - Omit an unknown byte limit while naming refused files — src/folders/not_removed_unsaved_text_tests.rs::not_removed_unsaved_with_no_cap_leaves_the_cap_out
 - Name both unjoined branches and advise joining before removal — src/folders/folder_error_display_tests.rs::not_joined_names_both_branches_and_the_next_step
+- Name a checkout's branch, its path and its parent and say its changes are not on the parent — src/folders/folder_error_display_tests.rs::not_on_parent_names_the_branch_the_path_and_the_parent
 - Identify the zone and explain that removal takes requests only — src/folders/folder_error_display_tests.rs::zone_folder_names_the_zone
 - Name a moved ref and its commit and advise retrying deletion — src/folders/folder_error_display_tests.rs::ref_moved_names_the_ref_and_where_it_is
 - Show no commit for a moved ref now absent — src/folders/folder_error_display_tests.rs::ref_moved_with_no_commit_says_so

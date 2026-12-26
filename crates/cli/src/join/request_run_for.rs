@@ -41,6 +41,7 @@ pub fn request_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<Requ
         target: SnapshotTarget::Request { zone, request, attempt: None, actor },
         request_ref: format!("refs/heads/{branch}"),
         lock,
+        own_lock: None,
         key: op_key(args.key.as_deref(), verb, &folder.toplevel, &[]),
     })
 }
