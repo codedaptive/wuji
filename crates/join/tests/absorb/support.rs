@@ -6,6 +6,8 @@ use wuji_api::{GitObjects, GitRefs};
 pub const ZONE: &str = "zit-zone";
 pub const ZONE_REF: &str = "refs/heads/zone/zit-zone";
 pub const REQUEST_REF: &str = "refs/heads/request/zit";
+pub const PARENT_REF: &str = "refs/heads/topic";
+pub const BRANCH_REF: &str = "refs/heads/topic-fix";
 pub const ACTOR: &str = "absorb-caller";
 pub const PATH: &str = "story";
 
@@ -45,5 +47,10 @@ impl Fixture {
     pub fn absorb(&self, log: &LogMemory<'_, GitMemory>, base: &Oid, tree: &Oid, paths: &[&str]) -> Result<AbsorbAnswer, JoinRunError> {
         let paths: Vec<String> = paths.iter().map(|path| path.to_string()).collect();
         join::absorb(&self.git, log, ZONE, REQUEST_REF, base, tree, &paths, ACTOR)
+    }
+
+    pub fn absorb_checkout(&self, log: &LogMemory<'_, GitMemory>, base: &Oid, tree: &Oid, paths: &[&str]) -> Result<AbsorbAnswer, JoinRunError> {
+        let paths: Vec<String> = paths.iter().map(|path| path.to_string()).collect();
+        join::absorb_checkout(&self.git, log, PARENT_REF, BRANCH_REF, base, tree, &paths, ACTOR)
     }
 }

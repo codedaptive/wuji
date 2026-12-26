@@ -2,6 +2,8 @@ mod lines;
 
 mod absorb;
 mod absorb_check;
+mod absorb_checkout;
+mod absorb_held;
 mod absorb_op;
 mod absorb_plan;
 mod absorb_rewrite;
@@ -19,8 +21,10 @@ mod rewrite_round;
 mod text_why;
 
 pub use absorb::absorb;
+pub use absorb_checkout::absorb_checkout;
 
 pub(crate) use absorb_check::absorb_check;
+pub(crate) use absorb_held::absorb_held;
 pub(crate) use absorb_op::absorb_op;
 pub(crate) use absorb_plan::absorb_plan;
 pub(crate) use absorb_rewrite::absorb_rewrite;
@@ -40,6 +44,9 @@ pub(crate) use text_why::text_why;
 #[cfg(test)]
 #[path = "absorb_tests.rs"]
 mod absorb_tests;
+#[cfg(test)]
+#[path = "absorb_checkout_tests.rs"]
+mod absorb_checkout_tests;
 #[cfg(test)]
 #[path = "absorb_op_tests.rs"]
 mod absorb_op_tests;

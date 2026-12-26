@@ -117,6 +117,7 @@ mod zone_joined;
 mod zone_request_op;
 
 pub use absorbing::absorb;
+pub use absorbing::absorb_checkout;
 pub use check_restore_join_state::check_restore_join_state;
 pub use continue_line::continue_line;
 pub use has_nothing_of_its_own::has_nothing_of_its_own;
