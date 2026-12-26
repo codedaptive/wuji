@@ -113,8 +113,10 @@ fn restart_refuses_a_zone_whose_folder_is_gone() {
     let paths = zone_paths();
     let request = restart_of(&start, &paths, None);
     let result = restart_zone_waiting(f.git, folder_log!(f), &*f.files, &request, FOLDERS_WAIT);
-    let expected = format!("{} is gone", folder.display());
-    assert!(matches!(&result, Err(FolderError::Plan(e)) if e.reason == expected), "{result:?}");
+    assert!(matches!(&result, Err(FolderError::Git(e)) if e.is_no_folder() == Some(folder.as_path())), "{result:?}");
+    assert_eq!(f.git.read_ref("refs/heads/zone/red").unwrap(), Some(f.head.clone()));
+    assert!(f.git.list_refs("refs/wuji/dropped/zone/red/").unwrap().is_empty());
+    assert_eq!(done_restarts(&f), 0);
 }
 
 #[test]
