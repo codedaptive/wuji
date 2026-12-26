@@ -28,6 +28,8 @@ mod save_push_plan_tests;
 #[cfg(test)]
 mod save_push_report_tests;
 #[cfg(test)]
+mod save_step_part_tests;
+#[cfg(test)]
 mod stopped_report_tests;
 #[cfg(test)]
 mod unsaved_paths_tests;

@@ -62,7 +62,7 @@ pub fn run_push(context: &ShellContext, cwd: &Path) -> Report {
                     outcome: "refused".into(),
                     lines: vec![format!("{branch} does not exist")],
                     owner: None,
-                    next: "ccwuji push <branch>".into(),
+                    next: "name a local branch: ccwuji push <branch>".into(),
                     fields: Vec::new(),
                 }),
                 Err(_) => Err(failure_report(VERB, &format!("git could not read {refname}"))),

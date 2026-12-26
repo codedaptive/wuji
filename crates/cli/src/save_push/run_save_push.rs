@@ -62,8 +62,11 @@ pub fn run_save_push(context: &ShellContext) -> Report {
         };
         let verb = PushVerb::SavePush { holder: Holder::of(&run.target) };
         let pushed = push_answer_for(&answer, remote, &run.request_ref, &push_run.tip, verb);
-        let done_next =
-            if pushed.exit == ExitCode::Done { next_as_status(context, &run, VERB) } else { String::new() };
+        let done_next = match (pushed.exit, &run.target) {
+            (ExitCode::Done, SnapshotTarget::Checkout { .. }) => "nothing to do".to_string(),
+            (ExitCode::Done, SnapshotTarget::Request { .. }) => next_as_status(context, &run, VERB),
+            _ => String::new(),
+        };
         save_push_report(&pushed, &push_run, &done_next)
     })
 }

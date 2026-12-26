@@ -1,7 +1,7 @@
 use verbs::report::OutValue;
 
 use crate::join::{finished_move_part, PendingMove};
-use crate::save::{checkout_save_report, save_report, SavedLocal};
+use crate::save::{checkout_finished_move_line, checkout_save_report, save_report, SavedLocal};
 
 const SAVE_FIELDS: [&str; 6] = ["finished_move_from", "finished_move_to", "written", "change_id", "refused", "cap"];
 
@@ -22,6 +22,12 @@ pub fn save_step_part(
                 SAVE_FIELDS.iter().filter_map(|name| saved.fields.iter().find(|(key, _)| key == name).cloned()).collect();
             (saved.lines, kept)
         }
-        None => (finished_move_part(finished).0, Vec::new()),
+        None => {
+            let lines = match checkout {
+                Some(branch) => finished.map(|left| checkout_finished_move_line(branch, left)).into_iter().collect(),
+                None => finished_move_part(finished).0,
+            };
+            (lines, Vec::new())
+        }
     }
 }
