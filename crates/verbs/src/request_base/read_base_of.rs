@@ -11,12 +11,14 @@ pub fn read_base_of<F: FoldersOps + ?Sized>(
     folder: &FolderContext,
 ) -> Result<RecordedBase, BaseReadError> {
     match &folder.record {
-        ListedRecord::Folder(_) => read_request_base(folders, folder),
-        ListedRecord::Checkout(_) => match folders.read_checkout_record(&folder.git_dir) {
-            Ok(Some(record)) => Ok(RecordedBase { base: record.base, partners: Vec::new() }),
-            Ok(None) => Err(format!("the checkout record of {} is missing", folder.toplevel.display())),
-            Err(error) => Err(folder_error_why(&error).join("; ")),
-        },
+        ListedRecord::Folder(_) => read_request_base(folders, fs, folder),
+        ListedRecord::Checkout(_) => folders
+            .read_checkout_record(&folder.git_dir)
+            .map_err(|error| folder_error_why(&error).join("; "))
+            .and_then(|record| {
+                record.ok_or_else(|| format!("the checkout record of {} is missing", folder.toplevel.display()))
+            })
+            .map(|record| RecordedBase { base: record.base, partners: Vec::new() })
+            .map_err(|why| gone_or_failed(fs, &folder.toplevel, why)),
     }
-    .map_err(|why| gone_or_failed(fs, &folder.toplevel, why))
 }

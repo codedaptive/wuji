@@ -5,7 +5,7 @@ use verbs::report::{git_folder_gone, Report};
 use wuji_api::GitRepo;
 use wuji_types::{FolderError, FolderRecord, ListedRecord};
 
-use super::folder_error_report;
+use verbs::folder::folder_error_report;
 use crate::read_listed_record;
 
 pub fn read_folder_at(

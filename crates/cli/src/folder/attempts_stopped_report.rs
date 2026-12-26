@@ -2,7 +2,8 @@ use std::path::Path;
 
 use wuji_types::AttemptsStopped;
 
-use super::{folder_error_report, with_checkout_lines};
+use super::with_checkout_lines;
+use verbs::folder::folder_error_report;
 use verbs::lock::folder_lock_fault_line;
 use verbs::report::{failure_report, rescoped_lines, OutValue, Report};
 

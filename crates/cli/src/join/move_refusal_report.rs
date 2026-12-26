@@ -1,7 +1,6 @@
 use wuji_types::{FolderError, OplogError};
 
-use crate::folder::{folder_error_fields, folder_error_owner, folder_refusal};
-use verbs::folder::{folder_error_why, folder_error_why_for};
+use verbs::folder::{folder_error_fields, folder_error_owner, folder_error_why, folder_error_why_for, folder_refusal};
 use verbs::lock::scoped_lock_report;
 use verbs::report::{failure_report, with_moved_first, ExitCode, Holder, Report};
 
@@ -53,7 +52,7 @@ pub fn move_refusal_report(
     Report {
         verb: VERB.to_string(),
         exit: ExitCode::Refused,
-        outcome: crate::folder::folder_refusal_outcome(error).to_string(),
+        outcome: verbs::folder::folder_refusal_outcome(error).to_string(),
         lines,
         owner: Some(folder_error_owner(error, true, holder).unwrap_or_else(|| holder.folder_owner().to_string())),
         next,

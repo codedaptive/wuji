@@ -4,10 +4,8 @@ use snapshot::snapshot_folder;
 use verbs::config::with_receipts;
 use verbs::context::{branch_short_name, FolderContext};
 use verbs::lock::locked_two_act_waiting;
-use verbs::report::{
-    failure_report, folder_gone_report, snapshot_step_failure, with_moved_first, with_settled, Holder, Report,
-};
-use verbs::request_base::{read_base_of, recorded_base_of, BaseReadError};
+use verbs::report::{snapshot_step_failure, with_moved_first, with_settled, Holder, Report};
+use verbs::request_base::{base_read_report, read_base_of, recorded_base_of};
 use wuji_api::{GitRefs, JoinOps, LogOps};
 use wuji_system::System;
 use wuji_types::{CheckoutRecord, FolderError, JoinAnswer, Settled};
@@ -83,7 +81,8 @@ fn act<L: LogOps>(
         let done = format!("rebased: {branch} moved from {from} to {to}");
         let onto = base.as_ref().map(|resolved| recorded_base_of(&resolved.base));
         let line = onto.as_ref().map(|onto| rewritten_base_line(folder, &onto.base));
-        let written = rewrite_record_to(run, VERB, Ok(onto), Some(&done), moved).map_err(listed)?;
+        let before = with_moved_first(moved, Vec::new());
+        let written = rewrite_record_to(run, &System, VERB, Ok(onto), &before, Some(&done)).map_err(listed)?;
         rebase_lines.push(done.clone());
         rebase_lines.extend(line.filter(|_| written));
         move_folder_with_config(git, log, run.config, folder, from, to, folder_tree.as_ref(), branch, run.folders_wait)
@@ -103,12 +102,9 @@ fn act<L: LogOps>(
             })?;
     }
     let onto = read_base_of(&Folders::new(git, log, &System), &System, run.folder)
-        .map_err(|error| match error {
-            BaseReadError::Gone => {
-                let gone = folder_gone_report(VERB, folder, with_moved_first(moved, rebase_lines));
-                with_settled(gone, &settled, parent)
-            }
-            BaseReadError::Failed(why) => failure_report(VERB, &why),
+        .map_err(|error| {
+            let earlier = with_moved_first(moved, rebase_lines);
+            with_settled(base_read_report(VERB, folder, earlier, error), &settled, parent)
         })?
         .base;
     let outcome = ResolveOutcome {

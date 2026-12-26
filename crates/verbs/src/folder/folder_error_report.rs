@@ -1,9 +1,11 @@
 use wuji_types::{FolderError, OplogError};
 
-use super::{folder_error_fields, folder_error_owner, folder_refusal, folder_refusal_outcome};
-use verbs::folder::{folder_error_why_for, partly_removed_report};
-use verbs::lock::{folder_lock_fault, lock_report};
-use verbs::report::{commit_signing_report, failure_report, ExitCode, Holder, Report};
+use super::{
+    folder_error_fields, folder_error_owner, folder_error_why_for, folder_refusal, folder_refusal_outcome,
+    partly_removed_report,
+};
+use crate::lock::{folder_lock_fault, lock_report};
+use crate::report::{commit_signing_report, failure_report, ExitCode, Holder, Report};
 
 const VERB: &str = "folder";
 

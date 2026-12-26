@@ -8,9 +8,9 @@ use std::time::Duration;
 use wuji_types::{GitError, Version};
 
 use super::below_floor::below_floor;
-use super::{git_floor_report, run_in, ShellIo};
+use super::{run_in, ShellIo};
 use verbs::context::{context_report, ContextError};
-use verbs::report::{failure_report, ExitCode, Report};
+use verbs::report::{failure_report, git_floor_report, ExitCode, Report};
 
 /// A floor refusal must precede the folder read, even if its report would still win afterward.
 #[test]
@@ -35,6 +35,8 @@ fn below_floor_refuses_before_reading_folder() {
         read_version: &read_version,
         move_old_state: &move_old_state,
         read_folder: &read_folder,
+        read_common: &|_| panic!("unexpected common directory read"),
+        fs: &super::entry_only_fs::EntryOnlyFs { standing: vec![] },
         folders_wait: Duration::ZERO,
     };
     let error = below_floor();
@@ -70,6 +72,8 @@ fn floor_version_proceeds_to_folder_read() {
         read_version: &read_version,
         move_old_state: &move_old_state,
         read_folder: &read_folder,
+        read_common: &|_| panic!("unexpected common directory read"),
+        fs: &super::entry_only_fs::EntryOnlyFs { standing: vec![] },
         folders_wait: Duration::ZERO,
     };
     let error = ContextError::NotAFolder { toplevel: cwd.to_path_buf() };
@@ -102,6 +106,8 @@ fn outside_a_repository_an_agent_verb_takes_whoever_ran_this_command() {
         read_version: &read_version,
         move_old_state: &move_old_state,
         read_folder: &read_folder,
+        read_common: &|_| panic!("unexpected common directory read"),
+        fs: &super::entry_only_fs::EntryOnlyFs { standing: vec![] },
         folders_wait: Duration::ZERO,
     };
     for verb in ["save", "join"] {
@@ -136,6 +142,8 @@ fn unreadable_version_refuses_before_reading_folder() {
         read_version: &read_version,
         move_old_state: &move_old_state,
         read_folder: &read_folder,
+        read_common: &|_| panic!("unexpected common directory read"),
+        fs: &super::entry_only_fs::EntryOnlyFs { standing: vec![] },
         folders_wait: Duration::ZERO,
     };
     let error = Version::parse(b"not git\n").unwrap_err();
@@ -171,6 +179,8 @@ fn help_skips_both_reads_and_reports_no_runner() {
         read_version: &read_version,
         move_old_state: &move_old_state,
         read_folder: &read_folder,
+        read_common: &|_| panic!("unexpected common directory read"),
+        fs: &super::entry_only_fs::EntryOnlyFs { standing: vec![] },
         folders_wait: Duration::ZERO,
     };
 
@@ -243,6 +253,8 @@ fn a_store_verb_moves_the_old_state_between_the_floor_and_the_folder() {
             read_version: &read_version,
             move_old_state: &move_old_state,
             read_folder: &read_folder,
+            read_common: &|_| panic!("unexpected common directory read"),
+            fs: &super::entry_only_fs::EntryOnlyFs { standing: vec![] },
             folders_wait: Duration::ZERO,
         };
 
@@ -274,6 +286,8 @@ fn setup_and_hook_verbs_never_move_the_old_state() {
             read_version: &read_version,
             move_old_state: &move_old_state,
             read_folder: &read_folder,
+            read_common: &|_| panic!("unexpected common directory read"),
+            fs: &super::entry_only_fs::EntryOnlyFs { standing: vec![] },
             folders_wait: Duration::ZERO,
         };
 
@@ -282,5 +296,43 @@ fn setup_and_hook_verbs_never_move_the_old_state() {
         assert_eq!(report.exit, ExitCode::Usage, "{verb}: {report:?}");
         assert_eq!(move_calls.get(), 0, "{verb}");
         assert_eq!(folder_calls.get(), 0, "{verb}");
+    }
+}
+
+#[test]
+fn a_given_folder_verbs_failed_common_read_takes_the_agent_words_or_the_reads_own_failure() {
+    use wuji_types::NOT_A_REPOSITORY_STDERR;
+
+    let rows = [
+        ("outside a repository", vec![], GitError { args: vec![], code: Some(128), stderr: NOT_A_REPOSITORY_STDERR.into() }, Report {
+            verb: "folder".into(), exit: ExitCode::Usage, outcome: "not-a-repository".into(),
+            lines: vec!["git: exit code 128: fatal: not a git repository".into()],
+            owner: Some("whoever ran this command".into()),
+            next: "run it inside a Wuji folder".into(), fields: vec![],
+        }),
+        ("working folder gone", vec![PathBuf::from("/virtual/given")], GitError::no_folder(Path::new("/virtual/gone")), Report {
+            verb: "folder".into(), exit: ExitCode::Failure, outcome: "failed".into(),
+            lines: vec!["git: no exit code: no folder at /virtual/gone".into()],
+            owner: None, next: "repeat the same command".into(), fields: vec![],
+        }),
+    ];
+    for (name, standing, error, expected) in rows {
+        let folder_calls = Cell::new(0);
+        let fs = super::entry_only_fs::EntryOnlyFs { standing };
+        let read_folder = |path: &Path| {
+            folder_calls.set(folder_calls.get() + 1);
+            Err(ContextError::NotAFolder { toplevel: path.to_path_buf() })
+        };
+        let read_common = |_: &Path| Err(error.clone());
+        let io = ShellIo {
+            read_version: &|| Ok(Version { major: 2, minor: 46, patch: 0 }),
+            move_old_state: &|_, _| Ok(Vec::new()),
+            read_folder: &read_folder, read_common: &read_common, fs: &fs, folders_wait: Duration::ZERO,
+        };
+        let argv = ["folder", "release", "/virtual/given", "--actor", "a"].map(str::to_string);
+        let (report, json) = run_in(&argv, Path::new("/virtual/gone"), &io);
+        assert_eq!(report, expected, "{name}");
+        assert!(!json, "{name}");
+        assert_eq!(folder_calls.get(), 0, "{name}");
     }
 }

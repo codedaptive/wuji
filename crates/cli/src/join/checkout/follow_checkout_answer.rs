@@ -1,6 +1,7 @@
 use verbs::report::{failure_report, with_moved_first, Report};
 use verbs::request_base::recorded_base_of;
 use wuji_api::LogOps;
+use wuji_system::System;
 use wuji_types::{BaseJoinAnswer, JoinAnswer};
 
 use super::{
@@ -33,7 +34,8 @@ pub(crate) fn follow_checkout_answer<L: LogOps>(
         BaseJoinAnswer::Rebased { from, to, base, .. } => {
             let done = part.lines.concat();
             let folder = &run.folder.toplevel;
-            let rewritten = rewrite_record_to(run, VERB, Ok(Some(recorded_base_of(base))), Some(&done), moved)?
+            let (onto, before) = (recorded_base_of(base), with_moved_first(moved, Vec::new()));
+            let rewritten = rewrite_record_to(run, &System, VERB, Ok(Some(onto)), &before, Some(&done))?
                 .then(|| rewritten_base_line(folder, &base.base));
             move_folder_with_config(&run.git, log, run.config, folder, from, to, None, branch, run.folders_wait)
                 .map_err(|error| {

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use wuji_types::FolderError;
 
-use super::folder_error_owner;
+use verbs::folder::folder_error_owner;
 use verbs::report::{next_word, ExitCode, Holder, Report};
 
 pub(crate) fn refresh_not_a_folder(path: &Path, reason: &str) -> Report {

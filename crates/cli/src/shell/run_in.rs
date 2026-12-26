@@ -1,18 +1,16 @@
 use std::path::Path;
 
 use gitio::Git;
-use wuji_api::{FileSystem, GitRepo};
-use wuji_system::System;
 
 use super::{
-    checkout_with_refusal, dispatch, fill_repeat, floor_command, git_floor, left_old_lines, moves_store,
-    runs_on_defaults, with_own_usage, ShellContext, ShellIo,
+    checkout_with_refusal, common_read_report, dispatch, fill_repeat, floor_command, git_floor, left_old_lines,
+    moves_store, runs_on_defaults, with_own_usage, ShellContext, ShellIo,
 };
-use crate::args::{folder_sub_verb, parse_args, FolderSub, ParsedArgs};
+use crate::args::{parse_args, ParsedArgs};
 use crate::config_toml::read_merge_toml;
 use verbs::args::usage_report;
 use verbs::config::{config_path, default_config, load_config, protected_refs};
-use verbs::context::{actor_for, context_report, repository_error, repository_report, FolderContext};
+use verbs::context::{actor_for, context_report, FolderContext};
 use crate::moot::{facts_from_context, RUN_FACTS};
 use verbs::report::Report;
 
@@ -65,47 +63,25 @@ fn shell_context(args: ParsedArgs, cwd: &Path, io: &ShellIo) -> Result<ShellCont
     }
     let load = |common: &Path| {
         let path = config_path(common);
-        let defaults = (matches!(System.entry(&path), Ok(None))
+        let defaults = (matches!(io.fs.entry(&path), Ok(None))
             && runs_on_defaults(&args, folder.as_ref(), cwd, io.read_folder))
         .then(default_config);
-        load_config(&System, verb, common, &path.with_extension("toml"), read_merge_toml(common), defaults)
+        load_config(io.fs, verb, common, &path.with_extension("toml"), read_merge_toml(common), defaults)
     };
     let config = match (args.verb.needs_config, &folder) {
         (false, _) => None,
         (true, Some(folder)) => Some(load(&folder.common)?),
         (true, None) => {
-            let common = Git::new(cwd).common_dir().map_err(|error| {
-                let error = repository_error(cwd, error);
-                match reads_folder_context(&args) {
-                    true => context_report(verb, &error),
-                    false => repository_report(verb, &error),
-                }
-            })?;
+            let common = (io.read_common)(cwd).map_err(|error| common_read_report(&args, cwd, error, io.fs))?;
             Some(load(&common)?)
         }
     };
     let protected = match &config {
-        Some(config) => match land::read_guard_file(&Git::new(cwd), &System) {
+        Some(config) => match land::read_guard_file(&Git::new(cwd), io.fs) {
             Ok(Some(file)) => protected_refs(config, &file.protected),
             _ => protected_refs(config, &[]),
         },
         None => Vec::new(),
     };
     Ok(ShellContext { args, actor, folder, config, protected, folders_wait: io.folders_wait })
-}
-
-fn reads_folder_context(args: &ParsedArgs) -> bool {
-    match args.verb.name {
-        "snapshot" | "commit-files" => true,
-        "folder" => matches!(
-            folder_sub_verb(&args.rest),
-            Ok(FolderSub::Widen
-                | FolderSub::Narrow
-                | FolderSub::Attempts
-                | FolderSub::Drop
-                | FolderSub::Keep
-                | FolderSub::Release)
-        ),
-        _ => false,
-    }
 }

@@ -1,7 +1,6 @@
 use wuji_types::{FolderError, OplogError};
 
-use crate::folder::folder_error_owner;
-use verbs::folder::{folder_error_why, partly_removed_report};
+use verbs::folder::{folder_error_owner, folder_error_why, partly_removed_report};
 use verbs::lock::{folder_lock_fault, folder_lock_fault_after, scoped_lock_report};
 use verbs::report::{ExitCode, Holder, OutValue, Report};
 use crate::upkeep::folders_error_report;

@@ -71,7 +71,8 @@ fn rewrite_then_move<L: LogOps>(
 ) -> Result<(), Report> {
     let (git, folder) = (&run.git, &run.folder.toplevel);
     let line = base.as_ref().ok().and_then(Option::as_ref).map(|base| rewritten_base_line(folder, &base.base));
-    let rewritten = if rewrite_record_to(run, VERB, base, Some(&done), moved)? { line } else { None };
+    let before = with_moved_first(moved, Vec::new());
+    let rewritten = if rewrite_record_to(run, &System, VERB, base, &before, Some(&done))? { line } else { None };
     let (SnapshotTarget::Request { actor, .. } | SnapshotTarget::Checkout { actor, .. }) = &run.target;
     move_folder_with_config(git, log, run.config, folder, from, to, None, actor, run.folders_wait)
         .map_err(|error| {

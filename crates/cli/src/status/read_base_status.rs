@@ -1,15 +1,9 @@
-//! read_base_status: a request folder's recorded base and partners, and which partners moved since.
-//! No unit test: it runs git and reads the folder record; partner_moved_tests covers the decision and
-//! with_base_status_tests the report. The integration tests
-//! crates/cli/tests/status_need_runs/status_partners_tests.rs cover it through `ccwuji status --json` in a request folder
-//! cut with and without `--with`, before and after a partner zone moves.
-
 use ::join::partner_side;
 use folders::Folders;
 use gitio::Git;
 use verbs::context::{folder_record_of, FolderContext};
 use verbs::report::{failure_report, own_git_failure, Report};
-use verbs::request_base::read_request_base;
+use verbs::request_base::{base_read_report, read_request_base};
 use wuji_api::GitRefs;
 use wuji_system::System;
 use wuji_types::{JoinError, JoinRunError, Joining, Oid, PartnerName, PartnerSide, RecordedBase};
@@ -19,9 +13,9 @@ use crate::with_op_log;
 
 pub fn read_base_status(git: &Git, folder: &FolderContext, verb: &str) -> Result<BaseStatus, Report> {
     let RecordedBase { base, partners } = with_op_log(git, &folder.common, |log| {
-        read_request_base(&Folders::new(git, log, &System), folder)
+        read_request_base(&Folders::new(git, log, &System), &System, folder)
     })
-    .map_err(|why| failure_report(verb, &why))?;
+    .map_err(|error| base_read_report(verb, &folder.toplevel, Vec::new(), error))?;
     let joining = if partners.iter().any(|partner| partner.request.is_some()) {
         Some(joining(git, folder, verb)?)
     } else {

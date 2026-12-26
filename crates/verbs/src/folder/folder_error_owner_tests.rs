@@ -1,7 +1,7 @@
 // codechi:test rit
 use std::path::PathBuf;
 
-use verbs::report::Holder;
+use crate::report::Holder;
 use wuji_types::{BelowFloor, FolderError, SweepEstimate};
 
 use super::folder_error_owner;

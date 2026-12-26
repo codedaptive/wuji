@@ -5,9 +5,10 @@ use verbs::report::Report;
 use verbs::zone_folder_move::{move_zone_folder, zone_values, ZoneFolderOutcome};
 
 use super::{
-    folder_error_report, merge_refresh_report, own_folder_error_report, own_folder_gone, refresh_report,
-    zone_move_folder_gone, zone_paths_line, RefreshFacts,
+    RefreshFacts, merge_refresh_report, own_folder_error_report, own_folder_gone, refresh_report, zone_move_folder_gone,
+    zone_paths_line,
 };
+use verbs::folder::folder_error_report;
 use crate::lock::folder_wait;
 
 pub(crate) fn refresh_plain<L: wuji_api::LogOps>(

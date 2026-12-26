@@ -3,7 +3,7 @@ use verbs::config::{origin_tip, with_receipts};
 use verbs::context::FolderContext;
 use verbs::lock::locked_act_waiting;
 use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Holder, Report};
-use verbs::request_base::{read_request_base, request_base_of};
+use verbs::request_base::{base_read_report, read_request_base, request_base_of};
 use verbs::zone_pause::find_paused_zone;
 use wuji_api::{GitRefs, LogOps};
 use wuji_system::System;
@@ -57,9 +57,9 @@ fn act<L: LogOps>(
         snapshot_step_failure(VERB, &error, None, Holder::Request, Some(&run.folder.toplevel))
     })?;
     let folders = Folders::new(&run.git, log, &System);
-    let recorded = read_request_base(&folders, run.folder).map_err(|why| {
-        let (report, moved) = (failure_report(VERB, &why), moved_before(false, finish_written, &run.request_ref));
-        Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
+    let recorded = read_request_base(&folders, &System, run.folder).map_err(|error| {
+        let earlier = moved_before(false, finish_written, &run.request_ref).into_iter().collect();
+        base_read_report(VERB, &run.folder.toplevel, earlier, error)
     })?;
     let (save, snapshot_written) = save_work(run, log, rule, finish_written)?;
     let moved = moved_before(save.written, snapshot_written, &run.request_ref);

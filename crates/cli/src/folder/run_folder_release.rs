@@ -11,15 +11,16 @@ use verbs::report::{
     failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, with_settled, Holder,
     Report,
 };
-use verbs::request_base::{read_request_base, recorded_base_of, request_base_of};
+use verbs::request_base::{base_read_report, read_request_base, recorded_base_of, request_base_of};
 use wuji_api::LogOps;
 use wuji_system::System;
 use wuji_types::{request_branch, FolderError, LockName, ReleaseAnswer, SaveError, SaveRule, Settled, SnapshotTarget};
 
 use super::{
-    folder_error_report, folder_kind_refusal, move_folder_with_config, own_folder_gone,
-    release_paths_refused_next, release_paused_report, release_report,
+    folder_kind_refusal, move_folder_with_config, own_folder_gone, release_paths_refused_next, release_paused_report,
+    release_report,
 };
+use verbs::folder::folder_error_report;
 use crate::join::{
     finish_pending_move, join_refusal_report, move_refusal_report, moved_before, rewrite_record_to,
     save_from_formatted, RequestRun,
@@ -32,7 +33,6 @@ use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "folder";
 
-/// What a hook's refusal of the release's save left: the snapshot step before it may have written.
 const NOTHING_MOVED: &str =
     "no save commit was written, the branch did not move and nothing was released; the snapshot ref may have moved";
 
@@ -91,7 +91,10 @@ fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Repo
     let (_, finish_written) = finish_pending_move(run, log, VERB, &[], &|error| {
         snapshot_step_failure(VERB, &error, None, Holder::Request, Some(&folder.toplevel))
     })?;
-    let recorded = read_request_base(&Folders::new(git, log, &System), folder).map_err(failed)?;
+    let recorded = read_request_base(&Folders::new(git, log, &System), &System, folder).map_err(|error| {
+        let earlier = moved_before(false, finish_written, &run.request_ref).into_iter().collect();
+        base_read_report(VERB, &folder.toplevel, earlier, error)
+    })?;
     if recorded.partners.is_empty() {
         return Ok(with_settled(release_report(request, &ReleaseAnswer::NotOnPartners, None), &[], "zone"));
     }
@@ -104,7 +107,8 @@ fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Repo
     .map_err(|error| join_refusal_report(VERB, &error, moved, Holder::Request, Some(&folder.toplevel)))?;
     if let ReleaseAnswer::Released { from, to, base } = &answer {
         let done = format!("released: {} moved from {from} to {to}, replayed onto {}", run.request_ref, base.base);
-        let line = rewrite_record_to(run, VERB, Ok(Some(recorded_base_of(base))), Some(&done), moved)?
+        let (onto, before) = (recorded_base_of(base), with_moved_first(moved, Vec::new()));
+        let line = rewrite_record_to(run, &System, VERB, Ok(Some(onto)), &before, Some(&done))?
             .then(|| rewritten_base_line(&folder.toplevel, &base.base));
         move_folder_with_config(git, log, run.config, &folder.toplevel, from, to, None, actor, run.folders_wait)
             .map_err(|error| {
