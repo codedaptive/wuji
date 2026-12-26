@@ -298,6 +298,14 @@
     - An own-folder NotAFolder is always a refusal, exit 3, with the own next, wherever it is met. That includes a
       record rewrite, where it used to be an exit 5 failure whose next was a repeat. A repeat cannot bring back a
       missing record.
+  - **The folder context's other refusals** (cli #28006; verbs context_report and actor_for):
+    - An agent verb run in a zone folder (other than status and resolve, "Actor" above): owner `the zone's
+      coordinator`, as a zone folder's own NotAFolder has it.
+    - Not inside a git repository: no repository line; owner `whoever ran this command`, next `run it inside a Wuji
+      folder`.
+    - A folder record Wuji cannot read (FolderError::Record, `the folder record is not one Wuji writes`): owner
+      `whoever makes Wuji folders in this repository`, next `ask whoever makes Wuji folders in this repository to
+      make it again`, as for a folder with no record (above).
 - A commit hook's refusal (gitio's `HookedCommitRefusal`: save, the save `ccwuji join` makes, squash, commit-files) is
   exit 3. The text names the hook, its exit code and what did not move, then gives one `output: <line>` per line the
   hook wrote. `--json` adds `hook` (`pre-commit` or `commit-msg`), `code` (the hook's exit code, or 128 plus the
