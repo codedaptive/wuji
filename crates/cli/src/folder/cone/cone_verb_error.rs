@@ -2,7 +2,7 @@ use std::path::Path;
 
 use wuji_types::{FolderError, FolderKind};
 
-use super::{cone_not_a_folder, own_folder_error_report};
+use crate::folder::{cone_not_a_folder, own_folder_error_report};
 use verbs::report::Report;
 
 pub(crate) fn cone_verb_error<'a>(

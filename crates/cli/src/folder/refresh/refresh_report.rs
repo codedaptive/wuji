@@ -8,7 +8,7 @@ use wuji_types::Oid;
 use verbs::report::{next_word, ExitCode, OutValue, Report};
 use verbs::zone_folder_move::{folder_part, zone_folder_lines, ZoneFolderOutcome, FOLDER_PARTS};
 
-use super::zone_paths_line;
+use crate::folder::zone_paths_line;
 
 pub fn refresh_report(
     zone: &str,

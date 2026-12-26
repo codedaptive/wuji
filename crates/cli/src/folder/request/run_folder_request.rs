@@ -13,7 +13,7 @@ use wuji_api::GitRepo;
 use wuji_system::System;
 use wuji_types::{BuildDirClone, LockName, RequestPartner};
 
-use super::{
+use crate::folder::{
     add_partners_part, build_output_json, build_output_lines, cut_on_partners, folder_made_report,
     folder_setup_for, own_folder_error_report, zone_folder_of,
 };

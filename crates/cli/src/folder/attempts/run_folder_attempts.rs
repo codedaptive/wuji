@@ -10,7 +10,7 @@ use verbs::opkey::op_key;
 use verbs::report::{failure_report, Report};
 use wuji_types::{attempt_path, FolderRecord, LockName};
 
-use super::{
+use crate::folder::{
     attempts_dir, attempts_made_report, attempts_stopped_report, folder_setup_for, request_folder_refusal,
 };
 use crate::lock::{folder_wait, wait_notice};

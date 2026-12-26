@@ -19,7 +19,7 @@ pub fn run_chain(
     input: Option<&[u8]>,
 ) -> Report {
     match chained_path(git, cwd, common, name, verdict) {
-        Ok(Some(path)) => run_chained_hook(&path, args, input),
+        Ok(Some(path)) => run_chained_hook(&path, args, input, &System),
         Ok(None) => guard_hook_report(&GuardVerdict::Allow),
         Err(report) => report,
     }

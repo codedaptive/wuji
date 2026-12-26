@@ -2,7 +2,7 @@ use std::path::Path;
 
 use wuji_types::{FolderError, FolderKind};
 
-use super::ZONE_NOT_A_FOLDER_NEXT;
+use crate::folder::ZONE_NOT_A_FOLDER_NEXT;
 use verbs::folder::{folder_error_owner, folder_error_why_for};
 use verbs::report::{ExitCode, Holder, Report, OWN_NOT_A_FOLDER_NEXT};
 

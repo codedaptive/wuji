@@ -1,7 +1,7 @@
 // codechi:test zut
 use std::path::{Path, PathBuf};
 
-use super::standalone_git::git_entry;
+use super::git_entry::git_entry;
 
 type Row = (&'static str, &'static [(&'static str, &'static str)], Option<&'static str>);
 

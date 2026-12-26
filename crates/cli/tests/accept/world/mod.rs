@@ -4,6 +4,8 @@
 mod crash;
 mod crash_as_str;
 mod executable;
+mod git_entry;
+mod lacks_beside;
 mod ran;
 mod ran_from_error;
 mod ran_from_output;
@@ -36,15 +38,15 @@ mod world_standalone;
 mod world_standalone_repository;
 
 #[cfg(test)]
+mod git_entry_tests;
+#[cfg(test)]
+mod lacks_beside_tests;
+#[cfg(test)]
 mod ran_from_error_tests;
 #[cfg(test)]
 mod ran_seen_tests;
 #[cfg(test)]
 mod restricted_tool_tests;
-#[cfg(test)]
-mod standalone_git_tests;
-#[cfg(test)]
-mod standalone_lacks_tests;
 #[cfg(test)]
 mod standalone_path_tests;
 #[cfg(test)]

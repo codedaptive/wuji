@@ -1,7 +1,7 @@
 // codechi:test zut
 use std::path::Path;
 
-use super::standalone_lacks::lacks_beside;
+use super::lacks_beside::lacks_beside;
 
 type Row = (&'static str, &'static [(&'static str, &'static str)], &'static str, Option<bool>);
 

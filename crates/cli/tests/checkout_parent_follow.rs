@@ -11,6 +11,8 @@ mod scratch_new;
 mod scratch_path;
 #[path = "accept/world/scratch_drop.rs"]
 mod scratch_drop;
+#[path = "common/support/child_env.rs"]
+mod child_env;
 use scratch::Scratch;
 use verbs::args::{find_verb, VerbKind};
 
@@ -21,8 +23,7 @@ fn run(program: &str, cwd: &Path, home: &Path, args: &[&str]) -> Output {
         .env("PATH", std::env::var_os("PATH").unwrap())
         .env("HOME", home)
         .env("USERPROFILE", home)
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .envs(["SystemRoot", "PATHEXT"].into_iter().filter_map(|k| std::env::var_os(k).map(|v| (k, v))))
+        .envs(child_env::CHILD_ENV)
         .args(args)
         .output()
         .unwrap()

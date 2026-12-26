@@ -14,7 +14,7 @@ use wuji_types::{
     Dropped, FolderError, FolderKind, FolderRecord, ListedRecord, LockName, Presence, Removed, SnapshotTarget, Worktree,
 };
 
-use super::{
+use crate::folder::{
     branch_tip_tree, folder_removed_report, force_removed_report, force_saved_state_failure,
     listed_snapshot_target, not_removed_report, removal_refused_report, set_aside_locked, zone_unsaved_failure,
 };

@@ -15,6 +15,8 @@ mod resolve_partners_conflict_tests;
 mod resolve_unusual;
 mod resolve_refusals;
 mod checkout_snapshot_ref_tests;
+#[cfg(unix)]
+mod checkout_resolve_base_read_tests;
 mod resolve_move_refusal_tests;
 mod resolve_pending;
 mod resolve_paused_after_join;

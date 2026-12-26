@@ -8,7 +8,7 @@ use verbs::zone_folder_move::{move_zone_folder, zone_values};
 use wuji_api::GitRefs;
 use wuji_types::{zone_branch, FolderError, JoinError, Oid, Partner, PartnerMerge, Settled};
 
-use super::{
+use crate::folder::{
     RefreshFacts, merge_refresh_report, own_folder_gone, refresh_conflict_report, refresh_plain, refresh_report,
     zone_move_folder_gone, zone_paths_line,
 };

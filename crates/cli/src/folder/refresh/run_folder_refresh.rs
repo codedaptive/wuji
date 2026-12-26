@@ -12,7 +12,7 @@ use verbs::report::{failure_report, git_folder_gone, Report};
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{GitError, LockName, PartnerName};
 
-use super::{
+use crate::folder::{
     read_folder_at, refresh_folder_refusal, refresh_not_a_folder, refresh_onto_merge, refresh_plain,
     unknown_zone_report, zone_folder_paths, zone_merge_paths, RefreshFacts,
 };

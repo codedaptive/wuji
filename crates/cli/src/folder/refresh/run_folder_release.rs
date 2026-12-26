@@ -16,7 +16,7 @@ use wuji_api::LogOps;
 use wuji_system::System;
 use wuji_types::{request_branch, FolderError, LockName, ReleaseAnswer, SaveError, SaveRule, Settled, SnapshotTarget};
 
-use super::{
+use crate::folder::{
     folder_kind_refusal, move_folder_with_config, own_folder_gone, release_paths_refused_next, release_paused_report,
     release_report,
 };

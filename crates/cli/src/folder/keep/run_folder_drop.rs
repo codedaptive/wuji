@@ -10,7 +10,7 @@ use verbs::report::{failure_report, Report};
 use wuji_system::System;
 use wuji_types::LockName;
 
-use super::{
+use crate::folder::{
     attempts_saved, dropped_report, not_removed_report, remake_stopped_report, request_folder_refusal,
     set_aside_locked, with_remade_lines,
 };

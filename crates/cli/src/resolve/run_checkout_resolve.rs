@@ -8,7 +8,7 @@ use verbs::report::{snapshot_step_failure, with_moved_first, with_settled, Holde
 use verbs::request_base::{base_read_report, read_base_of, recorded_base_of};
 use wuji_api::{GitRefs, JoinOps, LogOps};
 use wuji_system::System;
-use wuji_types::{CheckoutRecord, FolderError, JoinAnswer, Settled};
+use wuji_types::{CheckoutRecord, FolderError, JoinAnswer, Oid, Settled};
 
 use super::{
     checkout_resolve_move_refusal_report, checkout_resolve_refusal_report, checkout_resolve_report, with_not_replayed,
@@ -76,8 +76,12 @@ fn act<L: LogOps>(
     let Settled { answer: (answer, base), settled } =
         resolved.map_err(|error| checkout_resolve_refusal_report(&error, branch, parent, moved, Some(folder)))?;
     let mut rebase_lines = Vec::new();
-    if let JoinAnswer::Rebased { from, to, folder_tree, not_replayed, .. } = &answer {
-        let listed = |report: Report| with_not_replayed(report, not_replayed);
+    let not_replayed: &[Oid] = match &answer {
+        JoinAnswer::Rebased { not_replayed, .. } => not_replayed,
+        _ => &[],
+    };
+    let listed = |report: Report| with_not_replayed(report, not_replayed);
+    if let JoinAnswer::Rebased { from, to, folder_tree, .. } = &answer {
         let done = format!("rebased: {branch} moved from {from} to {to}");
         let onto = base.as_ref().map(|resolved| recorded_base_of(&resolved.base));
         let line = onto.as_ref().map(|onto| rewritten_base_line(folder, &onto.base));
@@ -104,7 +108,7 @@ fn act<L: LogOps>(
     let onto = read_base_of(&Folders::new(git, log, &System), &System, run.folder)
         .map_err(|error| {
             let earlier = with_moved_first(moved, rebase_lines);
-            with_settled(base_read_report(VERB, folder, earlier, error), &settled, parent)
+            listed(with_settled(base_read_report(VERB, folder, earlier, error), &settled, parent))
         })?
         .base;
     let outcome = ResolveOutcome {

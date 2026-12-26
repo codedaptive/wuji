@@ -10,7 +10,7 @@ use verbs::report::{failure_report, Report};
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{zone_branch, LockName, Oid};
 
-use super::{folder_made_report, folder_setup_for, own_folder_error_report};
+use crate::folder::{folder_made_report, folder_setup_for, own_folder_error_report};
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
