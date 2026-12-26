@@ -20,7 +20,9 @@ and change nothing. Models: `tm help` (each command's usage line); tessera's pro
 - Exit 0. `ccwuji help <unknown>` is exit 2 with the verbs listed (01:22). `ccwuji help` with more than one argument
   is exit 2.
 - `--json`: one object {verb: "help", ok, outcome: "help", next, verbs: [{name, group, line, usage}]}, holding one
-  verb's entry for a verb's help.
+  verb's entry for a verb's help. `verbs` holds one entry per row the plain text prints, in its order: `folder`,
+  printed in three rows across two groups, has three entries, each with its row's group, line and usage forms
+  (Coord-cli #28533).
 
 ## The program help
 The usage line `ccwuji <verb> [args] [--json] [--key <operation key>] [--actor <name>]`, then the verbs in four
@@ -87,8 +89,9 @@ workflow stage (standalone Wuji, contract C4, ADR 0166).
 | `help [<verb>]` | this list, or one verb's usage |
 | `--version` | the version and the commit (07) |
 
-The install, uninstall and `--version` rows are listed once WO-cli-install is in the same build, and the uninit row
-once WO-cli-uninit is.
+The install, uninstall and `--version` rows are listed once WO-cli-install is in the same build, the uninit row
+once WO-cli-uninit is, and the add-release and releases rows once WO-cli-10 is (10-releases.md; whether they stay
+in Wuji is Bob's, SPEC-separation). Help prints only verbs the binary has (Coord-cli #28533).
 
 ## The operator's flow: `ccwuji help operator` (ADR 0031, ADR 0166)
 One documented flow, with a quick start as short as the folder verbs', so adoption needs nothing but git and

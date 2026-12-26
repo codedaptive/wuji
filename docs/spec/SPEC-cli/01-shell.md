@@ -217,7 +217,8 @@
     outcome `folder-gone` (ADR 0179), the line `<folder>: the folder was removed before this run's checkout; nothing
     changed`, next `nothing to do: the folder is gone; ccwuji disk lists the folders that stand`. The line is printed
     as it is, inside no verb's own wrapper. A verb whose earlier ops already moved refs (restore) reports those
-    first, as below, and the line's "nothing changed" speaks of that folder alone.
+    first, as below, and the line's "nothing changed" speaks of that folder alone. JSON adds `folder`, the path, as
+    the other `folder-gone` answers do (Coord-cli #28533).
   - **A folder that is not there** (ADR 0179). A GitError for which gitio's `is_no_folder()` names the verb's own
     folder is answered exit 3, outcome `folder-gone`, earlier moves reported first. The verb's own folder is an agent
     verb's folder context, status included, which takes no lock, or the folder a harness verb was given. The answer

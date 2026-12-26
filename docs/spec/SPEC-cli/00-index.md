@@ -49,7 +49,9 @@ Neither holds version-control logic of its own: each verb is a sequence of calls
   rule for an answer that prints nothing (ADR 0147). A word a next names (a path, a folder) is marked in the answer
   wherever it stands, in `next` or inside a line, and the program fills each mark when it renders: quoted for this
   platform's shell in plain text, as the bare word in JSON. So the shell quoting stays in cli, and no verb quotes
-  for a shell (Coord-cli #23433). For the MOOT record the answer also carries the verb's folder,
+  for a shell (Coord-cli #23433). The pure test of whether a word needs no quoting, `bare_word`, is called both by
+  verbs when it marks a word and by cli's quoting, so it lives in verbs, the lowest crate both reach (house rule 1);
+  the quoting itself (`shell_word`) stays in cli (Coord-cli #28533). For the MOOT record the answer also carries the verb's folder,
   zone, request and actor and the intents its start-up recover closed (01 "The MOOT-aware mode").
 - **What has no trait method yet.** A need verbs meets with no method on any trait, such as a file write, a
   process, or the time of day, is a method added to the trait whose subject it is (FileSystem, Runner, LogOps).
