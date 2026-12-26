@@ -344,6 +344,31 @@ fn drop_missing_request_branch_refused() {
 
 #[cfg(unix)]
 #[test]
+fn drop_partly_removed_folder_does_not_say_nothing_else_changed() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = Fixture::new(false);
+    let parent = f.repo.path.join("partial");
+    fs::create_dir(&parent).unwrap();
+    let request = parent.join("other");
+    json::check(f.run(&f.repo.path, &["folder", "request", "core", "other", request.to_str().unwrap(), "--paths", "src"]), "folder", 0, "made");
+    fs::set_permissions(request.join("src"), fs::Permissions::from_mode(0o555)).unwrap();
+    fs::set_permissions(&parent, fs::Permissions::from_mode(0o555)).unwrap();
+    let output = f.run(&f.repo.path, &["folder", "remove", request.to_str().unwrap(), "--drop"]);
+    fs::set_permissions(&parent, fs::Permissions::from_mode(0o755)).unwrap();
+    fs::set_permissions(request.join("src"), fs::Permissions::from_mode(0o755)).unwrap();
+    let report = json::check(output, "folder", 5, "failed");
+    let lines = report.strings("lines");
+    let listed = f.git.repo().canonicalize().unwrap().join("partial/other");
+    let prefix = format!("{} was partly removed: git removed its worktree entry and left ", listed.display());
+    assert!(lines.iter().any(|line| line.strip_prefix(&prefix)
+        .is_some_and(|left| left.split(", ").any(|entry| entry == "src"))), "{lines:?}");
+    assert!(!lines.iter().any(|line| line == "nothing else changed"), "{lines:?}");
+    assert!(request.exists());
+    assert!(f.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
+}
+
+#[cfg(unix)]
+#[test]
 fn drop_unreachable_folder_refused_without_changes() {
     use std::os::unix::fs::PermissionsExt;
     let f = Fixture::new(false);

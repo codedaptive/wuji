@@ -88,6 +88,24 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
             ExitCode::Refused, "folder-gone", None, gone, vec![("made".into(), OutValue::Number(3))],
         ),
         (
+            "no refusal, partly removed checkout",
+            AttemptsStopped {
+                refusal: None,
+                checkouts: vec![(2, FolderError::PartlyRemoved {
+                    path: "/work/tries/try-2".into(),
+                    left: vec![".git".into(), "build".into()],
+                })],
+                made: 3,
+            },
+            vec![
+                three,
+                "the attempt folder /work/tries/try-2 was made, but its checkout failed: /work/tries/try-2 was partly removed: git removed its worktree entry and left .git, build; its saved work is in its branch, but files git ignores or the snapshot leaves out are in no commit, and some may be left there",
+            ],
+            ExitCode::Failure, "failed", Some("whoever holds files in /work/tries/try-2 open, or may delete them"),
+            "copy out of /work/tries/try-2 any file you still need, then delete it by hand (git no longer lists it as a worktree) and run ccwuji sweep",
+            vec![("made".into(), OutValue::Number(3))],
+        ),
+        (
             "no refusal, later checkout fault",
             AttemptsStopped {
                 refusal: None,

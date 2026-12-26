@@ -310,6 +310,9 @@
 - `sweep_build_failure_report` lists deleted refs before the partial removal failure and keeps the `deleted` field — src/sweep/sweep_build_failure_report_tests.rs::lock_and_removal_reports_follow_the_deleted_refs
 - `folders_refused_report` reports hooks removed, state kept and set-aside status before the partial removal failure — src/uninit/folders_refused_report_tests.rs::partly_removed_reports_kept_state_and_set_aside_status
 - `uninit_set_aside_failure_report` puts the partial removal failure after the set-aside, kept-state and guard lines and directs cleanup instead of another uninit — src/uninit/uninit_set_aside_failure_report_tests.rs::partly_removed_follows_set_aside_and_guard_lines
+- `folder_refusal_outcome` answers `PartlyRemoved` with outcome `failed`; `attempts_stopped_report` gives it exit 5, derived from that outcome — src/folder/folder_refusal_outcome_tests.rs::only_a_folder_removed_meanwhile_is_folder_gone, src/folder/attempts_stopped_report_tests.rs::attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports_lock_faults
+- join's move refusal never pairs a partly removed folder with exit 3: `folder_refusal` answers it with failure, so it takes the failure path, exit 5, `failed` — src/join/move_refusal_report_tests.rs::a_partly_removed_folder_fails_and_is_never_refused
+- `folder remove --drop` on a folder git half-removed answers exit 5, `failed`, with the partly removed line and never "nothing else changed" — tests/folder_runs/run_folder_remove_drop_tests.rs::drop_partly_removed_folder_does_not_say_nothing_else_changed
 
 ## a folder removed meanwhile
 

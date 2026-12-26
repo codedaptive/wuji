@@ -12,10 +12,11 @@ pub(crate) fn attempts_stopped_report(dir: &Path, n: u32, stopped: &AttemptsStop
         (Some(error), _) => folder_error_report("attempts", error),
         (None, Some((_, error))) => {
             let first = folder_error_report("attempts", error);
+            let outcome = folder_refusal_outcome(error);
             Report {
                 verb: "folder".into(),
-                exit: ExitCode::Refused,
-                outcome: folder_refusal_outcome(error).into(),
+                exit: if outcome == "failed" { ExitCode::Failure } else { ExitCode::Refused },
+                outcome: outcome.into(),
                 lines: Vec::new(),
                 owner: first.owner,
                 next: first.next,
