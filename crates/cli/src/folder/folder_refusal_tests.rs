@@ -347,6 +347,14 @@ fn folder_unreachable_names_the_volume_and_the_hand_unlock_of_its_path() {
 
 #[test]
 fn step_refused_is_a_failure() {
+    let partly_removed = FolderError::PartlyRemoved { path: path("/wt/a"), left: vec![path(".git"), path("build")] };
+    for own in [true, false] {
+        assert_eq!(
+            folder_refusal(&partly_removed, own),
+            Some((ExitCode::Failure, "copy out of /wt/a any file you still need, then delete it by hand (git no longer lists it as a worktree) and run ccwuji sweep".to_string())),
+            "own {own}"
+        );
+    }
     let error = FolderError::StepRefused { why: "git worktree remove: contains untracked files".to_string() };
     assert_eq!(
         folder_refusal(&error, false),

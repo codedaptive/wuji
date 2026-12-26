@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use wuji_types::{FolderError, Oid};
 
-use super::folder_kind_text;
+use super::{folder_kind_text, partly_removed_report};
 use crate::context::branch_short_name;
 
 pub fn folder_error_why(error: &FolderError) -> Vec<String> {
@@ -125,6 +125,7 @@ pub fn folder_error_why(error: &FolderError) -> Vec<String> {
             "nothing changed".to_string(),
         ],
         FolderError::StepRefused { why } => vec![format!("refused by its step: {why}")],
+        FolderError::PartlyRemoved { path, .. } => partly_removed_report("folder", error, path).lines,
     }
 }
 

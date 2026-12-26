@@ -365,6 +365,13 @@ fn no_line_holds_a_next_step() {
 #[test]
 fn folder_unreachable_and_step_refused() {
     why(
+        FolderError::PartlyRemoved { path: path("/wt/a"), left: vec![path(".git"), path("build")] },
+        &[
+            "/wt/a was partly removed: git removed its worktree entry and left .git, build",
+            "its saved work is in its branch, but files git ignores or the snapshot leaves out are in no commit, and some may be left there",
+        ],
+    );
+    why(
         FolderError::FolderUnreachable {
             path: path("/v/fix"),
             why: "/v is on volume 9, the record names 7".to_string(),

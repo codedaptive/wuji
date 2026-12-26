@@ -273,6 +273,21 @@ fn a_held_lock_is_busy_as_lock_report_words_it() {
 
 #[test]
 fn folder_unreachable_is_refused_and_step_refused_failed_with_folder_refusals_next() {
+    let partly_removed = FolderError::PartlyRemoved {
+        path: PathBuf::from("/wt/a"), left: vec![PathBuf::from(".git"), PathBuf::from("build")],
+    };
+    assert_eq!(folders_error_report("sweep", &partly_removed), Report {
+        verb: "sweep".to_string(),
+        exit: ExitCode::Failure,
+        outcome: "failed".to_string(),
+        lines: vec![
+            "/wt/a was partly removed: git removed its worktree entry and left .git, build".to_string(),
+            "its saved work is in its branch, but files git ignores or the snapshot leaves out are in no commit, and some may be left there".to_string(),
+        ],
+        owner: Some("whoever holds files in /wt/a open, or may delete them".to_string()),
+        next: "copy out of /wt/a any file you still need, then delete it by hand (git no longer lists it as a worktree) and run ccwuji sweep".to_string(),
+        fields: Vec::new(),
+    });
     let unreachable = FolderError::FolderUnreachable {
         path: PathBuf::from("/v/fix"),
         why: "/v is on volume 9, the record names 7".to_string(),

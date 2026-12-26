@@ -54,7 +54,8 @@ pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
         | FolderError::RemovedMeanwhile { .. }
         | FolderError::RemovedRefsLeft { .. }
         | FolderError::FolderUnreachable { .. }
-        | FolderError::StepRefused { .. } => match folder_refusal(error, false) {
+        | FolderError::StepRefused { .. }
+        | FolderError::PartlyRemoved { .. } => match folder_refusal(error, false) {
             Some((exit, next)) => why_report(verb, error, exit, next),
             None => failed("folders refused it for a reason the cli has no words for".to_string()),
         },

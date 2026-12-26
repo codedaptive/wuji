@@ -71,6 +71,23 @@ fn a_checkout_refused_removal_is_told_of_its_parent_and_never_of_a_request() {
         );
         assert_eq!(removal_refused_report(&request, error), not_removed_report("remove", error));
     }
+    let partly_removed = FolderError::PartlyRemoved {
+        path: PathBuf::from("/wt/a"), left: vec![PathBuf::from(".git"), PathBuf::from("build")],
+    };
+    for record in [&checkout, &request] {
+        assert_eq!(removal_refused_report(record, &partly_removed), Report {
+            verb: "folder".to_string(),
+            exit: ExitCode::Failure,
+            outcome: "failed".to_string(),
+            lines: vec![
+                "/wt/a was partly removed: git removed its worktree entry and left .git, build".to_string(),
+                "its saved work is in its branch, but files git ignores or the snapshot leaves out are in no commit, and some may be left there".to_string(),
+            ],
+            owner: Some("whoever holds files in /wt/a open, or may delete them".to_string()),
+            next: "copy out of /wt/a any file you still need, then delete it by hand (git no longer lists it as a worktree) and run ccwuji sweep".to_string(),
+            fields: Vec::new(),
+        }, "{record:?}");
+    }
     let parent_gone = FolderError::ParentMissing { parent: "refs/heads/topic".to_string() };
     let report = removal_refused_report(&checkout, &parent_gone);
     assert_eq!(report.lines, ["topic does not exist"]);

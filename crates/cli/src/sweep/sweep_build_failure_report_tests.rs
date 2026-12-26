@@ -192,6 +192,25 @@ fn lock_and_removal_reports_follow_the_deleted_refs() {
         ..fault.clone()
     };
     let rows = [
+        (
+            "partly removed",
+            vec!["refs/t3/old".to_string()],
+            FolderError::PartlyRemoved { path: PathBuf::from("/wt/a"), left: vec![PathBuf::from(".git"), PathBuf::from("build")] },
+            Report {
+                verb: "sweep".to_string(),
+                exit: ExitCode::Failure,
+                outcome: "failed".to_string(),
+                lines: vec![
+                    "the refs listed were deleted; clearing the idle build dirs failed".to_string(),
+                    "deleted refs/t3/old".to_string(),
+                    "/wt/a was partly removed: git removed its worktree entry and left .git, build".to_string(),
+                    "its saved work is in its branch, but files git ignores or the snapshot leaves out are in no commit, and some may be left there".to_string(),
+                ],
+                owner: Some("whoever holds files in /wt/a open, or may delete them".to_string()),
+                next: "copy out of /wt/a any file you still need, then delete it by hand (git no longer lists it as a worktree) and run ccwuji sweep".to_string(),
+                fields: vec![("deleted".to_string(), OutValue::Texts(vec!["refs/t3/old".to_string()]))],
+            },
+        ),
         ("folder lock bad name", deleted(), FolderError::Lock(LockError::BadName("x/y".into())), fault.clone()),
         ("op log lock bad name", deleted(), FolderError::Oplog(OplogError::Lock(LockError::BadName("x/y".into()))), fault.clone()),
         ("bad name, nothing deleted", vec![], FolderError::Lock(LockError::BadName("x/y".into())), untouched.clone()),

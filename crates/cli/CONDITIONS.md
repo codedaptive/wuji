@@ -300,6 +300,17 @@
 - need's and join's not-a-folder next is the holder's — src/need/need_error_report_tests.rs::a_folder_without_a_record_is_refused_naming_the_folder_and_why, src/join/rewrite_refusal_tests.rs::rewrite_refusal_refuses_a_not_a_folder_and_keeps_any_other_failure
 - Joined's next is the holder's — src/join/answer_part_tests.rs::joined_names_the_tip_already_in_the_zone, src/join/checkout/checkout_answer_part_tests.rs::each_checkout_answer_names_the_branch_and_its_parent
 
+## a partly removed folder
+
+- `folder_refusal` answers `PartlyRemoved` with failure for any folder: copy out needed files, delete the folder by hand and run `ccwuji sweep` — src/folder/folder_refusal_tests.rs::step_refused_is_a_failure
+- `folder_error_owner` names whoever holds files in the partly removed folder open or may delete them — src/folder/folder_error_owner_tests.rs::a_refusal_names_its_owner
+- `folder_error_report` names the files left behind, warns which work is in no commit and gives the owner and cleanup steps — src/folder/folder_error_report_tests.rs::a_failure_keeps_folder_refusals_next
+- `removal_refused_report` gives the same partial removal failure and cleanup steps for a checkout and a request — src/folder/removal_refused_report_tests.rs::a_checkout_refused_removal_is_told_of_its_parent_and_never_of_a_request
+- `folders_error_report` reports partial removal as failed under the given verb, with both lines, owner and cleanup steps — src/upkeep/folders_error_report_tests.rs::folder_unreachable_is_refused_and_step_refused_failed_with_folder_refusals_next
+- `sweep_build_failure_report` lists deleted refs before the partial removal failure and keeps the `deleted` field — src/sweep/sweep_build_failure_report_tests.rs::lock_and_removal_reports_follow_the_deleted_refs
+- `folders_refused_report` reports hooks removed, state kept and set-aside status before the partial removal failure — src/uninit/folders_refused_report_tests.rs::partly_removed_reports_kept_state_and_set_aside_status
+- `uninit_set_aside_failure_report` puts the partial removal failure after the set-aside, kept-state and guard lines and directs cleanup instead of another uninit — src/uninit/uninit_set_aside_failure_report_tests.rs::partly_removed_follows_set_aside_and_guard_lines
+
 ## a folder removed meanwhile
 
 - FolderError::RemovedMeanwhile answers exit 3, outcome `folder-gone`, with what earlier ops moved reported first — src/folder/folder_refusal_outcome_tests.rs::only_a_folder_removed_meanwhile_is_folder_gone, src/folder/folder_refusal_outcome_tests.rs::a_folder_removed_meanwhile_is_folder_gone, src/folder/attempts_stopped_report_tests.rs::attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports_lock_faults, src/upkeep/folders_error_report_tests.rs::a_folder_removed_meanwhile_is_folder_gone, src/restore/restore_move_refused_tests.rs::restore_move_refused_words_each_move_error_with_its_owner, src/integration_folder/integration_move_error_report_tests.rs::integration_move_error_report_keeps_done_before_each_error, src/join/move_refusal_report_tests.rs::a_folder_removed_meanwhile_reports_folder_gone_after_the_snapshot_move, src/folder/own_folder_gone_tests.rs::need_error_report_distinguishes_missing_folders, src/sweep/sweep_build_failure_report_tests.rs::lock_and_removal_reports_follow_the_deleted_refs

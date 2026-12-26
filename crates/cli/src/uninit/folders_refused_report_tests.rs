@@ -4,6 +4,33 @@ use super::folders_refused_report;
 use verbs::report::ExitCode;
 
 #[test]
+fn partly_removed_reports_kept_state_and_set_aside_status() {
+    let error = FolderError::PartlyRemoved { path: "/wt/a".into(), left: vec![".git".into(), "build".into()] };
+    let rows: [(Option<&[SetAsideLeft]>, Vec<&str>); 2] = [
+        (Some(&[]), vec![
+            "removed the guard's 3 hooks; the branches, refs and state are kept",
+            "/wt/a was partly removed: git removed its worktree entry and left .git, build",
+            "its saved work is in its branch, but files git ignores or the snapshot leaves out are in no commit, and some may be left there",
+        ]),
+        (None, vec![
+            "removed the guard's 3 hooks; the branches, refs and state are kept",
+            "the set-aside folders were not swept: a git run failed",
+            "/wt/a was partly removed: git removed its worktree entry and left .git, build",
+            "its saved work is in its branch, but files git ignores or the snapshot leaves out are in no commit, and some may be left there",
+        ]),
+    ];
+    for (left, lines) in rows {
+        let report = folders_refused_report(&error, 3, left);
+        assert_eq!(report.verb, "uninit");
+        assert_eq!(report.exit, ExitCode::Failure);
+        assert_eq!(report.outcome, "failed");
+        assert_eq!(report.lines, lines, "left {left:?}");
+        assert_eq!(report.owner.as_deref(), Some("whoever holds files in /wt/a open, or may delete them"));
+        assert_eq!(report.next, "copy out of /wt/a any file you still need, then delete it by hand (git no longer lists it as a worktree) and run ccwuji sweep");
+    }
+}
+
+#[test]
 fn folders_refused_report_cases() {
     let left = [SetAsideLeft { path: "/aside".into(), why: "denied".into() }];
     let rows = [
