@@ -20,26 +20,28 @@
 - run_push publishes a branch with a slash in its name — tests/save_push_runs/push.rs::push_a_local_branch[slash-branch]
 - run_push with no remote named and none in the config, from `init --actor` alone or with no config at all, refuses exit 2 `bad-config` and pushes nothing — tests/save_push_runs/push.rs::push_a_local_branch[no-remote,no-config]
 - run_push with no config and `--remote` pushes the branch — tests/save_push_runs/push.rs::push_a_local_branch[no-config-remote]
+- run_push of a missing branch is exit 3 with next `name a local branch: ccwuji push <branch>` — tests/save_push_runs/push.rs::push_a_local_branch[missing]
+- A branch moved by a join and then pushed is on the remote at its tip, read back, with next `nothing to do` — tests/save_push_runs/push.rs::push_a_local_branch[joined-parent]
 - Folder help lists push after folder with its optional remote and leased push description — src/help/help_groups_tests.rs::each_group_lists_its_verbs_in_the_spec_order, src/help/help_groups_tests.rs::push_has_the_branch_term_and_lease_line
 
 ## save-push
 
-- Pushed without or with a kept checkpoint reports both remote and saved ids — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[pushed,pushed-kept]
-- An already-held checkpoint succeeds without a push — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[already]
-- A verification mismatch reports the actual remote id or nothing — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[mismatch-id,mismatch-empty]
-- A diverged, deleted, or locally missing checkpoint gives its owner and next step — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[diverged,deleted,missing-here]
-- A remote refusal names its reason — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[remote-refused]
-- An unreachable remote shows the first stderr line and retains the whole trimmed reason — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[unreachable]
-- A local hook refusal lists each output line and its reason — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[local-hook]
-- A failed push answers push-failed — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[failed]
-- A remote already ahead answers push-failed for save-push, since its plan always keeps — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[remote-ahead]
-- push answers pushed, already-pushed and remote-ahead with exit 0 and nothing to do next — src/save_push/push_answer_for_tests.rs::push_answers_follow_the_publishing_contract[pushed,pushed-kept,already,remote-ahead]
-- push answers a diverged remote with exit 3 and the forward-only next, whether or not the remote's commit is here, and a deleted remote ref with push as its next — src/save_push/push_answer_for_tests.rs::push_answers_follow_the_publishing_contract[diverged,missing-here,deleted]
-- push gives save-push's other answers without the saved-here words, each next naming ccwuji push and the branch — src/save_push/push_answer_for_tests.rs::push_answers_follow_the_publishing_contract[mismatch-id,mismatch-empty,remote-refused,unreachable,local-hook,failed]
+- Pushed without or with a kept checkpoint reports both remote and saved ids — src/push_answer/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[pushed,pushed-kept]
+- An already-held checkpoint succeeds without a push — src/push_answer/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[already]
+- A verification mismatch reports the actual remote id or nothing — src/push_answer/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[mismatch-id,mismatch-empty]
+- A diverged, deleted, or locally missing checkpoint gives its owner and next step, a request's missing-here next asking the zone's coordinator — src/push_answer/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[diverged,deleted,missing-here]
+- A remote refusal names its reason — src/push_answer/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[remote-refused]
+- An unreachable remote shows the first stderr line and retains the whole trimmed reason — src/push_answer/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[unreachable]
+- A local hook refusal lists each output line and its reason — src/push_answer/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[local-hook]
+- A failed push answers push-failed — src/push_answer/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[failed]
+- A remote already ahead answers push-failed for save-push, since its plan always keeps — src/push_answer/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[remote-ahead]
+- push answers pushed, already-pushed and remote-ahead with exit 0 and nothing to do next — src/push_answer/push_answer_for_tests.rs::push_answers_follow_the_publishing_contract[pushed,pushed-kept,already,remote-ahead]
+- push answers a diverged remote with exit 3 and the forward-only next, whether or not the remote's commit is here, and a deleted remote ref with push as its next — src/push_answer/push_answer_for_tests.rs::push_answers_follow_the_publishing_contract[diverged,missing-here,deleted]
+- push's other answers are save-push's without the saved-here opening, NotVerified keeping the closing `; the commit is saved here`, each next naming ccwuji push and the branch — src/push_answer/push_answer_for_tests.rs::push_answers_follow_the_publishing_contract[mismatch-id,mismatch-empty,remote-refused,unreachable,local-hook,failed]
 - A request's push plan keeps under its checkpoint prefix — src/save_push/save_push_plan_tests.rs::save_push_plan_names_the_kept_prefix_or_refuses_the_ref[request]
 - A request folder's ref that is not a request branch is refused as failed, naming the ref — src/save_push/save_push_plan_tests.rs::save_push_plan_names_the_kept_prefix_or_refuses_the_ref[no-zone,empty-zone,empty-request,nested,main]
 - A checkout's push plan keeps under its branch name, with no request-branch rule — src/save_push/save_push_plan_tests.rs::save_push_plan_names_the_kept_prefix_or_refuses_the_ref[checkout]
-- A checkout's diverged answer names the checkout and whoever made it; a remote's own words are left as given — src/save_push/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[checkout-diverged,checkout-missing-here,checkout-remote-refused]
+- A checkout's diverged answer names the checkout and whoever made it; a remote's own words are left as given — src/push_answer/push_answer_for_tests.rs::save_push_answers_follow_the_save_push_contract[checkout-diverged,checkout-missing-here,checkout-remote-refused]
 - Push fields are ordered and absent values are null — src/save_push/push_fields_tests.rs::push_fields_are_ordered_and_absent_values_are_null[empty,named]
 - Changed and untracked paths are sorted and deduplicated; conflicted paths are excluded — src/save_push/unsaved_paths_tests.rs::unsaved_paths_combines_changed_and_untracked_in_order[empty,ordered-deduplicated]
 - Paths status lists as left out of the snapshot by rule are not unsaved — src/save_push/unsaved_paths_tests.rs::unsaved_paths_combines_changed_and_untracked_in_order[built-in folders left out,configured folder left out]
@@ -267,10 +269,18 @@
 - undo of a completed join is exit 3: the parent holds it — src/undo/checkout_joined_refusal_tests.rs::a_checkouts_completed_join_belongs_to_its_parent
 - undo's owner names whoever made the checkout, worded when the report is built — src/undo/undo_refusal_tests.rs::a_completed_join_is_refused_to_the_holders_overseer
 - undo's next asks whoever made the checkout, worded when the report is built — src/undo/undo_error_report_tests.rs::a_ref_moved_since_outside_wuji_is_refused_saying_so
+- save-push in a checkout that pushes, or finds the branch already pushed, has next `nothing to do` — tests/save_push_runs/checkout.rs::save_push_in_a_checkout_keeps_the_rewritten_remote_branch
+- A save-push without a sentence in a checkout says first the checkout's finished-move line — src/save_push/save_step_part_tests.rs::with_no_sentence_the_part_says_only_the_finished_move[checkout, finished move], src/save/checkout_finished_move_line_tests.rs::the_line_names_the_branch_and_both_tips
+- save-push with a sentence over an unfinished join rebase and an unborn HEAD names the checkout and moves nothing — tests/save_push_runs/checkout_pending_move_head_tests.rs::save_push_in_a_checkout_with_an_unfinished_rebase_and_unborn_head_names_the_checkout
+- undo refuses an invalid snapshot ref before the lock, exit 5, nothing changed — tests/across_kits/undo_save_join_resolve/checkout_snapshot_ref.rs::checkout_undo_refuses_an_invalid_snapshot_ref_before_the_lock
+- A resolve's move refusal names who changed the paths, the zone for a request and the parent for a checkout — src/resolve/resolve_move_refusal_report_tests.rs::edits_on_zone_changed_paths_are_named_with_the_snapshot_that_keeps_them, src/resolve/checkout_resolve_move_refusal_report_tests.rs::a_checkouts_edits_in_the_way_after_a_resolve_name_the_parent_and_the_snapshot_that_keeps_them
+- need's and join's not-a-folder next is the holder's — src/need/need_error_report_tests.rs::a_folder_without_a_record_is_refused_naming_the_folder_and_why, src/join/rewrite_refusal_tests.rs::rewrite_refusal_refuses_a_not_a_folder_and_keeps_any_other_failure
+- Joined's next is the holder's — src/join/answer_part_tests.rs::joined_names_the_tip_already_in_the_zone, src/join/checkout/checkout_answer_part_tests.rs::each_checkout_answer_names_the_branch_and_its_parent
 
 ## uninit
 
 - Name each ref under refs/wuji/kept/ not held elsewhere as check 5, `<ref> keeps a removed checkout's work`, with a dropped ref's next — src/uninit/uninit_findings_tests.rs::uninit_findings_cases
+- uninit removes a gone checkout's worktree entry — tests/uninit_runs/checkouts.rs::gone_checkout_with_snapshot_work_refuses_then_removes_once_kept
 
 ## folder drop
 
@@ -287,6 +297,7 @@
 ## help
 
 - Print the operator flow's seven steps as SPEC-cli 08 gives them, publishing on recorded evidence — src/help/operator_help_lines_tests.rs::the_seven_steps_in_order
+- save-push's help line says `push your branch` — src/help/program_help_lines_tests.rs::the_agent_rows_are_padded_to_the_longest_term
 
 ## guard_refs_for
 

@@ -4,6 +4,8 @@ use wuji_types::Oid;
 use super::save_step_part;
 use crate::join::{MoveCause, PendingMove};
 
+type Row<'a> = (&'a str, Option<&'a PendingMove>, Option<&'a str>, &'a [&'a str]);
+
 #[test]
 fn with_no_sentence_the_part_says_only_the_finished_move() {
     let finished = PendingMove {
@@ -14,7 +16,7 @@ fn with_no_sentence_the_part_says_only_the_finished_move() {
         folder_tree: None,
         cause: MoveCause::Rebase,
     };
-    let rows: [(&str, Option<&PendingMove>, Option<&str>, &[&str]); 4] = [
+    let rows: [Row; 4] = [
         (
             "request, finished move",
             Some(&finished),
