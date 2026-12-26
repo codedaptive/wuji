@@ -1,5 +1,6 @@
 // codechi:test zut
 use crate::{test_files::TestFiles, GitMemory};
+use std::sync::Arc;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
 use wuji_types::GitError;
 
@@ -13,6 +14,9 @@ fn git_dir() {
     let commit = git.commit_tree(&tree, &[], "base", None, None).unwrap();
     git.worktree_add(&linked, &commit, None).unwrap();
     git.worktree_add(&second, &commit, None).unwrap();
+    let gone = top.with_file_name("gone/x");
+    git.worktree_add(&gone, &commit, None).unwrap();
+    assert!(files.remove_tree(&gone).unwrap());
     let elsewhere = top.with_file_name("elsewhere");
     let missing = top.with_file_name("missing");
     let missing_inside = top.join("no-such-folder");
@@ -27,10 +31,13 @@ fn git_dir() {
     files.make_link(&top.join("sub"), &door);
     files.make_link(&missing_inside, &dangling);
     let blind = GitMemory::new(top);
+    let missing_top = GitMemory::new(top).with_files(Arc::new(TestFiles::default()));
     for (git, folder, expected) in [
         (&git, top.to_owned(), Ok(top.join(".git"))),
+        (&missing_top, top.to_owned(), Err(GitError::no_folder(top))),
         (&git, linked.clone(), Ok(top.join(".git/worktrees/x"))),
         (&git, second, Ok(top.join(".git/worktrees/x1"))),
+        (&git, gone.clone(), Err(GitError::no_folder(&gone))),
         (&git, top.join("sub/deep"), Ok(top.join(".git"))),
         (&git, linked.join("sub"), Ok(top.join(".git/worktrees/x"))),
         (&git, door, Ok(top.join(".git"))),

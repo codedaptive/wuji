@@ -170,6 +170,10 @@ fn variants_wrapping_nothing_have_no_source() {
             branch: "refs/heads/fix-a".to_string(),
             parent: "refs/heads/main".to_string(),
         },
+        FolderError::PartlyRemoved {
+            path: PathBuf::from("/wt/a"),
+            left: vec![PathBuf::from(".git")],
+        },
         FolderError::ZoneFolder {
             path: PathBuf::from("/wt/z"),
             zone: "a".to_string(),

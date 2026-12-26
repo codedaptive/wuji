@@ -40,6 +40,7 @@ mod need_record;
 mod needed;
 mod not_removed_unsaved_text;
 mod orphan_error_text;
+mod partly_removed_text;
 mod plan_error;
 mod plan_error_display;
 mod presence;
@@ -173,6 +174,8 @@ mod need_path_tests;
 mod not_removed_unsaved_text_tests;
 #[cfg(test)]
 mod orphan_error_text_tests;
+#[cfg(test)]
+mod partly_removed_text_tests;
 #[cfg(test)]
 mod plan_error_display_tests;
 #[cfg(test)]

@@ -52,6 +52,7 @@ pub enum FolderError {
         branch: String,
         parent: String,
     },
+    PartlyRemoved { path: PathBuf, left: Vec<PathBuf> },
     ZoneFolder { path: PathBuf, zone: String },
     RefMoved { refname: String, at: Option<Oid> },
     AttemptRefsLeft {

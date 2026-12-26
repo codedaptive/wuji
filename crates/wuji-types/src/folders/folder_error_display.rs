@@ -7,6 +7,7 @@ use super::attempts_remain_text::attempts_remain_text;
 use super::folder_text::folder_text;
 use super::not_removed_unsaved_text::not_removed_unsaved_text;
 use super::orphan_error_text::orphan_error_text;
+use super::partly_removed_text::partly_removed_text;
 use super::FolderError;
 
 impl fmt::Display for FolderError {
@@ -112,6 +113,7 @@ impl fmt::Display for FolderError {
                 "branch {branch} of {} is not contained in {parent}, and its changes are not on it",
                 path.display()
             ),
+            FolderError::PartlyRemoved { path, left } => f.write_str(&partly_removed_text(path, left)),
             FolderError::ZoneFolder { path, zone } => write!(
                 f,
                 "{} is the zone folder for zone {zone}; remove takes request folders only; nothing changed",
