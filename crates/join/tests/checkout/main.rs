@@ -28,6 +28,7 @@ struct Fixture {
 impl Fixture {
     fn new(moved: bool, conflict: bool) -> Self {
         let files = Arc::new(Memory::new());
+        files.create_dir_all(top()).unwrap();
         let git = GitMemory::new(top()).with_files(files.clone());
         let mut f = Self { git, files, base: Oid::parse("0000000000000000000000000000000000000000").unwrap(),
             checkout: Oid::parse("0000000000000000000000000000000000000000").unwrap(),

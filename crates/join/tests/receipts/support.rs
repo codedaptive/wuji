@@ -3,7 +3,7 @@ use wuji_types::{JoinAnswer, Partner, ResolvedBase, Oid, Person, Receipts, RefUp
 use oplog_memory::LogMemory;
 use std::{path::Path, sync::Arc};
 use system_memory::Memory;
-use wuji_api::{GitObjects, GitRefs};
+use wuji_api::{FileSystem, GitObjects, GitRefs};
 
 pub const ZONE: &str = "zit-zone";
 pub const ZONE_REF: &str = "refs/heads/zone/zit-zone";
@@ -33,6 +33,7 @@ pub struct Fixture {
 impl Fixture {
     pub fn new() -> Self {
         let files = Arc::new(Memory::new());
+        files.create_dir_all(top()).unwrap();
         Self { git: GitMemory::new(top()).with_files(files.clone()), files }
     }
 
