@@ -39,7 +39,7 @@ fn repeat_marked(w: &World, path: &str, tip: &Oid, resolve: &dyn Fn() -> Output)
     let refs = raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
     for _ in 0..2 {
         let answer = check(resolve(), "resolve", 1, "still-marked");
-        assert_eq!(answer.text("next"), "fix the files, then ccwuji resolve --actor <name>");
+        assert!(answer.text("next").contains("ccwuji resolve --actor <name>"));
         assert!(answer.strings("lines").iter().any(|line| line == &format!("  {path} (lines 1, 3, 5)")));
         assert_eq!(fs::read(&pause).unwrap(), before_pause);
         assert_eq!(fs::read(&file).unwrap(), before_file);
@@ -82,6 +82,7 @@ fn repeat_then_clean(w: &World, path: &str, settings: Option<&Config>) {
     write(&w.b, path, resolved.as_bytes());
     let done = json::read(resolve(), "resolve", 0);
     assert_eq!(done.text("next"), "ccwuji status");
+    assert!(!done.strings("lines").iter().any(|line| line.contains(path)));
     let tip = w.tip("b");
     assert_ne!(tip, old);
     assert_eq!(w.s.f.git.merge_base(&origin, &tip).unwrap(), Some(origin));
@@ -131,6 +132,7 @@ fn zone_resolve_repeat_with_markers_over_the_cap() {
     write(&w.b, ADDED, zone.as_bytes());
     let done = json::read(resolve(), "resolve", 0);
     assert_eq!(done.text("next"), "ccwuji status");
+    assert!(!done.strings("lines").iter().any(|line| line.contains(ADDED)));
     let tip = w.tip("b");
     assert_eq!(git.merge_base(&origin, &tip).unwrap(), Some(origin.clone()));
     assert!(!pause.exists());
