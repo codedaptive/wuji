@@ -97,6 +97,9 @@ fn resolve_zone_replay_carries_bridge_and_keeps_staged_resolutions() {
             MappedCommit { source: bridge.clone(), replayed: bridge_new.clone() },
             MappedCommit { source: tip.clone(), replayed: new_tip.clone() }],
     }, settled: vec![] })));
+    fs.write_whole(&folder.join(&a), b"resolved-a\n").unwrap();
+    fs.write_whole(&folder.join(&b), b"resolved-b\n").unwrap();
+    fs.write_whole(&folder.join(&c), b"resolved-c\n").unwrap();
     let answer = resolve_zone_replay(&git, &log, &join, &fs, folder, &resolved_tree, ACTOR, &receipts, &[]).unwrap();
     assert_eq!(answer.answer, ZoneResolved::Moved { zone_move: ZoneMove::Moved { zone: "b".into(),
         old: tip.clone(), new: new_tip.clone(), rebase: vec![] }, folder_tree: resolved_tree.clone(), not_replayed: vec![] });
@@ -154,6 +157,8 @@ fn resolve_zone_replay_rewrites_markers_from_new_tree_on_reconflict() {
         result: ReplayResult::Conflicted { commit: tip.clone(), replayed_tip: bridge_new.clone(), remaining: vec![],
             tree: conflicted_tree.clone(), files: vec![a.clone()] }, mapped: mapped.clone(),
     }, settled: vec![] })));
+    fs.write_whole(&folder.join(&a), b"resolved-a-round-two\n").unwrap();
+    fs.write_whole(&folder.join(&b), b"resolved-b-round-two\n").unwrap();
     let answer = resolve_zone_replay(&git, &log, &join, &fs, folder, &first_tree, ACTOR, &receipts, &[]).unwrap();
     let ZoneResolved::Paused { pause: next, .. } = answer.answer else { panic!("expected second pause") };
     assert_eq!(next.commit, tip);
@@ -174,6 +179,7 @@ fn resolve_zone_replay_rewrites_markers_from_new_tree_on_reconflict() {
         result: ReplayResult::Clean(new_tip.clone()),
         mapped: vec![MappedCommit { source: tip.clone(), replayed: new_tip.clone() }],
     }, settled: vec![] })));
+    fs.write_whole(&folder.join(&a), b"resolved-a-round-four\n").unwrap();
     let answer = resolve_zone_replay(&git, &log, &join, &fs, folder, &final_tree, ACTOR, &receipts, &[]).unwrap();
     assert_eq!(answer.answer, ZoneResolved::Moved { zone_move: ZoneMove::Moved { zone: "b".into(),
         old: tip.clone(), new: new_tip.clone(), rebase: vec![] }, folder_tree: final_tree.clone(), not_replayed: vec![] });

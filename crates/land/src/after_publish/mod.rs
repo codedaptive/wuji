@@ -12,6 +12,7 @@ mod decide_zone_resolve;
 mod encode_zone_replay_pause;
 mod encode_zone_replay_state;
 mod find_zone_squash;
+mod folder_answered_tree;
 mod move_resolved_zone;
 mod move_zone;
 mod pause_file;
@@ -55,6 +56,8 @@ mod encode_zone_replay_pause_tests;
 #[cfg(test)]
 mod encode_zone_replay_state_tests;
 #[cfg(test)]
+mod folder_answered_tree_tests;
+#[cfg(test)]
 mod paused_replay_tests;
 #[cfg(test)]
 mod published_records_tests;
@@ -90,6 +93,7 @@ pub(crate) use decide_zone_case::decide_zone_case;
 pub(crate) use decide_zone_resolve::decide_zone_resolve;
 pub(crate) use {encode_zone_replay_pause::encode_zone_replay_pause, encode_zone_replay_state::encode_zone_replay_state};
 pub(crate) use find_zone_squash::find_zone_squash;
+pub(crate) use folder_answered_tree::folder_answered_tree;
 pub(crate) use {move_resolved_zone::move_resolved_zone, move_zone::move_zone};
 pub(crate) use {pause_file::PAUSE_FILE, paused_replay::paused_replay};
 pub(crate) use published_records::published_records;
