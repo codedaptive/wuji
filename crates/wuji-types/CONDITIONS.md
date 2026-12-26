@@ -1240,9 +1240,10 @@
 - With no refused files advise saving before repeating removal — src/folders/not_removed_unsaved_text_tests.rs::not_removed_unsaved_with_no_refused_file_says_save
 - List files refused by the snapshot cap and its byte limit — src/folders/not_removed_unsaved_text_tests.rs::not_removed_unsaved_names_the_refused_files_and_the_cap
 - Omit an unknown byte limit while naming refused files — src/folders/not_removed_unsaved_text_tests.rs::not_removed_unsaved_with_no_cap_leaves_the_cap_out
-- Name both unjoined branches and advise joining before removal — src/folders/folder_error_display_tests.rs::not_joined_names_both_branches_and_the_next_step
+- Name both unjoined branches and advise joining before removal — src/folders/not_joined_text_tests.rs::not_joined_names_both_branches_and_the_next_step
 - Name a checkout's branch, its path and its parent and say its changes are not on the parent — src/folders/folder_error_display_tests.rs::not_on_parent_names_the_branch_the_path_and_the_parent
 - Name a partly removed folder's path and every entry git left, comma-joined — src/folders/partly_removed_text_tests.rs::partly_removed_names_the_path_and_every_entry_left
+- With nothing listed as left, say what git left there could not be listed — src/folders/partly_removed_text_tests.rs::partly_removed_with_nothing_left_says_it_could_not_be_listed
 - Identify the zone and explain that removal takes requests only — src/folders/folder_error_display_tests.rs::zone_folder_names_the_zone
 - Name a moved ref and its commit and advise retrying deletion — src/folders/folder_error_display_tests.rs::ref_moved_names_the_ref_and_where_it_is
 - Show no commit for a moved ref now absent — src/folders/folder_error_display_tests.rs::ref_moved_with_no_commit_says_so
@@ -1250,8 +1251,8 @@
 - List all already removed folders in order while keeping every attempt branch — src/folders/attempt_refs_left_text_tests.rs::names_the_ref_where_it_is_and_every_removed_folder
 - Say when no attempt folder was removed — src/folders/attempt_refs_left_text_tests.rs::with_no_folder_removed_says_so
 - Show no commit for an absent ref after attempt removal — src/folders/attempt_refs_left_text_tests.rs::an_absent_ref_reads_no_commit
-- Name the removed folder, moved ref and tip and explain that the branch and snapshot await sweeping — src/folders/folder_error_display_tests.rs::removed_refs_left_names_the_folder_both_refs_and_where_the_moved_one_is
-- Show no commit for an absent ref after request removal — src/folders/folder_error_display_tests.rs::removed_refs_left_with_no_commit_says_so
+- Name the removed folder, moved ref and tip and explain that the branch and snapshot await sweeping — src/folders/removed_refs_left_text_tests.rs::removed_refs_left_names_the_folder_both_refs_and_where_the_moved_one_is
+- Show no commit for an absent ref after request removal — src/folders/removed_refs_left_text_tests.rs::removed_refs_left_with_no_commit_says_so
 - Name a forbidden extra ref and its reason and say nothing was swept — src/folders/folder_error_display_tests.rs::extra_ref_refused_names_the_ref_and_its_reason
 - Identify a protected extra ref and explain the sweep exclusions — src/folders/folder_error_display_tests.rs::extra_ref_refused_for_a_protected_ref
 - Name the unreachable folder and reason and advise reconnecting its volume before retrying — src/folders/folder_error_display_tests.rs::folder_unreachable_names_the_folder_why_and_the_next_step
