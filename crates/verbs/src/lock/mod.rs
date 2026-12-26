@@ -13,6 +13,7 @@ mod locked_uninit_act;
 mod locked_zone;
 mod nothing_set_aside;
 mod oplog_report;
+mod recover_into;
 mod scoped_lock_report;
 mod set_aside_lock_fault;
 mod waiting;
@@ -39,6 +40,8 @@ mod locked_zone_tests;
 #[cfg(test)]
 mod oplog_report_tests;
 #[cfg(test)]
+mod recover_into_tests;
+#[cfg(test)]
 mod scoped_lock_report_tests;
 #[cfg(test)]
 mod set_aside_lock_fault_tests;
@@ -58,5 +61,6 @@ pub use locked_uninit_act::locked_uninit_act;
 pub use locked_zone::locked_zone;
 pub use nothing_set_aside::NOTHING_SET_ASIDE;
 pub use oplog_report::oplog_report;
+pub use recover_into::recover_into;
 pub use scoped_lock_report::scoped_lock_report;
 pub use set_aside_lock_fault::set_aside_lock_fault;

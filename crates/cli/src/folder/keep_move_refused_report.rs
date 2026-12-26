@@ -1,6 +1,6 @@
 use wuji_types::{FolderError, Oid};
 
-use super::folder_error_report;
+use super::{folder_error_report, kept_attempt_line};
 use verbs::report::{ExitCode, Holder, Report};
 
 pub fn keep_move_refused_report(k: u32, old: &Oid, new: &Oid, finished: bool, error: &FolderError) -> Report {
@@ -9,11 +9,7 @@ pub fn keep_move_refused_report(k: u32, old: &Oid, new: &Oid, finished: bool, er
     };
     let (old, new) = (old.as_str(), new.as_str());
     let mut lines = vec![
-        if finished {
-            format!("attempt {k} was kept before: the request branch had moved from {old} to {new}")
-        } else {
-            format!("kept attempt {k}: the request branch moved from {old} to {new}; the attempt folders are removed")
-        },
+        kept_attempt_line(k, old, new, finished),
         "the request folder could not move; these files stand in the way:".to_string(),
     ];
     lines.extend(paths.iter().map(|path| format!("  {}", path.display())));

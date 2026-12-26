@@ -11,6 +11,11 @@
 - Return an empty recovered record list when there is no open intent — src/lock/locked_act_waiting_tests.rs::the_records_recover_closed_come_back_beside_the_answer[no open intent]
 - On a stopped recovery, answer the oplog refusal without running the act and return the intents recovery closed — src/lock/locked_act_waiting_tests.rs::the_records_recover_closed_come_back_beside_the_answer[recovery stops after closing]
 
+## recover_into
+
+- Set the recovered list to the intents recovery closed and answer Ok, whether or not an intent was open — src/lock/recover_into_tests.rs::the_closed_records_are_kept_whether_recovery_ends_or_stops[open intent, no open intent]
+- On a stopped recovery, answer the oplog refusal under the verb given and still set the recovered list to the intents it closed — src/lock/recover_into_tests.rs::the_closed_records_are_kept_whether_recovery_ends_or_stops[recovery stops after closing]
+
 ## locked_two_act_waiting
 
 - Hold one lock when the second is none or equal to the first, and both when they differ — src/lock/locked_two_act_waiting_tests.rs::one_or_two_locks_are_held_for_the_act
@@ -72,6 +77,14 @@
 - Drop an open with no close before a later open, keep the text between as plain text, and fill the later marked word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[14]
 - Give back each word next_word marked, with any marks inside it — src/report/fill_next_words_tests.rs::fill_next_words_gives_back_each_word_next_word_marked
 
+## partner_label
+
+- Give the zone alone when no request is given, and `<zone>/<request>` when one is — src/report/partner_label_tests.rs::partner_label_cases
+
+## dash_led
+
+- Answer true only for a word whose first character is a dash; an empty word or a dash later in the word is not dash-led — src/args/dash_led_tests.rs::only_a_word_starting_with_a_dash_is_dash_led
+
 ## decode_config
 
 - Decode an absent or present checkpoint remote and refuse a non-string, empty or dash-led one — src/config/decode_config_tests.rs::checkpoint_remote_is_optional_and_must_be_a_string
@@ -113,6 +126,10 @@
 
 - With no config file, answer the defaults given with the merge pairs added — src/config/load_config_tests.rs::load_config_takes_the_defaults_only_without_a_config_file[no file]
 - With a config file, answer the file's config and leave the defaults unused — src/config/load_config_tests.rs::load_config_takes_the_defaults_only_without_a_config_file[file]
+
+## toml_refusal_text
+
+- Give the toml path, a colon and a space, then the reason — src/config/toml_refusal_text_tests.rs::the_text_is_the_path_then_the_reason
 
 ## protected_refs
 
@@ -176,6 +193,10 @@
 ## git_folder_gone
 
 - Answer folder-gone only for a no-folder error naming the verb's own folder; another folder's, or any other git error, answers nothing; earlier lines come first and the line then ends `nothing else changed` — src/report/git_folder_gone_tests.rs::only_a_no_folder_answer_for_the_own_folder_is_folder_gone
+
+## own_git_folder_gone
+
+- Answer folder-gone only when both an own folder and a git error are given and the error is the no-folder refusal naming that folder; no own folder, no git error, another git error or another folder's answers nothing; earlier lines come first and the line then ends `nothing else changed` — src/report/own_git_folder_gone_tests.rs::own_git_folder_gone_answers_only_the_own_folder_missing
 
 ## own_git_failure
 

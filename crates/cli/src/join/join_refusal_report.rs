@@ -4,7 +4,7 @@ use wuji_types::{JoinError, JoinRunError, OplogError};
 
 use super::{fresh_replay, join_run_git_error, join_signing_report};
 use verbs::lock::lock_report;
-use verbs::report::{failure_report, git_folder_gone, with_moved_first, ExitCode, Holder, Report};
+use verbs::report::{failure_report, own_git_folder_gone, with_moved_first, ExitCode, Holder, Report};
 
 pub fn join_refusal_report(
     verb: &str,
@@ -13,9 +13,7 @@ pub fn join_refusal_report(
     holder: Holder,
     own: Option<&Path>,
 ) -> Report {
-    let gone = own
-        .zip(join_run_git_error(error))
-        .and_then(|(own, git)| git_folder_gone(verb, git, own, with_moved_first(moved, Vec::new())));
+    let gone = own_git_folder_gone(verb, own, join_run_git_error(error), with_moved_first(moved, Vec::new()));
     if let Some(report) = gone {
         return report;
     }

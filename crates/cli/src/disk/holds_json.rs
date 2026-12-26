@@ -1,11 +1,9 @@
-//! holds_json: one folder's member of disk's --json "holds" array.
-
 use std::path::Path;
 
-use verbs::report::fill_next_words;
 use wuji_types::write_json_string;
 
 use super::{FolderHolds, JoinedAnswer};
+use crate::report::plain_next_words;
 
 pub fn holds_json(path: &Path, holds: &FolderHolds) -> String {
     let mut out = String::from("{\"path\":");
@@ -22,7 +20,7 @@ pub fn holds_json(path: &Path, holds: &FolderHolds) -> String {
     match &holds.joined {
         JoinedAnswer::Joined | JoinedAnswer::NotJoined => out.push_str("null"),
         JoinedAnswer::ZoneFolder => write_json_string(&mut out, "a zone folder"),
-        JoinedAnswer::Unknown(reason) => write_json_string(&mut out, &fill_next_words(reason, str::to_string)),
+        JoinedAnswer::Unknown(reason) => write_json_string(&mut out, &plain_next_words(reason)),
     }
     out.push('}');
     out

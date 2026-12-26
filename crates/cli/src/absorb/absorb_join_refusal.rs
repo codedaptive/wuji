@@ -7,7 +7,7 @@ use crate::join::{join_run_git_error, join_signing_report};
 use crate::upkeep::folders_error_report;
 use verbs::context::branch_short_name;
 use verbs::lock::lock_report;
-use verbs::report::{failure_report, git_folder_gone, with_moved_first, ExitCode, Holder, Report};
+use verbs::report::{failure_report, own_git_folder_gone, with_moved_first, ExitCode, Holder, Report};
 
 pub(crate) fn absorb_join_refusal(
     error: &JoinRunError,
@@ -15,9 +15,7 @@ pub(crate) fn absorb_join_refusal(
     holder: Holder,
     own: Option<&Path>,
 ) -> Report {
-    let gone = own
-        .zip(join_run_git_error(error))
-        .and_then(|(own, git)| git_folder_gone("absorb", git, own, with_moved_first(moved, Vec::new())));
+    let gone = own_git_folder_gone("absorb", own, join_run_git_error(error), with_moved_first(moved, Vec::new()));
     if let Some(report) = gone {
         return report;
     }

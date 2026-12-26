@@ -1,3 +1,4 @@
+use verbs::args::dash_led;
 use verbs::context::branch_short_name;
 
 pub fn parse_push_args(rest: &[String]) -> Result<(String, Option<String>), String> {
@@ -8,7 +9,7 @@ pub fn parse_push_args(rest: &[String]) -> Result<(String, Option<String>), Stri
         match word {
             "--remote" if remote.is_some() => return Err("--remote is given twice".into()),
             "--remote" => {
-                let Some(name) = words.next().filter(|name| !name.is_empty() && !name.starts_with('-')) else {
+                let Some(name) = words.next().filter(|name| !name.is_empty() && !dash_led(name)) else {
                     return Err("--remote needs a name".into());
                 };
                 remote = Some(name.to_string());

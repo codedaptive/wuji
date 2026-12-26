@@ -23,7 +23,9 @@ mod next_word;
 mod next_word_marks;
 mod out_value;
 mod own_git_failure;
+mod own_git_folder_gone;
 mod own_not_a_folder_next;
+mod partner_label;
 mod path_why_value;
 mod repeat_head_refusal;
 mod report;
@@ -78,7 +80,11 @@ mod next_word_tests;
 #[cfg(test)]
 mod own_git_failure_tests;
 #[cfg(test)]
+mod own_git_folder_gone_tests;
+#[cfg(test)]
 mod own_not_a_folder_next_tests;
+#[cfg(test)]
+mod partner_label_tests;
 #[cfg(test)]
 mod path_why_value_tests;
 #[cfg(test)]
@@ -112,7 +118,9 @@ pub use next_word::next_word;
 pub use next_word_marks::NEXT_WORD_MARKS;
 pub use out_value::OutValue;
 pub use own_git_failure::own_git_failure;
+pub use own_git_folder_gone::own_git_folder_gone;
 pub use own_not_a_folder_next::OWN_NOT_A_FOLDER_NEXT;
+pub use partner_label::partner_label;
 pub use path_why_value::path_why_value;
 pub use repeat_head_refusal::repeat_head_refusal;
 pub use report::Report;
