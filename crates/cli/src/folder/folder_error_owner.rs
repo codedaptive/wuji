@@ -9,6 +9,7 @@ pub fn folder_error_owner(error: &FolderError, own_folder: bool, holder: Holder)
         FolderError::BelowFloor(_) => "whoever runs this machine".to_string(),
         FolderError::BranchCheckedOut { path, .. } => format!("the agent working in {}", path.display()),
         FolderError::NotJoined { .. } => holder.owner().to_string(),
+        FolderError::NotOnParent { .. } => Holder::Checkout.owner().to_string(),
         _ => return None,
     };
     Some(owner)

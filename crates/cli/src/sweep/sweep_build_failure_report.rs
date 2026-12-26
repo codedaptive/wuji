@@ -49,6 +49,7 @@ pub fn sweep_build_failure_report(deleted: &[String], error: &FolderError) -> Re
         | FolderError::BranchElsewhere { .. }
         | FolderError::NotRemovedUnsaved { .. }
         | FolderError::NotJoined { .. }
+        | FolderError::NotOnParent { .. }
         | FolderError::ZoneFolder { .. }
         | FolderError::RefMoved { .. }
         | FolderError::AttemptRefsLeft { .. }

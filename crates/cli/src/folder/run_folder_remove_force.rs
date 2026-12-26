@@ -18,7 +18,7 @@ use super::{
     branch_tip_tree, folder_removed_report, force_removed_report, force_saved_state_failure,
     listed_snapshot_target, not_removed_report, removal_refused_report, set_aside_locked, zone_unsaved_failure,
 };
-use crate::lock::{folder_wait, join_lock_of, wait_notice};
+use crate::lock::{folder_wait, join_lock_of, own_lock_of, wait_notice};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::status::is_saved;
@@ -36,11 +36,9 @@ pub fn run_folder_remove_force<L: wuji_api::LogOps>(
 ) -> Report {
     let folder = entry.path;
     let key = op_key(context.args.key.as_deref(), "folder-remove-force", &folder, &[]);
-    let lock = match join_lock_of(VERB, record) {
-        Ok(lock) => lock,
-        Err(refusal) => return refusal,
-    };
-    set_aside_locked(log, &lock, &key, context.join_wait(), VERB, false, || {
+    let join = join_lock_of(record);
+    let own = own_lock_of(record);
+    set_aside_locked(log, (&join, own.as_ref()), &key, context.join_wait(), VERB, false, || {
         let present = presence == Presence::Present;
         match (present, record, listed_snapshot_target(record, &context.actor)) {
             (true, ListedRecord::Folder(FolderRecord { kind: FolderKind::Zone, .. }), _) => {

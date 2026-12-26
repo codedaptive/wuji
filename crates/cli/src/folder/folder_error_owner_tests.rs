@@ -51,6 +51,26 @@ fn a_refusal_names_its_owner() {
         ),
         (not_joined(), true, request, Some("this request")),
         (not_joined(), true, checkout, Some("this checkout")),
+        (
+            FolderError::NotOnParent {
+                path: PathBuf::from("/w/fix"),
+                branch: "refs/heads/feature/x".to_string(),
+                parent: "refs/heads/topic/a".to_string(),
+            },
+            true,
+            checkout,
+            Some("this checkout"),
+        ),
+        (
+            FolderError::NotOnParent {
+                path: PathBuf::from("/w/fix"),
+                branch: "refs/heads/feature/x".to_string(),
+                parent: "refs/heads/topic/a".to_string(),
+            },
+            false,
+            request,
+            Some("this checkout"),
+        ),
         (FolderError::BranchExists { branch: "req/cli/a".to_string() }, false, request, None),
     ];
     for (error, own_folder, holder, owner) in rows {

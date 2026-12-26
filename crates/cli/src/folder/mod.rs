@@ -7,6 +7,7 @@ mod attempts_stopped_report;
 mod branch_tip_tree;
 mod build_output_json;
 mod build_output_lines;
+mod checkout_joined_next;
 mod checkout_made_report;
 mod cone_not_a_folder;
 mod cone_verb_error;
@@ -58,6 +59,7 @@ mod release_paused_report;
 mod release_report;
 mod remake_stopped_report;
 mod removal_refused_report;
+mod remove_origin;
 mod remove_saved_state;
 mod remove_target;
 mod request_dropped_report;
@@ -199,6 +201,8 @@ mod remake_stopped_report_tests;
 #[cfg(test)]
 mod removal_refused_report_tests;
 #[cfg(test)]
+mod remove_origin_tests;
+#[cfg(test)]
 mod request_dropped_report_tests;
 #[cfg(test)]
 mod request_folder_paths_tests;
@@ -256,6 +260,7 @@ pub(crate) use folder_error_text::folder_error_text;
 pub(crate) use folder_kind_refusal::folder_kind_refusal;
 pub(crate) use folder_made_report::folder_made_report;
 pub(crate) use folder_positional::folder_positional;
+pub(crate) use checkout_joined_next::CHECKOUT_JOINED_NEXT;
 pub(crate) use folder_refusal::folder_refusal;
 pub(crate) use folder_removed_report::folder_removed_report;
 pub(crate) use folder_setup_for::folder_setup_for;
@@ -293,6 +298,7 @@ pub(crate) use release_paused_report::release_paused_report;
 pub(crate) use release_report::release_report;
 pub(crate) use remake_stopped_report::remake_stopped_report;
 pub(crate) use removal_refused_report::removal_refused_report;
+pub(crate) use remove_origin::remove_origin;
 pub(crate) use remove_saved_state::remove_saved_state;
 pub(crate) use remove_target::remove_target;
 pub(crate) use request_dropped_report::request_dropped_report;

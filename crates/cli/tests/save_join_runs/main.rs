@@ -7,6 +7,7 @@ mod json;
 #[path = "../common/support/mod.rs"]
 mod support;
 mod saves;
+mod checkout_two_locks;
 mod save_rule_tests;
 mod save_dot_path_tests;
 #[cfg(unix)]

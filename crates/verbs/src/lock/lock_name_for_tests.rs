@@ -17,7 +17,9 @@ fn join_takes_the_zones_join_lock() {
 
 #[test]
 fn branch_takes_the_join_lock_named_after_the_branch() {
-    assert_eq!(lock_name_for(LockNeed::Branch, "main"), Some(LockName::Join("main".to_string())));
+    for (branch, key) in [("main", "main"), ("feature/x", "feature_x")] {
+        assert_eq!(lock_name_for(LockNeed::Branch, branch), Some(LockName::Join(key.to_string())), "{branch}");
+    }
 }
 
 #[test]

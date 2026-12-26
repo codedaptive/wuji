@@ -5,7 +5,7 @@ use crate::{json, support::{raw, set_identity, write, Fixture}};
 #[test]
 fn push_a_local_branch() {
     let mut failures = Vec::new();
-    for case in ["first", "repeat", "ahead", "diverged", "missing", "configured-remote", "no-remote", "no-config-remote", "no-config"] {
+    for case in ["first", "repeat", "ahead", "diverged", "missing", "configured-remote", "no-remote", "no-config-remote", "no-config", "slash-branch"] {
         let result = std::panic::catch_unwind(|| {
             let f = Fixture::plain();
             let git = if matches!(case, "no-remote" | "no-config-remote" | "no-config") {
@@ -35,6 +35,13 @@ fn push_a_local_branch() {
                 if explicit { args.extend(["--remote", "cloud"]); }
                 json::check(f.command(git.repo(), &args).output().unwrap(), "push", exit, outcome)
             };
+            if case == "slash-branch" {
+                raw(&git, &["branch", "feature/x", "main"]);
+                let answer = push("feature/x", true, 0, "pushed");
+                assert_eq!(answer.text("ref"), "refs/heads/feature/x");
+                assert_eq!(bare.read_ref("refs/heads/feature/x").unwrap(), Some(tip.clone()));
+                return;
+            }
             if case == "missing" {
                 let answer = json::read(f.command(git.repo(), &["--json", "--actor", "test", "push", "missing", "--remote", "cloud"]).output().unwrap(), "push", 3);
                 assert!(answer.strings("lines").iter().any(|line| line == "missing does not exist"));

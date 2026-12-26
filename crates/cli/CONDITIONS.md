@@ -14,9 +14,10 @@
 ## push
 
 - parse_push_args takes one short or fully qualified branch and at most one named remote, rejecting missing or extra arguments — src/push/parse_push_args_tests.rs::push_takes_one_branch_and_an_optional_remote
-- push_lock selects the branch's join lock or refuses a name that cannot name a lock file — src/push/push_lock_tests.rs::push_locks_a_branch_or_refuses_an_invalid_lock_name
+- push_lock locks the branch's join lock by its lock key, a slash branch included — src/push/push_lock_tests.rs::push_locks_the_branch_key
 - push_report preserves the answer and orders branch, commit, remote, ref, remote_commit and reason, with absent values null — src/push/push_report_tests.rs::push_preserves_the_answer_and_orders_the_branch_fields
 - run_push publishes a local branch to the selected or configured remote, handles repeat, ahead, divergence and missing branch, and leaves local refs alone — tests/save_push_runs/push.rs::push_a_local_branch[first,repeat,ahead,diverged,missing,configured-remote]
+- run_push publishes a branch with a slash in its name — tests/save_push_runs/push.rs::push_a_local_branch[slash-branch]
 - run_push with no remote named and none in the config, from `init --actor` alone or with no config at all, refuses exit 2 `bad-config` and pushes nothing — tests/save_push_runs/push.rs::push_a_local_branch[no-remote,no-config]
 - run_push with no config and `--remote` pushes the branch — tests/save_push_runs/push.rs::push_a_local_branch[no-config-remote]
 - Folder help lists push after folder with its optional remote and leased push description — src/help/help_groups_tests.rs::each_group_lists_its_verbs_in_the_spec_order, src/help/help_groups_tests.rs::push_has_the_branch_term_and_lease_line
@@ -187,10 +188,19 @@
 
 - An invalid `--parent` or `--branch` is exit 2, usage, `<name> is not a valid branch name`; identical names are exit 3, refused, with no folder made or operation logged — tests/folder_runs/run_folder_new_tests.rs::run_folder_new_rejects_invalid_or_identical_branch_names
 
+## folder remove
+
+- Supply an origin only for a request folder whose config names one; none for a checkout or without a config origin — src/folder/remove_origin_tests.rs::origin_is_only_supplied_for_a_request_folder_when_configured
+- A request contained in its zone is removed without a config origin — tests/folder_runs/run_folder_remove_tests.rs::a_request_contained_in_its_zone_is_removed_without_an_origin
+- A checkout contained in its parent is removed with or without a config origin — tests/folder_runs/run_folder_remove_tests.rs::a_checkout_contained_in_its_parent_is_removed_with_or_without_an_origin
+- A branch not on its parent is refused with next `repeat once the checkout has joined its parent`, naming no zone — src/folder/folder_refusal_tests.rs::not_on_parent
+- A branch not on its parent is reported as a refusal with that next and owner this checkout on the sweep and uninit paths — src/upkeep/folders_error_report_tests.rs::a_checkout_not_on_its_parent_is_refused
+- sweep lists a checkout not on its parent after the deleted refs — src/sweep/sweep_build_failure_report_tests.rs::a_checkout_not_on_its_parent_is_listed_after_deleted_refs
+
 ## folder remove, in a checkout
 
 - Take the parent's join lock where a request folder takes its zone's — src/lock/join_lock_of_tests.rs::a_checkout_takes_its_parents_join_lock_and_a_folder_its_zones
-- Removed: name the parent and branch, and the kept ref with JSON `kept` {ref, on `parent`}; JSON `branch` and `parent` in place of `zone` and `request` — src/folder/folder_removed_report_tests.rs::a_checkout_removed_names_its_parent_and_its_kept_ref
+- Removed: name the parent and branch, and the kept ref with JSON `kept` {ref, on `parent`}, a ref kept on Zone (an old op-log entry) read as the parent too; JSON `branch` and `parent` in place of `zone` and `request` — src/folder/folder_removed_report_tests.rs::a_checkout_removed_names_its_parent_and_its_kept_ref
 - `--drop`: name the kept refs under refs/wuji/kept/ — src/folder/request_dropped_report_tests.rs::a_checkout_dropped_names_its_kept_refs
 - `--force`: name the kept refs under refs/wuji/kept/ — src/folder/force_removed_report_tests.rs::a_checkout_removed_by_force_names_its_kept_refs
 - Refused as not joined, or with its HEAD elsewhere: owner this checkout, a next that names its parent or branch — src/folder/removal_refused_report_tests.rs::a_checkout_refused_removal_is_told_of_its_parent_and_never_of_a_request
@@ -224,8 +234,10 @@
 - A missing branch's owner and next name the checkout — src/status/missing_branch_report_tests.rs::missing_branch_reports_name_the_owner_and_next_step
 - A HEAD without a change ID is named as the checkout's, and next asks whoever made the checkout — src/save/save_error_report_tests.rs::a_head_without_a_change_id_is_refused_naming_the_commit
 - save-push with the checkout's branch deleted is exit 3, refused, its owner and next naming the checkout — tests/save_push_runs/checkout.rs::save_push_in_a_checkout_with_a_deleted_branch_names_the_checkout
-- Lock join-<parent>, the parent without refs/heads/ — src/save/checkout_lock_tests.rs::a_checkout_locks_its_parents_short_name
-- Refuse a parent whose name the lock name rule does not take, naming the parent — src/save/checkout_lock_tests.rs::a_checkout_whose_parent_cannot_name_a_lock_is_refused_naming_the_parent
+- Lock join-<parent>, the lock key of the parent without refs/heads/, a slash parent included — src/save/checkout_lock_tests.rs::a_checkout_locks_its_parents_short_name
+- Lock join-<own branch>, the lock key of the checkout's branch without refs/heads/ — src/save/checkout_branch_lock_tests.rs::a_checkout_locks_its_own_short_branch_name
+- Only a checkout has its own branch lock beside its parent's or zone's — src/lock/own_lock_of_tests.rs::only_a_checkout_has_its_own_branch_lock
+- save, save-push, join, undo, resolve, folder remove, folder remove `--drop` and folder remove `--force` hold the checkout's own branch lock, and refuse busy with no ref moved when it is held — tests/save_join_runs/checkout_two_locks.rs::checkout_commands_refuse_a_held_own_branch_lock_without_moving_refs
 - save and snapshot target the full branch ref and act as its short name — src/save/checkout_target_tests.rs::a_checkout_target_holds_the_full_branch_and_acts_as_its_short_name
 - save checks the refuse list and no path as outside — src/save/whole_tree_save_rule_tests.rs::a_checkout_save_keeps_the_refuse_list_and_has_no_outside_check
 - A path the refuse list stops names no request — src/save/checkout_paths_refused_report_tests.rs::a_checkouts_refused_path_names_no_request
@@ -239,7 +251,7 @@
 - join checks who has the parent checked out only when it would move the parent: the parent's tip is in the branch, the checkout has work of its own (unsaved work included), and it is not nothing of its own (the tip's tree equals the base's while commits sit above the base; a branch with no commits since its base is never nothing of its own) — src/join/checkout/checkout_join_moves_parent_tests.rs::a_checkouts_join_moves_its_parent_only_forward_onto_work_of_its_own
 - The parent checked out in a worktree that is not a checkout of it is exit 3, `checked-out`, one line per path — src/join/checkout/parent_checked_out_report_tests.rs::a_checkouts_parent_checked_out_elsewhere_is_one_line_per_path
 - A checkout on the parent with unsaved changes is exit 3, `checked-out`, next `cd <path> && ccwuji save, then repeat the same command` — src/join/checkout/parent_unsaved_report_tests.rs::a_checkout_on_the_parent_with_unsaved_changes_is_told_to_save
-- A checkout on the parent is locked by its worktree name; a name that cannot name a lock refuses the join — src/join/checkout/parent_follower_lock_tests.rs::a_checkout_on_the_parent_is_locked_by_its_worktree_name_or_refused_by_it
+- A checkout on the parent with unsaved changes refuses the join with no ref moved; once it is saved, the join that moves the parent leaves that checkout's HEAD on the parent's new tip, plain and slash parent — tests/checkout_parent_follow.rs::checkout_parent_with_unsaved_changes_refuses_then_follows_join
 - A checkout on the parent that did not follow the move is `checkout <path> not moved: <why>` — src/join/checkout/not_followed_line_tests.rs::a_checkout_that_did_not_follow_its_branch_is_named_with_why
 - join's answers (moved forward, repeat, rebased, conflicted) name the branch and the parent — src/join/checkout/checkout_answer_part_tests.rs::each_checkout_answer_names_the_branch_and_its_parent
 - An answer only a partners' join gives is none of a checkout's — src/join/checkout/checkout_answer_part_tests.rs::an_answer_only_a_partners_join_gives_is_no_checkout_answer

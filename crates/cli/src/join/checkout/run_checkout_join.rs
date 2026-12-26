@@ -2,7 +2,7 @@ use ::join::Join;
 use folders::Folders;
 use verbs::config::with_receipts;
 use verbs::context::{branch_short_name, FolderContext};
-use verbs::lock::locked_act_waiting;
+use verbs::lock::locked_two_act_waiting;
 use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Holder, Report};
 use wuji_api::{JoinOps, LogOps};
 use wuji_system::System;
@@ -11,7 +11,7 @@ use wuji_types::{CheckoutRecord, Oid, Settled};
 use super::{
     checkout_join_moves_parent, checkout_join_refusal_report, checkout_join_report, checkout_join_run,
     follow_checkout_answer, parent_followers, read_checkout_join_facts, refuse_unsaved_followers,
-    with_followers_locked, ParentFollower,
+    ParentFollower,
 };
 use crate::join::{finish_pending_move, moved_before, read_base_of, save_work, PendingMove, RequestRun};
 use crate::lock::wait_notice;
@@ -28,9 +28,16 @@ pub(crate) fn run_checkout_join(context: &ShellContext, folder: &FolderContext, 
         Err(report) => return report,
     };
     with_op_log(&run.git, &folder.common, |log| {
-        note_recovered(locked_act_waiting(log, &run.lock, &run.key, context.join_wait(), &wait_notice, VERB, None, || {
-            act(&run, log, record)
-        }))
+        note_recovered(locked_two_act_waiting(
+            log,
+            (&run.lock, run.own_lock.as_ref()),
+            &run.key,
+            context.join_wait(),
+            &wait_notice,
+            VERB,
+            None,
+            || act(&run, log, record),
+        ))
     })
     .unwrap_or_else(|report| report)
 }
@@ -50,10 +57,8 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, record: &CheckoutRecord) -> Result<
     } else {
         Vec::new()
     };
-    with_followers_locked(log, &followers, &run.key, run.folders_wait, || {
-        refuse_unsaved_followers(&folders, branch_short_name(&record.parent), &followers).map_err(moved_first)?;
-        save_and_join(run, log, record, &base, &followers, (finished.as_ref(), finish_written))
-    })
+    refuse_unsaved_followers(&folders, branch_short_name(&record.parent), &followers).map_err(moved_first)?;
+    save_and_join(run, log, record, &base, &followers, (finished.as_ref(), finish_written))
 }
 
 fn save_and_join<L: LogOps>(

@@ -270,6 +270,14 @@ fn not_joined() {
         },
         &["branch refs/heads/req/core/fix-1 of /w/fix is not contained in refs/heads/zone/core"],
     );
+    why(
+        FolderError::NotOnParent {
+            path: path("/w/fix"),
+            branch: "refs/heads/feature/x".to_string(),
+            parent: "refs/heads/topic/a".to_string(),
+        },
+        &["branch feature/x of /w/fix is not contained in topic/a, and its changes are not on it"],
+    );
 }
 
 #[test]
