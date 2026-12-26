@@ -1,3 +1,4 @@
+use verbs::folder::partly_removed_report;
 use verbs::report::Holder;
 use wuji_types::FolderError;
 
@@ -10,6 +11,7 @@ pub fn folder_error_owner(error: &FolderError, own_folder: bool, holder: Holder)
         FolderError::BranchCheckedOut { path, .. } => format!("the agent working in {}", path.display()),
         FolderError::NotJoined { .. } => holder.owner().to_string(),
         FolderError::NotOnParent { .. } => Holder::Checkout.owner().to_string(),
+        FolderError::PartlyRemoved { path, .. } => return partly_removed_report("folder", error, path).owner,
         _ => return None,
     };
     Some(owner)

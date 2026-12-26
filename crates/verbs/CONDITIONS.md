@@ -149,6 +149,12 @@
 ## folder_error_why
 
 - Word NotOnParent as `branch <branch> of <path> is not contained in <parent>, and its changes are not on it`, with short branch names — src/folder/folder_error_why_tests.rs::not_joined
+- Word PartlyRemoved as the lines of partly_removed_report — src/folder/folder_error_why_tests.rs::folder_unreachable_and_step_refused
+
+## partly_removed_report
+
+- Report a partly removed folder as failed under the verb given, with the error's text then where its work is as lines, owner whoever holds files in the folder open or may delete them, next copy out what is needed, delete it by hand and run ccwuji sweep — src/folder/partly_removed_report_tests.rs::partly_removed_report_words_each_verb_and_path
+- With nothing listed as left, word the first line `<path> was partly removed: git removed its worktree entry, and what it left there could not be listed`, the rest unchanged — src/folder/partly_removed_report_tests.rs::partly_removed_report_words_each_verb_and_path
 
 ## lock_name_for
 

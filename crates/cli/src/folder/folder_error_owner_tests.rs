@@ -71,6 +71,14 @@ fn a_refusal_names_its_owner() {
             request,
             Some("this checkout"),
         ),
+        (
+            FolderError::PartlyRemoved { path: PathBuf::from("/wt/a"), left: vec![PathBuf::from(".git"), PathBuf::from("build")] },
+            true, request, Some("whoever holds files in /wt/a open, or may delete them"),
+        ),
+        (
+            FolderError::PartlyRemoved { path: PathBuf::from("/wt/a"), left: vec![PathBuf::from(".git"), PathBuf::from("build")] },
+            false, request, Some("whoever holds files in /wt/a open, or may delete them"),
+        ),
         (FolderError::BranchExists { branch: "req/cli/a".to_string() }, false, request, None),
     ];
     for (error, own_folder, holder, owner) in rows {

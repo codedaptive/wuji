@@ -1,7 +1,7 @@
 use wuji_types::{FolderError, OplogError};
 
 use super::{folder_error_owner, folder_refusal, folder_refusal_outcome};
-use verbs::folder::folder_error_why_for;
+use verbs::folder::{folder_error_why_for, partly_removed_report};
 use verbs::lock::{folder_lock_fault, lock_report};
 use verbs::report::{commit_signing_report, failure_report, ExitCode, Holder, Report};
 
@@ -20,6 +20,7 @@ pub fn folder_error_report(sub: &str, error: &FolderError) -> Report {
         FolderError::DiskProbe { path, reason } => {
             failed(format!("the free disk at {} could not be read: {reason}", path.display()))
         }
+        FolderError::PartlyRemoved { path, .. } => partly_removed_report(VERB, error, path),
         other => match folder_refusal(other, own) {
             Some((ExitCode::Refused, next)) => Report {
                 verb: VERB.to_string(),

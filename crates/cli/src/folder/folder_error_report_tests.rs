@@ -76,25 +76,36 @@ fn not_a_folder_reports_by_whose_folder_it_is() {
 fn a_failure_keeps_folder_refusals_next() {
     let rows = [
         (
+            FolderError::PartlyRemoved { path: PathBuf::from("/wt/a"), left: vec![PathBuf::from(".git"), PathBuf::from("build")] },
+            vec![
+                "/wt/a was partly removed: git removed its worktree entry and left .git, build",
+                "its saved work is in its branch, but files git ignores or the snapshot leaves out are in no commit, and some may be left there",
+            ],
+            Some("whoever holds files in /wt/a open, or may delete them"),
+            "copy out of /wt/a any file you still need, then delete it by hand (git no longer lists it as a worktree) and run ccwuji sweep",
+        ),
+        (
             FolderError::StepRefused { why: "git worktree remove: contains untracked files".to_string() },
-            "ccwuji folder remove: refused by its step: git worktree remove: contains untracked files",
+            vec!["ccwuji folder remove: refused by its step: git worktree remove: contains untracked files"],
+            None,
             "move what the step names out of the way, then repeat the same command",
         ),
         (
             FolderError::Io { path: PathBuf::from("/w/a"), source: std::io::Error::other("disk gone") },
-            "ccwuji folder remove: /w/a: disk gone",
+            vec!["ccwuji folder remove: /w/a: disk gone"],
+            None,
             "repeat the same command",
         ),
     ];
-    for (error, line, next) in rows {
+    for (error, lines, owner, next) in rows {
         assert_eq!(
             folder_error_report("remove", &error),
             Report {
                 verb: "folder".to_string(),
                 exit: ExitCode::Failure,
                 outcome: "failed".to_string(),
-                lines: vec![line.to_string()],
-                owner: None,
+                lines: lines.into_iter().map(str::to_string).collect(),
+                owner: owner.map(str::to_string),
                 next: next.to_string(),
                 fields: Vec::new(),
             },

@@ -1,6 +1,7 @@
 use wuji_types::{FolderError, SetAsideLeft};
 
 use super::{set_aside_line, unreachable_folder};
+use verbs::folder::partly_removed_report;
 use verbs::lock::folder_lock_fault_after;
 use verbs::report::{ExitCode, Report};
 
@@ -26,6 +27,14 @@ pub fn folders_refused_report(error: &FolderError, hooks: usize, left: Option<&[
         lines.extend(aside_lines);
         return Report { lines, ..fault };
     }
+    let kept = format!("{guard}; the branches, refs and state are kept");
+    if let FolderError::PartlyRemoved { path, .. } = error {
+        let report = partly_removed_report("uninit", error, path);
+        let mut lines = vec![kept];
+        lines.extend(aside_lines);
+        lines.extend(report.lines);
+        return Report { lines, ..report };
+    }
     let mut report = Report {
         verb: "uninit".into(),
         exit: ExitCode::Failure,
@@ -36,7 +45,7 @@ pub fn folders_refused_report(error: &FolderError, hooks: usize, left: Option<&[
         fields: Vec::new(),
     };
     report.lines.extend(aside_lines);
-    report.lines.push(format!("{guard}; the branches, refs and state are kept"));
+    report.lines.push(kept);
     report
 }
 

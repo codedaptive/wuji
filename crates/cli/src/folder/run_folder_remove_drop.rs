@@ -107,7 +107,8 @@ fn drop_under_lock<L: wuji_api::LogOps>(
                 drop_request_set_aside(git, log, &System, folder, saved, &refused, Some(cap), receipts.0,
                     actor, folder_wait(wait))
                     .map_err(|error| {
-                        closes = !matches!(error, FolderError::RemovedRefsLeft { .. } | FolderError::StepRefused { .. });
+                        closes = !matches!(error, FolderError::RemovedRefsLeft { .. } | FolderError::StepRefused { .. }
+                            | FolderError::PartlyRemoved { .. });
                         own_folder_gone(VERB, &error, folder, moved.iter().cloned().collect())
                             .or_else(|| set_aside_lock_fault(&error))
                             .unwrap_or_else(|| removal_refused_report(record, &error))

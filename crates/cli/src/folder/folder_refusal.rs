@@ -1,6 +1,7 @@
 use wuji_types::FolderError;
 
 use super::{step_refused_next, CHECKOUT_JOINED_NEXT};
+use verbs::folder::partly_removed_report;
 use verbs::report::{next_word, ExitCode, OWN_NOT_A_FOLDER_NEXT};
 
 pub fn folder_refusal(error: &FolderError, own_folder: bool) -> Option<(ExitCode, String)> {
@@ -12,6 +13,9 @@ pub fn folder_refusal(error: &FolderError, own_folder: bool) -> Option<(ExitCode
             return Some((ExitCode::Failure, "repeat the same command".to_string()))
         }
         FolderError::StepRefused { .. } => return Some((ExitCode::Failure, step_refused_next())),
+        FolderError::PartlyRemoved { path, .. } => {
+            return Some((ExitCode::Failure, partly_removed_report("folder", error, path).next))
+        }
         FolderError::FolderUnreachable { path, .. } => {
             let path = next_word(&path.display().to_string());
             return Some((

@@ -1,7 +1,7 @@
 use wuji_types::{FolderError, OplogError};
 
 use crate::folder::folder_error_owner;
-use verbs::folder::folder_error_why;
+use verbs::folder::{folder_error_why, partly_removed_report};
 use verbs::lock::{folder_lock_fault, folder_lock_fault_after, scoped_lock_report};
 use verbs::report::{ExitCode, Holder, OutValue, Report};
 use crate::upkeep::folders_error_report;
@@ -19,6 +19,9 @@ pub fn sweep_build_failure_report(deleted: &[String], error: &FolderError) -> Re
         }
         FolderError::RemovedMeanwhile { .. } => {
             return with_deleted(lines, deleted, folders_error_report("sweep", error));
+        }
+        FolderError::PartlyRemoved { path, .. } => {
+            return with_deleted(lines, deleted, partly_removed_report("sweep", error, path));
         }
         FolderError::Git(_) => lines.push("a git run failed".to_string()),
         FolderError::Oplog(_) => lines.push("the op log could not be read or written".to_string()),
