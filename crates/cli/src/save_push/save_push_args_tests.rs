@@ -2,9 +2,11 @@ use std::path::PathBuf;
 use super::save_push_args;
 use verbs::report::ExitCode;
 
+type Row<'a> = (&'a str, &'a [&'a str], Option<(&'a str, &'a [&'a str])>, Option<ExitCode>);
+
 #[test]
 fn save_push_args_accepts_optional_sentence_and_requires_one_for_paths() {
-    let rows: &[(&str, &[&str], Option<(&str, &[&str])>, Option<ExitCode>)] = &[
+    let rows: &[Row] = &[
         ("no-args", &[], None, None),
         ("sentence", &["save changes"], Some(("save changes", &[])), None),
         ("paths", &["save changes", "--path", "a", "--path=b"], Some(("save changes", &["a", "b"])), None),

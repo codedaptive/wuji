@@ -72,6 +72,13 @@ pub(crate) fn local_push_run(
             )));
         }
     };
-    let unsaved = unsaved_paths(&paths, &run.settings.excludes);
-    Ok(Ok(PushRun { local, finished, checkout, remote: remote.to_string(), refname: refname.clone(), tip, unsaved }))
+    Ok(Ok(PushRun {
+        local,
+        finished,
+        checkout,
+        remote: remote.to_string(),
+        refname: refname.clone(),
+        tip,
+        unsaved: unsaved_paths(&paths, &run.settings.excludes),
+    }))
 }

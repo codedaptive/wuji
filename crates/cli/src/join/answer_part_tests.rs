@@ -1,5 +1,4 @@
-// codechi:test rit
-//! answer_part: each join answer's exact lines, fields, exit, outcome and next; files-written gives none.
+// codechi:test zut
 
 use std::path::PathBuf;
 
