@@ -11,7 +11,6 @@ use super::{GuardHook, GuardVerdict, RefFacts};
 use crate::LandRefs;
 
 const NEXT: &str = "bring your work in with `ccwuji join`, or ask for a landing";
-const EVIDENCE: &str = "refs/wuji/evidence/";
 
 pub fn guard_decide(
     hook: &GuardHook,
@@ -59,13 +58,13 @@ fn transaction_refusal(
         if pack_line(packs, refname, &old, &new) {
             return None;
         }
-        if refname.starts_with(EVIDENCE) {
+        if refname.starts_with(crate::EVIDENCE_PREFIX) {
             return evidence_refusal(refname, moves, old, new);
         }
         if (old == new && !old.is_zero()) || intended(moves, refname, old, new) {
             return None;
         }
-    } else if refname.starts_with(EVIDENCE) {
+    } else if refname.starts_with(crate::EVIDENCE_PREFIX) {
         return Some(refuse_record(refname));
     }
     branch_refusal(refname, refs, protected, || format!("only Wuji moves {refname}"))
@@ -78,7 +77,7 @@ fn push_refusal(line: &str, refs: &LandRefs, protected: &[String], moves: &[RefM
     let (Ok(new), Ok(old)) = (Oid::parse(local_oid), Oid::parse(remote_oid)) else {
         return Some(unreadable("pre-push", line));
     };
-    if remote_ref.starts_with(EVIDENCE) {
+    if remote_ref.starts_with(crate::EVIDENCE_PREFIX) {
         return evidence_refusal(remote_ref, moves, old, new);
     }
     if intended(moves, remote_ref, old, new) {
