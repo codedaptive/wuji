@@ -23,6 +23,7 @@ mod folder_kind_refusal;
 mod folder_made_report;
 mod folder_positional;
 mod folder_refusal;
+mod folder_refusal_outcome;
 mod folder_removed_report;
 mod folder_setup_for;
 mod force_removed_report;
@@ -35,6 +36,8 @@ mod merge_refresh_report;
 mod move_folder_with_config;
 mod new_usage_report;
 mod not_removed_report;
+mod own_folder_error_report;
+mod own_folder_gone;
 mod parse_folder_args;
 mod parse_new_args;
 mod parse_refresh_args;
@@ -97,7 +100,9 @@ mod with_set_aside_left;
 mod zone_folder_of;
 mod zone_folder_paths;
 mod zone_merge_paths;
+mod zone_move_folder_gone;
 mod zone_not_a_folder_next;
+mod zone_paths_line;
 mod zone_unsaved_failure;
 
 #[cfg(test)]
@@ -139,6 +144,8 @@ mod folder_made_report_tests;
 #[cfg(test)]
 mod folder_positional_tests;
 #[cfg(test)]
+mod folder_refusal_outcome_tests;
+#[cfg(test)]
 mod folder_refusal_tests;
 #[cfg(test)]
 mod folder_removed_report_tests;
@@ -160,6 +167,10 @@ mod merge_refresh_report_tests;
 mod new_usage_report_tests;
 #[cfg(test)]
 mod not_removed_report_tests;
+#[cfg(test)]
+mod own_folder_error_report_tests;
+#[cfg(test)]
+mod own_folder_gone_tests;
 #[cfg(test)]
 mod parse_folder_args_tests;
 #[cfg(test)]
@@ -235,6 +246,8 @@ mod zone_merge_paths_tests;
 #[cfg(test)]
 mod zone_not_a_folder_next_tests;
 #[cfg(test)]
+mod zone_paths_line_tests;
+#[cfg(test)]
 mod zone_unsaved_failure_tests;
 
 pub(crate) use add_partners_part::add_partners_part;
@@ -262,6 +275,7 @@ pub(crate) use folder_made_report::folder_made_report;
 pub(crate) use folder_positional::folder_positional;
 pub(crate) use checkout_joined_next::CHECKOUT_JOINED_NEXT;
 pub(crate) use folder_refusal::folder_refusal;
+pub(crate) use folder_refusal_outcome::folder_refusal_outcome;
 pub(crate) use folder_removed_report::folder_removed_report;
 pub(crate) use folder_setup_for::folder_setup_for;
 pub(crate) use force_removed_report::force_removed_report;
@@ -274,6 +288,8 @@ pub(crate) use merge_refresh_report::merge_refresh_report;
 pub(crate) use move_folder_with_config::move_folder_with_config;
 pub(crate) use new_usage_report::new_usage_report;
 pub(crate) use not_removed_report::not_removed_report;
+pub(crate) use own_folder_error_report::own_folder_error_report;
+pub(crate) use own_folder_gone::own_folder_gone;
 pub(crate) use parse_folder_args::parse_folder_args;
 pub(crate) use parse_new_args::parse_new_args;
 pub(crate) use parse_refresh_args::parse_refresh_args;
@@ -334,5 +350,7 @@ pub(crate) use with_set_aside_left::with_set_aside_left;
 pub(crate) use zone_folder_of::zone_folder_of;
 pub(crate) use zone_folder_paths::zone_folder_paths;
 pub(crate) use zone_merge_paths::zone_merge_paths;
+pub(crate) use zone_move_folder_gone::zone_move_folder_gone;
 pub(crate) use zone_not_a_folder_next::ZONE_NOT_A_FOLDER_NEXT;
+pub(crate) use zone_paths_line::zone_paths_line;
 pub(crate) use zone_unsaved_failure::zone_unsaved_failure;

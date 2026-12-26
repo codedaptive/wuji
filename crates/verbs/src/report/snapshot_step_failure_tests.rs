@@ -33,7 +33,7 @@ fn expected_report(verb: &str, detail: &str, left: &str, repeat: &str) -> Report
 #[test]
 fn git_failure_for_join_describes_the_possible_snapshot_move() {
     assert_eq!(
-        snapshot_step_failure("join", &SnapshotError::Git(git_error()), None, Holder::Request),
+        snapshot_step_failure("join", &SnapshotError::Git(git_error()), None, Holder::Request, None),
         expected_report(
             "join",
             "git read-tree HEAD: exit code 128: fatal: index.lock exists",
@@ -46,7 +46,7 @@ fn git_failure_for_join_describes_the_possible_snapshot_move() {
 #[test]
 fn git_failure_for_resolve_describes_the_possible_snapshot_move() {
     assert_eq!(
-        snapshot_step_failure("resolve", &SnapshotError::Git(git_error()), None, Holder::Request),
+        snapshot_step_failure("resolve", &SnapshotError::Git(git_error()), None, Holder::Request, None),
         expected_report(
             "resolve",
             "git read-tree HEAD: exit code 128: fatal: index.lock exists",
@@ -61,7 +61,7 @@ fn oplog_failure_for_join_describes_the_possible_open_op() {
     assert_eq!(
         snapshot_step_failure("join", &SnapshotError::Oplog(OplogError::Malformed {
             line: None, reason: "no op_id".to_string(),
-        }), None, Holder::Request),
+        }), None, Holder::Request, None),
         expected_report(
             "join",
             "malformed op data: no op_id; Wuji did not write this text, so check what did",
@@ -76,7 +76,7 @@ fn oplog_failure_for_resolve_describes_the_possible_open_op() {
     assert_eq!(
         snapshot_step_failure("resolve", &SnapshotError::Oplog(OplogError::Malformed {
             line: None, reason: "no op_id".to_string(),
-        }), None, Holder::Request),
+        }), None, Holder::Request, None),
         expected_report(
             "resolve",
             "malformed op data: no op_id; Wuji did not write this text, so check what did",
@@ -89,7 +89,7 @@ fn oplog_failure_for_resolve_describes_the_possible_open_op() {
 #[test]
 fn trailers_failure_for_join_describes_the_possible_snapshot_move() {
     assert_eq!(
-        snapshot_step_failure("join", &SnapshotError::Trailers(WujiTrailerError::Git(git_error())), None, Holder::Request),
+        snapshot_step_failure("join", &SnapshotError::Trailers(WujiTrailerError::Git(git_error())), None, Holder::Request, None),
         expected_report(
             "join",
             "git trailers failed: git read-tree HEAD: exit code 128: fatal: index.lock exists",
@@ -104,7 +104,7 @@ fn change_id_failure_for_join_describes_the_possible_snapshot_move() {
     assert_eq!(
         snapshot_step_failure("join", &SnapshotError::ChangeId(ChangeIdError::Malformed {
             text: "abc".to_string(), reason: "too short".to_string(),
-        }), None, Holder::Request),
+        }), None, Holder::Request, None),
         expected_report(
             "join",
             "not a change ID: \"abc\": too short",
@@ -119,7 +119,7 @@ fn missing_change_id_for_join_describes_the_possible_snapshot_move() {
     assert_eq!(
         snapshot_step_failure("join", &SnapshotError::ChangeIdMissing {
             head: wuji_types::Oid::parse("1111111111111111111111111111111111111111").unwrap(),
-        }, None, Holder::Request),
+        }, None, Holder::Request, None),
         expected_report(
             "join",
             &format!(
@@ -135,8 +135,8 @@ fn missing_change_id_for_join_describes_the_possible_snapshot_move() {
 #[test]
 fn bad_target_passes_through_to_snapshot_failure() {
     assert_eq!(
-        snapshot_step_failure("resolve", &SnapshotError::BadTarget { reason: "attempt 0".to_string() }, None, Holder::Request),
-        crate::join::snapshot_failure("resolve", SnapshotError::BadTarget { reason: "attempt 0".to_string() }, Holder::Request)
+        snapshot_step_failure("resolve", &SnapshotError::BadTarget { reason: "attempt 0".to_string() }, None, Holder::Request, None),
+        crate::join::snapshot_failure("resolve", SnapshotError::BadTarget { reason: "attempt 0".to_string() }, Holder::Request, None)
     );
 }
 
@@ -154,7 +154,7 @@ fn record() -> OpRecord {
 #[test]
 fn earlier_move_precedes_detail_for_step_failure() {
     assert_eq!(
-        snapshot_step_failure("join", &SnapshotError::Git(git_error()), Some(MOVED), Holder::Request),
+        snapshot_step_failure("join", &SnapshotError::Git(git_error()), Some(MOVED), Holder::Request, None),
         Report {
             verb: "join".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(),
             owner: None, next: "repeat the same command".to_string(), fields: vec![],
@@ -167,7 +167,7 @@ fn earlier_move_precedes_detail_for_step_failure() {
         }
     );
     let signing = GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
-    let unsigned = snapshot_step_failure("save", &SnapshotError::Git(signing), Some(MOVED), Holder::Request);
+    let unsigned = snapshot_step_failure("save", &SnapshotError::Git(signing), Some(MOVED), Holder::Request, None);
     assert_eq!(unsigned.verb, "save");
     assert_eq!(unsigned.outcome, "signing-failed");
     assert_eq!(
@@ -183,7 +183,7 @@ fn earlier_move_precedes_detail_for_step_failure() {
 #[test]
 fn branch_moved_gets_step_failure_and_repeat() {
     assert_eq!(
-        snapshot_step_failure("join", &SnapshotError::BranchMoved(record()), None, Holder::Request),
+        snapshot_step_failure("join", &SnapshotError::BranchMoved(record()), None, Holder::Request, None),
         expected_report(
             "join", "the branch refs/snap/a was not at the value read (it holds absent)",
             "the branch did not move; the snapshot ref may have moved",
@@ -195,7 +195,7 @@ fn branch_moved_gets_step_failure_and_repeat() {
 #[test]
 fn snapshot_ref_moved_fallthrough_reports_earlier_move() {
     assert_eq!(
-        snapshot_step_failure("resolve", &SnapshotError::RefMoved(record()), Some(MOVED), Holder::Request),
+        snapshot_step_failure("resolve", &SnapshotError::RefMoved(record()), Some(MOVED), Holder::Request, None),
         Report {
             verb: "resolve".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(),
             owner: None, next: "repeat the same command".to_string(), fields: vec![],
@@ -210,7 +210,7 @@ fn snapshot_ref_moved_fallthrough_reports_earlier_move() {
 #[test]
 fn repeated_operation_reports_earlier_move_before_attempt_detail() {
     assert_eq!(
-        snapshot_step_failure("resolve", &SnapshotError::OpRepeated(record()), Some(MOVED), Holder::Request),
+        snapshot_step_failure("resolve", &SnapshotError::OpRepeated(record()), Some(MOVED), Holder::Request, None),
         Report {
             verb: "resolve".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(),
             owner: None, next: "repeat the same command".to_string(), fields: vec![],
@@ -226,7 +226,7 @@ fn repeated_operation_reports_earlier_move_before_attempt_detail() {
 fn index_not_set_names_where_the_branch_stands_and_the_earlier_move() {
     let commit = wuji_types::Oid::parse("2222222222222222222222222222222222222222").unwrap();
     assert_eq!(
-        snapshot_step_failure("join", &SnapshotError::IndexNotSet { commit, error: git_error() }, Some(MOVED), Holder::Request),
+        snapshot_step_failure("join", &SnapshotError::IndexNotSet { commit, error: git_error() }, Some(MOVED), Holder::Request, None),
         Report {
             verb: "join".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(),
             owner: None, next: "repeat the same command".to_string(), fields: vec![],
@@ -248,6 +248,7 @@ fn detached_head_for_join_is_refused_after_the_earlier_move() {
             &SnapshotError::DetachedHead { folder: std::path::PathBuf::from("/w/a") },
             Some(MOVED),
             Holder::Request,
+            None,
         ),
         Report {
             verb: "join".to_string(), exit: ExitCode::Refused, outcome: "refused".to_string(),
@@ -271,7 +272,7 @@ fn unborn_head_for_resolve_is_refused() {
     for (holder, next) in rows {
         let error = SnapshotError::UnbornHead { folder: std::path::PathBuf::from("/w/a") };
         assert_eq!(
-            snapshot_step_failure("resolve", &error, None, holder),
+            snapshot_step_failure("resolve", &error, None, holder, None),
             Report {
                 verb: "resolve".to_string(), exit: ExitCode::Refused, outcome: "refused".to_string(),
                 owner: Some("the folder's HEAD".to_string()),
@@ -298,7 +299,7 @@ fn a_held_op_log_lock_is_busy_naming_its_holder_with_and_without_a_preceding_mov
     let display = lock.to_string();
     let error = SnapshotError::Oplog(lock);
     for (moved, lines) in [(Some(MOVED), vec![MOVED, HELD, BRANCH]), (None, vec![HELD, BRANCH])] {
-        let report = snapshot_step_failure("join", &error, moved, Holder::Request);
+        let report = snapshot_step_failure("join", &error, moved, Holder::Request, None);
         assert_eq!(
             report,
             Report {

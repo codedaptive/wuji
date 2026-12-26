@@ -8,7 +8,7 @@ use crate::record_for_verb;
 use super::{is_saved, joined_from_reads, no_work_yet, read_branch_reads, read_stalled_move, StatusState};
 use verbs::config::SnapshotSettings;
 use verbs::context::FolderContext;
-use verbs::report::{failure_report, Report};
+use verbs::report::{failure_report, own_git_failure, Report};
 
 pub fn read_progress(
     folder: &FolderContext,
@@ -19,8 +19,11 @@ pub fn read_progress(
     let fail = |what: String| failure_report(verb, &what);
     let record = record_for_verb(verb, folder)?;
     let git = Git::new(&folder.toplevel);
-    let reads = read_branch_reads(&git, record, settings, actor, verb)?;
-    let zone_moved = !git.is_ancestor(&reads.zone_tip, &reads.branch_tip).map_err(|error| fail(error.to_string()))?;
+    let own = Some(folder.toplevel.as_path());
+    let reads = read_branch_reads(&git, record, settings, actor, verb, own)?;
+    let zone_moved = !git
+        .is_ancestor(&reads.zone_tip, &reads.branch_tip)
+        .map_err(|error| own_git_failure(verb, &error, own, &error.to_string()))?;
     let state = StatusState {
         zone: record.zone.clone(),
         request: record.request.clone().unwrap_or_default(),

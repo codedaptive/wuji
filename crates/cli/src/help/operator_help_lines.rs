@@ -1,22 +1,18 @@
-//! operator_help_lines: the text of `ccwuji help operator`, the operator's flow (SPEC-cli 08).
-
-const STEPS: [&str; 7] = [
-    "1. Set up once: ccwuji init --origin main --integration integration --remote origin --zone <zone>=<path>... \
-     --require-land approval --require-publish <label> --actor <you>, then ccwuji guard install --actor <you>.",
-    "2. One folder per zone: ccwuji folder zone <zone> <path> --actor <you>.",
-    "3. One folder per piece of work, handed to an agent: ccwuji folder request <zone> <request> <path> --paths \
-     <path>... --actor <you>. The agent then runs only its agent verbs.",
-    "4. Review a zone's work as one change: ccwuji squash <zone> --actor <you>; read it; ccwuji evidence add approval \
-     <change ID> --actor <you>.",
-    "5. Land it: ccwuji would-merge <change ID> --actor <you>, then ccwuji land <commit> --actor <you>.",
-    "6. Record the evidence, publish: for each label your publish rule names, ccwuji evidence add <label> <commit> \
-     --actor <you>; ccwuji publish --actor <you>; ccwuji after-publish <zone> --actor <you>.",
-    "7. When something goes wrong: a landing to take out, ccwuji back-out --actor <you>; a ref in the wrong place, \
+const STEPS: [&str; 5] = [
+    "1. Set up once: ccwuji init --actor <you>. Optionally ccwuji guard install --actor <you>, so only Wuji's own \
+     operations move the guarded branches.",
+    "2. One sparse checkout per piece of work, each on a new branch from its parent: ccwuji folder new <path> \
+     --parent main --branch <name> --paths <path>... --actor <you>. A checkout's own branch can be the parent of \
+     another.",
+    "3. In each checkout: make the change, ccwuji save \"<what it does>\", then ccwuji join. Checkouts that share \
+     files join in either order; one whose parent moved is rebased, then joins.",
+    "4. Publish a branch: ccwuji push main --remote <name> --actor <you>. It pushes only forward, under a lease, and \
+     reads the remote back.",
+    "5. When something goes wrong: a step to take back, ccwuji undo in that checkout; a ref in the wrong place, \
      ccwuji log then ccwuji restore <op id> <ref> --actor <you>; a command killed part way, run it again; another \
      machine's work, ccwuji backup and ccwuji restore-backup <host>.",
 ];
 
-/// The operator's flow, one line per step.
 pub fn operator_help_lines() -> Vec<String> {
     STEPS.iter().map(|step| (*step).to_string()).collect()
 }

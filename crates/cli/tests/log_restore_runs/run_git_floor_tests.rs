@@ -76,8 +76,30 @@ fn ccwuji_join_with_git_2_46_outside_a_repository_is_usage_not_a_repository() {
         assert_eq!(output.status.code(), Some(2), "{words:?}: {output:?}");
         let stdout = String::from_utf8(output.stdout).unwrap();
         if words.contains(&"--json") { assert!(stdout.contains("\"outcome\":\"not-a-repository\""), "{stdout}"); }
-        assert!(stdout.contains("run ccwuji join inside the git repository"), "{stdout}");
+        assert!(stdout.contains("whoever ran this command"), "{stdout}");
+        assert!(stdout.contains("run it inside a Wuji folder"), "{stdout}");
+        assert!(!stdout.contains("is in no git repository"), "{stdout}");
         assert!(!stdout.contains("ccwuji needs git"));
+    }
+}
+
+#[test]
+fn harness_verbs_outside_a_repository_take_the_agent_words_and_folder_new_the_repository_words() {
+    for (words, agent) in [
+        (vec!["snapshot", "--actor", "h", "--json"], true),
+        (vec!["commit-files", "--actor", "h", "--json"], true),
+        (vec!["folder", "widen", "w", "src", "--actor", "h", "--json"], true),
+        (vec!["folder", "drop", "--actor", "h", "--json"], true),
+        (vec!["folder", "new", "core", "--actor", "h", "--json"], false),
+    ] {
+        let output = ccwuji_with_git_version("printf 'git version 2.46.0\\n'; exit 0", &words);
+        assert_eq!(output.status.code(), Some(2), "{words:?}: {output:?}");
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        assert!(stdout.contains("\"outcome\":\"not-a-repository\""), "{words:?}: {stdout}");
+        assert_eq!(stdout.contains("whoever ran this command"), agent, "{words:?}: {stdout}");
+        assert_eq!(stdout.contains("run it inside a Wuji folder"), agent, "{words:?}: {stdout}");
+        assert_eq!(stdout.contains("is in no git repository"), !agent, "{words:?}: {stdout}");
+        assert_eq!(stdout.contains("whoever sets up Wuji in this repository"), !agent, "{words:?}: {stdout}");
     }
 }
 

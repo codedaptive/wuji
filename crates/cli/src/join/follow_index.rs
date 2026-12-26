@@ -10,18 +10,16 @@
 //! back with the files unchanged (absorb_folds_each_fix_into_its_commit_and_undo_puts_the_index_back).
 
 use wuji_api::{GitFolder, GitObjects};
-use wuji_types::{IndexTreeError, Oid};
+use wuji_types::{GitError, IndexTreeError, Oid};
 
 use super::{PendingMove, RequestRun};
-use verbs::report::{failure_report, Report};
+use verbs::report::{own_git_failure, Report};
 
-/// The folder's index set to the tree of `pending`'s new tip, only while it holds the old tip's tree: an index
-/// elsewhere (already moved, moved on by the agent, or unmerged) is left as it is, the rule status's move_stalled
-/// reads. The folder's files are untouched. A git failure is failure_report for `verb`.
 pub(crate) fn follow_index(run: &RequestRun, verb: &str, pending: &PendingMove) -> Result<(), Report> {
-    let fail = |error: &dyn std::fmt::Display| failure_report(verb, &error.to_string());
+    let folder = run.folder.toplevel.as_path();
+    let fail = |error: &GitError| own_git_failure(verb, error, Some(folder), &error.to_string());
     let tree = |tip: &Oid| run.git.commit_info(tip).map(|info| info.tree).map_err(|error| fail(&error));
-    let at_old = match run.git.index_tree(&run.folder.toplevel) {
+    let at_old = match run.git.index_tree(folder) {
         Ok(index) => index == tree(&pending.old)?,
         Err(IndexTreeError::Unmerged { .. }) => false,
         Err(IndexTreeError::Git(error)) => return Err(fail(&error)),
@@ -29,5 +27,5 @@ pub(crate) fn follow_index(run: &RequestRun, verb: &str, pending: &PendingMove) 
     if !at_old {
         return Ok(());
     }
-    run.git.set_index(&run.folder.toplevel, &tree(&pending.new)?).map_err(|error| fail(&error))
+    run.git.set_index(folder, &tree(&pending.new)?).map_err(|error| fail(&error))
 }

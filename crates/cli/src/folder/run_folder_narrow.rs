@@ -37,7 +37,7 @@ pub fn run_folder_narrow(context: &ShellContext, config: &Config, cwd: &Path, pa
             with_op_log(git, &folder.common, |log| {
                 narrow_waiting(git, log, &System, &folder.toplevel, &paths, folder_wait(context.folders_wait))
             })
-            .map_err(|error| cone_verb_error("narrow", &error, kind))
+            .map_err(|error| cone_verb_error("narrow", &error, &folder.toplevel, kind))
         },
     )
 }

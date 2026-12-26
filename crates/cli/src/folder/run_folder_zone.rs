@@ -10,7 +10,7 @@ use verbs::report::{failure_report, Report};
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{zone_branch, LockName, Oid};
 
-use super::{folder_error_report, folder_made_report, folder_setup_for};
+use super::{folder_made_report, folder_setup_for, own_folder_error_report};
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
@@ -48,7 +48,7 @@ pub fn run_folder_zone(
             let setup = folder_setup_for(&git, path.clone(), config, &context.actor);
             let wait = folder_wait(context.folders_wait);
             let record = make_zone_folder_waiting(&setup, log, zone, paths, start.as_ref(), wait)
-                .map_err(|error| folder_error_report("zone", &error))?;
+                .map_err(|error| own_folder_error_report("zone", &error, &path))?;
             Ok(folder_made_report("zone", &path, &record))
         }))
     })

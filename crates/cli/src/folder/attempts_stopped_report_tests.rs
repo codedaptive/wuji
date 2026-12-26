@@ -76,7 +76,7 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
             "removed meanwhile after clean made folders",
             AttemptsStopped { refusal: Some(removed("/work/tries/try-3")), checkouts: vec![], made: 2 },
             vec![two, "/work/tries/try-3: the folder was removed before this run's checkout"],
-            ExitCode::Refused, "refused", None, gone, vec![("made".into(), OutValue::Number(2))],
+            ExitCode::Refused, "folder-gone", None, gone, vec![("made".into(), OutValue::Number(2))],
         ),
         (
             "no refusal, one failed checkout",
@@ -85,7 +85,7 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
                 three,
                 "the attempt folder /work/tries/try-2 was made, but its checkout failed: /work/tries/try-2: the folder was removed before this run's checkout; nothing changed",
             ],
-            ExitCode::Refused, "refused", None, gone, vec![("made".into(), OutValue::Number(3))],
+            ExitCode::Refused, "folder-gone", None, gone, vec![("made".into(), OutValue::Number(3))],
         ),
         (
             "no refusal, later checkout fault",

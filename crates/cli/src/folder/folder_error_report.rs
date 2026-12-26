@@ -1,6 +1,6 @@
 use wuji_types::{FolderError, OplogError};
 
-use super::{folder_error_owner, folder_refusal};
+use super::{folder_error_owner, folder_refusal, folder_refusal_outcome};
 use verbs::folder::folder_error_why_for;
 use verbs::lock::{folder_lock_fault, lock_report};
 use verbs::report::{commit_signing_report, failure_report, ExitCode, Holder, Report};
@@ -24,7 +24,7 @@ pub fn folder_error_report(sub: &str, error: &FolderError) -> Report {
             Some((ExitCode::Refused, next)) => Report {
                 verb: VERB.to_string(),
                 exit: ExitCode::Refused,
-                outcome: "refused".to_string(),
+                outcome: folder_refusal_outcome(other).to_string(),
                 lines: folder_error_why_for(other, own),
                 owner: folder_error_owner(other, own, Holder::Request),
                 next,

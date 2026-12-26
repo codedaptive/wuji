@@ -33,7 +33,7 @@ fn refused(lines: &[&str], next: &str) -> Report {
 #[test]
 fn no_paused_join_is_nothing_to_resolve() {
     assert_eq!(
-        resolve_refusal_report(&JoinRunError::NothingToResolve { state: PathBuf::from(STATE) }, None, BARE, Holder::Request),
+        resolve_refusal_report(&JoinRunError::NothingToResolve { state: PathBuf::from(STATE) }, None, BARE, Holder::Request, None),
         Report {
             verb: "resolve".to_string(),
             exit: ExitCode::Done,
@@ -54,6 +54,7 @@ fn no_paused_join_names_the_preceding_move() {
             Some("the snapshot ref moved as the work was saved first"),
             BARE,
             Holder::Request,
+            None,
         ),
         Report {
             verb: "resolve".to_string(),
@@ -81,7 +82,7 @@ fn markers_left_name_each_file_and_its_lines() {
         (ZONE, "fix the files, then ccwuji resolve --actor <name>"),
     ] {
         assert_eq!(
-            resolve_refusal_report(&JoinRunError::StillMarked(files.clone()), None, resolve, Holder::Request),
+            resolve_refusal_report(&JoinRunError::StillMarked(files.clone()), None, resolve, Holder::Request, None),
             Report {
                 verb: "resolve".to_string(),
                 exit: ExitCode::Conflict,
@@ -107,7 +108,7 @@ fn markers_left_name_the_preceding_move() {
         MarkedFile { path: PathBuf::from("b.txt"), lines: vec![1] },
     ];
     assert_eq!(
-        resolve_refusal_report(&JoinRunError::StillMarked(files), Some("the snapshot ref moved as the work was saved first"), BARE, Holder::Request),
+        resolve_refusal_report(&JoinRunError::StillMarked(files), Some("the snapshot ref moved as the work was saved first"), BARE, Holder::Request, None),
         Report {
             verb: "resolve".to_string(), exit: ExitCode::Conflict, outcome: "still-marked".to_string(),
             lines: vec![
@@ -127,6 +128,7 @@ fn conflicted_folder_puts_the_preceding_move_first() {
         Some("the snapshot ref moved as the work was saved first"),
         BARE,
         Holder::Request,
+        None,
     );
     assert_eq!(report.lines.len(), 2);
     assert_eq!(report.lines[0], "the snapshot ref moved as the work was saved first");
@@ -151,6 +153,7 @@ fn missing_request_fallback_puts_the_preceding_move_first_once() {
             Some("the snapshot ref moved as the work was saved first"),
             BARE,
             Holder::Request,
+            None,
         ),
         refused(
             &[
@@ -179,7 +182,7 @@ fn a_stale_state_puts_the_request_back() {
         ),
     ] {
         assert_eq!(
-            resolve_refusal_report(&error, None, resolve, Holder::Request),
+            resolve_refusal_report(&error, None, resolve, Holder::Request, None),
             refused(
                 &["request ref refs/heads/req/core/fix-1 is at 2222222222222222222222222222222222222222, not at \
                    1111111111111111111111111111111111111111 where the paused join left it, so \
@@ -200,7 +203,7 @@ fn a_conflicted_path_that_is_a_folder_needs_a_file() {
         (ZONE, "put a file at that path, then ccwuji resolve --actor <name>"),
     ] {
         assert_eq!(
-            resolve_refusal_report(&JoinRunError::ConflictedPathIsFolder { path: PathBuf::from("src/dir") }, None, resolve, Holder::Request),
+            resolve_refusal_report(&JoinRunError::ConflictedPathIsFolder { path: PathBuf::from("src/dir") }, None, resolve, Holder::Request, None),
             refused(
                 &["conflicted path src/dir names a folder; join moved no ref. A conflicted path \
                    must be a file or removed: make it one, then run `ccwuji resolve` again"],
@@ -235,7 +238,7 @@ fn a_refused_conflicted_path_names_its_next_step_by_whether_it_has_a_path() {
     ] {
         let error = JoinRunError::ConflictedPathRefused { path: path.map(PathBuf::from), reason: "bad mode".to_string() };
         assert_eq!(
-            resolve_refusal_report(&error, Some("the snapshot ref moved as the work was saved first"), resolve, Holder::Request),
+            resolve_refusal_report(&error, Some("the snapshot ref moved as the work was saved first"), resolve, Holder::Request, None),
             refused(&["the snapshot ref moved as the work was saved first", line], next),
             "{label}",
         );
@@ -247,7 +250,7 @@ fn a_corrupt_state_is_kept_and_mended_by_hand() {
     let error = JoinRunError::StateCorrupt { path: PathBuf::from(STATE), reason: "no commit field".to_string() };
     for (holder, owner) in [(Holder::Request, "this request"), (Holder::Checkout, "this checkout")] {
         assert_eq!(
-            resolve_refusal_report(&error, None, BARE, holder),
+            resolve_refusal_report(&error, None, BARE, holder, None),
             Report {
                 owner: Some(owner.to_string()),
                 ..refused(
@@ -267,7 +270,7 @@ fn a_corrupt_state_is_kept_and_mended_by_hand() {
 #[test]
 fn a_missing_request_is_joins_refusal_under_resolve() {
     assert_eq!(
-        resolve_refusal_report(&JoinRunError::RequestMissing("refs/heads/req/core/fix-1".to_string()), None, BARE, Holder::Request),
+        resolve_refusal_report(&JoinRunError::RequestMissing("refs/heads/req/core/fix-1".to_string()), None, BARE, Holder::Request, None),
         refused(
             &["request ref refs/heads/req/core/fix-1 does not exist; nothing to join"],
             "make the request folder again, then ccwuji join",
@@ -279,7 +282,7 @@ fn a_missing_request_is_joins_refusal_under_resolve() {
 fn an_unreadable_state_is_joins_failure_under_resolve() {
     let error = JoinRunError::StateRead { path: PathBuf::from(STATE), source: Error::other("denied") };
     assert_eq!(
-        resolve_refusal_report(&error, None, BARE, Holder::Request),
+        resolve_refusal_report(&error, None, BARE, Holder::Request, None),
         Report {
             verb: "resolve".to_string(),
             exit: ExitCode::Failure,

@@ -5,7 +5,7 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use wuji_types::Version;
+use wuji_types::{GitError, Version};
 
 use super::below_floor::below_floor;
 use super::{git_floor_report, run_in, ShellIo};
@@ -81,6 +81,37 @@ fn floor_version_proceeds_to_folder_read() {
     assert_eq!(version_calls.get(), 1);
     assert_eq!(move_calls.get(), 1);
     assert_eq!(folder_calls.get(), 1);
+}
+
+#[test]
+fn outside_a_repository_an_agent_verb_takes_whoever_ran_this_command() {
+    let cwd = Path::new("/virtual/elsewhere");
+    let read_version = || Ok(Version { major: 2, minor: 46, patch: 0 });
+    let move_old_state = |_: &str, _: &Path| Ok(Vec::new());
+    let read_folder = |path: &Path| {
+        Err(ContextError::NotARepository {
+            dir: path.to_path_buf(),
+            error: GitError {
+                args: vec!["rev-parse".to_string(), "--show-toplevel".to_string()],
+                code: Some(128),
+                stderr: "fatal: not a git repository\n".to_string(),
+            },
+        })
+    };
+    let io = ShellIo {
+        read_version: &read_version,
+        move_old_state: &move_old_state,
+        read_folder: &read_folder,
+        folders_wait: Duration::ZERO,
+    };
+    for verb in ["save", "join"] {
+        let (report, _) = run_in(&[verb.to_string()], cwd, &io);
+        assert_eq!(report.exit, ExitCode::Usage, "{verb}");
+        assert_eq!(report.outcome, "not-a-repository", "{verb}");
+        assert_eq!(report.owner.as_deref(), Some("whoever ran this command"), "{verb}");
+        assert_eq!(report.next, "run it inside a Wuji folder", "{verb}");
+        assert_eq!(report.lines, ["git rev-parse --show-toplevel: exit code 128: fatal: not a git repository"], "{verb}");
+    }
 }
 
 #[test]

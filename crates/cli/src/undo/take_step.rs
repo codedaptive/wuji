@@ -21,8 +21,10 @@ pub(super) fn take_step<L: LogOps>(
 ) -> Result<Report, Report> {
     if step == UndoStep::RestoreJoin {
         ::join::check_restore_join_state(&run.git, &System, &run.folder.toplevel, &records[index])
-            .map_err(|error| restore_check_report(&error, Holder::of(&run.target)))?;
+            .map_err(|error| restore_check_report(&error, Holder::of(&run.target), Some(&run.folder.toplevel)))?;
     }
-    finish_pending_move(run, log, VERB, &|error| snapshot_failure(VERB, error, Holder::of(&run.target)))?;
+    finish_pending_move(run, log, VERB, &|error| {
+        snapshot_failure(VERB, error, Holder::of(&run.target), Some(&run.folder.toplevel))
+    })?;
     reverse_and_step(context, run, log, records, index, step)
 }

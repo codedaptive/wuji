@@ -19,9 +19,11 @@ pub(super) fn already_undone<L: LogOps>(
     reversed_op: &str,
     step: UndoStep,
 ) -> Result<Report, Report> {
-    finish_pending_move(run, log, VERB, &|error| snapshot_failure(VERB, error, Holder::of(&run.target)))?;
+    finish_pending_move(run, log, VERB, &|error| {
+        snapshot_failure(VERB, error, Holder::of(&run.target), Some(&run.folder.toplevel))
+    })?;
     let restored = match step {
-        UndoStep::SetIndex => set_index_to_branch(run).map(|()| None)?,
+        UndoStep::SetIndex => set_index_to_branch(run, &[]).map(|()| None)?,
         UndoStep::MoveFolder => None,
         UndoStep::RestoreJoin => {
             let Some(target) = done_record(records, reversed_op) else {
@@ -31,7 +33,7 @@ pub(super) fn already_undone<L: LogOps>(
                 );
                 return Err(failure_report(VERB, &why));
             };
-            folder_step(run, log, step, target, undo_op)?
+            folder_step(run, log, step, target, undo_op, Vec::new())?
         }
     };
     let report = already_undone_report(undo_op, reversed_op, step);

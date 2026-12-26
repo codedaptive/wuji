@@ -1,6 +1,6 @@
 // codechi:test rit
 use super::absorb_report;
-use verbs::report::{ExitCode, OutValue};
+use verbs::report::{ExitCode, Holder, OutValue};
 use wuji_types::{AbsorbAnswer, Fold, Left, Oid};
 
 #[test]
@@ -22,7 +22,7 @@ fn absorb_report_answers() {
         left: vec![Left { path: "c".into(), start: Some(3), count: Some(1), why: "unowned".into() }],
     };
     let subject = |id: &Oid| if id == &oid(first_new) { "first".to_string() } else { "second".to_string() };
-    let report = absorb_report(&answer, &rule_left, &subject, "done");
+    let report = absorb_report(&answer, &rule_left, &subject, "done", Holder::Request);
     assert_eq!(report.verb, "absorb");
     assert_eq!(report.exit, ExitCode::Done);
     assert_eq!(report.outcome, "absorbed");
@@ -49,25 +49,31 @@ fn absorb_report_answers() {
         ])),
     ]);
     let clear = AbsorbAnswer::Absorbed { from: oid(from), to: oid(to), folded: vec![], left: vec![] };
-    assert_eq!(absorb_report(&clear, &[], &subject, "done").next, "done");
+    assert_eq!(absorb_report(&clear, &[], &subject, "done", Holder::Request).next, "done");
     let cases = [
-        (AbsorbAnswer::NothingToFold {
+        ("request nothing", Holder::Request, AbsorbAnswer::NothingToFold {
             left: vec![Left { path: "c".into(), start: Some(3), count: Some(1), why: "unowned".into() }],
-        },
-            vec!["left blocked: rule", "left c:3,1: unowned", "nothing was folded"]),
-        (AbsorbAnswer::OwnMerge { commit: oid(first) }, vec!["left blocked: rule", concat!(
-            "commit 333333333333 of this request has more than one parent, ",
-            "so absorb rewrites nothing; nothing moved",
-        )]),
-        (AbsorbAnswer::Mismatch { paths: vec!["a".into()] },
-            vec!["left blocked: rule", "the rewritten commits do not match the fix at a; nothing moved"]),
+        }, ExitCode::Refused, Some("this request"), Some(vec!["left blocked: rule", "left c:3,1: unowned", "nothing was folded"])),
+        ("request own merge", Holder::Request, AbsorbAnswer::OwnMerge { commit: oid(first) }, ExitCode::Refused, Some("this request"), Some(vec!["left blocked: rule", "commit 333333333333 of this request has more than one parent, so absorb rewrites nothing; nothing moved"])),
+        ("request mismatch", Holder::Request, AbsorbAnswer::Mismatch { paths: vec!["a".into()] }, ExitCode::Refused, Some("this request"), Some(vec!["left blocked: rule", "the rewritten commits do not match the fix at a; nothing moved"])),
+        ("checkout own merge", Holder::Checkout, AbsorbAnswer::OwnMerge { commit: oid(first) }, ExitCode::Refused, Some("this checkout"), Some(vec!["commit 333333333333 of this checkout has more than one parent, so absorb rewrites nothing; nothing moved"])),
+        ("checkout mismatch", Holder::Checkout, AbsorbAnswer::Mismatch { paths: vec!["a".into()] }, ExitCode::Refused, Some("this checkout"), None),
+        ("checkout absorbed", Holder::Checkout, AbsorbAnswer::Absorbed { from: oid(first), to: oid(first), folded: vec![], left: vec![] }, ExitCode::Done, None, None),
     ];
-    for (answer, lines) in cases {
-        let report = absorb_report(&answer, &rule_left, &subject, "done");
-        assert_eq!(report.exit, ExitCode::Refused);
-        assert_eq!(report.outcome, "refused");
-        assert_eq!(report.owner.as_deref(), Some("this request"));
-        assert_eq!(report.next, "ccwuji save \"<sentence>\"");
-        assert_eq!(report.lines, lines);
+    let mut failed = Vec::new();
+    for (name, holder, answer, exit, owner, lines) in cases {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let left = if matches!(holder, Holder::Request) { &rule_left[..] } else { &[] };
+            let report = absorb_report(&answer, left, &subject, "done", holder);
+            assert_eq!(report.exit, exit, "{name}");
+            assert_eq!(report.owner.as_deref(), owner, "{name}");
+            if matches!(holder, Holder::Request) {
+                assert_eq!(report.outcome, "refused", "{name}");
+                assert_eq!(report.next, "ccwuji save \"<sentence>\"", "{name}");
+            }
+            if let Some(lines) = lines { assert_eq!(report.lines, lines, "{name}"); }
+        }));
+        if result.is_err() { failed.push(name); }
     }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }

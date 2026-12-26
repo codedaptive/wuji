@@ -9,21 +9,26 @@
 //! - a missing request branch or a missing zone branch: status (and need) refuse with missing_branch_report's wording,
 //!   exit 3, nothing changed.
 
+use std::path::Path;
+
 use gitio::Git;
 use wuji_types::{request_branch, Oid};
 
 use super::{branchless_request_line, read_tips};
 use verbs::report::{failure_report, Report};
 
-/// The request branch's full name, its tip and the zone branch's tip (read_tips of request_branch). A missing
-/// branch is missing_branch_report for `verb`; a name the plan refuses is failure_report in the cli's words
-/// (branchless_request_line, never the plan's own text); a git failure is failure_report. Reads only: it moves no
-/// ref.
-pub fn read_branch_tips(git: &Git, zone: &str, request: &str, verb: &str) -> Result<(String, Oid, Oid), Report> {
+pub fn read_branch_tips(
+    git: &Git,
+    zone: &str,
+    request: &str,
+    verb: &str,
+    own: Option<&Path>,
+) -> Result<(String, Oid, Oid), Report> {
     read_tips(
         git,
         &request_branch(zone, request).map_err(|_| failure_report(verb, &branchless_request_line(request, zone)))?,
         zone,
         verb,
+        own,
     )
 }

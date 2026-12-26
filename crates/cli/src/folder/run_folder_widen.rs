@@ -19,6 +19,6 @@ pub fn run_folder_widen(context: &ShellContext, cwd: &Path, path: &Path, paths: 
         with_op_log(git, &folder.common, |log| {
             widen_waiting(git, log, &System, &folder.toplevel, paths, folder_wait(context.folders_wait))
         })
-        .map_err(|error| cone_verb_error("widen", &error, kind))
+        .map_err(|error| cone_verb_error("widen", &error, &folder.toplevel, kind))
     })
 }

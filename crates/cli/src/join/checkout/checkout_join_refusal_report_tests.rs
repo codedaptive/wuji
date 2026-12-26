@@ -51,7 +51,7 @@ fn each_checkout_refusal_names_the_checkout_its_branch_and_its_parent() {
         ),
     ];
     for (error, exit, line, owner, next) in rows {
-        let report = checkout_join_refusal_report("join", &error, "work-a", "main", Some(MOVED));
+        let report = checkout_join_refusal_report("join", &error, "work-a", "main", Some(MOVED), None);
         assert_eq!(report.exit, exit, "{error:?}");
         assert_eq!(report.lines, [MOVED, line], "{error:?}");
         assert_eq!(report.owner.as_deref(), owner, "{error:?}");
@@ -67,7 +67,7 @@ fn a_parent_moved_by_someone_else_is_read_from_the_log_by_the_checkout() {
         new: Oid::parse(&"2".repeat(40)).unwrap(),
         by: "join".into(),
     });
-    let report = checkout_join_refusal_report("join", &error, "work-a", "main", None);
+    let report = checkout_join_refusal_report("join", &error, "work-a", "main", None, None);
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(report.owner.as_deref(), Some("whoever moved refs/heads/main"));
     assert_eq!(report.next, "read what moved it with ccwuji log --ref refs/heads/main, then ccwuji join");

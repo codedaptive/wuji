@@ -6,6 +6,7 @@ use wuji_system::System;
 use wuji_types::{ListedRecord, Oid, RecordedBase};
 
 use super::{read_base_of, rewrite_refusal, RequestRun};
+use crate::folder::own_folder_gone;
 use crate::with_op_log;
 
 pub(crate) fn rewrite_record_to(
@@ -14,7 +15,7 @@ pub(crate) fn rewrite_record_to(
     base: Result<Option<RecordedBase>, String>,
     done: Option<&str>,
     moved: Option<&str>,
-) -> Result<(), Report> {
+) -> Result<bool, Report> {
     let folder = &run.folder.toplevel;
     let not_rewritten = |onto: Option<&Oid>, why: String| {
         let what = match (done, onto) {
@@ -34,20 +35,23 @@ pub(crate) fn rewrite_record_to(
         Report { lines: with_moved_first(moved, report.lines), ..report }
     };
     let Some(base) = base.map_err(|why| not_rewritten(None, why))? else {
-        return Ok(());
+        return Ok(false);
     };
     with_op_log(&run.git, &run.folder.common, |log| {
         let folders = Folders::new(&run.git, log, &System);
         if read_base_of(&folders, run.folder).map_err(|why| not_rewritten(Some(&base.base), why))? == base {
-            return Ok(());
+            return Ok(false);
         }
         let rewritten = match &run.folder.record {
             ListedRecord::Folder(_) => folders.rewrite_request_base(folder, &base).map(drop),
             ListedRecord::Checkout(_) => folders.rewrite_checkout_base(folder, &base.base).map(drop),
         };
-        rewritten.map_err(|error| {
-            let failed = not_rewritten(Some(&base.base), folder_error_why_for(&error, true).join("; "));
-            rewrite_refusal(failed, &error, Holder::of(&run.target))
+        rewritten.map(|()| true).map_err(|error| {
+            let earlier = with_moved_first(moved, done.map(str::to_string).into_iter().collect());
+            own_folder_gone(verb, &error, folder, earlier).unwrap_or_else(|| {
+                let failed = not_rewritten(Some(&base.base), folder_error_why_for(&error, true).join("; "));
+                rewrite_refusal(failed, &error, Holder::of(&run.target))
+            })
         })
     })
 }

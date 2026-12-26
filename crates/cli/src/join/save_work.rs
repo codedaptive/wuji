@@ -23,7 +23,9 @@ pub(crate) fn save_work<L: LogOps>(
                 let moved = moved_before(false, finish_written || written, &run.request_ref);
                 match (error, &run.target) {
                     (SaveError::Snapshot(error), target) => {
-                        snapshot_step_failure(VERB, &error, moved.as_deref(), Holder::of(target))
+                        snapshot_step_failure(
+                            VERB, &error, moved.as_deref(), Holder::of(target), Some(&run.folder.toplevel),
+                        )
                     }
                     (SaveError::HookRefused(refusal), _) => {
                         let report = hooked_commit_refusal_report(VERB, &refusal, JOIN_NOTHING_MOVED);

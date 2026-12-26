@@ -113,7 +113,7 @@ fn zone_resolve_error_report_answers_each_arm_as_03_says() {
             COORDINATOR, REPEAT.to_string(), vec![]),
     ];
     for (name, error, exit, outcome, owner, next, held) in rows {
-        let report = zone_resolve_error_report(error, "b", &conflicted, &resolved, Path::new(STATE));
+        let report = zone_resolve_error_report(error, "b", &conflicted, &resolved, Path::new(STATE), None);
         assert_eq!(report.verb, "resolve", "{name}");
         assert_eq!(report.exit, exit, "{name}");
         assert_eq!(report.outcome, outcome, "{name}");
@@ -147,7 +147,7 @@ fn a_zone_with_a_space_is_one_shell_word_in_the_after_publish_next() {
             "mend that file by hand, then ccwuji resolve --actor <name>; or remove it, then ccwuji after-publish --move \
              'my zone' --actor <name>"),
     ] {
-        let next = zone_resolve_error_report(error, "my zone", &[], &[], Path::new("/g/a b/wuji-zone-replay.json")).next;
+        let next = zone_resolve_error_report(error, "my zone", &[], &[], Path::new("/g/a b/wuji-zone-replay.json"), None).next;
         assert_eq!(fill_next_words(&next, |word| shell_word_for(word, false)), expected, "{name}");
     }
 }

@@ -117,6 +117,26 @@ fn a_folders_refusal_is_refused_with_folder_refusals_next_after_the_lines_before
 }
 
 #[test]
+fn a_folder_removed_meanwhile_reports_folder_gone_after_the_snapshot_move() {
+    let error = FolderError::RemovedMeanwhile { folder: PathBuf::from("/w/fix-1") };
+    assert_eq!(
+        move_refusal_report(&error, Vec::new(), Some("the snapshot ref moved as the work was saved first"), Holder::Request),
+        Report {
+            verb: "join".to_string(),
+            exit: ExitCode::Refused,
+            outcome: "folder-gone".to_string(),
+            lines: vec![
+                "the snapshot ref moved as the work was saved first".to_string(),
+                "/w/fix-1: the folder was removed before this run's checkout; nothing changed".to_string(),
+            ],
+            owner: Some("this request's folder".to_string()),
+            next: "nothing to do: the folder is gone; ccwuji disk lists the folders that stand".to_string(),
+            fields: Vec::new(),
+        }
+    );
+}
+
+#[test]
 fn a_branch_at_no_commit_says_no_commit() {
     let error = FolderError::BranchElsewhere {
         branch: "refs/heads/req/core/fix-1".to_string(),

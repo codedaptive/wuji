@@ -12,6 +12,6 @@ pub(crate) fn attempt_snapshot_failure(verb: &str, branch: &str, error: Snapshot
             head_refusal(verb, vec![error.to_string(), format!("the branch {short} no longer exists")], NEXT)
         }
         SnapshotError::DetachedHead { .. } => head_refusal(verb, vec![error.to_string()], NEXT),
-        _ => snapshot_failure(verb, error, Holder::Request),
+        _ => snapshot_failure(verb, error, Holder::Request, None),
     }
 }

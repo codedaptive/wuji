@@ -38,7 +38,7 @@ fn a_checkouts_resolve_refusal_names_the_checkout_and_its_branch() {
         ),
     ];
     for (error, exit, line, owner, next) in rows {
-        let report = checkout_resolve_refusal_report(&error, "work-a", "main", None);
+        let report = checkout_resolve_refusal_report(&error, "work-a", "main", None, None);
         assert_eq!((report.verb.as_str(), report.exit), ("resolve", exit), "{error:?}");
         assert_eq!(report.lines, [line], "{error:?}");
         assert_eq!(report.owner.as_deref(), owner, "{error:?}");

@@ -1,10 +1,9 @@
 // codechi:test zut
-//! saved_state_failure: an unborn HEAD in an attempt folder's next names its try branch; in a request folder it keeps
-//! snapshot_failure's next. Errors are built as data, as attempt_head_next_tests does.
 
-use std::path::PathBuf;
+use std::path::Path;
 
-use wuji_types::{SnapshotError, SnapshotTarget};
+use verbs::report::ExitCode;
+use wuji_types::{GitError, SnapshotError, SnapshotTarget};
 
 use super::saved_state_failure;
 
@@ -16,12 +15,25 @@ fn saved_state_failure_names_the_try_branch_for_an_attempt() {
         attempt,
         actor: "harness".to_string(),
     };
+    let own = Path::new("/w/fix");
+    let unborn = || SnapshotError::UnbornHead { folder: own.to_path_buf() };
     let rows = [
-        (Some(1), "check out the branch try/core/task/1 in the attempt's folder, then repeat the same command"),
-        (None, "check out the request's branch in the folder, then repeat the same command"),
+        (
+            Some(1),
+            unborn(),
+            None,
+            Some("check out the branch try/core/task/1 in the attempt's folder, then repeat the same command"),
+        ),
+        (None, unborn(), None, Some("check out the request's branch in the folder, then repeat the same command")),
+        (None, SnapshotError::Git(GitError::no_folder(own)), Some(own), None),
     ];
-    for (attempt, next) in rows {
-        let error = SnapshotError::UnbornHead { folder: PathBuf::from("/w/fix") };
-        assert_eq!(saved_state_failure(&target(attempt), error).next, next, "{attempt:?}");
+    for (attempt, error, folder, next) in rows {
+        let report = saved_state_failure(&target(attempt), error, folder);
+        if let Some(next) = next {
+            assert_eq!(report.next, next, "{attempt:?}");
+        } else {
+            assert_eq!(report.outcome, "folder-gone");
+            assert_eq!(report.exit, ExitCode::Refused);
+        }
     }
 }

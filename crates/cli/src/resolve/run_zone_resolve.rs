@@ -9,15 +9,16 @@ use verbs::config::{snapshot_settings_for, with_receipts, Config};
 use verbs::context::FolderContext;
 use verbs::lock::{lock_name_for, locked_act_waiting};
 use verbs::opkey::op_key;
-use verbs::report::{failure_report, snapshot_step_failure, with_settled, Holder, Report};
+use verbs::report::{failure_report, git_folder_gone, snapshot_step_failure, with_settled, Holder, Report};
 use verbs::zone_pause::{read_zone_pause, ZONE_PAUSE_FILE};
 use wuji_api::GitFolder;
 use wuji_types::{FolderError, GitError, SnapshotTarget, ZoneMove, ZoneResolveError, ZoneResolved};
 
 use super::{bring_resolved_folder, zone_resolve_error_report, zone_resolve_report};
-use crate::after_publish::read_named_zones;
+use crate::after_publish::{read_named_zones, zone_move_lines};
 use crate::args::no_arguments_report;
 use crate::folder::cone_verb_error;
+use crate::join::not_replayed_part;
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
@@ -56,8 +57,9 @@ fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: 
     let record = record_for_verb(VERB, folder)?;
     let zone = record.zone.as_str();
     let state = folder.git_dir.join(ZONE_PAUSE_FILE);
+    let own = Some(folder.toplevel.as_path());
     let unread = |error: ZoneResolveError| {
-        Err(with_settled(zone_resolve_error_report(error, zone, &[], &[], &state), &[], "zone"))
+        Err(with_settled(zone_resolve_error_report(error, zone, &[], &[], &state, own), &[], "zone"))
     };
     let paused = match read_zone_pause(&System, &folder.git_dir, &folder.toplevel) {
         Ok(Some(paused)) => paused,
@@ -65,13 +67,15 @@ fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: 
         Err(reason) => return unread(ZoneResolveError::NotOurs { path: state.clone(), reason }),
     };
     let refusal = |error: ZoneResolveError| {
-        with_settled(zone_resolve_error_report(error, zone, &paused.files, &paused.resolved, &state), &[], "zone")
+        let report = zone_resolve_error_report(error, zone, &paused.files, &paused.resolved, &state, own);
+        with_settled(report, &[], "zone")
     };
     if !paused.files_written {
         widen_conflicted(context, git, log, folder, &paused.files).map_err(|error| match error {
-            Widen::Git(error) => refusal(ZoneResolveError::Git(error)),
+            Widen::Git(error) => git_folder_gone(VERB, &error, &folder.toplevel, Vec::new())
+                .unwrap_or_else(|| refusal(ZoneResolveError::Git(error))),
             Widen::Folder(error) => {
-                Report { verb: VERB.to_string(), ..cone_verb_error("widen", &error, &record.kind) }
+                Report { verb: VERB.to_string(), ..cone_verb_error("widen", &error, &folder.toplevel, &record.kind) }
             }
         })?;
     }
@@ -83,9 +87,9 @@ fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: 
         actor: context.actor.clone(),
     };
     let tree = folder_saved_state(git, &System, &target, &settings.excludes, settings.cap_bytes)
-        .map_err(|error| snapshot_step_failure(VERB, &error, None, Holder::Request))?
+        .map_err(|error| snapshot_step_failure(VERB, &error, None, Holder::Request, Some(&folder.toplevel)))?
         .tree;
-    let requests = read_named_zones(git, &[zone.to_string()])
+    let requests = read_named_zones(git, &[zone.to_string()], Some(&folder.toplevel))
         .map_err(|report| Report { verb: VERB.to_string(), ..report })?
         .into_iter()
         .flat_map(|named| named.requests)
@@ -97,10 +101,16 @@ fn act<L: wuji_api::LogOps>(context: &ShellContext, git: &Git, log: &L, folder: 
     })
     .map_err(refusal)?;
     let moved = match &settled.answer {
-        ZoneResolved::Moved { zone_move: ZoneMove::Moved { old, new, .. }, folder_tree, .. } => {
-            Some(with_receipts(config, |receipts| {
+        ZoneResolved::Moved { zone_move: zone_move @ ZoneMove::Moved { old, new, .. }, folder_tree, not_replayed } => {
+            let brought = with_receipts(config, |receipts| {
                 bring_resolved_folder(git, &folder.toplevel, folder_tree, old, new, receipts.0)
-            }))
+            });
+            Some(brought.map_err(|error| {
+                let earlier = not_replayed_part(not_replayed).0.into_iter().chain(zone_move_lines(zone_move)).collect();
+                let report = git_folder_gone(VERB, &error, &folder.toplevel, earlier)
+                    .unwrap_or_else(|| failure_report(VERB, &error.to_string()));
+                with_settled(report, &settled.settled, "zone")
+            })?)
         }
         _ => None,
     };

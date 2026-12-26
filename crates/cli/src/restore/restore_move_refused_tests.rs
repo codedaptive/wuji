@@ -29,7 +29,7 @@ fn restore_move_refused_words_each_move_error_with_its_owner() {
         (
             FolderError::RemovedMeanwhile { folder: PathBuf::from("/w/b") },
             ExitCode::Refused,
-            "refused",
+            "folder-gone",
             vec![
                 "the refs are restored as of op op-1",
                 "moved the folder /w/a to its ref's restored value",

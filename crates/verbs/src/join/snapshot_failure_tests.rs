@@ -12,7 +12,7 @@ use crate::report::{ExitCode, Holder, OutValue, Report};
 fn a_bad_target_is_a_failure_naming_it() {
     let error = SnapshotError::BadTarget { reason: "attempt 0".to_string() };
     assert_eq!(
-        snapshot_failure("resolve", error, Holder::Request),
+        snapshot_failure("resolve", error, Holder::Request, None),
         Report {
             verb: "resolve".to_string(),
             exit: ExitCode::Failure,
@@ -36,7 +36,7 @@ fn an_unborn_head_for_undo_is_refused_naming_the_head() {
     for (holder, next) in rows {
         let error = SnapshotError::UnbornHead { folder: PathBuf::from("/w/a") };
         assert_eq!(
-            snapshot_failure("undo", error, holder),
+            snapshot_failure("undo", error, holder, None),
             Report {
                 verb: "undo".to_string(),
                 exit: ExitCode::Refused,
@@ -55,7 +55,7 @@ fn an_unborn_head_for_undo_is_refused_naming_the_head() {
 fn a_detached_head_for_folder_keep_is_refused_naming_the_head() {
     let error = SnapshotError::DetachedHead { folder: PathBuf::from("/w/a") };
     assert_eq!(
-        snapshot_failure("folder keep", error, Holder::Request),
+        snapshot_failure("folder keep", error, Holder::Request, None),
         Report {
             verb: "folder keep".to_string(),
             exit: ExitCode::Refused,
@@ -82,7 +82,7 @@ fn a_held_op_log_lock_for_undo_is_busy_and_the_snapshot_did_not_run() {
         removed_guards: Vec::new(),
     }));
     assert_eq!(
-        snapshot_failure("undo", error, Holder::Request),
+        snapshot_failure("undo", error, Holder::Request, None),
         Report {
             verb: "undo".to_string(),
             exit: ExitCode::Busy,
@@ -107,7 +107,7 @@ fn a_held_op_log_lock_for_undo_is_busy_and_the_snapshot_did_not_run() {
 #[test]
 fn a_commit_that_could_not_be_signed_for_folder_keep_is_signing_failed() {
     let signing = wuji_types::GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
-    let report = snapshot_failure("folder", SnapshotError::Git(signing), Holder::Request);
+    let report = snapshot_failure("folder", SnapshotError::Git(signing), Holder::Request, None);
     assert_eq!(report.verb, "folder");
     assert_eq!(report.outcome, "signing-failed");
     assert_eq!(

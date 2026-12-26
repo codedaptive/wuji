@@ -17,6 +17,7 @@ mod join_names;
 mod join_outcome;
 mod join_paused_refusal;
 mod join_refusal_report;
+mod join_run_git_error;
 mod join_signing_report;
 mod join_report;
 mod join_save_subject;
@@ -72,6 +73,8 @@ mod join_paused_refusal_tests;
 #[cfg(test)]
 mod join_refusal_report_tests;
 #[cfg(test)]
+mod join_run_git_error_tests;
+#[cfg(test)]
 mod join_signing_report_tests;
 #[cfg(test)]
 mod join_report_tests;
@@ -123,6 +126,7 @@ pub(crate) use index_back_to_old_tip::index_back_to_old_tip;
 pub(crate) use join_names::join_names;
 pub(crate) use join_outcome::JoinOutcome;
 pub(crate) use join_refusal_report::join_refusal_report;
+pub(crate) use join_run_git_error::join_run_git_error;
 pub(crate) use join_signing_report::join_signing_report;
 pub(crate) use join_report::join_report;
 pub(crate) use join_save_subject::join_save_subject;

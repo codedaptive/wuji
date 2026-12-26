@@ -11,6 +11,11 @@
 - A clean graph with matching files passes — tests/layers/main.rs::check_names_each_breach[clean]
 - The workspace itself keeps the table — tests/layers/main.rs::workspace_keeps_the_table
 
+## run_in
+
+- Outside any git repository an agent verb, join included, drops the directory line and takes whoever ran this command and run it inside a Wuji folder — src/shell/run_in_tests.rs::outside_a_repository_an_agent_verb_takes_whoever_ran_this_command
+- Outside any git repository a harness verb that reads the folder context (snapshot, commit-files, folder widen, narrow, attempts, drop, keep, release) takes the agent words, and folder new keeps the repository words — tests/log_restore_runs/run_git_floor_tests.rs::harness_verbs_outside_a_repository_take_the_agent_words_and_folder_new_the_repository_words
+
 ## push
 
 - parse_push_args takes one short or fully qualified branch and at most one named remote, rejecting missing or extra arguments — src/push/parse_push_args_tests.rs::push_takes_one_branch_and_an_optional_remote
@@ -22,7 +27,7 @@
 - run_push with no config and `--remote` pushes the branch — tests/save_push_runs/push.rs::push_a_local_branch[no-config-remote]
 - run_push of a missing branch is exit 3 with next `name a local branch: ccwuji push <branch>` — tests/save_push_runs/push.rs::push_a_local_branch[missing]
 - A branch moved by a join and then pushed is on the remote at its tip, read back, with next `nothing to do` — tests/save_push_runs/push.rs::push_a_local_branch[joined-parent]
-- Folder help lists push after folder with its optional remote and leased push description — src/help/help_groups_tests.rs::each_group_lists_its_verbs_in_the_spec_order, src/help/help_groups_tests.rs::push_has_the_branch_term_and_lease_line
+- The upkeep group lists push after folder new with its optional remote and leased push description — src/help/help_groups_tests.rs::each_group_lists_its_verbs_in_the_spec_order, src/help/help_groups_tests.rs::push_has_the_branch_term_and_lease_line
 
 ## save-push
 
@@ -78,6 +83,9 @@
 - Skip a non-empty commit with no hunks that replay drops as emptied (absorb_rewrite.rs:33, replay_commit.rs:42, crates/wuji-types/src/dropped_as_emptied.rs:9) — unreachable: the same reason as the row above, since it holds for every later commit, with or without hunks
 - Leave the nearest earlier owner's hunks when no earlier hunk matches the replay conflict paths — unreachable: the running tree differs from the replayed commit's parent only at the paths of the earlier hunks, and Git reports a conflict only at a path both sides changed, so an earlier hunk always matches
 - Leave all the owner's hunks when none matches the fold conflict paths — unreachable: the fold's other side is T plus the owner's hunks, so it differs from T only at their paths, and a fold conflict always names one of them
+- In a checkout, fold the checkout's unsaved fix into its own commit and move its branch — tests/save_join_runs/checkout_absorb.rs::checkout_absorb_folds_an_own_commit_into_the_branch
+- In a checkout, refuse a held parent lock, a held own branch lock, a missing parent and a missing branch, moving nothing — tests/save_join_runs/checkout_absorb.rs::checkout_absorb_refusals_move_nothing
+- A checkout's refusals and lines name no zone or request: ParentMissing, the branch line, `of this checkout` — src/absorb/absorb_join_refusal_tests.rs::absorb_join_refusal_answers, src/absorb/absorb_report_tests.rs::absorb_report_answers, src/absorb/absorb_refusal_tests.rs::absorb_refusal_answers
 
 ## join
 
@@ -143,6 +151,20 @@
 - Status answers for the live peer's overlap when another listed peer folder is gone — tests/status_need_runs/status_gone_listed_tests.rs::status_reports_live_overlap_when_another_peer_folder_is_gone
 - A present peer folder whose record cannot be read refuses status with exit 5 — tests/status_need_runs/status.rs::status_corrupt_peer_record_fails_instead_of_claiming_no_overlap
 - Give a joined request's status next `nothing to do: the request is on the zone` — src/status/status_next_tests.rs::one_state_per_phase_gives_that_phases_answer
+
+## a folder that is not there
+
+- A no-folder answer for the verb's own folder is exit 3, outcome `folder-gone`, with JSON `folder`; one for any other folder stays the GitError it is — src/folder/own_folder_gone_tests.rs::only_the_verbs_own_missing_folder_is_folder_gone, src/folder/cone_verb_error_tests.rs::cone_verb_error_answers_not_a_folder_by_kind_and_passes_the_rest_on, src/folder/own_folder_gone_tests.rs::need_error_report_distinguishes_missing_folders
+- When an earlier step already moved something, its lines come first and the folder-gone line reads `no folder at <folder>; nothing else changed` — src/folder/own_folder_gone_tests.rs::only_the_verbs_own_missing_folder_is_folder_gone
+- status's saved-state read and the snapshot verb answer `folder-gone` for their own missing folder, including a GitError inside Trailers or IndexNotSet (IndexNotSet's branch line first) — src/folder/own_folder_gone_tests.rs::saved_state_report_distinguishes_missing_folders, src/folder/own_folder_gone_tests.rs::snapshot_error_report_distinguishes_missing_folders
+- join, resolve, absorb, undo and zone resolve answer a JoinRunError's no-folder GitError for their own folder as `folder-gone`, the moved line first; another folder's stays their refusal — src/folder/own_folder_gone_tests.rs::join_refusal_report_distinguishes_missing_folders, src/folder/own_folder_gone_tests.rs::resolve_refusal_report_distinguishes_missing_folders, src/folder/own_folder_gone_tests.rs::absorb_join_refusal_distinguishes_missing_folders, src/folder/own_folder_gone_tests.rs::restore_check_report_distinguishes_missing_folders, src/folder/own_folder_gone_tests.rs::zone_resolve_error_report_distinguishes_missing_folders
+- join_run_git_error finds the GitError in JoinRunError::Git and JoinRunError::Replay(JoinError::Git), and nothing in any other error — src/join/join_run_git_error_tests.rs::join_run_git_error_finds_git_errors_in_join_shapes
+- rewritten_base_line names the folder and the base its record was rewritten to — src/save/rewritten_base_line_tests.rs::rewritten_base_line_names_the_folder_and_base
+- zone_paths_line names the paths set, or that the zone folder already holds the zone's paths — src/folder/zone_paths_line_tests.rs::zone_paths_line_describes_the_paths_change
+- A harness verb given a deleted folder's path answers exit 3, outcome `folder-gone`, with JSON `folder` the path given — tests/across_kits/folder_gone.rs::folder_widen_reports_a_deleted_wuji_folder
+- When `folder refresh` reads a deleted folder by path, read_folder_at answers exit 3, outcome `folder-gone`, with JSON `folder` the path given and the line `no folder at <folder>; nothing changed` — tests/across_kits/folder_gone.rs::folder_refresh_reports_a_deleted_wuji_folder
+- own_folder_error_report answers `folder-gone` for the folder verb's own missing folder, and folder_error_report's answer for another folder or any other error — src/folder/own_folder_error_report_tests.rs::own_folder_error_report_answers_folder_gone_for_its_own_folder_alone
+- own_folders_error_report answers `folder-gone` under the verb given for that verb's own missing folder, and folders_error_report's answer for another folder — src/upkeep/own_folders_error_report_tests.rs::own_folders_error_report_answers_folder_gone_for_its_own_folder_alone
 
 ## after-publish
 
@@ -278,6 +300,10 @@
 - need's and join's not-a-folder next is the holder's — src/need/need_error_report_tests.rs::a_folder_without_a_record_is_refused_naming_the_folder_and_why, src/join/rewrite_refusal_tests.rs::rewrite_refusal_refuses_a_not_a_folder_and_keeps_any_other_failure
 - Joined's next is the holder's — src/join/answer_part_tests.rs::joined_names_the_tip_already_in_the_zone, src/join/checkout/checkout_answer_part_tests.rs::each_checkout_answer_names_the_branch_and_its_parent
 
+## a folder removed meanwhile
+
+- FolderError::RemovedMeanwhile answers exit 3, outcome `folder-gone`, with what earlier ops moved reported first — src/folder/folder_refusal_outcome_tests.rs::only_a_folder_removed_meanwhile_is_folder_gone, src/folder/folder_refusal_outcome_tests.rs::a_folder_removed_meanwhile_is_folder_gone, src/folder/attempts_stopped_report_tests.rs::attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports_lock_faults, src/upkeep/folders_error_report_tests.rs::a_folder_removed_meanwhile_is_folder_gone, src/restore/restore_move_refused_tests.rs::restore_move_refused_words_each_move_error_with_its_owner, src/integration_folder/integration_move_error_report_tests.rs::integration_move_error_report_keeps_done_before_each_error, src/join/move_refusal_report_tests.rs::a_folder_removed_meanwhile_reports_folder_gone_after_the_snapshot_move, src/folder/own_folder_gone_tests.rs::need_error_report_distinguishes_missing_folders, src/sweep/sweep_build_failure_report_tests.rs::lock_and_removal_reports_follow_the_deleted_refs
+
 ## uninit
 
 - Name each ref under refs/wuji/kept/ not held elsewhere as check 5, `<ref> keeps a removed checkout's work`, with a dropped ref's next — src/uninit/uninit_findings_tests.rs::uninit_findings_cases
@@ -297,8 +323,13 @@
 
 ## help
 
-- Print the operator flow's seven steps as SPEC-cli 08 gives them, publishing on recorded evidence — src/help/operator_help_lines_tests.rs::the_seven_steps_in_order
 - save-push's help line says `push your branch` — src/help/program_help_lines_tests.rs::the_agent_rows_are_padded_to_the_longest_term
+- Print the operator flow's five standalone steps as SPEC-cli 08 gives them — src/help/operator_help_lines_tests.rs::the_five_standalone_steps_in_order
+- Print the zone and landing flow's seven steps as help landing — src/help/landing_help_lines_tests.rs::the_seven_landing_steps_in_order
+- Group the verbs under the SPEC-cli 08 headings, folder new and push in the upkeep group, guard and backup out of the leaving group — src/help/help_groups_tests.rs::the_groups_are_agent_folder_landing_setup_with_the_spec_headings, src/help/help_groups_tests.rs::each_group_lists_its_verbs_in_the_spec_order, src/help/help_groups_tests.rs::the_three_folder_rows_have_the_spec_words_in_their_groups
+- The join, help operator and help landing rows carry the SPEC-cli 08 lines — src/help/help_groups_tests.rs::join_and_the_two_flow_rows_have_the_spec_lines
+- help folder prints the line of each of its three rows — src/help/verb_help_lines_tests.rs::folder_is_its_forms_its_three_lines_then_its_notes
+- help landing answers the landing flow, next ccwuji init, topic landing — src/help/help_asked_tests.rs::help_landing_is_the_landing_flow, src/help/help_report_tests.rs::the_landing_flow_is_done_and_next_is_init
 
 ## guard_refs_for
 

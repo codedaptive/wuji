@@ -34,7 +34,7 @@ pub fn read_folder_holds(
         FolderKind::Zone => JoinedAnswer::ZoneFolder,
         FolderKind::Request | FolderKind::Attempt(_) => {
             let in_folder = Git::new(folder.path.clone());
-            match read_branch_reads(&in_folder, record, settings, actor, VERB) {
+            match read_branch_reads(&in_folder, record, settings, actor, VERB, None) {
                 Ok(reads) if joined_from_reads(&record.base, &reads) => JoinedAnswer::Joined,
                 Ok(_) => JoinedAnswer::NotJoined,
                 Err(refusal) => JoinedAnswer::Unknown(joined_unknown_reason(&refusal)),

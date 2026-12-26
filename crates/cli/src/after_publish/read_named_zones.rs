@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 
 use gitio::Git;
 use verbs::folder_records::read_folder_records;
-use verbs::report::{failure_report, Report};
+use verbs::report::{failure_report, own_git_failure, Report};
 use verbs::request_base::fork_point;
 use wuji_system::System;
 use wuji_api::{GitRefs, GitRepo};
@@ -35,18 +35,10 @@ use crate::with_op_log;
 
 const VERB: &str = "after-publish";
 
-/// In `zones` order, each zone's NamedZone, from every folder read_folder_records reads (it is never told to stop).
-/// A zone's folder is the first Zone record of it in git's worktree order; its open requests are open_requests_for
-/// over its Request records, each with its request branch's tip and its snapshot ref's commit, based at
-/// request_base's fork_point: the recorded base of a request cut with partners, else the merge base of its tip and
-/// refs/heads/zone/<zone>'s tip, which is read only when a request needs it.
-/// After-publish's answer is the same either way: land lists the requests whose base is not the zone's new tip
-/// (requests_to_rebase), and a recorded merge of a zone and its partners is never a zone tip. Every failure is
-/// failure_report in the cli's words. Reads only.
-pub fn read_named_zones(git: &Git, zones: &[String]) -> Result<Vec<NamedZone>, Report> {
+pub fn read_named_zones(git: &Git, zones: &[String], own: Option<&Path>) -> Result<Vec<NamedZone>, Report> {
     let common = git
         .common_dir()
-        .map_err(|_| failure_report(VERB, "git could not name the repository's common dir"))?;
+        .map_err(|error| own_git_failure(VERB, &error, own, "git could not name the repository's common dir"))?;
     with_op_log(git, &common, |log| {
         let folders = ::folders::Folders::new(git, log, &System);
         let records =

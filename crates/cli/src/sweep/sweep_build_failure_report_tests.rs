@@ -206,7 +206,7 @@ fn lock_and_removal_reports_follow_the_deleted_refs() {
             Report {
                 verb: "sweep".to_string(),
                 exit: ExitCode::Refused,
-                outcome: "refused".to_string(),
+                outcome: "folder-gone".to_string(),
                 lines: vec![
                     FIRST.to_string(),
                     "deleted refs/t3/old".to_string(),

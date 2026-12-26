@@ -1,9 +1,12 @@
+use std::path::Path;
+
 use wuji_types::{FolderError, OplogError};
 
+use crate::folder::own_folder_gone;
 use verbs::lock::{folder_lock_fault, lock_report};
 use verbs::report::{failure_report, ExitCode, Holder, Report};
 
-pub fn need_error_report(error: &FolderError, holder: Holder) -> Report {
+pub fn need_error_report(error: &FolderError, own: &Path, holder: Holder) -> Report {
     if let Some(report) = folder_lock_fault("need", error) {
         return report;
     }
@@ -16,7 +19,8 @@ pub fn need_error_report(error: &FolderError, holder: Holder) -> Report {
             holder,
         ),
         FolderError::Lock(lock) | FolderError::Oplog(OplogError::Lock(lock)) => lock_report("need", lock),
-        other => failure_report("need", &other.to_string()),
+        other => own_folder_gone("need", other, own, Vec::new())
+            .unwrap_or_else(|| failure_report("need", &other.to_string())),
     }
 }
 

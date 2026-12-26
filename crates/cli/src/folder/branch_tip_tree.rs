@@ -15,7 +15,7 @@ pub fn branch_tip_tree(git: &Git, target: &SnapshotTarget, verb: &str) -> Result
             format!("refs/heads/{branch}")
         }
     };
-    let tip = ref_tip(git, &refname, false, Holder::of(target), verb).map_err(|report| match target {
+    let tip = ref_tip(git, &refname, false, Holder::of(target), verb, None).map_err(|report| match target {
         SnapshotTarget::Checkout { .. } if report.exit == ExitCode::Refused => Report {
             next: "ccwuji folder remove <path> --force --actor <name>".to_string(),
             ..report

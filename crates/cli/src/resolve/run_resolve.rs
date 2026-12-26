@@ -15,13 +15,13 @@ use super::{
     resolve_move_refusal_report, resolve_partners_report, resolve_refusal_report, resolve_report,
     run_checkout_resolve, run_zone_resolve, with_fresh_replay, with_not_replayed, ResolveOutcome,
 };
-use crate::folder::move_folder_with_config;
+use crate::folder::{move_folder_with_config, own_folder_gone};
 use crate::join::{
     finish_pending_move, index_back_to_old_tip, moved_before, request_run_for, rewrite_record_to, RequestRun,
 };
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
-use crate::save::request_of_target;
+use crate::save::{request_of_target, rewritten_base_line};
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
@@ -56,18 +56,19 @@ pub fn run_resolve(context: &ShellContext) -> Report {
 }
 
 fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Report, Report> {
-    let (finished_move, finish_written) =
-        finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None, Holder::Request))?;
+    let folder = &run.folder.toplevel;
+    let (finished_move, finish_written) = finish_pending_move(run, log, VERB, &|error| {
+        snapshot_step_failure(VERB, &error, None, Holder::Request, Some(folder))
+    })?;
     read_request_base(&Folders::new(&run.git, log, &System), run.folder).map_err(|why| {
         let (report, moved) = (failure_report(VERB, &why), moved_before(false, finish_written, &run.request_ref));
         Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
     })?;
     let (SnapshotTarget::Request { actor, .. } | SnapshotTarget::Checkout { actor, .. }) = &run.target;
-    let folder = &run.folder.toplevel;
     let taken = snapshot_folder(&run.git, log, &System, &run.target, &run.settings.excludes, run.settings.cap_bytes)
         .map_err(|error| {
             let moved = moved_before(false, finish_written, &run.request_ref);
-            snapshot_step_failure(VERB, &error, moved.as_deref(), Holder::Request)
+            snapshot_step_failure(VERB, &error, moved.as_deref(), Holder::Request, Some(folder))
         })?;
     let snapshot_written = finish_written || taken.written;
     let moved = moved_before(false, snapshot_written, &run.request_ref);
@@ -79,11 +80,16 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
     if let JoinAnswer::Rebased { from, to, folder_tree, not_replayed, .. } = &answer {
         let listed = |report: Report| with_not_replayed(report, not_replayed);
         let done = format!("rebased: {} moved from {from} to {to}", run.request_ref);
-        let rewritten = base.as_ref().map(|resolved| recorded_base_of(&resolved.base));
-        rewrite_record_to(run, VERB, Ok(rewritten), Some(&done), moved.as_deref()).map_err(listed)?;
+        let onto = base.as_ref().map(|resolved| recorded_base_of(&resolved.base));
+        let line = onto.as_ref().map(|onto| rewritten_base_line(folder, &onto.base));
+        let written = rewrite_record_to(run, VERB, Ok(onto), Some(&done), moved.as_deref()).map_err(listed)?;
         move_folder_with_config(&run.git, log, run.config, folder, from, to, folder_tree.as_ref(), actor, run.folders_wait)
         .map_err(|error| {
             let (kept, moved) = (&taken.commit, moved.as_deref());
+            let earlier = with_moved_first(moved, [done.clone()].into_iter().chain(line.filter(|_| written)).collect());
+            if let Some(gone) = own_folder_gone(VERB, &error, folder, earlier) {
+                return listed(gone);
+            }
             let report = resolve_move_refusal_report(
                 &error, snapshot_ref, kept, vec![done], moved, Holder::Request, "the zone",
             );
@@ -112,7 +118,7 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
 }
 
 fn refusal(run: &RequestRun, error: &JoinRunError, moved: Option<&str>) -> Report {
-    let report = resolve_refusal_report(error, moved, "ccwuji resolve", Holder::Request);
+    let report = resolve_refusal_report(error, moved, "ccwuji resolve", Holder::Request, Some(&run.folder.toplevel));
     let git_dir = &run.folder.git_dir;
     match error {
         JoinRunError::NothingToResolve { .. } => with_settled(report, &[], "zone"),

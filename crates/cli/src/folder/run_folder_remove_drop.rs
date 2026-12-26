@@ -16,8 +16,8 @@ use wuji_types::{
 };
 
 use super::{
-    folder_error_report, folder_removed_report, holders_present, listed_snapshot_target, partner_of_report,
-    removal_refused_report, remove_saved_state, request_dropped_report, set_aside_locked, snapshot_moved_lines,
+    folder_error_report, folder_removed_report, holders_present, listed_snapshot_target, own_folder_gone,
+    partner_of_report, removal_refused_report, remove_saved_state, request_dropped_report, set_aside_locked, snapshot_moved_lines,
 };
 use crate::join::moved_before;
 use crate::lock::{folder_wait, join_lock_of, own_lock_of, wait_notice};
@@ -81,14 +81,14 @@ fn drop_under_lock<L: wuji_api::LogOps>(
     let settings = snapshot_settings_for(config);
     let (excludes, cap) = (&settings.excludes, settings.cap_bytes);
     let present = *presence == Presence::Present;
-    let (saved, refused) = remove_saved_state(git, folder, Some(target), present, &settings)?;
+    let (saved, refused) = remove_saved_state(git, folder, Some(target), present, &settings, Some(folder))?;
     if !refused.is_empty() {
         return Err(refused_by(FolderError::NotRemovedUnsaved { path: folder.to_path_buf(), refused, cap: Some(cap) }));
     }
     let moved = match (present, saved) {
         (true, false) => {
             let outcome = snapshot_folder(&Git::new(folder), log, &System, target, excludes, cap)
-                .map_err(|error| snapshot_failure(VERB, error, Holder::of(target)))?;
+                .map_err(|error| snapshot_failure(VERB, error, Holder::of(target), Some(folder)))?;
             moved_before(false, outcome.written, "")
         }
         _ => None,
@@ -108,12 +108,17 @@ fn drop_under_lock<L: wuji_api::LogOps>(
                     actor, folder_wait(wait))
                     .map_err(|error| {
                         closes = !matches!(error, FolderError::RemovedRefsLeft { .. } | FolderError::StepRefused { .. });
-                        set_aside_lock_fault(&error).unwrap_or_else(|| removal_refused_report(record, &error))
+                        own_folder_gone(VERB, &error, folder, moved.iter().cloned().collect())
+                            .or_else(|| set_aside_lock_fault(&error))
+                            .unwrap_or_else(|| removal_refused_report(record, &error))
                     })
             },
         ))
     })
     .map_err(|report| {
+        if report.outcome == "folder-gone" {
+            return report;
+        }
         let closes = closes && !report.lines.iter().any(|line| line.ends_with(NOTHING_SET_ASIDE));
         Report { lines: snapshot_moved_lines(moved.as_deref(), report.lines, closes), ..report }
     })?;

@@ -152,6 +152,21 @@ fn a_checkout_not_on_its_parent_is_refused() {
 }
 
 #[test]
+fn a_folder_removed_meanwhile_is_folder_gone() {
+    let error = FolderError::RemovedMeanwhile { folder: PathBuf::from("/w/fix-1") };
+    assert_eq!(
+        folders_error_report("sweep", &error),
+        report(
+            "sweep",
+            ExitCode::Refused,
+            "folder-gone",
+            &["/w/fix-1: the folder was removed before this run's checkout; nothing changed"],
+            "nothing to do: the folder is gone; ccwuji disk lists the folders that stand",
+        )
+    );
+}
+
+#[test]
 fn checkout_errors_are_refused_with_folder_refusals_next() {
     let rows = [
         (

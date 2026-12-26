@@ -1,19 +1,19 @@
 use wuji_types::FolderError;
 
 use super::ContextError;
-use crate::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
+use crate::report::{failure_report, folder_gone_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 
-const OWNER: &str = "the harness that makes Wuji folders";
+const OWNER: &str = "whoever makes Wuji folders in this repository";
 
 pub fn context_report(verb: &str, error: &ContextError) -> Report {
     match error {
-        ContextError::NotARepository { dir, error } => Report {
+        ContextError::NotARepository { error, .. } => Report {
             verb: verb.to_string(),
             exit: ExitCode::Usage,
             outcome: "not-a-repository".to_string(),
-            lines: vec![format!("{} is in no git repository", dir.display()), error.to_string()],
-            owner: Some(OWNER.to_string()),
-            next: format!("run ccwuji {verb} inside the git repository"),
+            lines: vec![error.to_string()],
+            owner: Some("whoever ran this command".to_string()),
+            next: "run it inside a Wuji folder".to_string(),
             fields: Vec::new(),
         },
         ContextError::NotAFolder { toplevel } => Report {
@@ -34,10 +34,13 @@ pub fn context_report(verb: &str, error: &ContextError) -> Report {
                 "nothing ran".to_string(),
             ],
             owner: Some(OWNER.to_string()),
-            next: "ask the harness that made this folder to make it again".to_string(),
+            next: "ask whoever makes Wuji folders in this repository to make it again".to_string(),
             fields: Vec::new(),
         },
         ContextError::Record(other) => failure_report(verb, &other.to_string()),
-        ContextError::Git(git) => failure_report(verb, &git.to_string()),
+        ContextError::Git(git) => match git.is_no_folder() {
+            Some(folder) => folder_gone_report(verb, folder, Vec::new()),
+            None => failure_report(verb, &git.to_string()),
+        },
     }
 }

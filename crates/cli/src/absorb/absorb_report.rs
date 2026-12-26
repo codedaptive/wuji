@@ -1,6 +1,6 @@
 use wuji_types::{AbsorbAnswer, Fold, Left, Oid};
 
-use verbs::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, Holder, OutValue, Report};
 
 /// What keeps a fix that absorb did not fold: a commit of its own.
 pub(super) const SAVE_NEXT: &str = "ccwuji save \"<sentence>\"";
@@ -10,6 +10,7 @@ pub fn absorb_report(
     rule_left: &[Left],
     subject_of: &dyn Fn(&Oid) -> String,
     done_next: &str,
+    holder: Holder,
 ) -> Report {
     let (from, to, folded, answer_left): (Option<&Oid>, Option<&Oid>, &[Fold], &[Left]) = match answer {
         AbsorbAnswer::Absorbed { from, to, folded, left } => (Some(from), Some(to), folded, left),
@@ -38,8 +39,9 @@ pub fn absorb_report(
         AbsorbAnswer::Absorbed { .. } => None,
         AbsorbAnswer::NothingToFold { .. } => Some("nothing was folded".to_string()),
         AbsorbAnswer::OwnMerge { commit } => Some(format!(
-            "commit {} of this request has more than one parent, so absorb rewrites nothing; nothing moved",
-            commit.short_id()
+            "commit {} of {} has more than one parent, so absorb rewrites nothing; nothing moved",
+            commit.short_id(),
+            holder.owner()
         )),
         AbsorbAnswer::Mismatch { paths } => {
             Some(format!("the rewritten commits do not match the fix at {}; nothing moved", paths.join(", ")))
@@ -49,7 +51,7 @@ pub fn absorb_report(
         None => (ExitCode::Done, "absorbed", None, if left.is_empty() { done_next } else { SAVE_NEXT }),
         Some(line) => {
             lines.push(line);
-            (ExitCode::Refused, "refused", Some("this request".to_string()), SAVE_NEXT)
+            (ExitCode::Refused, "refused", Some(holder.owner().to_string()), SAVE_NEXT)
         }
     };
     let (verb, outcome, next) = ("absorb".to_string(), outcome.to_string(), next.to_string());

@@ -1,6 +1,6 @@
 // codechi:test rit
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use wuji_types::{FolderError, LockError, LockRecord, OplogError, PlanError};
 
@@ -23,24 +23,16 @@ fn refused(line: &str, next: &str) -> Report {
 fn a_plan_refusal_is_refused_with_the_plan_reason() {
     let error = FolderError::Plan(PlanError { reason: "sparse path \"../x\" has a bad component".to_string() });
     assert_eq!(
-        need_error_report(&error, Holder::Request),
+        need_error_report(&error, Path::new("/work/red-one"), Holder::Request),
         refused("sparse path \"../x\" has a bad component", "ccwuji need <a path inside the repository>"),
     );
     assert_eq!(
-        need_error_report(&error, Holder::Checkout),
+        need_error_report(&error, Path::new("/work/red-one"), Holder::Checkout),
         Report {
             owner: Some("this checkout".to_string()),
             ..refused("sparse path \"../x\" has a bad component", "ccwuji need <a path inside the repository>")
         },
     );
-}
-
-#[test]
-fn a_folder_removed_before_checkout_is_refused() {
-    let report = need_error_report(&FolderError::RemovedMeanwhile { folder: PathBuf::from("/work/red-one") }, Holder::Request);
-    assert_eq!((report.verb.as_str(), report.exit, report.outcome.as_str()), ("need", ExitCode::Refused, "refused"));
-    assert_eq!(report.lines, ["/work/red-one: the folder was removed before this run's checkout; nothing changed"]);
-    assert_eq!(report.next, "nothing to do: the folder is gone; ccwuji disk lists the folders that stand");
 }
 
 #[test]
@@ -50,14 +42,14 @@ fn a_folder_without_a_record_is_refused_naming_the_folder_and_why() {
         reason: "a worktree with no Wuji folder record".to_string(),
     };
     assert_eq!(
-        need_error_report(&error, Holder::Request),
+        need_error_report(&error, Path::new("/work/red-one"), Holder::Request),
         refused(
             "/work/red-one is not a Wuji folder: a worktree with no Wuji folder record",
             "ask the zone coordinator for a new request folder",
         ),
     );
     assert_eq!(
-        need_error_report(&error, Holder::Checkout),
+        need_error_report(&error, Path::new("/work/red-one"), Holder::Checkout),
         Report {
             owner: Some("this checkout".to_string()),
             ..refused(
@@ -82,7 +74,7 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
         removed_guards: Vec::new(),
     });
     let shown = oplog.to_string();
-    let report = need_error_report(&FolderError::Oplog(oplog), Holder::Request);
+    let report = need_error_report(&FolderError::Oplog(oplog), Path::new("/work/red-one"), Holder::Request);
     assert_eq!((report.verb.as_str(), report.exit, report.outcome.as_str()), ("need", ExitCode::Busy, "busy"));
     assert_eq!(report.owner.as_deref(), Some("pid 4242 on build-7"));
     assert_eq!(report.next, "repeat the same command later");

@@ -1,5 +1,7 @@
 // codechi:test zut
-use super::{find_help_entry, help_report, operator_help_lines, HelpRequest, HelpTopic, HELP_GROUPS};
+use super::{
+    find_help_entry, help_report, landing_help_lines, operator_help_lines, HelpRequest, HelpTopic, HELP_GROUPS,
+};
 use crate::report::{render_json, render_plain};
 use verbs::report::{ExitCode, OutValue};
 
@@ -26,7 +28,7 @@ fn the_program_help_lists_every_verb_in_its_json() {
         panic!("one Raw field: {:?}", report.fields);
     };
     assert_eq!(key, "verbs");
-    assert_eq!(verbs.len(), 42);
+    assert_eq!(verbs.len(), 45);
     let actual: Vec<_> = verbs
         .iter()
         .map(|verb| {
@@ -53,8 +55,8 @@ fn a_verb_help_is_done_and_next_is_status() {
     assert_eq!(report.next, "ccwuji status");
     assert_eq!(
         render_plain(&report),
-        "ccwuji status [--json]\nwhere you are, what you changed, whether your zone moved, anything conflicted, and the \
-         next step\ntokens saved is counted against: git status and git diff HEAD over this folder\nnext: ccwuji status\n"
+        "ccwuji status [--json]\nwhere you are: your branch, its parent, what you changed, whether the parent moved, \
+         anything conflicted, and the next step\ntokens saved is counted against: git status and git diff HEAD over this folder\nnext: ccwuji status\n"
     );
 }
 
@@ -81,6 +83,17 @@ fn the_operators_flow_is_done_and_next_is_init() {
     assert_eq!(report.next, "ccwuji init");
     assert_eq!(report.lines, operator_help_lines());
     assert_eq!(report.fields, vec![("topic".to_string(), OutValue::Text("operator".to_string()))]);
+}
+
+#[test]
+fn the_landing_flow_is_done_and_next_is_init() {
+    let report = help_report(&HelpRequest { json: true, topic: HelpTopic::Landing });
+    assert_eq!(report.verb, "help");
+    assert_eq!(report.exit, ExitCode::Done);
+    assert_eq!(report.outcome, "help");
+    assert_eq!(report.next, "ccwuji init");
+    assert_eq!(report.lines, landing_help_lines());
+    assert_eq!(report.fields, vec![("topic".to_string(), OutValue::Text("landing".to_string()))]);
 }
 
 #[test]

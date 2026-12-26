@@ -49,11 +49,11 @@ fn need<L: LogOps>(
     let folders = Folders::new(git, log, &System);
     let held = folders
         .read_checkout_record(&folder.git_dir)
-        .map_err(|error| need_error_report(&error, Holder::Checkout))?
+        .map_err(|error| need_error_report(&error, &folder.toplevel, Holder::Checkout))?
         .map_or_else(Vec::new, |record| record.paths);
     folders
         .need_checkout_waiting(&folder.toplevel, clean, folder_wait(context.folders_wait))
-        .map_err(|error| need_error_report(&error, Holder::Checkout))?;
+        .map_err(|error| need_error_report(&error, &folder.toplevel, Holder::Checkout))?;
     let added: Vec<String> = clean.iter().filter(|path| !held.contains(path)).cloned().collect();
     Ok(need_report(clean, &added, &[], "make your change, then ccwuji save".to_string()))
 }

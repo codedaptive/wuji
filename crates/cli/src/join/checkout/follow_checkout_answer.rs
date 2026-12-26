@@ -1,4 +1,4 @@
-use verbs::report::{failure_report, Report};
+use verbs::report::{failure_report, with_moved_first, Report};
 use verbs::request_base::recorded_base_of;
 use wuji_api::LogOps;
 use wuji_types::{BaseJoinAnswer, JoinAnswer};
@@ -6,8 +6,9 @@ use wuji_types::{BaseJoinAnswer, JoinAnswer};
 use super::{
     checkout_answer_part, checkout_move_refusal_report, checkout_nothing_to_join_report, follow_parent, ParentFollower,
 };
-use crate::folder::move_folder_with_config;
+use crate::folder::{move_folder_with_config, own_folder_gone};
 use crate::join::{rewrite_record_to, AnswerPart, RequestRun};
+use crate::save::rewritten_base_line;
 
 const VERB: &str = "join";
 
@@ -31,10 +32,15 @@ pub(crate) fn follow_checkout_answer<L: LogOps>(
         }
         BaseJoinAnswer::Rebased { from, to, base, .. } => {
             let done = part.lines.concat();
-            rewrite_record_to(run, VERB, Ok(Some(recorded_base_of(base))), Some(&done), moved)?;
             let folder = &run.folder.toplevel;
+            let rewritten = rewrite_record_to(run, VERB, Ok(Some(recorded_base_of(base))), Some(&done), moved)?
+                .then(|| rewritten_base_line(folder, &base.base));
             move_folder_with_config(&run.git, log, run.config, folder, from, to, None, branch, run.folders_wait)
-                .map_err(|error| checkout_move_refusal_report(VERB, &error, vec![done], moved))?;
+                .map_err(|error| {
+                    let earlier = with_moved_first(moved, [done.clone()].into_iter().chain(rewritten).collect());
+                    own_folder_gone(VERB, &error, folder, earlier)
+                        .unwrap_or_else(|| checkout_move_refusal_report(VERB, &error, vec![done], moved))
+                })?;
             Vec::new()
         }
         _ => Vec::new(),

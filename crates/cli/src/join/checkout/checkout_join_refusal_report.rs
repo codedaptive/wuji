@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use verbs::report::{with_moved_first, ExitCode, Holder, Report};
 use wuji_types::{FolderError, JoinError, JoinRunError, OplogError};
 
@@ -10,6 +12,7 @@ pub(crate) fn checkout_join_refusal_report(
     branch: &str,
     parent: &str,
     moved: Option<&str>,
+    own: Option<&Path>,
 ) -> Report {
     let refused = |line: String, next: String| Report {
         verb: verb.to_string(),
@@ -20,7 +23,7 @@ pub(crate) fn checkout_join_refusal_report(
         next,
         fields: Vec::new(),
     };
-    let report = join_refusal_report(verb, error, moved, Holder::Checkout);
+    let report = join_refusal_report(verb, error, moved, Holder::Checkout, own);
     match error {
         JoinRunError::ZoneMissing(_) => {
             let missing = folders_error_report(verb, &FolderError::ParentMissing { parent: parent.to_string() });

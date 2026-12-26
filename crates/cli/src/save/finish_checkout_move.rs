@@ -1,15 +1,15 @@
 use folders::Folders;
 use verbs::context::branch_short_name;
-use verbs::report::{failure_report, Report};
+use verbs::report::{failure_report, git_folder_gone, own_git_failure, Report};
 use wuji_api::{FoldersOps, GitFolder, GitObjects, GitRefs, LogOps};
 use wuji_system::System;
-use wuji_types::{FolderError, IndexTreeError, ListedRecord, RecordedBase};
+use wuji_types::{FolderError, GitError, IndexTreeError, ListedRecord, RecordedBase};
 
-use super::{find_checkout_move, left_behind_report};
-use crate::folder::move_folder_with_config;
+use super::{find_checkout_move, left_behind_report, rewritten_base_line};
+use crate::folder::{move_folder_with_config, own_folder_gone};
 use crate::integration_folder::integration_move_stopped;
 use crate::join::{pending_base, PendingMove, RequestRun};
-use crate::upkeep::folders_error_report;
+use crate::upkeep::{folders_error_report, own_folders_error_report};
 
 pub(crate) fn finish_checkout_move<L: LogOps>(
     run: &RequestRun,
@@ -19,21 +19,30 @@ pub(crate) fn finish_checkout_move<L: LogOps>(
     let fail = |error: &dyn std::fmt::Display| failure_report(verb, &error.to_string());
     let (git, folder) = (&run.git, &run.folder.toplevel);
     let records = crate::read_local_valued_log(&run.folder.common).map_err(|error| fail(&error))?;
-    let Some(tip) = git.read_ref(&run.request_ref).map_err(|error| fail(&error))? else {
+    let Some(tip) = git
+        .read_ref(&run.request_ref)
+        .map_err(|error| own_git_failure(verb, &error, Some(folder), &error.to_string()))?
+    else {
         return Ok(None);
     };
     let Some(left) = find_checkout_move(&records, &run.request_ref, &tip) else {
         return Ok(None);
     };
+    let mut earlier = Vec::new();
     if let Some(base) = pending_base(&records, &left).map_err(|why| failure_report(verb, &why))? {
-        rewrite_base(run, log, verb, &base)?;
+        if rewrite_base(run, log, verb, &base)? {
+            earlier.push(rewritten_base_line(folder, &base.base));
+        }
     }
+    let git_failed = |error: &GitError| {
+        git_folder_gone(verb, error, folder, earlier.clone()).unwrap_or_else(|| fail(error))
+    };
     let index_tree = match git.index_tree(folder) {
         Ok(tree) => Some(tree),
         Err(IndexTreeError::Unmerged { .. }) => None,
-        Err(IndexTreeError::Git(error)) => return Err(fail(&error)),
+        Err(IndexTreeError::Git(error)) => return Err(git_failed(&error)),
     };
-    let old_tree = git.commit_info(&left.old).map_err(|error| fail(&error))?.tree;
+    let old_tree = git.commit_info(&left.old).map_err(|error| git_failed(&error))?.tree;
     if !integration_move_stopped(index_tree.as_ref(), &left.old, &old_tree, &tip) {
         return Ok(None);
     }
@@ -42,17 +51,18 @@ pub(crate) fn finish_checkout_move<L: LogOps>(
     move_folder_with_config(git, log, run.config, folder, &left.old, &tip, folder_tree, branch, run.folders_wait)
         .map_err(|error| match error {
             FolderError::MoveRefused { paths, .. } => left_behind_report(verb, folder, branch, &paths),
-            other => folders_error_report(verb, &other),
+            other => own_folder_gone(verb, &other, folder, earlier.clone())
+                .unwrap_or_else(|| folders_error_report(verb, &other)),
         })?;
     Ok(Some(left))
 }
 
-fn rewrite_base<L: LogOps>(run: &RequestRun, log: &L, verb: &str, base: &RecordedBase) -> Result<(), Report> {
+fn rewrite_base<L: LogOps>(run: &RequestRun, log: &L, verb: &str, base: &RecordedBase) -> Result<bool, Report> {
     if matches!(&run.folder.record, ListedRecord::Checkout(record) if record.base == base.base) {
-        return Ok(());
+        return Ok(false);
     }
     Folders::new(&run.git, log, &System)
         .rewrite_checkout_base(&run.folder.toplevel, &base.base)
-        .map(drop)
-        .map_err(|error| folders_error_report(verb, &error))
+        .map(|_| true)
+        .map_err(|error| own_folders_error_report(verb, &error, &run.folder.toplevel))
 }
