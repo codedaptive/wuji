@@ -372,8 +372,11 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
 
 ## WO-folders-5: remove, disk, sweeps
 - `remove_set_aside(git, folder, saved, refused, cap, receipts, origin, actor) -> (Removed, [SetAside])` (the name
-  as built). `origin` is the full ref name of the config's origin branch, `refs/heads/<origin_branch>` (SPEC-cli
-  01), which "Joined by content" reads (below). Only when its branch is joined (below): worktree_remove, branch deleted, snapshot refs swept, as one op;
+  as built). `origin: Option<&str>` is the full ref name of the config's origin branch, `refs/heads/<origin_branch>`
+  (SPEC-cli 01), which "Joined by content" reads (below). None reads as an origin branch that does not exist: the
+  origin is not read and the zone alone decides, so None refuses more, never less. cli passes None for a checkout,
+  whose joined reading is its parent's (SPEC-checkouts, ADR 0175), and for a request folder whose config names no
+  origin (SPEC-checkouts "Configuration"). Only when its branch is joined (below): worktree_remove, branch deleted, snapshot refs swept, as one op;
   a present folder is set aside (WO-folders-8) and answered, and the caller deletes its files with
   `finish_set_aside(set_aside) -> [SetAsideLeft]` once it holds no lock (step 6).
   - Removed, present or gone, carries `kept: Option<Kept>`, `Kept {ref_name: String, on: ContentOn}`,
