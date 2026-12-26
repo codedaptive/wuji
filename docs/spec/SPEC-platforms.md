@@ -97,6 +97,11 @@ Where Wuji does something different on Windows, the spec of each verb says so to
     a single quote inside it is doubled (`''`), as PowerShell, Windows' own shell, reads it. cmd does not read
     single quotes, so a next is written for PowerShell; Git for Windows' bash reads the same quotes alike for every
     word without a single quote in it.
+13. **A path folders derives from a listed folder** (SPEC-folders: the set-aside sibling, the unreadable and
+    measured entries of disk and sweep, the orphan attempt shown; SPEC-api FileSystem's entries): it is the listed
+    folder in realpath_forgiving's form, forward slashes on Windows (SPEC-api wuji-types), joined with the
+    platform's separator, so on Windows it may mix the two. Every reader compares such paths as paths, never as
+    text (Orc #28900, folders #28898).
 
 ## The home folder
 - macOS and Linux: `HOME`, as before. Windows: `USERPROFILE`. `HOME` is not read on Windows.

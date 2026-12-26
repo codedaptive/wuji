@@ -43,6 +43,12 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     PushRefusal, RefUpdate, ReplayOutcome, SigningFailed, StatusPaths, TreeEntryError, TreeEntryKind,
     TreeWithPathsAnswerError, TreeWithPathsRefusal, UpdateRefsOutcome, Version (with parse and the floor), Worktree;
   - the pure path functions `path_text` and `git_path`;
+  - `git_reads_absolute(text: &str, windows: bool) -> bool` (ADR 0183), the one judge of whether git reads a path it
+    was given as text (a hooks path, a chain's folder, a worktree's gitdir) as absolute. Off Windows: it starts with
+    `/`. On Windows: it starts with `/` or `\` (rooted on the current drive, as git reads it), or with a drive
+    letter, `:` and a slash or backslash; `C:x` and every other form are relative. Callers pass `cfg!(windows)`:
+    wuji-types' chain_base and resolve_chain, gitio's admin_dir_of, and land, whose windows_absolute it replaces
+    (house rule 1, Orc #28842). A row table holds both rules on every platform;
   - the line diff join used, moved down so git-memory's patch_id shares it: `split_lines(bytes) -> Vec<&[u8]>`
     (each line keeps its `\n`; a last line without one is a line), `LineHunk {old_start, old_count, new_start,
     new_count}` (0-based line numbers) and `line_diff(old, new) -> Vec<LineHunk>`, a Myers shortest edit over
@@ -365,13 +371,15 @@ repository: the implementation holds the git handle and the store, so no method 
   allowlist line. From wave 5 the program takes `Files` from oplog-files itself, and the re-export goes with the
   path forms (SPEC-oplog "Wave 5").
 - **The stand-in: `oplog_memory::LogMemory`** (below).
-- **Two free functions (wave 5, ADR 0149).** `check_restore_ref_names<G: ?Sized + GitRefs>(git: &G, refs: &[String])
-  -> Result<(), OplogError>` runs wuji-types' name_moves, then check_ref_names with the git's check_ref_format.
-  `read_ref_value<G: ?Sized + GitRefs>(git: &G, refname: &str) -> Result<Option<Oid>, OplogError>` is the git's
-  read_ref, its error OplogError::Git. Log and LogMemory both answer the LogOps methods of the same names with one
-  call of these. They live in wuji-api because it is the lowest crate both reach that knows GitRefs: wuji-types is
-  std only and holds no trait (house rule 1). No other free function lives in wuji-api. Each has its own zut over
-  git-memory.
+- **Three free functions (wave 5, ADR 0149, ADR 0183).** `check_restore_ref_names<G: ?Sized + GitRefs>(git: &G,
+  refs: &[String]) -> Result<(), OplogError>` runs wuji-types' name_moves, then check_ref_names with the git's
+  check_ref_format. `read_ref_value<G: ?Sized + GitRefs>(git: &G, refname: &str) -> Result<Option<Oid>, OplogError>`
+  is the git's read_ref, its error OplogError::Git. Log and LogMemory both answer the LogOps methods of the same names
+  with one call of these. `list_old_refs<G: ?Sized + GitRefs>(git: &G) -> Result<Vec<(Oid, String)>, GitError>` is
+  the git's list_refs of `OLD_REFS`, then of `OLD_BACKUP_REFS`, in that order, the refs the rename's refs step moves;
+  oplog's move_old_refs_in and oplog-memory's move_old_refs both call it, and keep no copy (Orc #28664). They live in
+  wuji-api because it is the lowest crate their callers reach that knows GitRefs: wuji-types is std only and holds no
+  trait (house rule 1). No other free function lives in wuji-api. Each has its own zut over git-memory.
 
 ## wuji-api (interface): files and processes (wave 3)
 
@@ -705,8 +713,8 @@ cli also calls wave 4's `commit_paths`. snapshot's run_in_group stays out of the
 |---|---|
 | `undo(scope, caller, protected) -> Result<ApplyOutcome, OplogError>` | undo_in |
 | `restore(op_id, refs, caller, protected) -> Result<ApplyOutcome, OplogError>` | restore_in |
-| `check_restore_ref_names(refs) -> Result<(), OplogError>` | wuji-api's free check_restore_ref_names over the Log's git (it has no twin; "Two free functions", above) |
-| `read_ref_value(refname) -> Result<Option<Oid>, OplogError>` | wuji-api's free read_ref_value over the Log's git (it has no twin; "Two free functions", above) |
+| `check_restore_ref_names(refs) -> Result<(), OplogError>` | wuji-api's free check_restore_ref_names over the Log's git (it has no twin; "Three free functions", above) |
+| `read_ref_value(refname) -> Result<Option<Oid>, OplogError>` | wuji-api's free read_ref_value over the Log's git (it has no twin; "Three free functions", above) |
 | `move_old_refs(actor) -> Result<Option<ApplyOutcome>, RenameError>` | move_old_refs_in, with the store's PidProbe and the store's `old_folder_left` (ADR 0147) |
 | `lock_path(name) -> Result<PathBuf, LockError>` | lock_path_in, the store's lock file for `name` (for messages) |
 | `clear_dead_locks(held) -> Result<Vec<String>, LockError>` | clear_dead_locks, with the store's PidProbe |
@@ -969,6 +977,11 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
   system-memory.
   - Only the folders' contents are in the FileSystem. The worktree records, each index, the sparse lists and each
     folder's HEAD are the stand-in's own state. status_paths walks the folder with list and entry.
+  - **A link's target, read back** (ADR 0183). status_paths compares a link in the folder with its 120000 entry by
+    the target as git reads it back. On Unix that is the target's bytes. On Windows git for Windows reads a link's
+    `\` as `/`, the reverse of the turn write_link makes, so a link written from an entry whose target holds `/`
+    reads back equal and is clean, as git's status answers; it is not a change. The contract row for it runs on
+    Windows too (rule 18).
   - **Worktrees.** worktree_add records a worktree and leaves its folder empty, as gitio's leaves it holding only
     `.git` (q64 make_empty_working_copy): sparse_set or worktree_fill fills it. worktree_list answers the records;
     worktree_remove drops the record and the folder; worktree_fill writes every file of HEAD's tree, whatever the
@@ -996,6 +1009,10 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
     - **Refused, code 128, the list kept.** A path starting with `/` or `!`, or holding `*?[]`, is refused with git's
       `specify directories rather than patterns` text. Then a path that climbs above the top is refused with
       `fatal: could not normalize path <path>`.
+    - **From a subfolder** ("A folder inside a worktree", above). sparse_set, sparse_add and write_blob_paths given
+      a subfolder of a worktree take each path under that subfolder, as git does when run from it. A path starting
+      with `/` is refused there instead, code 128, the list kept, with git's `fatal: '<path>' is outside repository
+      at '<worktree>'`, not the patterns text (ADR 0183). A contract case holds it on gitio and git-memory alike.
     - **What the list covers.** sparse_set and sparse_add write the files the list covers, as q66 writes them, in
       cone mode:
       - every top-level file;
@@ -1151,7 +1168,7 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
 ## Tests
 
 - **wuji-types:** zut for each pure method, by its conditions.
-- **wuji-api:** the cases, run by gitio and git-memory as above, and the zut of its two free functions (wave 5). The
+- **wuji-api:** the cases, run by gitio and git-memory as above, and the zut of each of its three free functions (wave 5, ADR 0183). The
   crate has no other test.
 - **gitio:** the contract cases, plus gitio's own conditions that the suite cannot hold:
   - each conversion from a ccvcslib answer;

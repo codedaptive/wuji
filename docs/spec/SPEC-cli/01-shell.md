@@ -223,11 +223,11 @@
     folder is answered exit 3, outcome `folder-gone`, earlier moves reported first. The verb's own folder is an agent
     verb's folder context, status included, which takes no lock, or the folder a harness verb was given or acts on:
     `folder restart <zone>`'s zone folder, the standing folder it moves, is its own (Coord-cli #28537). A folder verb
-    run with a folder path (folder keep, release, drop, widen, narrow, attempts and the like) has the folder it was
-    given as its own, never the working folder it runs from: folder-gone names the given folder, and a gone working
-    folder beside a standing given folder is not folder-gone but the repository read's own failure, as any other
-    folder's (cli #28745, ozqyyloz#3). The same verb run without a path reads its folder context, and that folder is
-    its own. The answer holds as well when a verb's read of its own folder's record or base fails because that folder is not there:
+    run with a folder path (folder release, widen, narrow, refresh and remove) has the folder it was given as its
+    own, never the working folder it runs from: folder-gone names the given folder, and a gone working folder beside
+    a standing given folder is not folder-gone but the repository read's own failure, as any other folder's (cli
+    #28745, ozqyyloz#3). folder keep, drop and attempts take no folder path: their own folder is the folder context,
+    the working folder, so a gone working folder is folder-gone naming it (cli #28952). The answer holds as well when a verb's read of its own folder's record or base fails because that folder is not there:
     every such read, a checkout's through read_base_of and a request's through read_request_base (join, resolve,
     status, folder release), by every caller (Coord-cli #28549): verbs asks the FileSystem whether the folder
     stands before it answers the read as a plain failure, and a folder that does not stand is this answer. The answer
