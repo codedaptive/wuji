@@ -1,9 +1,6 @@
-//! moot_record: the JSON record the MOOT-aware mode hands MOOT for one answer (SPEC-cli 01, "The MOOT-aware mode",
-//! "The record").
-
 use std::path::Path;
 
-use verbs::report::{fill_next_words, Report};
+use verbs::report::{plain_next_words, Report};
 use wuji_types::{write_json_string, write_json_strings};
 
 use super::{moot_kind_word, RecordParts};
@@ -25,9 +22,9 @@ pub fn moot_record(parts: &RecordParts, report: &Report) -> String {
     text_member(&mut out, "zone", facts.zone.as_deref());
     text_member(&mut out, "request", facts.request.as_deref());
     text_member(&mut out, "actor", Some(&facts.actor));
-    text_member(&mut out, "why", report.lines.first().map(|line| fill_next_words(line, str::to_string)).as_deref());
+    text_member(&mut out, "why", report.lines.first().map(|line| plain_next_words(line)).as_deref());
     text_member(&mut out, "owner", report.owner.as_deref());
-    text_member(&mut out, "next", Some(&fill_next_words(&report.next, str::to_string)));
+    text_member(&mut out, "next", Some(&plain_next_words(&report.next)));
     out.push_str(",\"paths\":");
     write_json_strings(&mut out, &parts.paths);
     out.push_str(&format!(",\"paths_more\":{},\"ops\":[", parts.paths_more));

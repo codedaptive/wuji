@@ -3,7 +3,7 @@ use std::path::Path;
 use wuji_types::SnapshotError;
 
 use verbs::report::{
-    attempt_head_next, failure_report, git_folder_gone, head_refusal, index_not_set_lines, repeat_head_refusal,
+    attempt_head_next, failure_report, head_refusal, index_not_set_lines, own_git_folder_gone, repeat_head_refusal,
     snapshot_git_error, Holder, Report,
 };
 use crate::save::save_error_report;
@@ -16,9 +16,7 @@ pub fn saved_state_report(
     attempt_branch: Option<&str>,
     own: Option<&Path>,
 ) -> Report {
-    let gone = own
-        .zip(snapshot_git_error(error))
-        .and_then(|(own, git)| git_folder_gone(verb, git, own, index_not_set_lines(error)));
+    let gone = own_git_folder_gone(verb, own, snapshot_git_error(error), index_not_set_lines(error));
     if let Some(report) = gone {
         return report;
     }
