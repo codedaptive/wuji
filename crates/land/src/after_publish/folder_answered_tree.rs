@@ -61,10 +61,11 @@ fn file_answer<G: ?Sized + GitObjects>(
             let target = target.unwrap_or_default();
             link_answer(git, tree, file, held, target.as_os_str().as_encoded_bytes())
         }
-        Some(_) => {
-            let bytes = fs.read(&path).map_err(unread)?.unwrap_or_default();
-            bytes_answer(git, tree, file, held, &bytes)
-        }
+        Some(_) => match fs.read(&path).map_err(unread)? {
+            Some(bytes) => bytes_answer(git, tree, file, held, &bytes),
+            None if held.is_some() => Ok(Answer::Remove),
+            None => Ok(Answer::Keep),
+        },
     }
     .map_err(ZoneResolveError::Git)
 }
@@ -76,10 +77,13 @@ fn link_answer<G: ?Sized + GitObjects>(
     held: Option<TreeEntryKind>,
     target: &[u8],
 ) -> Result<Answer, GitError> {
-    if held == Some(TreeEntryKind::Link) && blob_bytes(git, tree, file)? == target {
+    if held != Some(TreeEntryKind::Link) {
+        return Err(refusal(file, "the folder holds a link the caller's tree does not hold"));
+    }
+    if blob_bytes(git, tree, file)? == target {
         return Ok(Answer::Keep);
     }
-    Err(refusal(file, "the folder holds a link the caller's tree does not hold"))
+    Err(refusal(file, "the caller's tree holds this link with another target"))
 }
 
 fn bytes_answer<G: ?Sized + GitObjects>(
