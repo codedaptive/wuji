@@ -1,10 +1,12 @@
 // codechi:test zut
 use super::folder_answered_tree;
 use git_memory::GitMemory;
+use std::ffi::OsString;
+use std::io;
 use std::path::{Path, PathBuf};
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects};
-use wuji_types::{GitError, Oid, TreeEntryKind, ZoneResolveError};
+use wuji_types::{BuildDirClone, EntryFacts, GitError, Oid, TreeEntryKind, TreeSize, ZoneResolveError};
 
 #[derive(Clone, Copy)]
 enum InFolder {
@@ -38,7 +40,7 @@ fn put(fs: &Memory, path: &Path, held: InFolder) {
 fn answers_each_file_from_the_folder() {
     use TreeEntryKind::{ExecutableFile, File, Link};
     let link_refused = "a.txt: the folder holds a link the caller's tree does not hold";
-    let rows: [(&str, Entry, InFolder, Result<Entry, &str>); 9] = [
+    let rows: [(&str, Entry, InFolder, Result<Entry, &str>); 10] = [
         ("equal bytes keep the tree", Some((File, b"same\n")), InFolder::File(b"same\n"), Ok(Some((File, b"same\n")))),
         ("different bytes take the folder's", Some((File, b"tree\n")), InFolder::File(b"folder\n"), Ok(Some((File, b"folder\n")))),
         (
@@ -51,7 +53,8 @@ fn answers_each_file_from_the_folder() {
         ("a path the tree lacks is added", None, InFolder::File(b"folder\n"), Ok(Some((File, b"folder\n")))),
         ("a folder is skipped", Some((File, b"tree\n")), InFolder::Folder, Ok(Some((File, b"tree\n")))),
         ("a link with the tree's target is kept", Some((Link, b"target")), InFolder::Link(b"target"), Ok(Some((Link, b"target")))),
-        ("a link with another target is refused", Some((Link, b"target")), InFolder::Link(b"elsewhere"), Err(link_refused)),
+        ("a link with another target is refused", Some((Link, b"target")), InFolder::Link(b"elsewhere"), Err("a.txt: the caller's tree holds this link with another target")),
+        ("a link the tree lacks is refused", None, InFolder::Link(b"target"), Err(link_refused)),
         ("an executable the tree lacks is added as a file", None, InFolder::Executable(b"folder\n"), Ok(Some((File, b"folder\n")))),
     ];
     let mut failed = Vec::new();
@@ -71,4 +74,53 @@ fn answers_each_file_from_the_folder() {
         }
     }
     assert!(failed.is_empty(), "{failed:#?}");
+}
+
+#[test]
+fn answers_a_file_gone_before_its_read_as_absent() {
+    let rows: [(&str, Entry); 2] = [
+        ("a held file is removed", Some((TreeEntryKind::File, b"tree\n"))),
+        ("an unheld file stays absent", None),
+    ];
+    let mut failed = Vec::new();
+    for (name, in_tree) in rows {
+        let git = GitMemory::new("/repo");
+        let memory = Memory::new();
+        memory.create_dir_all(Path::new("/repo")).unwrap();
+        memory.write_whole(Path::new("/repo/a.txt"), b"folder\n").unwrap();
+        let fs = VanishingFile(memory);
+        let tree = tree_of(&git, in_tree);
+        let actual = folder_answered_tree(&git, &fs, Path::new("/repo"), &tree, &[PathBuf::from("a.txt")]);
+        if !matches!(&actual, Ok(answered) if *answered == tree_of(&git, None)) {
+            failed.push(format!("{name}: {actual:?}"));
+        }
+    }
+    assert!(failed.is_empty(), "{failed:#?}");
+}
+
+struct VanishingFile(Memory);
+
+impl FileSystem for VanishingFile {
+    fn read(&self, _path: &Path) -> io::Result<Option<Vec<u8>>> { Ok(None) }
+    fn write_whole(&self, _path: &Path, _bytes: &[u8]) -> io::Result<()> { unreachable!() }
+    fn append_line(&self, _path: &Path, _bytes: &[u8]) -> io::Result<()> { unreachable!() }
+    fn remove_file(&self, _path: &Path) -> io::Result<bool> { unreachable!() }
+    fn rename(&self, _from: &Path, _to: &Path) -> io::Result<()> { unreachable!() }
+    fn create_dir_all(&self, _path: &Path) -> io::Result<()> { unreachable!() }
+    fn list(&self, _dir: &Path) -> io::Result<Option<Vec<OsString>>> { unreachable!() }
+    fn entry(&self, path: &Path) -> io::Result<Option<EntryFacts>> { self.0.entry(path) }
+    fn remove_tree(&self, _path: &Path) -> io::Result<bool> { unreachable!() }
+    fn clone_tree(&self, _parent: &Path, _folder: &Path, _dir: &str) -> BuildDirClone { unreachable!() }
+    fn measure_tree(&self, _path: &Path, _skip: &[&str]) -> io::Result<TreeSize> { unreachable!() }
+    fn free_bytes(&self, _path: &Path) -> io::Result<u64> { unreachable!() }
+    fn volume_of(&self, _path: &Path) -> io::Result<u64> { unreachable!() }
+    fn realpath_forgiving(&self, _path: &Path) -> PathBuf { unreachable!() }
+    fn write_whole_executable(&self, _path: &Path, _bytes: &[u8]) -> io::Result<()> { unreachable!() }
+    fn write_link(&self, _path: &Path, _target: &[u8]) -> io::Result<()> { unreachable!() }
+    fn runnable(&self, _path: &Path) -> bool { unreachable!() }
+    fn write_new(&self, _path: &Path, _bytes: &[u8], _mode: Option<u32>) -> io::Result<()> { unreachable!() }
+    fn write_whole_synced(&self, _path: &Path, _bytes: &[u8]) -> io::Result<()> { unreachable!() }
+    fn create_dir(&self, _path: &Path) -> io::Result<()> { unreachable!() }
+    fn remove_dir(&self, _path: &Path) -> io::Result<()> { unreachable!() }
+    fn canonicalize(&self, _path: &Path) -> io::Result<PathBuf> { unreachable!() }
 }
