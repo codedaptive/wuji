@@ -55,19 +55,25 @@ fn file_answer<G: ?Sized + GitObjects>(
     }
     let held = git.tree_entry_kind(tree, file).map_err(ZoneResolveError::Git)?;
     match entry {
-        None if held.is_some() => Ok(Answer::Remove),
-        None => Ok(Answer::Keep),
+        None => Ok(absent_answer(held)),
         Some(EntryFacts { kind: FsEntryKind::Link, target, .. }) => {
             let target = target.unwrap_or_default();
             link_answer(git, tree, file, held, target.as_os_str().as_encoded_bytes())
         }
         Some(_) => match fs.read(&path).map_err(unread)? {
             Some(bytes) => bytes_answer(git, tree, file, held, &bytes),
-            None if held.is_some() => Ok(Answer::Remove),
-            None => Ok(Answer::Keep),
+            None => Ok(absent_answer(held)),
         },
     }
     .map_err(ZoneResolveError::Git)
+}
+
+fn absent_answer(held: Option<TreeEntryKind>) -> Answer {
+    if held.is_some() {
+        Answer::Remove
+    } else {
+        Answer::Keep
+    }
 }
 
 fn link_answer<G: ?Sized + GitObjects>(
