@@ -4,6 +4,7 @@ use wuji_types::{EvidenceRule, HotfixRule, DEFAULT_BUILD_DIR, DEFAULT_FLOOR_BYTE
 
 use super::{read_list_flag, read_moot_flag, read_once_flag, read_rule_flag, InitOptions, InitRead};
 
+use verbs::args::dash_led;
 use verbs::config::{Config, FormatterConfig};
 
 pub fn parse_init_args(rest: &[String]) -> Result<InitOptions, String> {
@@ -63,7 +64,7 @@ fn finish(mut read: InitRead) -> Result<InitOptions, String> {
 
 fn checkpoint_remote(read: &mut InitRead) -> Result<Option<String>, String> {
     match read.once.remove("--checkpoint-remote") {
-        Some(value) if value.starts_with('-') => Err(format!("--checkpoint-remote needs a remote name, not {value:?}")),
+        Some(value) if dash_led(&value) => Err(format!("--checkpoint-remote needs a remote name, not {value:?}")),
         value => Ok(value),
     }
 }

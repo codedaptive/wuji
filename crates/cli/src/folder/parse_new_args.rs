@@ -1,6 +1,8 @@
 use std::iter::from_fn;
 use std::path::PathBuf;
 
+use verbs::args::dash_led;
+
 use super::{folder_positional, FolderCommand};
 
 pub(crate) fn parse_new_args(words: &[String]) -> Result<FolderCommand, String> {
@@ -43,7 +45,7 @@ pub(crate) fn parse_new_args(words: &[String]) -> Result<FolderCommand, String> 
 fn set_branch(slot: &mut Option<String>, flag: &str, value: Option<&str>) -> Result<(), String> {
     match value {
         None | Some("") => Err(format!("{flag} needs a branch")),
-        Some(value) if value.starts_with('-') => Err(format!("{flag} needs a branch, not {value:?}")),
+        Some(value) if dash_led(value) => Err(format!("{flag} needs a branch, not {value:?}")),
         Some(_) if slot.is_some() => Err(format!("{flag} is given twice")),
         Some(value) => {
             *slot = Some(value.to_string());

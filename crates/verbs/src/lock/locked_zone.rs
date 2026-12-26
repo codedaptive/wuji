@@ -3,7 +3,7 @@ use std::time::Duration;
 use wuji_api::LogOps;
 use wuji_types::{HeldLockError, LockError, LockName, LockRecord, OpRecord};
 
-use super::{lock_report, oplog_report, waiting};
+use super::{lock_report, oplog_report, recover_into, waiting};
 use crate::report::Report;
 
 pub fn locked_zone<L: LogOps>(
@@ -18,13 +18,7 @@ pub fn locked_zone<L: LogOps>(
     let name = LockName::Join(zone.to_owned());
     let mut recovered = Vec::new();
     let result = log.with_lock_notifying(&name, key, wait, waiting(&name, notice), || {
-        match log.recover() {
-            Ok(records) => recovered = records,
-            Err(stop) => {
-                recovered = stop.closed;
-                return Err(oplog_report(VERB, &stop.error));
-            }
-        }
+        recover_into(log, &mut recovered, VERB)?;
         act()
     });
     let answer = match result {

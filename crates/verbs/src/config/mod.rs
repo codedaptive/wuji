@@ -30,6 +30,7 @@ mod take_name;
 mod take_name_optional;
 mod take_number;
 mod take_strings;
+mod toml_refusal_text;
 mod with_receipts;
 mod write_config;
 mod zone_config;
@@ -85,6 +86,8 @@ mod take_number_tests;
 #[cfg(test)]
 mod take_strings_tests;
 #[cfg(test)]
+mod toml_refusal_text_tests;
+#[cfg(test)]
 mod with_receipts_tests;
 
 pub use add_merge_pairs::add_merge_pairs;
@@ -104,6 +107,7 @@ pub use protected_refs::protected_refs;
 pub use read_config::read_config;
 pub use snapshot_settings::SnapshotSettings;
 pub use snapshot_settings_for::snapshot_settings_for;
+pub use toml_refusal_text::toml_refusal_text;
 pub use write_config::write_config;
 pub use zone_config::ZoneConfig;
 

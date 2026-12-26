@@ -1,3 +1,4 @@
+use verbs::args::dash_led;
 use wuji_types::{request_branch, zone_branch, PartnerName};
 
 pub(crate) fn partner_names(words: &[String]) -> Result<(Vec<PartnerName>, Vec<String>), String> {
@@ -46,12 +47,11 @@ fn read_partners<T>(
     Ok((names, rest))
 }
 
-/// `value`, given by the word `word`, read as one partner.
 fn partner_name(word: &str, value: &str) -> Result<PartnerName, String> {
     if value.is_empty() {
         return Err(format!("{word} needs <zone> or <zone>/<request>"));
     }
-    if value.starts_with('-') {
+    if dash_led(value) {
         return Err(format!("--with needs <zone> or <zone>/<request>, not {value:?}"));
     }
     let checked = match value.split('/').collect::<Vec<_>>()[..] {

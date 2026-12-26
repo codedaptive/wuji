@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use gitio::Git;
 use verbs::args::{usage_report, UsageError};
-use verbs::config::{add_merge_pairs, config_path, read_config};
+use verbs::config::{add_merge_pairs, config_path, read_config, toml_refusal_text};
 use verbs::lock::{lock_report, locked_uninit_act};
 use verbs::opkey::op_key;
 use verbs::report::Report;
@@ -61,7 +61,7 @@ fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
         return Ok(no_config_report(left));
     };
     add_merge_pairs(&mut config, read_merge_toml(&common))
-        .map_err(|reason| failed(format!("{}: {reason}", config_path(&common).with_extension("toml").display())))?;
+        .map_err(|reason| failed(toml_refusal_text(&config_path(&common).with_extension("toml"), &reason)))?;
     let git = &git.clone().with_merge_rules(config.merge_rules());
     let zones: Vec<_> = config.zones.keys().cloned().collect();
     let removal = with_op_log(git, &common, |log| {
