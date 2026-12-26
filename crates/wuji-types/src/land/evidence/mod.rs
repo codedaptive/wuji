@@ -11,6 +11,7 @@ mod evidence_record;
 mod evidence_rule;
 mod evidence_stage;
 mod hotfix_rule;
+mod is_evidence_detail;
 mod is_evidence_name;
 mod item_alternatives;
 mod missing_items;
@@ -22,6 +23,8 @@ mod evidence_error_display_tests;
 mod evidence_error_source_tests;
 #[cfg(test)]
 mod evidence_items_text_tests;
+#[cfg(test)]
+mod is_evidence_detail_tests;
 #[cfg(test)]
 mod is_evidence_name_tests;
 #[cfg(test)]
@@ -40,6 +43,7 @@ pub use evidence_record::EvidenceRecord;
 pub use evidence_rule::EvidenceRule;
 pub use evidence_stage::EvidenceStage;
 pub use hotfix_rule::HotfixRule;
+pub use is_evidence_detail::is_evidence_detail;
 pub use is_evidence_name::is_evidence_name;
 pub use missing_items::missing_items;
 pub use record_evidence_answer::RecordEvidenceAnswer;

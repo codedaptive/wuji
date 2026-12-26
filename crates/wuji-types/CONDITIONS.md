@@ -1477,6 +1477,10 @@
 - Compare RemoteAhead unequal to Diverged with the same remote id — src/land/backup/branch_push_tests.rs::branch_push_remote_ahead_differs_from_diverged_with_the_same_id
 - Carry the pushed id and the kept ref name in Pushed — src/land/backup/branch_push_tests.rs::branch_push_pushed_carries_id_and_kept
 
+## check_backup_host
+
+- Refuse an empty host or one holding a slash with BadHost naming it, and accept any other — src/land/backup/check_backup_host_tests.rs::check_backup_host_refuses_an_empty_host_or_one_with_a_slash
+
 ## BisectError
 
 - Name the missing origin ref and request a local branch — src/land/bisect/bisect_error_display_tests.rs::origin_missing_names_the_ref_and_says_to_name_a_local_branch
@@ -1527,6 +1531,10 @@
 ## is_evidence_name
 
 - Accept exactly 1 to 40 lowercase ASCII letters, digits or dashes — src/land/evidence/is_evidence_name_tests.rs::is_evidence_name_takes_lowercase_letters_digits_and_dashes_from_1_to_40_characters
+
+## is_evidence_detail
+
+- Accept a detail with no line feed and no carriage return anywhere — src/land/evidence/is_evidence_detail_tests.rs::is_evidence_detail_refuses_any_line_break
 
 ## item_alternatives
 
@@ -1697,6 +1705,10 @@
 - Name the branch, commits, ref, refusal or op at issue in each refusal — src/landing/promote/promote_error_display_tests.rs::refusals_name_the_values_at_issue
 - Name the branch and each checked-out path in order, then say nothing was pushed or moved — src/landing/promote/promote_error_display_tests.rs::checked_out_names_each_path_in_order_then_says_nothing_was_pushed_or_moved
 - Expose a wrapped Git or oplog error as the source and report none for a refusal — src/landing/promote/promote_error_source_tests.rs::only_wrapped_errors_have_sources
+
+## check_protected_branch
+
+- Refuse a branch that is not exactly one of the protected names with NotProtected naming it, and accept a listed one — src/landing/promote/check_protected_branch_tests.rs::check_protected_branch_refuses_a_branch_not_in_the_list
 
 ## RereviewError
 
