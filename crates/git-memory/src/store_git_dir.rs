@@ -19,6 +19,6 @@ impl Store {
                 stderr: "fatal: not a git repository".into(),
             });
         }
-        Err(GitError::refusal(vec![], format!("no folder at {}", folder.to_string_lossy())))
+        Err(GitError::no_folder(folder))
     }
 }
