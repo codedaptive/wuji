@@ -317,7 +317,8 @@
 - Without force, report code 128 and "fatal: '<path>' contains modified or untracked files, use --force to delete it" for modified or untracked files while preserving their contents and HEAD — src/store_worktree_remove_tests.rs::worktree_remove
 - Remove the folder and registration for a filled, clean worktree or a forced dirty worktree — src/store_worktree_remove_tests.rs::worktree_remove
 - Keep the removed worktree's branch at its commit — src/store_worktree_remove_tests.rs::worktree_remove
-- Report the removed path as not a worktree on a second removal — src/store_worktree_remove_tests.rs::worktree_remove
+- Refuse with code 128 and "fatal: '<path>' is not a working tree" on a second removal — src/store_worktree_remove_tests.rs::worktree_remove
+- Refuse with code 128 and "fatal: '<path>' is not a working tree" a present folder no worktree is registered at — wuji-api contract::folder::worktree_remove_of_an_unregistered_folder_is_refused
 - Without force, drop the registration and free the admin name when the folder is absent, keeping the branch at its commit — src/store_worktree_remove_tests.rs::worktree_remove_of_an_absent_folder
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
