@@ -2,11 +2,11 @@ use wuji_api::{GitObjects, GitHistory};
 use super::OwnSelection;
 use wuji_types::{GitError, Oid};
 
-pub(crate) fn own_commits<G: ?Sized + GitObjects + GitHistory>(git: &G, base: &Oid, t: &Oid, zone_tip: &Oid) -> Result<OwnSelection, GitError> {
+pub(crate) fn own_commits<G: ?Sized + GitObjects + GitHistory>(git: &G, base: &Oid, t: &Oid, held_tip: &Oid) -> Result<OwnSelection, GitError> {
     let all = git.first_parent_list(base, t)?;
     let mut rewritable = Vec::new();
     for commit in &all {
-        if git.is_ancestor(commit, zone_tip)? {
+        if git.is_ancestor(commit, held_tip)? {
             continue;
         }
         if git.commit_info(commit)?.parents.len() > 1 {

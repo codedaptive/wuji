@@ -66,6 +66,12 @@ impl<G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitFolder, L: ?Si
         crate::absorb(self.git, self.log, zone, request_ref, base, tree, paths, actor)
     }
 
+    fn absorb_checkout(
+        &self, parent_ref: &str, branch_ref: &str, base: &Oid, tree: &Oid, paths: &[String], actor: &str,
+    ) -> Result<AbsorbAnswer, JoinRunError> {
+        crate::absorb_checkout(self.git, self.log, parent_ref, branch_ref, base, tree, paths, actor)
+    }
+
     fn check_restore_join_state(&self, folder: &Path, op: &ValuedRecord) -> Result<(), JoinRunError> {
         crate::check_restore_join_state(self.git, self.fs, folder, op)
     }

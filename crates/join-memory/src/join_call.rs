@@ -13,6 +13,14 @@ pub enum JoinCall {
     ReadMarkedFiles { folder: PathBuf, files: Vec<PathBuf> },
     WriteConflictedFiles { folder: PathBuf, tree: Oid, files: Vec<PathBuf> },
     Absorb { zone: String, request_ref: String, base: Oid, tree: Oid, paths: Vec<String>, actor: String },
+    AbsorbCheckout {
+        parent_ref: String,
+        branch_ref: String,
+        base: Oid,
+        tree: Oid,
+        paths: Vec<String>,
+        actor: String,
+    },
     CheckRestoreJoinState { folder: PathBuf, op: ValuedRecord },
     JoinOnBaseWithOrigin {
         folder: PathBuf,
