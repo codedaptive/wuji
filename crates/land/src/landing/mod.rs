@@ -35,7 +35,6 @@ mod landing_applied;
 mod landing_member;
 mod landing_resolutions;
 mod landing_message;
-mod landing_name;
 mod landing_requests;
 mod landing_state;
 mod landing_state_member;
@@ -122,8 +121,6 @@ mod landing_applied_tests;
 #[cfg(test)]
 mod landing_resolutions_tests;
 #[cfg(test)]
-mod landing_name_tests;
-#[cfg(test)]
 mod landing_requests_tests;
 #[cfg(test)]
 mod landing_state_member_tests;
@@ -201,7 +198,6 @@ pub(crate) use land_evidence_gate::land_evidence_gate;
 pub(crate) use landing_applied::landing_applied;
 pub(crate) use landing_member::LandingMember;
 pub(crate) use landing_resolutions::landing_resolutions;
-pub(crate) use landing_name::landing_name;
 pub(crate) use landing_requests::landing_requests;
 pub(crate) use landing_message::landing_message;
 pub(crate) use landing_state::LandingState;
