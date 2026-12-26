@@ -26,6 +26,6 @@ pub(super) fn rewrite_checkout_base(
             path: folder.to_path_buf(),
             reason: "a worktree with no Wuji checkout record".into(),
         }),
-        StoredRecord::Unreadable(error) => Err(unreadable(&records.git_dir, error)),
+        StoredRecord::Unreadable { error, .. } => Err(unreadable(&records.git_dir, error)),
     }
 }

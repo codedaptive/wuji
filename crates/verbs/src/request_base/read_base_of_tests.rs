@@ -31,13 +31,13 @@ fn read_base_of_answers_gone_only_when_the_folder_does_not_stand() {
         zone: "peer".into(), request: Some("other".into()),
         tip: Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap(),
     };
-    let unreadable = || StoredRecord::Unreadable(RecordError { reason: "missing key \"base\"".into() });
+    let unreadable = || StoredRecord::Unreadable { error: RecordError { reason: "missing key \"base\"".into() }, names_checkout: true };
     let rows = [
         ("checkout found", true, StoredRecord::Checkout(checkout), true, Ok(RecordedBase {
             base: Oid::parse("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").unwrap(), partners: vec![],
         })),
         ("checkout error absent", true, unreadable(), false, Err(BaseReadError::Gone)),
-        ("checkout error present", true, unreadable(), true, Err(BaseReadError::Failed("/f/.git/wuji-folder.json: the folder record is not one Wuji writes: missing key \"base\"".into()))),
+        ("checkout error present", true, unreadable(), true, Err(BaseReadError::Failed(format!("{}: the folder record is not one Wuji writes: missing key \"base\"", Path::new("/f/.git").join("wuji-folder.json").display())))),
         ("checkout missing absent", true, StoredRecord::Missing, false, Err(BaseReadError::Gone)),
         ("checkout missing present", true, StoredRecord::Missing, true, Err(BaseReadError::Failed("the checkout record of /f is missing".into()))),
         ("folder found", false, StoredRecord::Folder(recorded_folder, vec![partner]), true, Ok(RecordedBase {

@@ -12,7 +12,9 @@ pub(super) fn read_checkout_record(
 ) -> Result<Option<CheckoutRecord>, FolderError> {
     match &*records.stored.borrow() {
         StoredRecord::Checkout(record) => Ok(Some(record.clone())),
-        StoredRecord::Missing | StoredRecord::Folder(..) => Ok(None),
-        StoredRecord::Unreadable(error) => Err(unreadable(git_dir, error)),
+        StoredRecord::Missing
+        | StoredRecord::Folder(..)
+        | StoredRecord::Unreadable { names_checkout: false, .. } => Ok(None),
+        StoredRecord::Unreadable { error, .. } => Err(unreadable(git_dir, error)),
     }
 }

@@ -5,5 +5,5 @@ pub enum StoredRecord {
     Missing,
     Folder(FolderRecord, Vec<RequestPartner>),
     Checkout(CheckoutRecord),
-    Unreadable(RecordError),
+    Unreadable { error: RecordError, names_checkout: bool },
 }

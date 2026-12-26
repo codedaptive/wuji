@@ -28,7 +28,7 @@ fn read_request_base_distinguishes_missing_folder_from_record_failure() {
         zone: "peer".into(), request: Some("other".into()),
         tip: Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap(),
     };
-    let unreadable = || StoredRecord::Unreadable(RecordError { reason: "missing key \"request\"".into() });
+    let unreadable = || StoredRecord::Unreadable { error: RecordError { reason: "missing key \"request\"".into() }, names_checkout: false };
     let rows = [
         ("found", StoredRecord::Folder(recorded, vec![partner]), true, Ok(RecordedBase {
             base: Oid::parse("cccccccccccccccccccccccccccccccccccccccc").unwrap(),
@@ -37,7 +37,7 @@ fn read_request_base_distinguishes_missing_folder_from_record_failure() {
         ("missing absent", StoredRecord::Missing, false, Err(BaseReadError::Gone)),
         ("missing present", StoredRecord::Missing, true, Err(BaseReadError::Failed("the folder record of /f is missing".into()))),
         ("error absent", unreadable(), false, Err(BaseReadError::Gone)),
-        ("error present", unreadable(), true, Err(BaseReadError::Failed("/f/.git/wuji-folder.json: the folder record is not one Wuji writes: missing key \"request\"".into()))),
+        ("error present", unreadable(), true, Err(BaseReadError::Failed(format!("{}: the folder record is not one Wuji writes: missing key \"request\"", Path::new("/f/.git").join("wuji-folder.json").display())))),
     ];
     for (name, stored, stands, expected) in rows {
         let fs = Memory::new();

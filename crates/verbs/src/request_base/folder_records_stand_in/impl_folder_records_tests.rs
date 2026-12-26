@@ -18,7 +18,7 @@ impl FolderRecordsOwner for Owner {
             RecordSeed::Missing => StoredRecord::Missing,
             RecordSeed::Folder(record) => StoredRecord::Folder(record.clone(), vec![]),
             RecordSeed::Checkout(record) => StoredRecord::Checkout(record.clone()),
-            RecordSeed::Undecodable => StoredRecord::Unreadable(RecordError { reason: "missing key \"request\"".into() }),
+            RecordSeed::Undecodable => StoredRecord::Unreadable { error: RecordError { reason: "missing key \"request\"".into() }, names_checkout: false },
         };
         SeededRecords {
             records: FolderRecordsStandIn { stored: RefCell::new(stored), rewrite_failure: None, git_dir: "/f/.git".into() },

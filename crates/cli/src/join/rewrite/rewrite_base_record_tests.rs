@@ -32,10 +32,11 @@ fn rewrite_base_record_answers_each_arm() {
         base: Oid::parse("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").unwrap(), partners: vec![partner.clone()],
     };
     let equal_request = FolderRecord { base: base.base.clone(), ..request.clone() };
-    let unreadable = || StoredRecord::Unreadable(RecordError { reason: "missing key \"request\"".into() });
+    let unreadable = || StoredRecord::Unreadable { error: RecordError { reason: "missing key \"request\"".into() }, names_checkout: false };
+    let read_failed = format!("the folder record of /f was not rewritten to base bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb and the folder did not move: {}: the folder record is not one Wuji writes: missing key \"request\"", Path::new("/f/.git").join("wuji-folder.json").display());
     let rows = [
         ("read failed standing", unreadable(), false, true, None, None,
-            Err((ExitCode::Failure, "failed", vec!["moved ref", "the folder record of /f was not rewritten to base bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb and the folder did not move: /f/.git/wuji-folder.json: the folder record is not one Wuji writes: missing key \"request\""], None)), None),
+            Err((ExitCode::Failure, "failed", vec!["moved ref", read_failed.as_str()], None)), None),
         ("read failed gone", unreadable(), false, false, None, Some("finished"),
             Err((ExitCode::Refused, "folder-gone", vec!["moved ref", "finished", "no folder at /f; nothing else changed"], Some("whoever gave the folder"))), None),
         ("current equals base", StoredRecord::Folder(equal_request, vec![partner.clone()]), false, true, None, None,

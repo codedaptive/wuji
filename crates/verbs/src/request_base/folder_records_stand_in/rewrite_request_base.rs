@@ -34,6 +34,6 @@ pub(super) fn rewrite_request_base(
             path: folder.to_path_buf(),
             reason: "a worktree with no Wuji folder record".into(),
         }),
-        StoredRecord::Unreadable(error) => Err(unreadable(&records.git_dir, error)),
+        StoredRecord::Unreadable { error, .. } => Err(unreadable(&records.git_dir, error)),
     }
 }

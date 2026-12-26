@@ -14,7 +14,9 @@ pub(super) fn read_recorded_base(
         StoredRecord::Folder(record, partners) => {
             Ok(Some(RecordedBase { base: record.base.clone(), partners: partners.clone() }))
         }
-        StoredRecord::Missing | StoredRecord::Checkout(_) => Ok(None),
-        StoredRecord::Unreadable(error) => Err(unreadable(git_dir, error)),
+        StoredRecord::Missing
+        | StoredRecord::Checkout(_)
+        | StoredRecord::Unreadable { names_checkout: true, .. } => Ok(None),
+        StoredRecord::Unreadable { error, .. } => Err(unreadable(git_dir, error)),
     }
 }
