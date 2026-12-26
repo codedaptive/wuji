@@ -217,10 +217,16 @@
     outcome `folder-gone` (ADR 0179), the line `<folder>: the folder was removed before this run's checkout; nothing
     changed`, next `nothing to do: the folder is gone; ccwuji disk lists the folders that stand`. The line is printed
     as it is, inside no verb's own wrapper. A verb whose earlier ops already moved refs (restore) reports those
-    first, as below, and the line's "nothing changed" speaks of that folder alone.
+    first, as below, and the line's "nothing changed" speaks of that folder alone. JSON adds `folder`, the path, as
+    the other `folder-gone` answers do (Coord-cli #28533).
   - **A folder that is not there** (ADR 0179). A GitError for which gitio's `is_no_folder()` names the verb's own
     folder is answered exit 3, outcome `folder-gone`, earlier moves reported first. The verb's own folder is an agent
-    verb's folder context, status included, which takes no lock, or the folder a harness verb was given. The answer
+    verb's folder context, status included, which takes no lock, or the folder a harness verb was given or acts on:
+    `folder restart <zone>`'s zone folder, the standing folder it moves, is its own (Coord-cli #28537). The answer
+    holds as well when a verb's read of its own folder's record or base fails because that folder is not there:
+    every such read, a checkout's through read_base_of and a request's through read_request_base (join, resolve,
+    status, folder release), by every caller (Coord-cli #28549): verbs asks the FileSystem whether the folder
+    stands before it answers the read as a plain failure, and a folder that does not stand is this answer. The answer
     holds wherever the error comes back: the shell's read of the folder context (verbs' ContextError::Git, before
     any verb runs) as well as a verb's own later git call. The line is `no folder at <folder>; nothing changed`,
     true whether the folder was removed or never made. When an earlier step of the verb already moved something (a

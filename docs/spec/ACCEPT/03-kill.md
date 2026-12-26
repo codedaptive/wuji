@@ -11,6 +11,11 @@ Every case kills at a ref update. The drive arranges that the armed transaction 
 is the first update-ref; the land squash already made) and proves it from the op log: the open intent's kind is the
 step's (join, land, publish).
 
+The step's first check proves that kill path itself, before any case relies on it: `sh -c` running one
+`git update-ref`, killed before and after it, is reaped with SIGKILL and leaves the ref absent, then at the base.
+It was step 0's; it sits here because it needs a signal, as the cases do, and so takes this step's gate
+(00 "The drive run on Windows", cli #28638).
+
 ## Cases (each: kill, then "after a restart" = the same command again, no shim)
 1. Join, killed before its ref transaction: the zone branch unmoved; the next `ccwuji join` finishes; `ccwuji log`
    shows the killed op closed failed (not-moved) by recover and one done join; the zone moved once.

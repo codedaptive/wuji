@@ -38,10 +38,12 @@
 - **The publishing zone already moved past its squash** (ADR 0182). A re-run can name Z as published after Z was
   already moved onto or past its published squash, with origin moved on since. Then origin's first-parent line above
   Z's tip, the line the publishing zone's squash is read from, holds no zone squash of Z. A merge base that is
-  origin's tip is Current, as for every zone, and no walk is made. Otherwise after_publish walks origin's
-  first-parent line down from merge_base(origin, Z's tip), reading each commit and then its other parents as above,
-  to the first zone squash of Z (`Wuji-Zone: <Z>` and a `Wuji-Squash-Of`; a request squash never counts), and stops
-  there. Found: the squash is reached from the merge base, so Z already holds it, and Z moves as every other zone
+  origin's tip is Current, as for every zone, and no walk is made. Otherwise after_publish walks the first-parent
+  line of merge_base(origin, Z's tip) itself, down from that merge base, reading each commit and then its other
+  parents as above, to the first zone squash of Z (`Wuji-Zone: <Z>` and a `Wuji-Squash-Of`; a request squash never
+  counts), and stops there. It is the merge base's own line, not origin's: when origin reaches the merge base only
+  through a merge's second parent, origin's first-parent line never passes it, and everything on the merge base's
+  line is behind it (Coord-land #28547). Found: the squash is reached from the merge base, so Z already holds it, and Z moves as every other zone
   does (below), from that merge base, its replay records written as for a zone not publishing and none deleted (the
   move that took Z past its squash deleted them). None found: NoSquashOf, nothing moved, as before.
   published_zone_squash is unchanged (ADR 0116): for such a zone it reads from the merge base up, finds no squash

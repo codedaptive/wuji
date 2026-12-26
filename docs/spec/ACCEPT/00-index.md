@@ -32,6 +32,17 @@ minutes; moot-sized runs only when Bob says.
 - `make accept` (root Makefile, Orc's): builds the binary, runs `cargo test -p cli --test accept -- --ignored
   --test-threads=1`, and writes the report. It makes no run on Windows or Linux and adds no
   line for one (SPEC-platforms, ADR 0045).
+- **The drive run on Windows** (by hand, outside `make accept` and outside Done; cli #28616). A step or a check that
+  needs what Windows lacks is gated, never failed: its block or line reads NOT RUN with the reason, which names the
+  lacking thing as SPEC-platforms "Platform gates" asks ("needs unix" is not a reason). Today: step 3, its kill-path
+  check and its kills (a SIGKILL: Windows has no signals), step 4 (the agent runs through
+  `sh -c`), and step 6 only where it cannot be made portable: it keeps its git symlink where symlinks work, and on
+  Windows it puts git's own folder on its restricted PATH when that folder holds none of the tools 06 keeps off it,
+  else NOT RUN naming the tool found there (cli #28638). Step 0's portable checks run; its killed check (the drive's
+  kill path, a SIGKILL of `sh` at an update-ref) is not a step of its own but step 3's first check, since it proves
+  the path step 3 kills by and takes step 3's gate. No step is added to the Done list (cli #28638). Each gate is listed
+  in its squash, as every platform gate is.
+  Done stays `make accept` on macOS: a Windows NOT RUN neither meets nor fails it.
 - The report: plain text, one block per Done step: PASS / FAIL / NOT RUN, then per check one line (what was done,
   what was seen), and for step 3 the op log lines of the killed op and its repeat. Written to
   `$ACCEPT_REPORT` (`make accept` always sets it; unset, the drive falls back to

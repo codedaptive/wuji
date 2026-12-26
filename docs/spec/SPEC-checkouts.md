@@ -132,6 +132,11 @@ folder (SPEC-cli 02, 03, 04), with these differences:
     missing is `the branch <branch> does not exist, so absorb rewrites nothing; nothing moved`, exit 3. Each names
     no zone or request, with branch names short. absorb's other answers and lines are a request folder's
     (SPEC-cli 02), `commit <id> of this request` reading `commit <id> of this checkout`.
+  - **Its next when nothing is left.** A request folder's Absorbed with nothing left takes the next status would
+    give, and a checkout's status gives none (below). So a checkout's Absorbed with nothing left, and its
+    `nothing-to-absorb` (nothing changed, the same state; Coord-cli #28549), give `make your next change, then
+    ccwuji save`, the next a new checkout gives: its work goes on with save, and when to join is
+    the caller's (Coord-cli #28533). With anything left it is `ccwuji save "<sentence>"`, as in a request folder.
 - **status** reports ancestry as facts: the branch, the parent, the base, the parent's tip, how many commits of the
   checkout's own sit above the base, and whether the parent has moved since the base. It gives no advice: one line
   per fact and no next. JSON `branch`, `parent`, `base`, `parent_tip`, `commits_above_base`, `parent_moved` (ADR

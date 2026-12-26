@@ -77,7 +77,9 @@
    - **Receipts** (SPEC-join WO-join-1 "Receipts", ADR 0057). Every join, and resolve's continued replay, passes
      the config's `receipts` (01) as join's matcher, through join's settling forms (join_settling,
      join_on_base_with_origin_settling, resolve_on_base_settling), never a matcher that matches nothing. When any path
-     settled, the answer's lines end with `settled <n> receipt paths to zone` (JSON `settled`, the paths).
+     settled, the answer's lines end with `settled <n> receipt paths to zone` (JSON `settled`, the paths). A
+     `folder-gone` line (01) still comes last, after it: what the verb did comes first and the gone folder ends the
+     answer, in a zone folder's resolve too (Coord-cli #28533).
 3. A kill between join's branch move and the folder move: the next join or resolve sees the branch ahead of the folder
    and finishes the move first. status only reports it, with `next: ccwuji join`. A pending move left by a
    plain rebase, whether join's or resolve's, finishes the record's `base` rewrite first, as finish_pending_move
