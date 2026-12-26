@@ -4,9 +4,11 @@ use crate::BackupError;
 
 #[test]
 fn check_backup_host_refuses_an_empty_host_or_one_with_a_slash() {
-    let rows: [(&str, &str, Option<&str>); 5] = [
+    let rows: [(&str, &str, Option<&str>); 7] = [
         ("plain", "h1", None),
         ("dotted", "box.local", None),
+        ("space inside", "a b", None),
+        ("backslash inside", "a\\b", None),
         ("empty", "", Some("")),
         ("slash inside", "a/b", Some("a/b")),
         ("only a slash", "/", Some("/")),

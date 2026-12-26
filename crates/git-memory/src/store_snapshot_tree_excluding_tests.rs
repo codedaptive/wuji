@@ -118,6 +118,18 @@ fn snapshot_tree_excluding() {
         files.write_whole(&root.join("link"), text.as_bytes()).unwrap();
         assert_eq!(git.snapshot_tree_excluding(&base, &[]), Ok(tree(kind, text)), "{case}");
     }
+    {
+        let (git, files) = TestFiles::repo();
+        let root = git.repo();
+        let tree = |text: &str| {
+            git.tree_of_entries(&[("link".into(), TreeEntryKind::Link, git.write_blob(text.as_bytes()).unwrap())]).unwrap()
+        };
+        let base = tree("x");
+        git.set_index(root, &base).unwrap();
+        files.make_link(std::path::Path::new("a\\b"), &root.join("link"));
+        let expected = tree(if cfg!(unix) { "a\\b" } else { "a/b" });
+        assert_eq!(git.snapshot_tree_excluding(&base, &[]), Ok(expected), "a link whose target holds a backslash");
+    }
     for bad in ["", "a/./b", "../a", "/a", "a/", "a//b", "a\0b"] {
         let error = git.snapshot_tree_excluding(&base, &[Exclude::Folder(bad.into())]).unwrap_err();
         assert_eq!(error, GitError::refusal(vec![], format!("invalid exclude: {bad}")));

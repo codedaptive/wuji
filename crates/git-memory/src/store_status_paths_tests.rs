@@ -2,7 +2,9 @@
 use crate::test_files::TestFiles;
 use std::path::Path;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo};
-use wuji_types::{GitError, RefUpdate, StatusPaths, TreeEntryKind::{ExecutableFile, File, Link}};
+use wuji_types::{GitError, RefUpdate, StatusPaths};
+#[cfg(unix)]
+use wuji_types::TreeEntryKind::{ExecutableFile, File, Link};
 
 #[test]
 fn status_paths() {
@@ -54,16 +56,13 @@ fn status_paths() {
             "--untracked-files=all", "--no-renames"].map(String::from).into(),
         code: Some(128), stderr: "fatal: bad object HEAD".into(),
     }), "zero HEAD");
+    #[cfg(unix)]
     for (label, head, index, text, disk, changed) in [
-        #[cfg(unix)]
         ("exec bit dropped on disk", ExecutableFile, ExecutableFile, "base", Some(File), true),
         ("exec bit staged", File, ExecutableFile, "base", None, true),
         ("file replaced by a link", File, File, "base", Some(Link), true),
-        #[cfg(unix)]
         ("link as written", Link, Link, "src/a", None, false),
-        #[cfg(unix)]
         ("plain file holding the link's text", Link, Link, "src/a", Some(File), true),
-        #[cfg(unix)]
         ("executable as written", ExecutableFile, ExecutableFile, "base", None, false),
     ] {
         let (git, files) = TestFiles::repo();

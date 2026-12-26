@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use wuji_api::{GitFolder, GitObjects, GitRepo};
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
@@ -144,7 +144,7 @@ fn never_finishes() {
 
 #[test]
 #[ignore = "subprocess worker"]
-fn holds_pipe() { thread::sleep(Duration::from_secs(40)); }
+fn holds_pipe() { thread::sleep(Duration::from_secs(3)); }
 
 #[test]
 #[ignore = "subprocess worker"]

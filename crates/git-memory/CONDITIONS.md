@@ -157,6 +157,7 @@
 - Keep the index mode for a folder file on Windows, so a plain file under an executable entry is clean (windows; Nagatha's Windows run) — wuji-api contract::folder::status_paths_on_windows_keeps_the_index_mode
 - List a link in the working folder as untracked — src/store_status_paths_tests.rs::status_paths
 - Report a dropped or staged exec bit and a file replaced by a link as changed, and keep an executable as written clean (unix) — src/store_status_paths_tests.rs::status_paths
+- Keep a tracked link as written clean (unix) — src/store_status_paths_tests.rs::status_paths
 - Report a plain file holding a tracked link's text as changed (a type change) (unix) — src/store_status_paths_tests.rs::status_paths
 
 ## GitFolder::path_kind
@@ -236,6 +237,7 @@
 - Keep the kinds of a base executable and link on disk, and take a new executable file as ExecutableFile (unix) — wuji-api contract::folder::snapshot_tree_excluding_keeps_executable_and_link_entries
 - Keep the base kind of a link, an edited executable, and excluded or out-of-cone executables, and take a new runnable file as ExecutableFile (unix) — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 - Snapshot a plain file replacing a tracked link, whether it holds the link's target text or other bytes, as File on Unix, retaining Link when the walk supplies no mode — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
+- Store a link whose target holds a backslash as written on Unix and with each backslash turned into a slash off Unix, as git for Windows reads it — src/store_snapshot_tree_excluding_tests.rs::snapshot_tree_excluding
 
 ## GitFolder::commit_with_hooks
 
@@ -421,6 +423,7 @@
 - Plan a write for a mode-only change — src/store_folder_move_plan_tests.rs::folder_move_plan
 - Refuse an untracked file with the same bytes and another mode (unix), and take one with the same bytes and mode — src/store_folder_move_plan_tests.rs::folder_move_plan
 - Refuse to overwrite a plain file replacing a tracked link even when its bytes match the link target (unix) — src/store_folder_move_plan_tests.rs::folder_move_plan
+- Refuse a tracked slash link read back from disk with a backslash on Unix, and write it as clean off Unix, where the backslash reads as a slash — src/store_folder_move_plan_tests.rs::folder_move_plan
 
 ## Store::merge_files
 

@@ -4,12 +4,13 @@ use crate::PromoteError;
 
 #[test]
 fn check_protected_branch_refuses_a_branch_not_in_the_list() {
-    let rows: [(&str, &[&str], &str, Option<&str>); 5] = [
+    let rows: [(&str, &[&str], &str, Option<&str>); 6] = [
         ("listed", &["main", "develop"], "develop", None),
         ("only one listed", &["main"], "main", None),
         ("unlisted", &["main", "develop"], "feature", Some("feature")),
         ("empty list", &[], "main", Some("main")),
         ("prefix is not a match", &["main"], "mai", Some("mai")),
+        ("case differs", &["main"], "Main", Some("Main")),
     ];
     let failures: Vec<String> = rows
         .iter()

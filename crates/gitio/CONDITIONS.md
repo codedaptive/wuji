@@ -501,7 +501,7 @@
 ## admin_dir_of
 
 - Match an absolute gitdir to its admin folder, judged absolute by git's rule (wuji_types::git_reads_absolute), so a rooted gitdir without a drive is absolute on Windows — src/admin_dir_of_tests.rs::names_the_admin_folder_whose_gitdir_is_the_root
-- Normalize trailing newlines and repeated separators — src/admin_dir_of_tests.rs::names_the_admin_folder_whose_gitdir_is_the_root
+- Trim trailing whitespace from the gitdir text, and keep repeated separators as written, so a doubled slash does not match — src/admin_dir_of_tests.rs::names_the_admin_folder_whose_gitdir_is_the_root
 - Resolve relative gitdir paths against their admin directories — src/admin_dir_of_tests.rs::names_the_admin_folder_whose_gitdir_is_the_root
 - Reject a nonmatching root or missing .git suffix — src/admin_dir_of_tests.rs::names_the_admin_folder_whose_gitdir_is_the_root
 - Select the matching entry among several folders — src/admin_dir_of_tests.rs::names_the_admin_folder_whose_gitdir_is_the_root

@@ -1,6 +1,6 @@
 // codechi:test zut
 use crate::test_files::TestFiles;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRepo};
 use wuji_types::TreeEntryKind::{self, ExecutableFile, File};
 
@@ -50,5 +50,24 @@ fn folder_move_plan() {
         let plan = git.lock().folder_move_plan(files.as_ref(), root, &old, &new, &|_| false).unwrap();
         assert!(plan.writes.is_empty(), "{case}");
         assert_eq!(plan.refused, [PathBuf::from("l")], "{case}");
+    }
+
+    {
+        let case = "a tracked slash link read back with a backslash";
+        let (git, files) = TestFiles::repo();
+        let root = git.repo();
+        let [old, new] = ["a/b", "other"].map(|text| {
+            git.tree_of_entries(&[("l".into(), TreeEntryKind::Link, git.write_blob(text.as_bytes()).unwrap())]).unwrap()
+        });
+        git.set_index(root, &old).unwrap();
+        files.make_link(Path::new("a\\b"), &root.join("l"));
+        let plan = git.lock().folder_move_plan(files.as_ref(), root, &old, &new, &|_| false).unwrap();
+        let (writes, refused) = if cfg!(unix) {
+            (vec![], vec![PathBuf::from("l")])
+        } else {
+            (vec![("l".to_string(), Some((TreeEntryKind::Link, git.write_blob(b"other").unwrap())))], vec![])
+        };
+        assert_eq!(plan.writes, writes, "{case}");
+        assert_eq!(plan.refused, refused, "{case}");
     }
 }
