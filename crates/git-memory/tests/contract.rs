@@ -101,7 +101,12 @@ fn pin(g: &GitMemory, folder: &Path, path: &str, commit: &Oid) {
     g.plant_nested_pin(folder, path, commit).unwrap();
 }
 
-wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target, pin);
+#[cfg(unix)]
+fn refuse_commit(g: &GitMemory, hook: &'static str, code: i32, output: &str) {
+    g.refuse_commit(wuji_types::HookedCommitRefusal { hook, code, output: output.into() });
+}
+
+wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target, pin, refuse_commit);
 wuji_api::contract_cases!(remote, pair);
 wuji_api::contract_cases!(remote_named, pair);
 wuji_api::contract_cases!(repo, fresh_with_files);

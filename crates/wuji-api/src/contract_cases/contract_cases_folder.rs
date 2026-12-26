@@ -1,7 +1,7 @@
 #[doc(hidden)]
 #[macro_export]
 macro_rules! contract_cases_folder {
-    ($factory:ident, $gone:ident, $link:ident, $unmerge:ident, $ignore:ident, $typed:ident, $place:ident, $runnable:ident, $link_target:ident, $pin:ident) => {
+    ($factory:ident, $gone:ident, $link:ident, $unmerge:ident, $ignore:ident, $typed:ident, $place:ident, $runnable:ident, $link_target:ident, $pin:ident, $refuse:ident) => {
         $crate::contract_cases!(@tests folder, $factory,
             head_names_the_branch_and_commit,
             #[cfg(unix)] a_folder_through_a_symlinked_parent_answers_as_its_real_path($link),
@@ -17,6 +17,7 @@ macro_rules! contract_cases_folder {
             write_blob_paths_writes_over_a_local_edit, write_blob_paths_no_paths_writes_nothing,
             snapshot_tree_excluding_leaves_out_an_excluded_folder,
             commit_with_hooks_with_no_hooks_commits,
+            #[cfg(unix)] commit_with_hooks_refuses_and_makes_no_commit($refuse),
             sparse_set_then_sparse_list, sparse_add_adds_a_path,
             sparse_set_writes_the_covered_files,
             sparse_add_refuses_a_folder_that_is_not_sparse,

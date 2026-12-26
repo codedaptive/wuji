@@ -161,4 +161,15 @@ fn pin(_: &Git, folder: &Path, path: &str, commit: &Oid) {
     );
 }
 
-wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target, pin);
+#[cfg(unix)]
+fn refuse_commit(g: &Git, hook: &'static str, code: i32, output: &str) {
+    use std::os::unix::fs::PermissionsExt;
+
+    let hooks = g.git_dir(g.repo()).unwrap().join("hooks");
+    fs::create_dir_all(&hooks).unwrap();
+    let file = hooks.join(hook);
+    fs::write(&file, format!("#!/bin/sh\nprintf '%s' '{output}'\nexit {code}\n")).unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+wuji_api::contract_cases!(folder, writable, gone_folder, link_folder, unmerge, ignore, typed_tree, place, runnable, link_target, pin, refuse_commit);

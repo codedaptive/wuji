@@ -52,6 +52,10 @@ mod snapshot_tree_excluding_leaves_out_an_excluded_folder;
 pub use snapshot_tree_excluding_leaves_out_an_excluded_folder::snapshot_tree_excluding_leaves_out_an_excluded_folder;
 mod commit_with_hooks_with_no_hooks_commits;
 pub use commit_with_hooks_with_no_hooks_commits::commit_with_hooks_with_no_hooks_commits;
+#[cfg(unix)]
+mod commit_with_hooks_refuses_and_makes_no_commit;
+#[cfg(unix)]
+pub use commit_with_hooks_refuses_and_makes_no_commit::commit_with_hooks_refuses_and_makes_no_commit;
 mod sparse_set_then_sparse_list;
 pub use sparse_set_then_sparse_list::sparse_set_then_sparse_list;
 mod sparse_set_writes_the_covered_files;

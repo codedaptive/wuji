@@ -134,6 +134,7 @@
 ## GitObjects::tree_entry_typed
 
 - Return NotABlob for a folder — wuji-api contract::objects::tree_entry_typed_folder_is_not_a_blob
+- Return None for a path under a file — wuji-api contract::objects::tree_entry_typed_under_a_file_is_none
 
 ## GitObjects::tree_with_blobs
 
@@ -308,6 +309,7 @@
 ## GitFolder::commit_with_hooks
 
 - With no hooks return the commit and unchanged message — wuji-api contract::folder::commit_with_hooks_with_no_hooks_commits
+- Answer Refused with the hook's name, exit code and output and make no commit when a hook refuses — wuji-api contract::folder::commit_with_hooks_refuses_and_makes_no_commit
 
 ## GitFolder::sparse_set
 
