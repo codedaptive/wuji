@@ -50,6 +50,8 @@ mod fast_forward_op_tests;
 mod file_markers_tests;
 #[path = "fill_remembered_tests.rs"]
 mod fill_remembered_tests;
+#[path = "fill_remembered_gitlink_tests.rs"]
+mod fill_remembered_gitlink_tests;
 #[path = "folder_tree_values_tests.rs"]
 mod folder_tree_values_tests;
 #[path = "has_nothing_of_its_own_tests.rs"]

@@ -727,6 +727,9 @@
 - Fill a remembered resolution for an executable file — src/fill_remembered_tests.rs::fill_remembered_kind_rows["executable file"]
 - Keep a remembered link conflicted and never fill it — src/fill_remembered_tests.rs::fill_remembered_kind_rows["link"]
 - Keep a remembered nested repository conflicted and never fill it — src/fill_remembered_tests.rs::fill_remembered_kind_rows["nested repository"]
+- Stop at a gitlink on the base side: no key, store not read, path kept — src/fill_remembered_gitlink_tests.rs::fill_remembered_gitlink_side_rows["gitlink on base"]
+- Stop at a gitlink on the ours side: no key, store not read, path kept — src/fill_remembered_gitlink_tests.rs::fill_remembered_gitlink_side_rows["gitlink on ours"]
+- Stop at a gitlink on the theirs side: no key, store not read, path kept — src/fill_remembered_gitlink_tests.rs::fill_remembered_gitlink_side_rows["gitlink on theirs"]
 - Propagate failure to build a tree containing remembered blobs — src/replay_settling_tests.rs::remembered_blob_tree_failure_is_propagated
 - Propagate a failed lookup when building the resolution key — src/resolution/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["lookup fails"]
 
