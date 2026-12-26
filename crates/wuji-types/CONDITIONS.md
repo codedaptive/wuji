@@ -1225,6 +1225,7 @@
 - List files refused by the snapshot cap and its byte limit — src/folders/not_removed_unsaved_text_tests.rs::not_removed_unsaved_names_the_refused_files_and_the_cap
 - Omit an unknown byte limit while naming refused files — src/folders/not_removed_unsaved_text_tests.rs::not_removed_unsaved_with_no_cap_leaves_the_cap_out
 - Name both unjoined branches and advise joining before removal — src/folders/folder_error_display_tests.rs::not_joined_names_both_branches_and_the_next_step
+- Name a checkout's branch, its path and its parent and say its changes are not on the parent — src/folders/folder_error_display_tests.rs::not_on_parent_names_the_branch_the_path_and_the_parent
 - Identify the zone and explain that removal takes requests only — src/folders/folder_error_display_tests.rs::zone_folder_names_the_zone
 - Name a moved ref and its commit and advise retrying deletion — src/folders/folder_error_display_tests.rs::ref_moved_names_the_ref_and_where_it_is
 - Show no commit for a moved ref now absent — src/folders/folder_error_display_tests.rs::ref_moved_with_no_commit_says_so
