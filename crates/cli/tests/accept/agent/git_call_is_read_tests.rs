@@ -65,11 +65,22 @@ fn each_config_reading_flag_and_scope_is_a_read() {
 }
 
 #[test]
+fn config_with_one_name_and_no_value_is_a_read() {
+    for read in ["config user.name", "config list", "-c a.b=c config user.name", "-C /tmp/r1 config user.name",
+        "config --file x user.name", "config --blob HEAD:cfg user.name", "config -z user.name",
+        "config --global user.name", "config --includes user.name"]
+    {
+        assert!(git_call_is_read(&argv(&format!("git {read}"))), "{read}");
+    }
+}
+
+#[test]
 fn config_setting_and_unnamed_forms_are_writes() {
-    for write in ["config user.name x", "config user.name", "config --unset a.b", "config --add a.b c",
+    for write in ["config user.name x", "config user.name value", "config --type=bool user.name",
+        "config --unset user.name", "config --unset a.b", "config --add a.b c",
         "config --replace-all a.b c", "config --rename-section a b", "config --remove-section a", "config --edit",
         "config -e", "config --get --unset a.b", "config --type=bool --get a.b", "config --show-origin --list",
-        "config list", "config get a.b", "config", "config --file x", "config --global user.name x"]
+        "config get a.b", "config", "config --file x", "config --global user.name x"]
     {
         assert!(!git_call_is_read(&argv(&format!("git {write}"))), "{write}");
     }
