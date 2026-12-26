@@ -731,7 +731,12 @@
 - On refusal after rename restore the folder and remove its set-aside record — tests/folders/set_aside.rs::git_refusal_after_the_rename_puts_the_folder_back_with_nothing_set_aside
 - Leave the sibling and record for sweeping when the ref transaction fails after the step — tests/folders/set_aside.rs::remove_whose_refs_moved_after_the_step_leaves_the_files_for_the_sweep
 - Recover a completed repeat with no kept ref when the contained branch disappears — tests/folders/removal.rs::repeat_whose_contained_branch_goes_meanwhile_answers_from_the_record_with_nothing_kept
-- If restoring the folder fails remove the record and return Io naming the sibling — tests/folders/set_aside.rs::failed_put_back_names_the_set_aside_folder_and_keeps_it
+- A failed put back answers Io naming the set-aside folder when the admin dir still holds gitdir — tests/folders/set_aside.rs::failed_put_back_names_the_set_aside_folder_and_keeps_it
+- Git's remove fails and the admin dir is gone or holds no gitdir: PartlyRemoved naming the folder and its entries sorted, admin dir never recreated, refs unmoved — tests/folders/partly_removed_real_git.rs::partly_removed_real_git_preserves_refs_and_reports_remaining_entries
+- Removing in place with no gitdir answers PartlyRemoved — tests/folders/removal.rs::remove_in_place_without_gitdir_reports_partly_removed
+- An unreadable gitdir keeps git's refusal and writes no lock — tests/folders/removal.rs::remove_keeps_gits_refusal_without_writing_the_lock_when_gitdir_cannot_be_read
+- PartlyRemoved names the path and its entries sorted, empty when gone or not listable — src/make/partly_removed_tests.rs::partly_removed_names_the_path_and_its_entries_sorted
+- After the set-aside rename, PartlyRemoved at the folder's path, or at the set-aside path when the rename back fails, with the set-aside file removed — tests/folders/set_aside.rs::partly_removed_after_rename_reports_where_the_folder_remains
 - Remove a checkout contained in its parent with its branch and checkout-snap ref in one folder-remove op — tests/folders/checkout.rs::remove_set_aside_removes_a_checkout_its_branch_and_its_snapshot_ref_in_one_op["snapshot ref"]
 - Name the checkout-snap ref by the whole branch name, slashes included — tests/folders/checkout.rs::remove_set_aside_removes_a_checkout_its_branch_and_its_snapshot_ref_in_one_op["branch name with a slash"]
 - Delete only the branch of a checkout with no snapshot ref — tests/folders/checkout.rs::remove_set_aside_removes_a_checkout_its_branch_and_its_snapshot_ref_in_one_op["no snapshot ref"]
@@ -1109,7 +1114,7 @@
 
 ## restart_zone_waiting
 
-- Refuse a zone whose folder is gone with Plan "<folder> is gone" — tests/folders/restart.rs::restart_refuses_a_zone_whose_folder_is_gone
+- Refuse a zone whose folder is gone with Git GitError::no_folder(<folder>), so is_no_folder() names the folder, and move nothing — tests/folders/restart.rs::restart_refuses_a_zone_whose_folder_is_gone
 - Ignore another zone's open request when selecting the standing folder — src/moves/restart_zone_waiting_tests.rs::one_restart_keeps_the_actual_tip_and_moves_the_checked_out_branch_and_record_together
 - Preserve the actual checked-out tip under refs/wuji/dropped/zone/<zone>/<op-id> before moving the branch — src/moves/restart_zone_waiting_tests.rs::one_restart_keeps_the_actual_tip_and_moves_the_checked_out_branch_and_record_together
 - Use the supplied actor and key for the folder-restart operation — src/moves/restart_zone_waiting_tests.rs::one_restart_keeps_the_actual_tip_and_moves_the_checked_out_branch_and_record_together
