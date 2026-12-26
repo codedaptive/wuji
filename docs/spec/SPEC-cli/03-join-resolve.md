@@ -191,6 +191,13 @@
     it that the zone's tip holds, as `ccwuji folder widen` widens. A conflicted path the tip lacks (the zone deleted
     it, in a delete/modify conflict) is not widened, since widen refuses a path its commit lacks; land writes it as a
     new file, which no skip-worktree entry hides (as built, ADR 0081).
+  - Converted (SPEC-land 05 "A path git would convert", ADR 0178): exit 3, outcome `refused`, nothing committed or
+    moved, the pause kept. One line per path, `<path>: git converts this file when it commits it (<why>), and Wuji
+    commits a resolved file's bytes as they are`, `<why>` being `filter <name>`, `ident`, `working-tree-encoding`
+    or `CR LF line endings`, each that applies, comma-joined; then `nothing was committed; the zone stays paused`.
+    When every path's only why is its line endings: `next: save each of these files with LF line endings, then
+    ccwuji resolve`. Otherwise: `next: Wuji cannot yet commit a file git filters; the zone stays paused until
+    it can, so tell whoever runs Wuji's landing`. JSON `converted` [{path, why: [..]}].
   - Conflicted again on a later commit: exit 1, the files, `next: fix the files, then ccwuji resolve`.
   - Clean: the zone has moved onto origin. The answer lists the settled paths and the requests that rebase at their
     next join, then the line `zone <zone> is on origin <id>; the next after-publish moves it on`. The zone folder
