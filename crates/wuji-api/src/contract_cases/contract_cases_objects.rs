@@ -12,6 +12,7 @@ macro_rules! contract_cases_objects {
             tree_entry_gives_a_files_blob, tree_entry_absent_is_none,
             tree_entry_refuses_a_folder, tree_entry_kind_answers_file_folder_and_absent,
             tree_entry_typed_folder_is_not_a_blob, tree_entry_typed_under_a_file_is_none,
+            tree_entry_typed_gitlink_is_not_a_blob($typed),
             tree_with_blobs_replaces_contents,
             tree_with_blobs_refuses_a_path_the_base_lacks,
             tree_with_blobs_no_paths_is_the_base_tree,

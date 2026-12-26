@@ -77,7 +77,11 @@ fn typed_tree(g: &Git, entries: &[(&str, TreeEntryKind, &[u8])]) -> Oid {
             TreeEntryKind::File => "100644",
             TreeEntryKind::ExecutableFile => "100755",
             TreeEntryKind::Link => "120000",
-            TreeEntryKind::NestedRepository | TreeEntryKind::Folder => panic!("{path}: {kind:?} holds no blob"),
+            TreeEntryKind::NestedRepository => {
+                lines.push_str(&format!("160000 commit {}\t{path}\n", std::str::from_utf8(bytes).unwrap()));
+                continue;
+            }
+            TreeEntryKind::Folder => panic!("{path}: {kind:?} holds no blob"),
         };
         let blob = git_id(&g.repo(), &["hash-object", "-w", "--stdin"], bytes.to_vec());
         lines.push_str(&format!("{mode} blob {}\t{path}\n", blob.as_str()));

@@ -134,6 +134,7 @@
 ## GitObjects::tree_entry_typed
 
 - Return NotABlob for a folder — wuji-api contract::objects::tree_entry_typed_folder_is_not_a_blob
+- Return NotABlob with kind Commit for a nested repository entry — wuji-api contract::objects::tree_entry_typed_gitlink_is_not_a_blob
 - Return None for a path under a file — wuji-api contract::objects::tree_entry_typed_under_a_file_is_none
 
 ## GitObjects::tree_with_blobs

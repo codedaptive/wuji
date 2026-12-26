@@ -8,6 +8,9 @@ impl Store {
             Some((TreeEntryKind::Folder, _)) => Err(TreeEntryError::NotABlob {
                 path: path.to_owned(), kind: EntryKind::Tree,
             }),
+            Some((TreeEntryKind::NestedRepository, _)) => Err(TreeEntryError::NotABlob {
+                path: path.to_owned(), kind: EntryKind::Commit,
+            }),
             Some((_, id)) => Ok(Some(id)),
             None => Ok(None),
         }

@@ -65,7 +65,13 @@ fn ignore(g: &GitMemory, folder: &Path, path: &str) {
 fn typed_tree(g: &GitMemory, entries: &[(&str, TreeEntryKind, &[u8])]) -> Oid {
     let entries: Vec<_> = entries
         .iter()
-        .map(|(path, kind, bytes)| (path.to_string(), *kind, g.write_blob(bytes).unwrap()))
+        .map(|(path, kind, bytes)| {
+            let id = match kind {
+                TreeEntryKind::NestedRepository => Oid::parse(std::str::from_utf8(bytes).unwrap()).unwrap(),
+                _ => g.write_blob(bytes).unwrap(),
+            };
+            (path.to_string(), *kind, id)
+        })
         .collect();
     g.tree_of_entries(&entries).unwrap()
 }
