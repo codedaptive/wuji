@@ -1115,6 +1115,7 @@
 ## restart_zone_waiting
 
 - Refuse a zone whose folder is gone with Git GitError::no_folder(<folder>), so is_no_folder() names the folder, and move nothing: the zone ref, the dropped refs and the folder record stay unchanged, and no restart is recorded done — tests/folders/restart.rs::restart_refuses_a_zone_whose_folder_is_gone
+- When the files step's git head reports the zone folder gone, after the presence check passed, answer that step's Git GitError::no_folder(<folder>), so is_no_folder() names the folder: the zone ref, dropped refs and folder record stay unchanged, no restart is recorded done, and the op log closes the restart Failed with StepRefused naming the folder — tests/folders/restart.rs::restart_refuses_a_zone_whose_folder_vanishes_before_the_files_step
 - Ignore another zone's open request when selecting the standing folder — src/moves/restart_zone_waiting_tests.rs::one_restart_keeps_the_actual_tip_and_moves_the_checked_out_branch_and_record_together
 - Preserve the actual checked-out tip under refs/wuji/dropped/zone/<zone>/<op-id> before moving the branch — src/moves/restart_zone_waiting_tests.rs::one_restart_keeps_the_actual_tip_and_moves_the_checked_out_branch_and_record_together
 - Use the supplied actor and key for the folder-restart operation — src/moves/restart_zone_waiting_tests.rs::one_restart_keeps_the_actual_tip_and_moves_the_checked_out_branch_and_record_together
