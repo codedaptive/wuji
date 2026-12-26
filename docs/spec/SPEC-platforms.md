@@ -102,6 +102,17 @@ Where Wuji does something different on Windows, the spec of each verb says so to
     folder in realpath_forgiving's form, forward slashes on Windows (SPEC-api wuji-types), joined with the
     platform's separator, so on Windows it may mix the two. Every reader compares such paths as paths, never as
     text (Orc #28900, folders #28898).
+14. **A chained hook** (SPEC-land 06 "Chained hooks"): Windows cannot start a `#!` script, so the guard starts a
+    chained hook through the interpreter its `#!` line names, as git for Windows does (its parse_interpreter). It
+    reads the hook's first 100 bytes. When they begin `#!` and the line ends within them, the interpreter is the
+    word after the line's last `/` (else its last `\`), up to the first space: options are dropped, as git takes
+    them. That name is found as item 5 finds a program on PATH (cli `first_on_path`): PATH's entries alone, in their
+    order, with no system folder such as System32 searched first. When it is not found there, it is given by its
+    bare name to the system to start. The guard runs `<interpreter> <hook path>` with the hook's arguments and input
+    bytes. So `#!/usr/bin/env bash` runs `env` with the hook as its argument (`env <hook path> <arguments>`), never
+    `bash` itself, as git for Windows runs it (cli #29226, Kong tnsnsmmn#1). A hook with no such line (no `#!`, no
+    end of line within those bytes, or no slash or backslash in it) is started as it is. On Unix the hook is started
+    directly, as git does (Orc #29120, cli WO-cli-ff-windows-22ece10b4).
 
 ## The home folder
 - macOS and Linux: `HOME`, as before. Windows: `USERPROFILE`. `HOME` is not read on Windows.

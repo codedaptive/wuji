@@ -30,9 +30,17 @@
   #29052): path_text of the target first, raw bytes only when path_text fails (a non-UTF-8 target on Unix). Raw
   bytes first would call a Windows entry whose blob holds `a\b` clean, where git for Windows reads the link back as
   `a/b` and calls it changed.
+- **Every git reader of a folder's links, not status alone** (Orc #29102, gitio finding tlnqszzr, same day). git for
+  Windows turns `\` into `/` in its own readlink, so every git command that reads a link answers `/`: status,
+  add and the snapshot it takes, and the check of what is in a checkout's way. git-memory's one walk of a folder feeds
+  status_paths, snapshot_tree_excluding and folder_move_plan alike, so the walk gives git's form, and all three
+  answer as gitio does on Windows. The FileSystem readers still keep the platform's form; the walk is git-memory
+  standing in for git, not a file system reader.
 
 ## Not chosen
 - A home for list_old_refs in oplog with oplog-memory depending on oplog: a stand-in may not depend on the real
   implementation it stands in for.
 - Keeping `Path::is_absolute` and gating the Windows rows: the answer would differ from git's on Windows, which is
   the bug.
+- Turning the form in status_paths alone: snapshot_tree_excluding would store a Windows link's blob as `a\b` and
+  folder_move_plan would find a link it wrote in its own way, where git stores and compares `a/b`.

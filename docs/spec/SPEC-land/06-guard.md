@@ -33,7 +33,9 @@ calling the binary; the decision is a pure function in land.
   as before for Wuji's two; on allow, and for any other name at once, it runs `<chain>/<name>` when that file is
   there and git would run it, resolved against the top of the worktree the hook runs in (with no worktree, the git
   dir: below), with the same arguments and the same input bytes, its output passed through, and exits with its
-  exit code. On refuse it runs nothing.
+  exit code. On refuse it runs nothing. On Windows, which cannot start a `#!` script, the chained hook is started
+  through the interpreter its `#!` line names, read as git for Windows reads it and found on PATH (SPEC-platforms
+  "On Windows" 14).
   No file there: exit 0, as before. guard_status names the chain and each chain file with no hook of Wuji's to
   run it (added since install; next: `ccwuji guard install` again).
   So a repository with its own hooks keeps them under the guard: its hooks folder moves to its own place (the

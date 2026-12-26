@@ -227,7 +227,11 @@
     own, never the working folder it runs from: folder-gone names the given folder, and a gone working folder beside
     a standing given folder is not folder-gone but the repository read's own failure, as any other folder's (cli
     #28745, ozqyyloz#3). folder keep, drop and attempts take no folder path: their own folder is the folder context,
-    the working folder, so a gone working folder is folder-gone naming it (cli #28952). The answer holds as well when a verb's read of its own folder's record or base fails because that folder is not there:
+    the working folder, so a gone working folder is folder-gone naming it (cli #28952). Two edges follow from this (cli
+    #29105). A gone working folder with the given folder also absent is the repository read's own failure naming
+    the working folder: that read fails first, and its error names no folder of the verb's own. folder release,
+    widen or narrow that fails before it has a readable folder path takes the folder context's rule: the agent
+    words outside a repository (below), and folder-gone naming the working folder when that is gone. The answer holds as well when a verb's read of its own folder's record or base fails because that folder is not there:
     every such read, a checkout's through read_base_of and a request's through read_request_base (join, resolve,
     status, folder release), by every caller (Coord-cli #28549): verbs asks the FileSystem whether the folder
     stands before it answers the read as a plain failure, and a folder that does not stand is this answer. The answer

@@ -988,15 +988,21 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
   - Only the folders' contents are in the FileSystem. The worktree records, each index, the sparse lists and each
     folder's HEAD are the stand-in's own state. status_paths walks the folder with list and entry.
   - **A link's target, read back** (ADR 0183). Every FileSystem reader (entry, the walks) gives a link's target in
-    the platform's own form, as read_link gives it: on Windows with `\`, the turn write_link made. Whoever compares
-    a target with a 120000 entry's blob (status_paths, land) turns it into git's form through wuji-types' path_text,
-    the one shared conversion, and compares that, as git for Windows reads a link back with `/`. The order is fixed
-    (Orc #29055, land #29052): path_text of the target is compared with the blob first, and the target's raw bytes
-    only when path_text fails (a target that is not UTF-8, on Unix). So a link written from an entry whose target
-    holds `/` compares equal and is clean, as git's status answers; and on Windows an entry whose blob holds `\`
-    (`a\b`) reads back as `a/b`, differs, and is changed, as git for Windows answers. No reader turns the form
-    itself (Orc #29026, Coord-land #29022). The contract row for it runs on Windows too
-    (rule 18).
+    the platform's own form, as read_link gives it: on Windows with `\`, the turn write_link made. No FileSystem
+    reader turns the form itself (Orc #29026, Coord-land #29022). Whoever reads a link as git does gives its target
+    in git's form, as git for Windows reads every link back with `/` (its readlink turns each `\` into `/`):
+    - git-memory reads a folder's links in its one walk of the folder, under status_paths, snapshot_tree_excluding
+      and folder_move_plan. The walk gives each link's target in git's form: off Unix each `\` becomes `/`, and on
+      Unix the bytes stand as read. So status_paths compares that with a 120000 entry's blob,
+      snapshot_tree_excluding stores it as the link's blob, and folder_move_plan compares it with the blob in the
+      way, each with `/` as gitio's answers on Windows (Orc #29102, gitio tlnqszzr).
+    - land, comparing a target it reads through entry with a blob, turns it through wuji-types' path_text, the one
+      shared conversion. The order is fixed (Orc #29055, land #29052): path_text of the target is compared with the
+      blob first, and the target's raw bytes only when path_text fails (a target that is not UTF-8, on Unix).
+
+    So a link written from an entry whose target holds `/` compares equal and is clean, as git's status answers;
+    and on Windows an entry whose blob holds `\` (`a\b`) reads back as `a/b`, differs, and is changed, as git for
+    Windows answers. The contract row for it runs on Windows too (rule 18).
   - **Worktrees.** worktree_add records a worktree and leaves its folder empty, as gitio's leaves it holding only
     `.git` (q64 make_empty_working_copy): sparse_set or worktree_fill fills it. worktree_list answers the records;
     worktree_remove drops the record and the folder; worktree_fill writes every file of HEAD's tree, whatever the
