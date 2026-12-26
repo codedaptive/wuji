@@ -56,9 +56,8 @@ fn answers(seed: &RecordSeed, folder: &Path, git_dir: &Path) -> Vec<Answer> {
         RecordSeed::Undecodable => vec![
             Answer::ReadRecordedBase(Err(FolderError::Record {
                 path: git_dir.join("wuji-folder.json"),
-                error: RecordError { reason: "missing key \"zone\"".into() },
+                error: RecordError { reason: "missing key \"request\"".into() },
             })),
-            Answer::ReadCheckoutRecord(Ok(None)),
         ],
         RecordSeed::Folder(r) => vec![
             Answer::ReadRecordedBase(Ok(Some(RecordedBase { base: r.base.clone(), partners: vec![] }))),

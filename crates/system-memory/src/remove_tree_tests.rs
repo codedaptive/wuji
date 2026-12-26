@@ -37,12 +37,7 @@ fn remove_tree_refuses_a_listing_refused_folder() {
             }
             assert_eq!(m.remove_tree(Path::new(target)).unwrap_err().kind(), ErrorKind::PermissionDenied, "{row}");
             assert_eq!(m.tree(), before, "{row}");
-            for (path, bytes) in [
-                ("/parent/marked/file", b"inside".as_slice()),
-                ("/parent/sibling", b"outside".as_slice()),
-            ] {
-                assert_eq!(m.read(Path::new(path)).unwrap().as_deref(), Some(bytes), "{row}: {path}");
-            }
+            assert_eq!(m.read(Path::new("/parent/sibling")).unwrap().as_deref(), Some(b"outside".as_slice()), "{row}");
             assert!(m.list(Path::new("/parent")).unwrap().unwrap().iter().any(|name| name == "marked"), "{row}");
         }).is_err() { failed.push(row); }
     }

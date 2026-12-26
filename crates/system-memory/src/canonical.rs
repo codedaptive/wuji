@@ -20,6 +20,9 @@ pub(crate) fn canonical(state: &State, path: &Path) -> io::Result<PathBuf> {
                 }
                 Component::Normal(name) => resolved.push(name),
             }
+            if let Some(parent) = resolved.parent() {
+                state.refuse_marked(parent)?;
+            }
             match state.tree.get(&resolved).ok_or(ErrorKind::NotFound)? {
                 Node::Link(target, _) => {
                     resolved.pop();

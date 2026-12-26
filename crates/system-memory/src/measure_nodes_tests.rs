@@ -5,6 +5,26 @@ use wuji_api::FileSystem;
 use wuji_types::TreeSize;
 
 #[test]
+fn measure_tree_refuses_a_path_beneath_a_marked_folder() {
+    let m = Memory::new();
+    m.write_whole(Path::new("/m/x/a"), b"file").unwrap();
+    m.make_link(Path::new("/m"), Path::new("/l"));
+    m.refuse_listing("/m");
+    let mut failed = Vec::new();
+    for (path, expected) in [
+        ("/m/x", "/m/x: Permission denied (os error 13)"),
+        ("/l/x", "/l/x: Permission denied (os error 13)"),
+    ] {
+        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let error = m.measure_tree(Path::new(path), &[]).unwrap_err();
+            assert_eq!(error.kind(), ErrorKind::PermissionDenied, "{path}");
+            assert_eq!(error.to_string(), expected, "{path}");
+        })).is_err() { failed.push(path); }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
+#[test]
 fn measure_tree_top_level_only() {
     let m = Memory::new();
     m.write_whole(Path::new("/dir/sub/skip/a"), b"abc").unwrap();

@@ -1,10 +1,13 @@
-use crate::{state::State, Node};
+use crate::{denied::DENIED, state::State, Node};
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use wuji_types::{measure_entry, measure_entry_error, FsEntryKind, TreeSize};
 
 pub(crate) fn measure_nodes(state: &mut State, path: &Path, skip: &[&str]) -> io::Result<TreeSize> {
     let root = state.resolve(path, false)?;
+    if root.parent().and_then(|parent| state.first_marked(parent)).is_some() {
+        return Err(measure_entry_error(path, io::Error::new(ErrorKind::PermissionDenied, DENIED)));
+    }
     let empty = TreeSize { bytes: 0, newest: None };
     match state.entry_failures.get(path).or_else(|| state.entry_failures.get(&root)) {
         Some(ErrorKind::NotFound) => return Ok(empty),

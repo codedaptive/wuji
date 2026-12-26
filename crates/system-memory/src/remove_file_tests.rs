@@ -12,7 +12,6 @@ fn remove_file_refuses_child_of_marked_folder() {
     let before = m.tree();
     assert_eq!(m.remove_file(Path::new("/marked/file")).unwrap_err().kind(), PermissionDenied);
     assert_eq!(m.tree(), before);
-    assert_eq!(m.read(Path::new("/marked/file")).unwrap().as_deref(), Some(b"kept".as_slice()));
 }
 
 #[test]

@@ -10,7 +10,11 @@ pub(crate) fn read(memory: &Memory, path: &Path) -> io::Result<Option<Vec<u8>>> 
         state.tree.remove(&resolved);
         state.listing_refused.remove(&resolved);
     }
-    match state.tree.get(&state.resolve(path, true)?) {
+    let resolved = state.resolve(path, true)?;
+    if let Some(parent) = resolved.parent() {
+        state.refuse_marked(parent)?;
+    }
+    match state.tree.get(&resolved) {
         Some(Node::File(data, _, _)) => Ok(Some(data.clone())),
         Some(_) => Err(ErrorKind::IsADirectory.into()),
         None => Ok(None),

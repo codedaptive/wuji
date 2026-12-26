@@ -169,6 +169,7 @@ Setter and reader names: set_answer, calls.
 - Answer the answer set for read_recorded_base — src/impl_folders_ops_tests.rs::each_method_answers_what_the_test_set_for_it [read_recorded_base]
 - Panic naming read_recorded_base when none is left — src/impl_folders_ops_tests.rs::no_answer_left_panics_naming_the_method [read_recorded_base]
 - Pass the shared contract cases with the runner's queued answers — tests/folders_ops.rs::folder_records::read_recorded_base_answers_the_folder_record
+- The runner's undecodable seed answers the real decoder's reason missing key "request", and the runner queues no answer the suite never takes — tests/folders_ops.rs::folder_records::read_recorded_base_answers_the_folder_record
 
 ## FoldersOps::read_zone_merge (FoldersMemory)
 

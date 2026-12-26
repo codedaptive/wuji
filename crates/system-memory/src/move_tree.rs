@@ -37,9 +37,6 @@ pub(crate) fn move_tree(state: &mut State, from: &Path, to: &Path) -> io::Result
 }
 
 fn refuse_destination(state: &State, folder: bool, to: &Path) -> io::Result<()> {
-    if let Some(parent) = to.parent() {
-        state.refuse_marked(parent)?;
-    }
     state.refuse_marked(to)?;
     match state.tree.get(to) {
         Some(Node::Folder(_)) if !folder => Err(ErrorKind::IsADirectory.into()),

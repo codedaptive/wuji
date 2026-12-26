@@ -7,6 +7,7 @@
 - Follow a link to a file — tests/contract.rs::file_system::read_follows_a_link_to_a_file
 - Follow relative link chains and return IsADirectory for a linked folder — src/read_tests.rs::read_follows_chain
 - Stop a link cycle with an error — src/resolve_tests.rs::resolve_bounds_link_chains
+- Refuse with PermissionDenied when a folder above the resolved path is marked, for an existing or a missing name — src/read_tests.rs::read_refuses_a_path_beneath_a_marked_folder
 
 ## write_whole
 
@@ -57,6 +58,7 @@
 - Create a directory that entry reports as Folder — tests/contract.rs::file_system::entry_tells_a_file_a_folder_and_a_link_apart
 - Return NotADirectory when a file blocks the path — src/create_dir_all_tests.rs::create_dir_all_blocked
 - Refuse a new path under a marked folder with PermissionDenied, with nothing made; the marked folder itself answers Ok — src/create_dir_all_tests.rs::create_dir_all_refuses_new_path_under_marked_folder
+- Refuse with PermissionDenied when a folder above the path is marked, whether the path exists or not, and leave the tree unchanged; the marked folder itself answers Ok — src/create_dir_all_tests.rs::create_dir_all_refuses_an_existing_child_under_a_marked_folder
 
 ## write_new
 
@@ -82,6 +84,7 @@
 - Do not report a link after removal or replacement — tests/contract.rs::file_system::a_removed_or_overwritten_link_no_longer_shows
 - Report zero length for a folder — src/entry_tests.rs::entry_lengths[/d]
 - Report the length of a link's target text — src/entry_tests.rs::entry_lengths[/d/link]
+- Refuse with PermissionDenied when a folder above the resolved path is marked; the marked folder itself answers Folder — src/entry_tests.rs::entry_refuses_a_path_beneath_a_marked_folder
 
 ## remove_tree
 
@@ -107,6 +110,8 @@
 - Refuse a clone into a marked folder root with Refused, why could not open <folder>: Permission denied (os error 13); nothing copied, and the tree unchanged — src/clone_tree_tests.rs::clone_tree_names_a_marked_folder_root
 - Answer Absent, with nothing copied, for a source whose parent or parent root is marked — src/clone_tree_tests.rs::clone_tree_answers_absent_for_a_source_under_a_marked_parent["marked source holder"], ["marked parent root"]
 - Answer the holder refusal, not Kept, for an existing target under a marked folder — src/clone_tree_tests.rs::clone_tree_does_not_keep_a_target_under_a_mark
+- Ignore a linked ancestor beneath a marked folder in the parent root and answer Absent, tree unchanged — src/clone_tree_tests.rs::clone_tree_answers_absent_for_a_linked_ancestor_under_a_marked_parent
+- Ignore a linked ancestor beneath a marked folder root and refuse with could not open <folder>: Permission denied (os error 13); nothing copied, tree unchanged — src/clone_tree_tests.rs::clone_tree_names_a_marked_folder_root_past_a_link_beneath_it
 
 ## measure_tree
 
@@ -134,6 +139,7 @@
 - Count nothing for a folder below marked NotFound or for its subtree, go on to its sibling, and leave the tree unchanged — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["not found folder below"]
 - Return zero bytes and no time for a walked folder marked NotFound, and leave the tree unchanged — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["not found folder root"]
 - Return zero bytes and no time when the mark is on the path the walked path resolves to — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["not found resolved root"]
+- Refuse a path whose resolved root has a marked folder above it with PermissionDenied and the text "<path as given>: Permission denied (os error 13)" — src/measure_nodes_tests.rs::measure_tree_refuses_a_path_beneath_a_marked_folder
 
 ## free_bytes
 
@@ -159,6 +165,7 @@
 - Return NotFound beyond the existing prefix — src/canonical_tests.rs::canonical_walks_the_existing_tree[/link/missing]
 - Return NotADirectory when a file blocks the walk — src/canonical_tests.rs::canonical_walks_the_existing_tree[/a/sub/b/child]
 - Bound link traversal and return an error on a cycle — src/canonical_tests.rs::canonical_walks_the_existing_tree[/loop]
+- Refuse with PermissionDenied any name beneath a marked folder, checked at each component before a link is followed; the marked folder itself resolves — src/canonical_tests.rs::canonical_refuses_a_name_beneath_a_marked_folder
 
 ## new
 
@@ -253,7 +260,7 @@
 
 ## refuse_marked
 
-- The nearest existing node at or above the given path decides: a marked folder refuses with PermissionDenied; an unmarked folder, a file, or nothing at all answers Ok — src/refuse_marked_tests.rs::refuse_marked_uses_nearest_existing_ancestor
+- Refuse with PermissionDenied when the given path or any folder above it is a marked folder; a missing marked path or a marked file answers Ok — src/refuse_marked_tests.rs::refuse_marked_refuses_beneath_any_marked_folder
 
 ## first_marked
 

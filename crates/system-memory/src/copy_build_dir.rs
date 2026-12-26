@@ -12,7 +12,10 @@ pub(crate) fn copy_build_dir(state: &mut State, parent: &Path, folder: &Path, di
     }
     let ancestor = |root: &Path| {
         Path::new(dir).ancestors().skip(1).find(|part| {
-            !part.as_os_str().is_empty() && matches!(state.tree.get(&root.join(part)), Some(Node::Link(_, _)))
+            let path = root.join(part);
+            !part.as_os_str().is_empty()
+                && matches!(state.tree.get(&path), Some(Node::Link(_, _)))
+                && path.parent().and_then(|parent| state.first_marked(parent)).is_none()
         })
     };
     if let Some(answer) = ancestor_refusal(dir, ancestor(parent), ancestor(folder)) {

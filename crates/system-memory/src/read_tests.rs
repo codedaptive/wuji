@@ -5,6 +5,20 @@ use std::path::Path;
 use wuji_api::FileSystem;
 
 #[test]
+fn read_refuses_a_path_beneath_a_marked_folder() {
+    let m = Memory::new();
+    m.write_whole(Path::new("/m/f"), b"file").unwrap();
+    m.refuse_listing("/m");
+    let mut failed = Vec::new();
+    for path in ["/m/f", "/m/missing"] {
+        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            assert_eq!(m.read(Path::new(path)).map_err(|error| error.kind()), Err(PermissionDenied), "{path}");
+        })).is_err() { failed.push(path); }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}
+
+#[test]
 fn read_follows_chain() {
     let m = Memory::new();
     m.write_whole(Path::new("/dir/file"), b"ok").unwrap();

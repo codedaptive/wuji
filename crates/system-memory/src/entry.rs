@@ -9,7 +9,11 @@ pub(crate) fn entry(memory: &Memory, path: &Path) -> io::Result<Option<EntryFact
     if let Some(kind) = state.entry_failures.get(path) {
         return Err((*kind).into());
     }
-    let (kind, size, target) = match state.tree.get(&state.resolve(path, false)?) {
+    let resolved = state.resolve(path, false)?;
+    if let Some(parent) = resolved.parent() {
+        state.refuse_marked(parent)?;
+    }
+    let (kind, size, target) = match state.tree.get(&resolved) {
         None => return Ok(None),
         Some(Node::File(data, _, _)) => (FsEntryKind::File, data.len(), None),
         Some(Node::Folder(_)) => (FsEntryKind::Folder, 0, None),

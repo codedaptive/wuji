@@ -132,6 +132,40 @@ fn clone_tree_does_not_keep_a_target_under_a_mark() {
 }
 
 #[test]
+fn clone_tree_answers_absent_for_a_linked_ancestor_under_a_marked_parent() {
+    let m = Memory::new();
+    m.write_whole(Path::new("/target/out/app"), b"file").unwrap();
+    m.create_dir_all(Path::new("/p/locked")).unwrap();
+    m.make_link(Path::new("/target"), Path::new("/p/locked/build"));
+    m.create_dir_all(Path::new("/f")).unwrap();
+    m.refuse_listing("/p/locked");
+    let before = m.tree();
+    assert_eq!(
+        m.clone_tree(Path::new("/p"), Path::new("/f"), "locked/build/out"),
+        BuildDirClone::Absent { dir: "locked/build/out".into() }
+    );
+    assert_eq!(m.tree(), before);
+}
+
+#[test]
+fn clone_tree_names_a_marked_folder_root_past_a_link_beneath_it() {
+    let m = Memory::new();
+    m.write_whole(Path::new("/p/build/out/app"), b"file").unwrap();
+    m.create_dir_all(Path::new("/f")).unwrap();
+    m.make_link(Path::new("target"), Path::new("/f/build"));
+    m.refuse_listing("/f");
+    let before = m.tree();
+    assert_eq!(
+        m.clone_tree(Path::new("/p"), Path::new("/f"), "build/out"),
+        BuildDirClone::Refused {
+            dir: "build/out".into(),
+            why: "could not open /f: Permission denied (os error 13); nothing copied".into(),
+        }
+    );
+    assert_eq!(m.tree(), before);
+}
+
+#[test]
 fn clone_tree_copies_the_executable_mark() {
     let m = Memory::new();
     m.write_whole_executable(Path::new("/p/build/app"), b"file").unwrap();

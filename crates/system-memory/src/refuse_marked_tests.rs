@@ -4,12 +4,12 @@ use std::io::ErrorKind::PermissionDenied;
 use std::path::Path;
 
 #[test]
-fn refuse_marked_uses_nearest_existing_ancestor() {
+fn refuse_marked_refuses_beneath_any_marked_folder() {
     let mut failed = Vec::new();
     for (row, nodes, marks, dir, expected) in [
         ("marked folder itself", vec![("/a", Node::Folder(0))], vec!["/a"], "/a", Some(PermissionDenied)),
         ("missing dir under marked folder", vec![("/a", Node::Folder(0))], vec!["/a"], "/a/missing", Some(PermissionDenied)),
-        ("nearest folder unmarked", vec![("/a", Node::Folder(0)), ("/a/b", Node::Folder(0))], vec!["/a"], "/a/b/missing", None),
+        ("unmarked folder between it and the mark", vec![("/a", Node::Folder(0)), ("/a/b", Node::Folder(0))], vec!["/a"], "/a/b/missing", Some(PermissionDenied)),
         ("missing marked path", vec![("/a", Node::Folder(0))], vec!["/a/missing"], "/a/missing", None),
         ("marked file", vec![("/a", Node::File(vec![], 0, 0))], vec!["/a"], "/a", None),
     ] {
