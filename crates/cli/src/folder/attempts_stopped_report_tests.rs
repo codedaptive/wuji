@@ -1,7 +1,7 @@
 // codechi:test zut
 use std::path::Path;
 
-use wuji_types::{AttemptsStopped, FolderError, LockError};
+use wuji_types::{AttemptsStopped, FolderError, GitError, LockError, LockRecord, RecordError};
 
 use super::attempts_stopped_report;
 use verbs::report::{ExitCode, OutValue, Report};
@@ -10,6 +10,14 @@ use verbs::report::{ExitCode, OutValue, Report};
 fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports_lock_faults() {
     let bad_name = || FolderError::Lock(LockError::BadName("x/y".into()));
     let removed = |folder: &str| FolderError::RemovedMeanwhile { folder: folder.into() };
+    let io = || FolderError::Io {
+        path: "/work/tries/try-1".into(),
+        source: std::io::Error::other("checkout unavailable"),
+    };
+    let record = || FolderError::Record {
+        path: "/work/tries/try-2".into(),
+        error: RecordError { reason: "invalid record".into() },
+    };
     let one = "made 1 of 3 attempt folders under /work/tries before the stop; they stand";
     let two = "made 2 of 3 attempt folders under /work/tries before the stop; they stand";
     let three = "made 3 of 3 attempt folders under /work/tries before the stop; they stand";
@@ -106,6 +114,74 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
             vec![("made".into(), OutValue::Number(3))],
         ),
         (
+            "no refusal, held lock checkout",
+            AttemptsStopped {
+                refusal: None,
+                checkouts: vec![(1, FolderError::Lock(LockError::Held {
+                    path: "/work/folder.lock".into(),
+                    holder: LockRecord { start: None, pid: 17, host: "host".into(), key: "op1".into(), since: 42 },
+                    removed_guards: vec![],
+                }))],
+                made: 1,
+            },
+            vec![
+                one,
+                "the attempt folder /work/tries/try-1 was made, but its checkout failed: folders lock: /work/folder.lock is held by pid 17 on host host for op op1 since 42 (unix seconds); wait for it to finish",
+            ],
+            ExitCode::Busy, "busy", Some("pid 17 on host"), "repeat the same command later",
+            vec![("made".into(), OutValue::Number(1))],
+        ),
+        (
+            "no refusal, io checkout",
+            AttemptsStopped { refusal: None, checkouts: vec![(1, io())], made: 1 },
+            vec![one, "the attempt folder /work/tries/try-1 was made, but its checkout failed: /work/tries/try-1: checkout unavailable"],
+            ExitCode::Failure, "failed", None, "repeat the same command",
+            vec![("made".into(), OutValue::Number(1))],
+        ),
+        (
+            "no refusal, git checkout",
+            AttemptsStopped {
+                refusal: None,
+                checkouts: vec![(1, FolderError::Git(GitError {
+                    args: vec!["checkout".into()], code: Some(1), stderr: "checkout failed".into(),
+                }))],
+                made: 1,
+            },
+            vec![one, "the attempt folder /work/tries/try-1 was made, but its checkout failed: git checkout: exit code 1: checkout failed"],
+            ExitCode::Failure, "failed", None, "repeat the same command",
+            vec![("made".into(), OutValue::Number(1))],
+        ),
+        (
+            "no refusal, step refused checkout",
+            AttemptsStopped {
+                refusal: None,
+                checkouts: vec![(1, FolderError::StepRefused { why: "path in the way".into() })],
+                made: 1,
+            },
+            vec![one, "the attempt folder /work/tries/try-1 was made, but its checkout failed: refused by its step: path in the way"],
+            ExitCode::Failure, "failed", None, "move what the step names out of the way, then repeat the same command",
+            vec![("made".into(), OutValue::Number(1))],
+        ),
+        (
+            "no refusal, record checkout",
+            AttemptsStopped { refusal: None, checkouts: vec![(2, record())], made: 2 },
+            vec![two, "the attempt folder /work/tries/try-2 was made, but its checkout failed: /work/tries/try-2: the folder record is not one Wuji writes: invalid record"],
+            ExitCode::Refused, "refused", None,
+            "make the folder again at another path with ccwuji folder zone <zone> <path> --actor <name> or ccwuji folder request <zone> <request> <path> --paths <path>... --actor <name>",
+            vec![("made".into(), OutValue::Number(2))],
+        ),
+        (
+            "no refusal, io before record checkout",
+            AttemptsStopped { refusal: None, checkouts: vec![(1, io()), (2, record())], made: 2 },
+            vec![
+                two,
+                "the attempt folder /work/tries/try-1 was made, but its checkout failed: /work/tries/try-1: checkout unavailable",
+                "the attempt folder /work/tries/try-2 was made, but its checkout failed: /work/tries/try-2: the folder record is not one Wuji writes: invalid record",
+            ],
+            ExitCode::Failure, "failed", None, "repeat the same command",
+            vec![("made".into(), OutValue::Number(2))],
+        ),
+        (
             "no refusal, later checkout fault",
             AttemptsStopped {
                 refusal: None,
@@ -119,19 +195,21 @@ fn attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports
             ExitCode::Failure, "failed", None,"report this line", vec![("made".into(), OutValue::Number(3))],
         ),
     ];
+    let mut failures = Vec::new();
     for (name, stopped, lines, exit, outcome, owner, next, fields) in rows {
-        assert_eq!(
-            attempts_stopped_report(Path::new("/work/tries"), 3, &stopped),
-            Report {
-                verb: "folder".into(),
-                exit,
-                outcome: outcome.into(),
-                lines: lines.into_iter().map(str::to_string).collect(),
-                owner: owner.map(str::to_string),
-                next: next.into(),
-                fields,
-            },
-            "row {name}"
-        );
+        let actual = attempts_stopped_report(Path::new("/work/tries"), 3, &stopped);
+        let expected = Report {
+            verb: "folder".into(),
+            exit,
+            outcome: outcome.into(),
+            lines: lines.into_iter().map(str::to_string).collect(),
+            owner: owner.map(str::to_string),
+            next: next.into(),
+            fields,
+        };
+        if actual != expected {
+            failures.push(format!("row {name}: actual {actual:#?}, expected {expected:#?}"));
+        }
     }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
