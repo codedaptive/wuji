@@ -23,6 +23,20 @@ fn clone_tree_refusals() {
 }
 
 #[test]
+fn clone_tree_refuses_marked_source() {
+    let m = Memory::new();
+    m.write_whole(Path::new("/p/build/app"), b"file").unwrap();
+    m.create_dir_all(Path::new("/f")).unwrap();
+    m.refuse_listing("/p/build");
+    let before = m.tree();
+    let result = m.clone_tree(Path::new("/p"), Path::new("/f"), "build");
+    let BuildDirClone::Refused { dir, why } = result else { panic!("unexpected result: {result:?}") };
+    assert_eq!(dir, "build");
+    assert!(why.starts_with("clonefile refused:"), "{why}");
+    assert_eq!(m.tree(), before);
+}
+
+#[test]
 fn clone_tree_copies_the_executable_mark() {
     let m = Memory::new();
     m.write_whole_executable(Path::new("/p/build/app"), b"file").unwrap();

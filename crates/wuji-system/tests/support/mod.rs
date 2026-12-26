@@ -9,8 +9,6 @@ use wuji_system::System;
 pub struct Owner {
     pub root: PathBuf,
     pub system: System,
-    #[cfg(unix)]
-    unreadable: std::cell::RefCell<Vec<(PathBuf, fs::Permissions)>>,
     #[cfg(windows)]
     detached: std::cell::Cell<bool>,
 }
@@ -24,8 +22,6 @@ impl Owner {
         Self {
             root,
             system: System,
-            #[cfg(unix)]
-            unreadable: std::cell::RefCell::default(),
             #[cfg(windows)]
             detached: std::cell::Cell::new(false),
         }
@@ -35,9 +31,7 @@ impl Owner {
 impl Drop for Owner {
     fn drop(&mut self) {
         #[cfg(unix)]
-        for (path, permissions) in self.unreadable.get_mut().drain(..).rev() {
-            fs::set_permissions(path, permissions).unwrap();
-        }
+        restore_access(&self.root);
         #[cfg(windows)]
         if self.detached.get() {
             for _ in 0..100 {
@@ -47,7 +41,32 @@ impl Drop for Owner {
                 std::thread::sleep(Duration::from_millis(50));
             }
         }
-        fs::remove_dir_all(&self.root).unwrap();
+        let removed = fs::remove_dir_all(&self.root);
+        if !std::thread::panicking() {
+            removed.unwrap();
+        }
+    }
+}
+
+#[cfg(unix)]
+fn restore_access(dir: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if !entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            continue;
+        }
+        let path = entry.path();
+        if let Ok(metadata) = fs::symlink_metadata(&path) {
+            let mode = metadata.permissions().mode();
+            if mode & 0o700 != 0o700 {
+                let _ = fs::set_permissions(&path, fs::Permissions::from_mode(mode | 0o700));
+            }
+        }
+        restore_access(&path);
     }
 }
 
@@ -94,7 +113,6 @@ impl FileSystemOwner for Owner {
             fs::set_permissions(path, permissions).unwrap();
             return false;
         }
-        self.unreadable.borrow_mut().push((path.to_owned(), permissions));
         true
     }
 

@@ -5,6 +5,16 @@ use std::io::ErrorKind;
 use std::path::Path;
 use wuji_api::FileSystem;
 
+#[test]
+fn write_link_refuses_child_of_marked_folder() {
+    let m = Memory::new();
+    m.create_dir_all(Path::new("/marked")).unwrap();
+    m.refuse_listing("/marked");
+    let before = m.tree();
+    assert_eq!(m.write_link(Path::new("/marked/link"), b"target").unwrap_err().kind(), ErrorKind::PermissionDenied);
+    assert_eq!(m.tree(), before);
+}
+
 type Setup = fn(&Memory, &Path);
 
 #[cfg(unix)]
