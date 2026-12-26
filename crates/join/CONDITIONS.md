@@ -723,6 +723,10 @@
 - Treat malformed store data as unknown — tests/resolution/remembered.rs::malformed_store_is_unknown
 - Propagate native replay command failures — src/replay_settling_tests.rs::native_replay_failure_is_propagated
 - Ignore a remembered fill for a non-UTF-8 path — src/fill_remembered_tests.rs::a_path_that_is_not_unicode_is_kept_and_never_filled
+- Fill a remembered resolution for a plain file — src/fill_remembered_tests.rs::fill_remembered_kind_rows["plain file"]
+- Fill a remembered resolution for an executable file — src/fill_remembered_tests.rs::fill_remembered_kind_rows["executable file"]
+- Keep a remembered link conflicted and never fill it — src/fill_remembered_tests.rs::fill_remembered_kind_rows["link"]
+- Keep a remembered nested repository conflicted and never fill it — src/fill_remembered_tests.rs::fill_remembered_kind_rows["nested repository"]
 - Propagate failure to build a tree containing remembered blobs — src/replay_settling_tests.rs::remembered_blob_tree_failure_is_propagated
 - Propagate a failed lookup when building the resolution key — src/resolution/resolution_key_at_tests.rs::keys_the_three_blobs_or_stops_at_the_first_side_without_one["lookup fails"]
 
@@ -1369,6 +1373,5 @@ These rows name tests of restore_join_state and of the helpers it calls; none ru
 
 - cut_partner_side: Accept a reachable full 64-hex commit pin (owner gitio: git-memory makes only 40-hex ids)
 - replay_mapped_by_id_settling: Propagate a failed tip lookup as Git rather than TipMissing (unnamed error path)
-- replay_settling: Do not fill a conflicted entry other than a plain or executable file (unnamed guard)
 - replay_settling: Skip unavailable native replay and use the fallback tip (owner: the program's end-to-end tests, SPEC-join Wave 3)
 - write_conflicted_files: Reject a non-blob commit error naming a different path (owner gitio: git-memory NotABlob naming another path)
