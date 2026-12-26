@@ -73,6 +73,8 @@ mod land_error_display_tests;
 #[cfg(test)]
 mod land_error_source_tests;
 #[cfg(test)]
+mod landing_name_tests;
+#[cfg(test)]
 mod landing_state_error_display_tests;
 #[cfg(test)]
 mod landing_state_error_source_tests;
