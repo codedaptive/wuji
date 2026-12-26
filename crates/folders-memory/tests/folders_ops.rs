@@ -3,7 +3,7 @@ use folders_memory::FoldersMemory;
 use folders_memory::FoldersMemoryAnswer as Answer;
 use std::path::{Path, PathBuf};
 use wuji_api::contract::{FolderRecordsOwner, FoldersOwner, RecordSeed, SeededRecords};
-use wuji_types::{CheckoutRecord, FolderError, FolderKind, FolderRecord, Oid, RecordError, RecordedBase};
+use wuji_types::{CheckoutRecord, FolderError, FolderKind, FolderRecord, Oid, PlanError, RecordError, RecordedBase};
 
 struct Owner;
 
@@ -43,6 +43,15 @@ fn not_a_folder(folder: &Path, reason: &str) -> FolderError {
     FolderError::NotAFolder { path: folder.into(), reason: reason.into() }
 }
 
+fn refused_partner(r: &FolderRecord, reason: &str) -> Vec<Answer> {
+    let unchanged = RecordedBase { base: r.base.clone(), partners: vec![] };
+    vec![
+        Answer::ReadRecordedBase(Ok(Some(unchanged.clone()))),
+        Answer::ReadRecordedBase(Ok(Some(unchanged))),
+        Answer::RewriteRequestBase(Err(FolderError::Plan(PlanError { reason: reason.into() }))),
+    ]
+}
+
 fn answers(seed: &RecordSeed, folder: &Path, git_dir: &Path) -> Vec<Answer> {
     match seed {
         RecordSeed::Missing => vec![
@@ -59,6 +68,12 @@ fn answers(seed: &RecordSeed, folder: &Path, git_dir: &Path) -> Vec<Answer> {
                 error: RecordError { reason: "missing key \"request\"".into() },
             })),
         ],
+        RecordSeed::Folder(r) if r.request.as_deref() == Some("bad-zone") => {
+            refused_partner(r, "zone name \".z\" starts with '.' or '-'")
+        }
+        RecordSeed::Folder(r) if r.request.as_deref() == Some("bad-request") => {
+            refused_partner(r, "request name \"a..b\" holds \"..\"")
+        }
         RecordSeed::Folder(r) => vec![
             Answer::ReadRecordedBase(Ok(Some(RecordedBase { base: r.base.clone(), partners: vec![] }))),
             Answer::ReadRecordedBase(Ok(Some(RecordedBase {

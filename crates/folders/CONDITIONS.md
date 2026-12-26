@@ -419,6 +419,7 @@
 - A worktree without a record returns NotAFolder — tests/folders/record_reads.rs::rewrite_request_base_refuses_an_attempt_and_a_worktree_without_a_record
 - Refuse a checkout as CheckoutFolder naming its path, with nothing changed — tests/folders/checkout_refusals.rs::zone_request_and_attempt_functions_refuse_a_checkout_by_its_kind_and_change_nothing["rewrite_request_base"]
 - Pass the shared contract cases against Folders: rewrite a request record's base and read it back; refuse a zone record with ZoneFolder, an attempt record with AttemptFolder, a checkout record with CheckoutFolder and a missing record with NotAFolder, leaving the record as it was — tests/folders/folders_ops.rs::folders_ops::folder_records::rewrite_request_base_rewrites_a_request_record_only
+- Refuse a bad partner zone or request name with Plan before any record read, even on an attempt record, leaving the record as it was — tests/folders/folders_ops.rs::folders_ops::folder_records::rewrite_request_base_refuses_a_bad_partner_first
 
 ## set_zone_merge
 
