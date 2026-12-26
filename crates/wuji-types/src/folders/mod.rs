@@ -3,6 +3,7 @@ mod below_floor;
 mod below_floor_display;
 mod check_name;
 mod check_need_paths;
+mod check_partner;
 mod checkout_record;
 mod cone_set;
 mod content_on;
@@ -59,6 +60,7 @@ pub use attempts::*;
 pub use below_floor::BelowFloor;
 pub use check_name::check_name;
 pub use check_need_paths::check_need_paths;
+pub use check_partner::check_partner;
 pub use checkout_record::CheckoutRecord;
 pub use cone_set::ConeSet;
 pub use content_on::ContentOn;
@@ -116,6 +118,8 @@ mod below_floor_display_tests;
 mod check_name_tests;
 #[cfg(test)]
 mod check_need_paths_tests;
+#[cfg(test)]
+mod check_partner_tests;
 #[cfg(test)]
 mod checkout_record_tests;
 #[cfg(test)]

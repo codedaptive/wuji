@@ -2,10 +2,8 @@ use super::{guards::Guards, is_folder::is_folder};
 use std::path::Path;
 use wuji_types::{
     ancestor_refusal, build_dir_outcome, clone_folder_not_opened, clone_holder_not_made, clonefile_refused,
-    BuildDirClone,
+    BuildDirClone, DENIED,
 };
-
-const DENIED: &str = "Permission denied (os error 13)";
 
 impl Guards<'_> {
     pub(super) fn copy_tree(&mut self, parent: &Path, folder: &Path, dir: &str) -> BuildDirClone {

@@ -717,6 +717,10 @@
 - Refuse the build directory and name the folder's symlink — src/system/ancestor_refusal_tests.rs::ancestor_refusal_names_the_symlinked_ancestor [the folder's ancestor is a symlink]
 - Name the parent's symlink in the refusal when both sides have one — src/system/ancestor_refusal_tests.rs::ancestor_refusal_names_the_symlinked_ancestor [both sides: the parent's is named]
 
+## DENIED
+
+- Hold the io error text for EACCES on macOS and Linux, Permission denied (os error 13) — src/system/denied_tests.rs::denied_is_the_permission_denied_text
+
 ## clonefile_refused
 
 - Put `clonefile refused: ` before a text reason, unchanged — src/system/clonefile_refused_tests.rs::clonefile_refused_names_why [a text why]
@@ -1313,6 +1317,14 @@
 
 - Place try-<k> inside the supplied directory — src/folders/attempts/attempt_path_tests.rs::puts_attempt_k_at_try_k
 - Keep a relative directory relative — src/folders/attempts/attempt_path_tests.rs::keeps_a_relative_directory_relative
+
+## check_partner
+
+- Accept a zone partner with a good zone name — src/folders/check_partner_tests.rs::check_partner_cases ["web" None]
+- Accept a request partner with good zone and request names — src/folders/check_partner_tests.rs::check_partner_cases ["web" Some("fix-1")]
+- Refuse a zone partner with a bad zone name, giving zone_branch's reason — src/folders/check_partner_tests.rs::check_partner_cases [".z" None]
+- Refuse a request partner with a bad zone name, giving zone_branch's reason — src/folders/check_partner_tests.rs::check_partner_cases [".z" Some("fix-1")]
+- Refuse a bad request name, giving request_branch's reason — src/folders/check_partner_tests.rs::check_partner_cases ["web" Some("a..b")]
 
 ## request_branch
 

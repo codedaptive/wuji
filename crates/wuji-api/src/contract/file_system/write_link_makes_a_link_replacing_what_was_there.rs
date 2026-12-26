@@ -30,7 +30,9 @@ pub fn write_link_makes_a_link_replacing_what_was_there<O: FileSystemOwner>(make
         let link = folder.join("link");
         setup(&owner, &link);
         let before = fs.entry(&link).unwrap();
-        assert_eq!(fs.write_link(&link, target).map_err(|error| error.kind()), expected, "{name}");
+        let result = fs.write_link(&link, target);
+        let raw = result.as_ref().err().and_then(std::io::Error::raw_os_error);
+        assert_eq!(result.map_err(|error| error.kind()), expected, "{name}: raw os error {raw:?}");
         if let Err(kind) = expected {
             let facts = fs.entry(&link).unwrap().unwrap();
             assert_eq!(Some(&facts), before.as_ref(), "{name}");

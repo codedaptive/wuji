@@ -688,6 +688,7 @@
 
 - Make a folder at the given path — wuji-api contract::file_system::entry_tells_a_file_a_folder_and_a_link_apart
 - Refuse a new folder inside a folder whose listing is refused with PermissionDenied — wuji-api contract::file_system::making_inside_an_unreadable_folder_is_refused
+- Refuse a new folder made through a link into a folder whose listing is refused with PermissionDenied, leaving the link — wuji-api contract::file_system::create_dir_all_through_a_link_into_an_unreadable_folder_is_refused
 
 ## FileSystem::list
 
@@ -717,6 +718,7 @@
 - Answer Absent naming a build dir missing from the parent — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
 - Answer Refused naming the build dir when the parent's build dir is a folder whose listing is refused, leaving nothing in the target — wuji-api contract::file_system::clone_tree_of_an_unreadable_source_is_refused
 - Answer Absent naming the build dir when a folder above the parent's build dir has its listing refused, leaving nothing in the target — wuji-api contract::file_system::clone_tree_of_a_source_under_an_unreadable_parent_is_absent
+- Answer Refused, never Kept, when the target's folder root, holder or an ancestor of the holder has its listing refused, even with the target already there: could not open <folder> for the folder root, clonefile refused for the holder, could not make <holder> for an ancestor, each with the denial text — wuji-api contract::file_system::clone_tree_into_a_marked_destination_is_refused_never_kept
 
 ## FileSystem::measure_tree
 

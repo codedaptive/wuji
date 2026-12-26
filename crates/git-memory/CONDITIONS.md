@@ -768,6 +768,8 @@
 
 - Clone every build dir, so the clone case expects Shared or Copied — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
 - Refuse a build dir whose source folder is unreadable, or keep one already in the target; answer Absent and copy nothing when a folder above the source is unreadable, and when the only link among the build dir's ancestors lies beneath an unreadable folder; refuse a clone into a target whose folder root, holder or an ancestor of the holder is unreadable, naming it as the real owner does, and never answer Kept for a target inside an unreadable holder — src/test_files/copy_tree_tests.rs::copy_tree
+- When folders at two levels above the target are unreadable, name the outermost, as the real owner does — src/test_files/copy_tree_tests.rs::copy_tree
+- Refuse a clone into a target whose folder root, holder or holder ancestor is unreadable with the real owner's text, never Kept when the target is already there — wuji-api contract::file_system::clone_tree_into_a_marked_destination_is_refused_never_kept
 - Set a file's time, through a link to its target, and never let a later write stamp older, and panic when the path does not resolve: beneath an unreadable folder, through a file, or through a link loop — src/test_files/set_mtime_tests.rs::set_mtime
 - Stamp a link when it is made — src/test_files/make_link_tests.rs::make_link
 - Count a link's own time toward newest — src/test_files/tree_size_tests.rs::tree_size
@@ -834,6 +836,7 @@
 
 - Resolve the path through links first, refusing a path beneath an unreadable folder, directly or through a link, with PermissionDenied, making nothing, and succeed on the unreadable folder itself — src/test_files/create_dir_all_tests.rs::create_dir_all
 - Make every missing folder on an ordinary path, and at a link's target rather than at the link — src/test_files/create_dir_all_tests.rs::create_dir_all
+- Refuse a new folder made through a link into an unreadable folder with PermissionDenied, leaving the link — wuji-api contract::file_system::create_dir_all_through_a_link_into_an_unreadable_folder_is_refused
 
 ## TestFiles::write_new
 

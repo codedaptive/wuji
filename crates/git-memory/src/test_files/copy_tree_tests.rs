@@ -2,6 +2,7 @@
 use super::TestFiles;
 use std::path::Path;
 use wuji_types::BuildDirClone::{Absent, Copied, Kept, Refused};
+use wuji_types::DENIED;
 
 #[test]
 fn copy_tree() {
@@ -47,33 +48,37 @@ fn copy_tree() {
     let result = g.copy_tree(Path::new("src"), Path::new("dst"), "locked/build/out");
     assert_eq!(result, Absent { dir: "locked/build/out".into() }, "linked ancestor beneath the mark");
     assert!(!g.files.keys().chain(g.dirs.iter()).any(|path| path.starts_with("dst")), "linked ancestor beneath the mark");
-    for (row, mark, dirs, dir, why) in [
-        ("marked source", "src/build", vec!["dst"], "build", "clonefile refused: Permission denied (os error 13)"),
+    for (row, marks, dirs, dir, why) in [
+        ("marked source", vec!["src/build"], vec!["dst"], "build", format!("clonefile refused: {DENIED}")),
         (
-            "marked folder root", "dst", vec!["dst"], "build",
-            "could not open dst: Permission denied (os error 13); nothing copied",
+            "marked folder root", vec!["dst"], vec!["dst"], "build",
+            format!("could not open dst: {DENIED}; nothing copied"),
         ),
         (
-            "marked holder", "dst/a", vec!["dst", "dst/a"], "a/build",
-            "clonefile refused: Permission denied (os error 13)",
+            "marked holder", vec!["dst/a"], vec!["dst", "dst/a"], "a/build",
+            format!("clonefile refused: {DENIED}"),
         ),
         (
-            "marked ancestor of the holder", "dst/a", vec!["dst", "dst/a", "dst/a/b"], "a/b/build",
-            "could not make dst/a/b: Permission denied (os error 13); nothing copied",
+            "marked ancestor of the holder", vec!["dst/a"], vec!["dst", "dst/a", "dst/a/b"], "a/b/build",
+            format!("could not make dst/a/b: {DENIED}; nothing copied"),
         ),
         (
-            "existing target in a marked holder", "dst/a", vec!["dst", "dst/a", "dst/a/build"], "a/build",
-            "clonefile refused: Permission denied (os error 13)",
+            "existing target in a marked holder", vec!["dst/a"], vec!["dst", "dst/a", "dst/a/build"], "a/build",
+            format!("clonefile refused: {DENIED}"),
+        ),
+        (
+            "nested marks: the outermost decides", vec!["dst", "dst/holder"], vec!["dst", "dst/holder"], "holder/x",
+            format!("could not open dst: {DENIED}; nothing copied"),
         ),
     ] {
         let files = TestFiles::default();
         let mut g = files.lock();
         g.dirs.extend(dirs.into_iter().map(Into::into));
         g.files.insert(Path::new("src").join(dir).join("file"), vec![7]);
-        g.unreadable.insert(mark.into());
+        g.unreadable.extend(marks.into_iter().map(Into::into));
         let before = (g.files.clone(), g.dirs.clone());
         let result = g.copy_tree(Path::new("src"), Path::new("dst"), dir);
-        assert_eq!(result, Refused { dir: dir.into(), why: why.into() }, "{row}");
+        assert_eq!(result, Refused { dir: dir.into(), why }, "{row}");
         assert_eq!((g.files.clone(), g.dirs.clone()), before, "{row}: nothing copied");
     }
 }

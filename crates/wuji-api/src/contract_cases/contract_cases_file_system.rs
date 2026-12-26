@@ -33,6 +33,8 @@ macro_rules! contract_cases_file_system {
             rename_out_of_an_unreadable_folder_is_refused,
             clone_tree_of_an_unreadable_source_is_refused,
             clone_tree_of_a_source_under_an_unreadable_parent_is_absent,
+            clone_tree_into_a_marked_destination_is_refused_never_kept,
+            create_dir_all_through_a_link_into_an_unreadable_folder_is_refused,
         );
     };
 }
