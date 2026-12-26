@@ -13,7 +13,7 @@ pub const AGENT_GROUP: HelpGroup = HelpGroup {
         HelpEntry {
             name: "save-push",
             term: "save-push [\"<sentence>\"]",
-            line: "push your request's branch to the checkpoint remote and check it is there; with a sentence, save first",
+            line: "push your branch to the checkpoint remote and check it is there; with a sentence, save first",
         },
         HelpEntry { name: "join", term: "join", line: "join your request to its zone; rebased if the zone moved" },
         HelpEntry {

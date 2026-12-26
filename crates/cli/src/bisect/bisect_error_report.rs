@@ -1,5 +1,3 @@
-//! land's bisect refusals and failures in the cli's own words.
-
 use wuji_types::{BisectError, CulpritError};
 
 use crate::landing::landing_refusal;
@@ -7,9 +5,6 @@ use verbs::report::{failure_report, Report};
 
 const VERB: &str = "bisect";
 
-/// Each BisectError arm as a refusal (exit 3) naming the commits or ref involved and a next step, or, for git and
-/// unreadable squash trailers, a failure (exit 5). No error text of gitio, oplog or the probe's spawn is printed:
-/// ProbeCouldNotRun's `error` is an OS message, so only its commit is named.
 pub fn bisect_error_report(error: &BisectError) -> Report {
     match error {
         BisectError::OriginMissing { refname } => landing_refusal(
@@ -44,10 +39,10 @@ pub fn bisect_error_report(error: &BisectError) -> Report {
         BisectError::ProbeCouldNotRun { commit, error: _ } => landing_refusal(
             VERB,
             vec![format!(
-                "the test command could not be run at {commit}, so its verdict there is unknown and the search stopped"
+                "the given command could not be run at {commit}, so its verdict there is unknown and the search stopped"
             )],
-            "the test command",
-            "check that the test command's program exists and can be run, then repeat the same command".to_string(),
+            "the given command",
+            "check that the given command's program exists and can be run, then repeat the same command".to_string(),
         ),
         BisectError::Git(_) => failure_report(VERB, "git failed while reading origin's line or probing a commit"),
         BisectError::Culprit(CulpritError::NotALanding { commit, parents }) => landing_refusal(

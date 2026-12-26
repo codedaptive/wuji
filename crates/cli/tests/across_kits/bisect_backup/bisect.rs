@@ -118,9 +118,9 @@ fn a_command_that_cannot_start_stops_at_the_failed_commit_and_leaves_no_probe_or
     let s = Harness::new(); let (_, failed) = s.failing_landing(false); let missing = s.f.root.join("no-such-program");
     assert!(!missing.exists());
     let r = run(&s, &mut s.bisect_command(&s.f.base, &failed, "60", &missing, &[]), 3, "refused");
-    assert_eq!(r.strings("lines"), &[format!("the test command could not be run at {failed}, so its verdict there is unknown and the search stopped")]);
-    assert_eq!(r.text("owner"), "the test command");
-    assert_eq!(r.text("next"), "check that the test command's program exists and can be run, then repeat the same command");
+    assert_eq!(r.strings("lines"), &[format!("the given command could not be run at {failed}, so its verdict there is unknown and the search stopped")]);
+    assert_eq!(r.text("owner"), "the given command");
+    assert_eq!(r.text("next"), "check that the given command's program exists and can be run, then repeat the same command");
 }
 
 // An exec bit: the probe is a script run directly as a program.
