@@ -21,6 +21,7 @@ mod folders_ops;
 mod land_ops;
 mod read_ref_value;
 mod check_restore_ref_names;
+mod list_old_refs;
 
 pub use log_ops::LogOps;
 pub use file_system::FileSystem;
@@ -31,6 +32,7 @@ pub use folders_ops::FoldersOps;
 pub use land_ops::LandOps;
 pub use read_ref_value::read_ref_value;
 pub use check_restore_ref_names::check_restore_ref_names;
+pub use list_old_refs::list_old_refs;
 
 pub use clock::Clock;
 pub use entropy::Entropy;
@@ -59,3 +61,5 @@ mod refs_stand_in_tests;
 mod read_ref_value_tests;
 #[cfg(test)]
 mod check_restore_ref_names_tests;
+#[cfg(test)]
+mod list_old_refs_tests;
