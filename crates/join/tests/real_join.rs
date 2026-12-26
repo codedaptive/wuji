@@ -20,6 +20,7 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let files = Arc::new(Memory::new());
+        files.create_dir_all(top()).unwrap();
         Self { git: GitMemory::new(top()).with_files(files.clone()), files }
     }
 
