@@ -11,6 +11,8 @@ wuji-types = { path = "../wuji-types" }
 
 [dev-dependencies]
 git-memory = { path = "../git-memory" }
+gitio = { path = "../gitio" }
 oplog-memory = { path = "../oplog-memory" }
 system-memory = { path = "../system-memory" }
 wuji-api = { path = "../wuji-api", features = ["contract"] }
+wuji-system = { path = "../wuji-system" }

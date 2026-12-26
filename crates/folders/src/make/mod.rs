@@ -40,6 +40,7 @@ mod record_new_checkout;
 mod record_new_folder;
 mod refill_cone;
 mod refill_folder;
+mod partly_removed;
 mod remove_locked_worktree;
 mod repeat;
 mod repeat_decision;
@@ -66,6 +67,8 @@ mod zone_start_for;
 
 #[cfg(test)]
 mod other_base_refusal_tests;
+#[cfg(test)]
+mod partly_removed_tests;
 #[cfg(test)]
 mod branch_holder_tests;
 #[cfg(test)]
@@ -129,6 +132,7 @@ pub use read_zone_merge::read_zone_merge;
 pub(crate) use failed_op_refusal::failed_op_refusal;
 pub(crate) use record_new_folder::record_new_folder;
 pub(crate) use refill_cone::refill_cone;
+pub(crate) use partly_removed::partly_removed;
 pub(crate) use remove_locked_worktree::remove_locked_worktree;
 pub(crate) use repeat::Repeat;
 pub(crate) use repeat_decision::repeat_decision;

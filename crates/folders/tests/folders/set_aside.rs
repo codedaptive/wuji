@@ -33,6 +33,7 @@ fn sweep(m: &Removal) -> SetAsideSwept {
 }
 
 fn assert_git_refusal_leaves_the_folder_in_place(m: &Removal) {
+    m.f.files.write_whole(&m.git_dir.join("gitdir"), b"worktree/.git\n").unwrap();
     let refusal = GitError::refusal(vec![], "the worktree cannot be removed");
     m.f.git.fail_once("worktree_remove", refusal.clone());
     let before_worktrees = worktrees(m.f.git);
@@ -121,6 +122,7 @@ fn git_refusal_after_the_rename_puts_the_folder_back_with_nothing_set_aside() {
 #[test]
 fn failed_put_back_names_the_set_aside_folder_and_keeps_it() {
     let m = Removal::new();
+    m.f.files.write_whole(&m.git_dir.join("gitdir"), b"worktree/.git\n").unwrap();
     m.f.files.fail_once_after(Method::Rename, 1, ErrorKind::PermissionDenied.into());
     m.f.git.fail_once("worktree_remove", GitError::refusal(vec![], "the worktree cannot be removed"));
     let error = remove_set_aside(&m).unwrap_err();
@@ -133,6 +135,34 @@ fn failed_put_back_names_the_set_aside_folder_and_keeps_it() {
     assert!(is_folder(&m.f, &paths[0]));
     assert!(worktrees(m.f.git).iter().any(|(path, _)| *path == m.folder));
     assert_eq!(m.f.files.read(&m.git_dir.join("locked")).unwrap().unwrap(), b"ccwuji folder\n");
+}
+
+#[test]
+fn partly_removed_after_rename_reports_where_the_folder_remains() {
+    for fail_put_back in [false, true] {
+        let m = Removal::new();
+        m.snapshot();
+        let before_refs = refs(m.f.git);
+        if fail_put_back {
+            m.f.files.fail_once_after(Method::Rename, 1, ErrorKind::PermissionDenied.into());
+        }
+        m.f.git.fail_once("worktree_remove", GitError::refusal(vec![], "the worktree cannot be removed"));
+        let error = remove_set_aside(&m).unwrap_err();
+        let paths = siblings(&m.f, &m.folder);
+        let expected_path = if fail_put_back {
+            assert_eq!(paths.len(), 1);
+            paths[0].clone()
+        } else {
+            assert!(paths.is_empty());
+            m.folder.clone()
+        };
+        let FolderError::PartlyRemoved { path, left } = error else { panic!("expected PartlyRemoved: {error:?}") };
+        assert_eq!(path, expected_path, "fail_put_back={fail_put_back}");
+        assert_eq!(left, ["Cargo.toml", "README", "kit"].map(PathBuf::from), "fail_put_back={fail_put_back}");
+        assert!(set_aside_files(&m.f).is_empty());
+        assert!(m.f.files.read(&m.git_dir.join("locked")).unwrap().is_none());
+        assert_eq!(refs(m.f.git), before_refs);
+    }
 }
 
 #[test]
