@@ -1,7 +1,7 @@
 use crate::store::Store;
 use std::path::{Path, PathBuf};
 use wuji_api::FileSystem;
-use wuji_types::{FsEntryKind, GitError};
+use wuji_types::{FsEntryKind, GitError, NOT_A_REPOSITORY_STDERR};
 
 impl Store {
     pub(crate) fn git_dir(
@@ -22,7 +22,7 @@ impl Store {
             return Err(GitError {
                 args: vec!["-C".into(), folder.to_string_lossy().into_owned()],
                 code: Some(128),
-                stderr: "fatal: not a git repository".into(),
+                stderr: NOT_A_REPOSITORY_STDERR.into(),
             });
         }
         Err(GitError::no_folder(folder))

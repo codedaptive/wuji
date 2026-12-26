@@ -1,5 +1,5 @@
 use ccvcslib::VcsError;
-use wuji_types::{GitError, UNAVAILABLE_REASON_PREFIX, UNAVAILABLE_STDERR};
+use wuji_types::{GitError, NOT_A_REPOSITORY_STDERR, UNAVAILABLE_REASON_PREFIX, UNAVAILABLE_STDERR};
 
 pub(crate) fn git_error_from_vcs_error(error: VcsError) -> GitError {
     match error {
@@ -13,7 +13,7 @@ pub(crate) fn git_error_from_vcs_error(error: VcsError) -> GitError {
         VcsError::NotAWorkingCopy => GitError {
             args: Vec::new(),
             code: Some(128),
-            stderr: "fatal: not a git repository".to_string(),
+            stderr: NOT_A_REPOSITORY_STDERR.to_string(),
         },
         VcsError::Unavailable | VcsError::Stopped { .. } => GitError::refusal(Vec::new(), UNAVAILABLE_STDERR),
     }
