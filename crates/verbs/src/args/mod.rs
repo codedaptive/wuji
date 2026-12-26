@@ -4,6 +4,7 @@ mod back_out_spec;
 mod backup_spec;
 mod bisect_spec;
 mod commit_files_spec;
+mod dash_led;
 mod disk_spec;
 mod evidence_spec;
 mod find_verb;
@@ -35,6 +36,8 @@ mod withdraw_spec;
 mod zone_spec;
 
 #[cfg(test)]
+mod dash_led_tests;
+#[cfg(test)]
 mod find_verb_tests;
 #[cfg(test)]
 mod own_usage_report_tests;
@@ -53,6 +56,7 @@ pub use back_out_spec::BACK_OUT_SPEC;
 pub use backup_spec::BACKUP_SPEC;
 pub use bisect_spec::BISECT_SPEC;
 pub use commit_files_spec::COMMIT_FILES_SPEC;
+pub use dash_led::dash_led;
 pub use disk_spec::DISK_SPEC;
 pub use evidence_spec::EVIDENCE_SPEC;
 pub use find_verb::find_verb;

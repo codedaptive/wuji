@@ -4,6 +4,7 @@ use super::{
     decode_evidence, decode_formatter, decode_zones, take_members, take_name, take_name_optional, take_number,
     take_strings, Config, ConfigError,
 };
+use crate::args::dash_led;
 
 const KEYS: [&str; 16] = [
     "origin_branch",
@@ -60,7 +61,7 @@ fn config(text: &str) -> Result<Config, String> {
         checkpoint_remote: match checkpoint_remote {
             None => None,
             slot => match take_name(slot, "checkpoint_remote")? {
-                name if name.starts_with('-') => {
+                name if dash_led(&name) => {
                     return Err(format!("checkpoint_remote {name:?} starts with -; it must name a remote"))
                 }
                 name => Some(name),

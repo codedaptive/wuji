@@ -4,7 +4,10 @@ use wuji_api::FileSystem;
 
 use crate::report::Report;
 
-use super::{add_merge_pairs, config_path, config_refusal, missing_config_report, read_config, Config, ConfigError};
+use super::{
+    add_merge_pairs, config_path, config_refusal, missing_config_report, read_config, toml_refusal_text, Config,
+    ConfigError,
+};
 
 pub fn load_config(
     fs: &dyn FileSystem,
@@ -19,7 +22,7 @@ pub fn load_config(
         .or(defaults)
         .ok_or_else(|| missing_config_report(verb, &config_path(common)))?;
     add_merge_pairs(&mut config, toml_pairs).map_err(|reason| {
-        let error = ConfigError { reason: format!("{}: {reason}", toml_path.display()) };
+        let error = ConfigError { reason: toml_refusal_text(toml_path, &reason) };
         config_refusal(verb, &error, toml_path)
     })?;
     Ok(config)
