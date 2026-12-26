@@ -28,6 +28,12 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
   - `GitError`, with display, is_killed_by_signal, is_unavailable, is_identity_unknown (ADR 0108), is_unreachable
     and is_pre_push_refusal (ADR 0128, SPEC-gitio "Reading a remote's failure"), refusal and signing_failed. is_identity_unknown is true when git's stderr holds any of `Author identity unknown`,
     `Committer identity unknown`, `unable to auto-detect email address` or `empty ident name`;
+  - the stderr texts a GitError is made with and read by, one copy each so maker and reader cannot drift (house
+    rule 1): `UNAVAILABLE_STDERR` (`git could not be run`, with `UNAVAILABLE_REASON_PREFIX`), which gitio gives for
+    a git that could not be run or was stopped and is_unavailable reads; and `NOT_A_REPOSITORY_STDERR`
+    (`fatal: not a git repository`, code 128), which gitio gives for ccvcslib's NotAWorkingCopy and reads in its
+    gone-folder check (with no args, answered as no_folder when the folder does not stand), and git-memory gives outside every worktree (git_dir and toplevel; "git-memory" below)
+    (Orc #28464);
   - `ConfigSetting {value, scope, origin}` (ADR 0108): a config key's value as git uses it, the ConfigScope it came
     from and the file that set it. `HooksPathSetting` is a type alias of ConfigSetting; the alias goes in the
     set that removes the re-exports ("The re-export", below);
@@ -99,8 +105,10 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     exactly when `refname` starts with `refs/`, as written: no trimming, and no case folding, so `Refs/x` and
     ` refs/x` are refused. `NotFullRefName` is a unit struct (Debug, Clone, Copy, PartialEq, Eq, std Error) whose
     text is `not a full ref name`. check_ref_moves calls it after its empty and NUL checks, and its text is
-    BadMove's reason. gitio calls it for its own full-name checks (WO-gitio-ff-mmvl-refs), so the rule has one home
-    (house rule 1).
+    BadMove's reason. git-memory calls it for its own full-name checks (WO-gitio-ff-mmvl-refs): its ref reads
+    (read_ref, and rev_parse for a name under `refs/`) and disk_usage_only, refusing with GitError::refusal and the
+    text `not a full ref name: <name>` (disk_usage_only quotes the name), so the rule has one home (house rule 1). Both are exported at the crate root
+    (Orc #28467).
   - **The emptied-commit rule (ADR 0129).** Every commit-by-commit replay drops a commit that a replay empties,
     and keeps one that was already empty at its source. join's private dropped_as_emptied and git-memory's replay
     each hold a copy of that rule today. It moves to wuji-types as `dropped_as_emptied<E>(merged_tree: &Oid,
