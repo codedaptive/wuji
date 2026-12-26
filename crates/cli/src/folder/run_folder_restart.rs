@@ -13,7 +13,8 @@ use verbs::zone_pause::refuse_if_paused;
 use wuji_types::{FolderError, LockName, RestartZone, Restarted};
 
 use super::resolve_start::resolve_start;
-use super::{folder_error_report, own_folder_gone};
+use super::own_folder_gone;
+use verbs::folder::folder_error_report;
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;

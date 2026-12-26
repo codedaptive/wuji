@@ -33,7 +33,7 @@ pub(super) fn folder_step<L: LogOps>(
             match op_base(target) {
                 Ok(Some((before, _))) => {
                     let line = rewritten_base_line(folder, &before.base);
-                    if rewrite_record_to(run, VERB, Ok(Some(before)), None, None)? {
+                    if rewrite_record_to(run, &System, VERB, Ok(Some(before)), &earlier, None)? {
                         earlier.push(line);
                     }
                 }

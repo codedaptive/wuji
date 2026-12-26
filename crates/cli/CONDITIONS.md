@@ -155,7 +155,10 @@
 
 ## a folder that is not there
 
-- The shared base read answers Gone on a failed read when the folder is absent — ../verbs/src/request_base/read_base_of_tests.rs::read_base_of_answers_gone_only_when_the_folder_does_not_stand[checkout error absent,checkout missing absent,folder error absent]
+- The shared base read answers Gone on a failed read when the folder is absent — ../verbs/src/request_base/read_request_base_tests.rs::read_request_base_distinguishes_missing_folder_from_record_failure[missing absent,error absent], ../verbs/src/request_base/read_base_of_tests.rs::read_base_of_answers_gone_only_when_the_folder_does_not_stand[checkout error absent,checkout missing absent]
+- A rewrite failure retains earlier lines, reports a gone folder and otherwise describes why its record was not rewritten — src/join/rewrite/rewrite_failure_report_tests.rs::rewrite_failure_report_preserves_prior_effects_and_describes_failure[gone,gone after done,undo earlier,failed after done,failed onto,failed without onto]
+- A failed common-directory read names the verb's absent own folder, or reports the repository failure when that folder stands — src/shell/common_read_report_tests.rs::common_read_report_uses_the_verbs_own_folder, src/shell/run_in_tests.rs::missing_cwd_reports_the_given_folder_or_repository_failure
+- given_folder gives the path that release, widen, narrow, refresh or remove was given, and none for any other folder sub-verb or a line that does not parse — src/folder/given_folder_tests.rs::given_folder_is_the_path_of_a_verb_that_acts_on_a_standing_folder[release,widen,narrow,refresh,remove,zone,new,request,restart,attempts,keep,drop,unparsable]
 
 - A no-folder answer for the verb's own folder is exit 3, outcome `folder-gone`, with JSON `folder`; one for any other folder stays the GitError it is — src/folder/own_folder_gone_tests.rs::only_the_verbs_own_missing_folder_is_folder_gone, src/folder/cone_verb_error_tests.rs::cone_verb_error_answers_not_a_folder_by_kind_and_passes_the_rest_on, src/folder/own_folder_gone_tests.rs::need_error_report_distinguishes_missing_folders
 - When an earlier step already moved something, its lines come first and the folder-gone line reads `no folder at <folder>; nothing else changed` — src/folder/own_folder_gone_tests.rs::only_the_verbs_own_missing_folder_is_folder_gone
@@ -223,7 +226,6 @@
 - Supply an origin only for a request folder whose config names one; none for a checkout or without a config origin — src/folder/remove_origin_tests.rs::origin_is_only_supplied_for_a_request_folder_when_configured
 - A request contained in its zone is removed without a config origin — tests/folder_runs/run_folder_remove_tests.rs::a_request_contained_in_its_zone_is_removed_without_an_origin
 - A checkout contained in its parent is removed with or without a config origin — tests/folder_runs/run_folder_remove_tests.rs::a_checkout_contained_in_its_parent_is_removed_with_or_without_an_origin
-- A branch not on its parent is refused with next `repeat once the checkout has joined its parent`, naming no zone — src/folder/folder_refusal_tests.rs::not_on_parent
 - A branch not on its parent is reported as a refusal with that next and owner this checkout on the sweep and uninit paths — src/upkeep/folders_error_report_tests.rs::a_checkout_not_on_its_parent_is_refused
 - sweep lists a checkout not on its parent after the deleted refs — src/sweep/sweep_build_failure_report_tests.rs::a_checkout_not_on_its_parent_is_listed_after_deleted_refs
 
@@ -259,7 +261,6 @@
 
 - `--with` is exit 2, usage, `a checkout has no partners; --with is not a checkout verb`, and only in a checkout — src/shell/checkout_with_refusal_tests.rs::partners_are_a_usage_error_in_a_checkout_only
 - A usage answer names its own verb's forms only — src/shell/with_own_usage_tests.rs::only_an_agent_verbs_usage_answer_in_a_checkout_loses_the_verb_list
-- A refusal's owner names the checkout, worded when the report is built — src/folder/folder_error_owner_tests.rs::a_refusal_names_its_owner
 - A refusal's next names the checkout, worded when the report is built — src/join/move_refusal_report_tests.rs::a_folders_variant_is_refused_with_the_cli_line_not_folders_text
 - A missing branch's owner and next name the checkout — src/status/missing_branch_report_tests.rs::missing_branch_reports_name_the_owner_and_next_step
 - A HEAD without a change ID is named as the checkout's, and next asks whoever made the checkout — src/save/save_error_report_tests.rs::a_head_without_a_change_id_is_refused_naming_the_commit
@@ -303,20 +304,16 @@
 - undo's and resolve's snapshot ref is refs/wuji/checkout-snap/<branch>; a branch outside refs/heads/, an invalid ref name or a failed check is exit 5, failed, under the verb — src/join/checkout/checkout_snapshot_ref_tests.rs::a_checkouts_snapshot_ref_is_named_or_refused_under_the_verb
 - undo refuses an invalid snapshot ref before the lock, exit 5, nothing changed — tests/across_kits/undo_save_join_resolve/checkout_snapshot_ref.rs::checkout_undo_refuses_an_invalid_snapshot_ref_before_the_lock
 - A resolve's move refusal names who changed the paths, the zone for a request and the parent for a checkout — src/resolve/resolve_move_refusal_report_tests.rs::edits_on_zone_changed_paths_are_named_with_the_snapshot_that_keeps_them, src/resolve/checkout_resolve_move_refusal_report_tests.rs::a_checkouts_edits_in_the_way_after_a_resolve_name_the_parent_and_the_snapshot_that_keeps_them
-- need's and join's not-a-folder next is the holder's — src/need/need_error_report_tests.rs::a_folder_without_a_record_is_refused_naming_the_folder_and_why, src/join/rewrite_refusal_tests.rs::rewrite_refusal_refuses_a_not_a_folder_and_keeps_any_other_failure
+- need's and join's not-a-folder next is the holder's — src/need/need_error_report_tests.rs::a_folder_without_a_record_is_refused_naming_the_folder_and_why, src/join/rewrite/rewrite_refusal_tests.rs::rewrite_refusal_refuses_a_not_a_folder_and_keeps_any_other_failure
 - Joined's next is the holder's — src/join/answer_part_tests.rs::joined_names_the_tip_already_in_the_zone, src/join/checkout/checkout_answer_part_tests.rs::each_checkout_answer_names_the_branch_and_its_parent
 
 ## a partly removed folder
 
-- `folder_refusal` answers `PartlyRemoved` with failure for any folder: copy out needed files, delete the folder by hand and run `ccwuji sweep` — src/folder/folder_refusal_tests.rs::step_refused_is_a_failure
-- `folder_error_owner` names whoever holds files in the partly removed folder open or may delete them — src/folder/folder_error_owner_tests.rs::a_refusal_names_its_owner
-- `folder_error_report` names the files left behind, warns which work is in no commit and gives the owner and cleanup steps — src/folder/folder_error_report_tests.rs::a_failure_keeps_folder_refusals_next
 - `removal_refused_report` gives the same partial removal failure and cleanup steps for a checkout and a request — src/folder/removal_refused_report_tests.rs::a_checkout_refused_removal_is_told_of_its_parent_and_never_of_a_request
 - `folders_error_report` reports partial removal as failed under the given verb, with both lines, owner and cleanup steps — src/upkeep/folders_error_report_tests.rs::folder_unreachable_is_refused_and_step_refused_failed_with_folder_refusals_next
 - `sweep_build_failure_report` lists deleted refs before the partial removal failure and keeps the `deleted` field — src/sweep/sweep_build_failure_report_tests.rs::lock_and_removal_reports_follow_the_deleted_refs
 - `folders_refused_report` reports hooks removed, state kept and set-aside status before the partial removal failure — src/uninit/folders_refused_report_tests.rs::partly_removed_reports_kept_state_and_set_aside_status
 - `uninit_set_aside_failure_report` puts the partial removal failure after the set-aside, kept-state and guard lines and directs cleanup instead of another uninit — src/uninit/uninit_set_aside_failure_report_tests.rs::partly_removed_follows_set_aside_and_guard_lines
-- `folder_refusal_outcome` answers `PartlyRemoved` with outcome `failed` — src/folder/folder_refusal_outcome_tests.rs::only_a_folder_removed_meanwhile_is_folder_gone
 - `attempts_stopped_report` with no refusal takes the first failed checkout's own exit, outcome, owner, next and fields, as `folder_error_report` answers that error alone (held lock 4 `busy` with JSON `holder_pid`, `holder_host`, `holder_key` and `since` before `made`; Io, Git, StepRefused and PartlyRemoved 5 `failed`; RemovedMeanwhile 3 `folder-gone`; Record 3 `refused`); a lock fault in any checkout or in the refusal still outranks it; a held-lock refusal keeps its holder fields before `made` — src/folder/attempts_stopped_report_tests.rs::attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports_lock_faults
 - `attempts_stopped_report` answered by a lock BadName (in any checkout or in the refusal) over a held lock carries none of the held lock's `holder_pid`, `holder_host`, `holder_key` or `since`, only `made` — src/folder/attempts_stopped_report_tests.rs::attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports_lock_faults
 - join's move refusal never pairs a partly removed folder with exit 3: `folder_refusal` answers it with failure, so it takes the failure path, exit 5, `failed` — src/join/move_refusal_report_tests.rs::a_partly_removed_folder_fails_and_is_never_refused
@@ -324,10 +321,9 @@
 
 ## a folder removed meanwhile
 
-- folder_error_fields returns the folder path for RemovedMeanwhile and no field for other errors — src/folder/folder_error_fields_tests.rs::folder_error_fields_names_only_a_removed_folder
 - RemovedMeanwhile reports JSON `folder` with the removed path, including after earlier work — src/upkeep/folders_error_report_tests.rs::a_folder_removed_meanwhile_is_folder_gone, src/integration_folder/integration_move_error_report_tests.rs::integration_move_error_report_keeps_done_before_each_error, src/join/move_refusal_report_tests.rs::a_folder_removed_meanwhile_reports_folder_gone_after_the_snapshot_move, src/restore/restore_move_refused_tests.rs::restore_move_refused_words_each_move_error_with_its_owner, src/sweep/sweep_build_failure_report_tests.rs::lock_and_removal_reports_follow_the_deleted_refs, src/folder/attempts_stopped_report_tests.rs::attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports_lock_faults
 
-- FolderError::RemovedMeanwhile answers exit 3, outcome `folder-gone`, with what earlier ops moved reported first — src/folder/folder_refusal_outcome_tests.rs::only_a_folder_removed_meanwhile_is_folder_gone, src/folder/folder_refusal_outcome_tests.rs::a_folder_removed_meanwhile_is_folder_gone, src/folder/attempts_stopped_report_tests.rs::attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports_lock_faults, src/upkeep/folders_error_report_tests.rs::a_folder_removed_meanwhile_is_folder_gone, src/restore/restore_move_refused_tests.rs::restore_move_refused_words_each_move_error_with_its_owner, src/integration_folder/integration_move_error_report_tests.rs::integration_move_error_report_keeps_done_before_each_error, src/join/move_refusal_report_tests.rs::a_folder_removed_meanwhile_reports_folder_gone_after_the_snapshot_move, src/folder/own_folder_gone_tests.rs::need_error_report_distinguishes_missing_folders, src/sweep/sweep_build_failure_report_tests.rs::lock_and_removal_reports_follow_the_deleted_refs
+- FolderError::RemovedMeanwhile answers exit 3, outcome `folder-gone`, with what earlier ops moved reported first — src/folder/attempts_stopped_report_tests.rs::attempts_stopped_report_names_failed_checkouts_before_the_refusal_and_reports_lock_faults, src/upkeep/folders_error_report_tests.rs::a_folder_removed_meanwhile_is_folder_gone, src/restore/restore_move_refused_tests.rs::restore_move_refused_words_each_move_error_with_its_owner, src/integration_folder/integration_move_error_report_tests.rs::integration_move_error_report_keeps_done_before_each_error, src/join/move_refusal_report_tests.rs::a_folder_removed_meanwhile_reports_folder_gone_after_the_snapshot_move, src/folder/own_folder_gone_tests.rs::need_error_report_distinguishes_missing_folders, src/sweep/sweep_build_failure_report_tests.rs::lock_and_removal_reports_follow_the_deleted_refs
 
 ## uninit
 

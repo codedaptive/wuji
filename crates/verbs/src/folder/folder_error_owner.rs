@@ -1,5 +1,5 @@
-use verbs::folder::partly_removed_report;
-use verbs::report::Holder;
+use super::partly_removed_report;
+use crate::report::Holder;
 use wuji_types::FolderError;
 
 pub fn folder_error_owner(error: &FolderError, own_folder: bool, holder: Holder) -> Option<String> {

@@ -1,15 +1,11 @@
 // codechi:test rit
-//! rename_error_report: both folders and mixed refs are refused (exit 3); a held lock, the rename's or the op log's,
-//! is busy (exit 4); the other refusals are failures (exit 5) naming what failed. The errors are built as data.
-
 use std::io;
 use std::path::PathBuf;
 
 use wuji_types::{LockError, LockRecord, Oid, OplogError, RefMove, RenameError};
 
 use super::rename_error_report;
-use crate::report::shell_word_for;
-use verbs::report::{fill_next_words, ExitCode, OutValue, Report};
+use crate::report::{fill_next_words, ExitCode, OutValue, Report};
 
 fn failed(line: &str) -> Report {
     Report {
@@ -159,7 +155,10 @@ fn each_rename_error_reads_as_the_exit_table_says() {
     let mut failures = 0;
     for (error, expected) in rows {
         let mut actual = rename_error_report("log", &error);
-        actual.next = fill_next_words(&actual.next, |word| shell_word_for(word, false));
+        actual.next = fill_next_words(&actual.next, |word| match word {
+            "refs/wuji/snap/my zone/a" => "'refs/wuji/snap/my zone/a'".to_string(),
+            _ => format!("<unexpected {word}>"),
+        });
         let label = format!("{error:?}");
         if let RenameError::Oplog(oplog @ OplogError::Lock(_)) = &error {
             assert!(!format!("{actual:?}").contains(&oplog.to_string()), "{label}");

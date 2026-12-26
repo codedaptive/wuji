@@ -7,7 +7,6 @@ mod attempts_stopped_report;
 mod branch_tip_tree;
 mod build_output_json;
 mod build_output_lines;
-mod checkout_joined_next;
 mod checkout_made_report;
 mod cone_not_a_folder;
 mod cone_verb_error;
@@ -16,18 +15,14 @@ mod dropped_object;
 mod dropped_report;
 mod first_unknown_zone;
 mod folder_command;
-mod folder_error_fields;
-mod folder_error_owner;
-mod folder_error_report;
 mod folder_error_text;
 mod folder_kind_refusal;
 mod folder_made_report;
 mod folder_positional;
-mod folder_refusal;
-mod folder_refusal_outcome;
 mod folder_removed_report;
 mod folder_setup_for;
 mod force_removed_report;
+mod given_folder;
 mod gone_unsaved_report;
 mod holders_present;
 mod keep_move_refused_report;
@@ -93,7 +88,6 @@ mod saved_state_failure;
 mod set_aside_answer;
 mod set_aside_locked;
 mod snapshot_moved_lines;
-mod step_refused_next;
 mod unknown_zone_report;
 mod widen_narrow_report;
 mod with_checkout_lines;
@@ -134,12 +128,6 @@ mod dropped_report_tests;
 #[cfg(test)]
 mod first_unknown_zone_tests;
 #[cfg(test)]
-mod folder_error_fields_tests;
-#[cfg(test)]
-mod folder_error_owner_tests;
-#[cfg(test)]
-mod folder_error_report_tests;
-#[cfg(test)]
 mod folder_error_text_tests;
 #[cfg(test)]
 mod folder_kind_refusal_tests;
@@ -148,15 +136,13 @@ mod folder_made_report_tests;
 #[cfg(test)]
 mod folder_positional_tests;
 #[cfg(test)]
-mod folder_refusal_outcome_tests;
-#[cfg(test)]
-mod folder_refusal_tests;
-#[cfg(test)]
 mod folder_removed_report_tests;
 #[cfg(test)]
 mod folder_setup_for_tests;
 #[cfg(test)]
 mod force_removed_report_tests;
+#[cfg(test)]
+mod given_folder_tests;
 #[cfg(test)]
 mod gone_unsaved_report_tests;
 #[cfg(test)]
@@ -236,8 +222,6 @@ mod set_aside_answer_tests;
 #[cfg(test)]
 mod snapshot_moved_lines_tests;
 #[cfg(test)]
-mod step_refused_next_tests;
-#[cfg(test)]
 mod unknown_zone_report_tests;
 #[cfg(test)]
 mod widen_narrow_report_tests;
@@ -273,19 +257,14 @@ pub(crate) use dropped_object::dropped_object;
 pub(crate) use dropped_report::dropped_report;
 pub(crate) use first_unknown_zone::first_unknown_zone;
 pub(crate) use folder_command::FolderCommand;
-pub(crate) use folder_error_fields::folder_error_fields;
-pub(crate) use folder_error_owner::folder_error_owner;
-pub(crate) use folder_error_report::folder_error_report;
 pub(crate) use folder_error_text::folder_error_text;
 pub(crate) use folder_kind_refusal::folder_kind_refusal;
 pub(crate) use folder_made_report::folder_made_report;
 pub(crate) use folder_positional::folder_positional;
-pub(crate) use checkout_joined_next::CHECKOUT_JOINED_NEXT;
-pub(crate) use folder_refusal::folder_refusal;
-pub(crate) use folder_refusal_outcome::folder_refusal_outcome;
 pub(crate) use folder_removed_report::folder_removed_report;
 pub(crate) use folder_setup_for::folder_setup_for;
 pub(crate) use force_removed_report::force_removed_report;
+pub(crate) use given_folder::given_folder;
 pub(crate) use gone_unsaved_report::gone_unsaved_report;
 pub(crate) use holders_present::holders_present;
 pub(crate) use keep_move_refused_report::keep_move_refused_report;
@@ -349,7 +328,6 @@ pub(crate) use saved_state_failure::saved_state_failure;
 pub(crate) use set_aside_answer::set_aside_answer;
 pub(crate) use set_aside_locked::set_aside_locked;
 pub(crate) use snapshot_moved_lines::snapshot_moved_lines;
-pub(crate) use step_refused_next::step_refused_next;
 pub(crate) use unknown_zone_report::unknown_zone_report;
 pub(crate) use widen_narrow_report::widen_narrow_report;
 pub(crate) use with_checkout_lines::with_checkout_lines;

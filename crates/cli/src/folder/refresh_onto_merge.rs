@@ -9,9 +9,10 @@ use wuji_api::GitRefs;
 use wuji_types::{zone_branch, FolderError, JoinError, Oid, Partner, PartnerMerge, Settled};
 
 use super::{
-    folder_error_report, merge_refresh_report, own_folder_gone, refresh_conflict_report, refresh_plain, refresh_report,
-    zone_move_folder_gone, zone_paths_line, RefreshFacts,
+    RefreshFacts, merge_refresh_report, own_folder_gone, refresh_conflict_report, refresh_plain, refresh_report,
+    zone_move_folder_gone, zone_paths_line,
 };
+use verbs::folder::folder_error_report;
 use crate::lock::folder_wait;
 
 const VERB: &str = "folder";

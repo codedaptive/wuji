@@ -11,10 +11,10 @@ use wuji_system::System;
 use wuji_types::{FolderError, LockName, Presence};
 
 use super::{
-    folder_error_owner, folder_error_report, folder_removed_report, gone_unsaved_report, listed_snapshot_target,
-    record_name, removal_refused_report, remove_origin, remove_saved_state, remove_target, run_folder_remove_drop,
-    run_folder_remove_force, set_aside_locked,
+    folder_removed_report, gone_unsaved_report, listed_snapshot_target, record_name, removal_refused_report,
+    remove_origin, remove_saved_state, remove_target, run_folder_remove_drop, run_folder_remove_force, set_aside_locked,
 };
+use verbs::folder::{folder_error_owner, folder_error_report};
 use crate::lock::{folder_wait, join_lock_of, own_lock_of, wait_notice};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;

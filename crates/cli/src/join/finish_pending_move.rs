@@ -41,7 +41,7 @@ pub fn finish_pending_move<L: LogOps>(
     }
     let folder = &run.folder.toplevel;
     let line = base.as_ref().ok().and_then(Option::as_ref).map(|base| rewritten_base_line(folder, &base.base));
-    let rewritten = if rewrite_record_to(run, verb, base, None, None)? { line } else { None };
+    let rewritten = if rewrite_record_to(run, &System, verb, base, earlier, None)? { line } else { None };
     let before: Vec<String> = earlier.iter().cloned().chain(rewritten).collect();
     if finished || moved_already(run, verb, &before, &pending)? {
         return Ok((Some(pending), false));

@@ -4,7 +4,8 @@ use std::path::PathBuf;
 
 use wuji_types::{FolderError, LockError, LockRecord, Oid};
 
-use super::{folder_error_report, kept_report, with_remade_lines};
+use super::{kept_report, with_remade_lines};
+use verbs::folder::folder_error_report;
 use verbs::report::{ExitCode, OutValue, Report};
 
 const OLD: &str = "1111111111111111111111111111111111111111";

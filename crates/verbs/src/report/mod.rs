@@ -5,6 +5,7 @@ mod exit_code;
 mod failure_report;
 mod fill_next_words;
 mod folder_gone_report;
+mod git_floor_report;
 mod git_folder_gone;
 mod head_refusal;
 mod holder;
@@ -26,6 +27,7 @@ mod own_git_failure;
 mod own_git_folder_gone;
 mod own_not_a_folder_next;
 mod path_why_value;
+mod rename_error_report;
 mod repeat_head_refusal;
 mod report;
 mod rescoped_lines;
@@ -48,6 +50,8 @@ mod failure_report_tests;
 mod fill_next_words_tests;
 #[cfg(test)]
 mod folder_gone_report_tests;
+#[cfg(test)]
+mod git_floor_report_tests;
 #[cfg(test)]
 mod git_folder_gone_tests;
 #[cfg(test)]
@@ -85,6 +89,8 @@ mod own_not_a_folder_next_tests;
 #[cfg(test)]
 mod path_why_value_tests;
 #[cfg(test)]
+mod rename_error_report_tests;
+#[cfg(test)]
 mod repeat_head_refusal_tests;
 #[cfg(test)]
 mod rescoped_lines_tests;
@@ -106,6 +112,7 @@ pub use exit_code::ExitCode;
 pub use failure_report::failure_report;
 pub use fill_next_words::fill_next_words;
 pub use folder_gone_report::folder_gone_report;
+pub use git_floor_report::git_floor_report;
 pub use git_folder_gone::git_folder_gone;
 pub use head_refusal::head_refusal;
 pub use holder::Holder;
@@ -118,6 +125,7 @@ pub use own_git_failure::own_git_failure;
 pub use own_git_folder_gone::own_git_folder_gone;
 pub use own_not_a_folder_next::OWN_NOT_A_FOLDER_NEXT;
 pub use path_why_value::path_why_value;
+pub use rename_error_report::rename_error_report;
 pub use repeat_head_refusal::repeat_head_refusal;
 pub use report::Report;
 pub use rescoped_lines::rescoped_lines;

@@ -1,6 +1,7 @@
 use wuji_types::RemakeStopped;
 
-use super::{folder_error_report, with_remade_lines};
+use super::with_remade_lines;
+use verbs::folder::folder_error_report;
 use verbs::lock::set_aside_lock_fault;
 use verbs::report::Report;
 

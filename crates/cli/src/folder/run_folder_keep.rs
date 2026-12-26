@@ -15,10 +15,11 @@ use wuji_api::{GitRefs, LogOps};
 use wuji_types::{attempt_branch, request_branch, FolderError, GitError, LockName, SetAside, SnapshotTarget};
 
 use super::{
-    attempts_saved, folder_error_report, keep_move_refused_report, kept_attempt_line, kept_report,
-    move_folder_with_config, not_removed_report, own_folder_gone, pending_keep_move, remake_stopped_report,
-    request_folder_refusal, request_unsaved, set_aside_locked, with_remade_lines,
+    attempts_saved, keep_move_refused_report, kept_attempt_line, kept_report, move_folder_with_config,
+    not_removed_report, own_folder_gone, pending_keep_move, remake_stopped_report, request_folder_refusal,
+    request_unsaved, set_aside_locked, with_remade_lines,
 };
+use verbs::folder::folder_error_report;
 use crate::join::moved_before;
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;

@@ -1,7 +1,8 @@
 use verbs::report::Report;
 use wuji_types::{FolderError, ListedRecord};
 
-use super::{not_removed_report, CHECKOUT_JOINED_NEXT};
+use super::not_removed_report;
+use verbs::folder::CHECKOUT_JOINED_NEXT;
 use verbs::context::branch_short_name;
 
 pub(crate) fn removal_refused_report(record: &ListedRecord, error: &FolderError) -> Report {

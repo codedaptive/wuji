@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 
 use wuji_types::{FolderError, GitError};
 
-use super::{folder_error_report, own_folder_error_report};
+use super::own_folder_error_report;
+use verbs::folder::folder_error_report;
 use verbs::report::{ExitCode, OutValue, Report};
 
 #[test]

@@ -1,14 +1,11 @@
 // codechi:test rit
-//! folder_error_report: a refusal carries folder_error_owner's owner; NotAFolder's why, next and owner follow
-//! whether the folder is the sub-verb's own; a failure folder_refusal answers keeps
-//! folder_refusal's next, not failure_report's; a held op log lock is busy naming its holder.
 
 use std::path::PathBuf;
 
 use wuji_types::{FolderError, LockError, LockRecord, OplogError};
 
 use super::folder_error_report;
-use verbs::report::{ExitCode, OutValue, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 #[test]
 fn a_refusal_carries_folder_error_owners_owner() {
@@ -35,8 +32,6 @@ fn a_refusal_carries_folder_error_owners_owner() {
     }
 }
 
-/// NotAFolder on the verb's own folder (release) asks for a new request folder; on the path folder zone is making a
-/// folder at, something is in the way, so it keeps the in-the-way words: the path and whoever put it there.
 #[test]
 fn not_a_folder_reports_by_whose_folder_it_is() {
     let rows = [

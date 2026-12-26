@@ -5,7 +5,7 @@ use wuji_api::{FileSystem, GitFolder, GitRepo};
 use wuji_system::System;
 use wuji_types::{FolderError, ListedRecord, Worktree};
 
-use super::folder_error_report;
+use verbs::folder::folder_error_report;
 use verbs::report::Report;
 use crate::read_listed_record;
 

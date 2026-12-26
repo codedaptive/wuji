@@ -16,9 +16,10 @@ use wuji_types::{
 };
 
 use super::{
-    folder_error_report, folder_removed_report, holders_present, listed_snapshot_target, own_folder_gone,
-    partner_of_report, removal_refused_report, remove_saved_state, request_dropped_report, set_aside_locked, snapshot_moved_lines,
+    folder_removed_report, holders_present, listed_snapshot_target, own_folder_gone, partner_of_report,
+    removal_refused_report, remove_saved_state, request_dropped_report, set_aside_locked, snapshot_moved_lines,
 };
+use verbs::folder::folder_error_report;
 use crate::join::moved_before;
 use crate::lock::{folder_wait, join_lock_of, own_lock_of, wait_notice};
 use crate::moot::note_recovered;

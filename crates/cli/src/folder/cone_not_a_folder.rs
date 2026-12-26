@@ -2,8 +2,8 @@ use std::path::Path;
 
 use wuji_types::{FolderError, FolderKind};
 
-use super::{folder_error_owner, ZONE_NOT_A_FOLDER_NEXT};
-use verbs::folder::folder_error_why_for;
+use super::ZONE_NOT_A_FOLDER_NEXT;
+use verbs::folder::{folder_error_owner, folder_error_why_for};
 use verbs::report::{ExitCode, Holder, Report, OWN_NOT_A_FOLDER_NEXT};
 
 pub(crate) fn cone_not_a_folder(sub: &str, path: &Path, reason: &str, kind: Option<&FolderKind>) -> Report {

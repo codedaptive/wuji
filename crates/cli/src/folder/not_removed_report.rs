@@ -3,7 +3,7 @@
 
 use wuji_types::FolderError;
 
-use super::{folder_error_report, step_refused_next};
+use verbs::folder::{folder_error_report, step_refused_next};
 use verbs::report::{failure_report, Report};
 
 /// MoveRefused (the teardown refusing a folder whose changes only git's status sees) is answered as StepRefused is:

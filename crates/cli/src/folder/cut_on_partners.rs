@@ -9,7 +9,8 @@ use wuji_types::{
     zone_branch, AsZone, FolderError, FolderRecord, JoinError, JoinRunError, Partner, PartnerMerge, Settled,
 };
 
-use super::{folder_error_report, own_folder_error_report, partner_conflict_report};
+use super::{own_folder_error_report, partner_conflict_report};
+use verbs::folder::folder_error_report;
 use verbs::config::{with_receipts, Config};
 use crate::lock::folder_wait;
 use verbs::report::{commit_signing_report, failure_report, Report};

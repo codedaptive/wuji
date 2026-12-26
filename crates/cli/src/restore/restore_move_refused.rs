@@ -3,8 +3,9 @@ use std::path::{Path, PathBuf};
 use wuji_types::FolderError;
 
 use super::{restore_move_refusal_report, restored_lines};
-use crate::folder::{folder_error_owner, folder_error_text};
+use crate::folder::folder_error_text;
 use crate::upkeep::folders_error_report;
+use verbs::folder::folder_error_owner;
 use verbs::lock::folder_lock_fault_after;
 use verbs::report::{Holder, Report, OWN_NOT_A_FOLDER_NEXT};
 

@@ -1,9 +1,12 @@
 // codechi:test rit
 use wuji_types::{GitError, Version};
 
-use super::below_floor::below_floor;
 use super::git_floor_report;
-use verbs::report::{self, ExitCode, Report};
+use crate::report::{self, ExitCode, Report};
+
+fn below_floor() -> GitError {
+    GitError::refusal(Vec::new(), "git 2.45.2 found; ccwuji needs git 2.46 or newer")
+}
 
 #[test]
 fn below_floor_is_refused_with_the_found_version_and_install_step() {
@@ -50,14 +53,12 @@ fn below_floor_next_step_names_floor_without_patch() {
     let floor = Version::FLOOR;
     let error = below_floor();
     let next = git_floor_report("status", "status", &error).next;
-    // The report pin carries today's value; this ties the text to FLOOR if the floor moves but the code does not.
     assert!(next.contains(&format!("git {}.{} or newer", floor.major, floor.minor)));
     assert!(!next.contains(&format!("{}.{}.{}", floor.major, floor.minor, floor.patch)));
 }
 
 #[test]
 fn git_that_could_not_be_run_is_refused_with_the_working_git_first_step() {
-    // Built as gitio's From<VcsError> builds Unavailable: a refusal with no args, bare or with ccvcslib's reason.
     for (name, stderr, line) in [
         (
             "bare",

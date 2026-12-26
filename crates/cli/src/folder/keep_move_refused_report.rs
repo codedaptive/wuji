@@ -1,6 +1,7 @@
 use wuji_types::{FolderError, Oid};
 
-use super::{folder_error_report, kept_attempt_line};
+use super::kept_attempt_line;
+use verbs::folder::folder_error_report;
 use verbs::report::{ExitCode, Holder, Report};
 
 pub fn keep_move_refused_report(k: u32, old: &Oid, new: &Oid, finished: bool, error: &FolderError) -> Report {

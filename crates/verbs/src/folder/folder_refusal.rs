@@ -1,8 +1,7 @@
 use wuji_types::FolderError;
 
-use super::{step_refused_next, CHECKOUT_JOINED_NEXT};
-use verbs::folder::partly_removed_report;
-use verbs::report::{next_word, ExitCode, OWN_NOT_A_FOLDER_NEXT};
+use super::{partly_removed_report, step_refused_next, CHECKOUT_JOINED_NEXT};
+use crate::report::{next_word, ExitCode, OWN_NOT_A_FOLDER_NEXT};
 
 pub fn folder_refusal(error: &FolderError, own_folder: bool) -> Option<(ExitCode, String)> {
     let next = match error {

@@ -3,10 +3,8 @@ use folders::Folders;
 use verbs::config::with_receipts;
 use verbs::context::{branch_short_name, FolderContext};
 use verbs::lock::locked_two_act_waiting;
-use verbs::report::{
-    failure_report, folder_gone_report, snapshot_step_failure, with_moved_first, with_settled, Holder, Report,
-};
-use verbs::request_base::{read_base_of, BaseReadError};
+use verbs::report::{snapshot_step_failure, with_moved_first, with_settled, Holder, Report};
+use verbs::request_base::{base_read_report, read_base_of};
 use wuji_api::{JoinOps, LogOps};
 use wuji_system::System;
 use wuji_types::{CheckoutRecord, Oid, Settled};
@@ -54,11 +52,8 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, record: &CheckoutRecord) -> Result<
         |report: Report| Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report };
     let folders = Folders::new(&run.git, log, &System);
     let base = read_base_of(&folders, &System, run.folder)
-        .map_err(|error| match error {
-            BaseReadError::Gone => {
-                folder_gone_report(VERB, &run.folder.toplevel, with_moved_first(moved.as_deref(), Vec::new()))
-            }
-            BaseReadError::Failed(why) => moved_first(failure_report(VERB, &why)),
+        .map_err(|error| {
+            base_read_report(VERB, &run.folder.toplevel, with_moved_first(moved.as_deref(), Vec::new()), error)
         })?
         .base;
     let facts = read_checkout_join_facts(run, record, &base).map_err(moved_first)?;

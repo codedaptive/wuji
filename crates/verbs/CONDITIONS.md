@@ -7,7 +7,15 @@
 ## read_base_of
 
 - Return the checkout record's base with no partners, or the folder's recorded base with its partners — src/request_base/read_base_of_tests.rs::read_base_of_answers_gone_only_when_the_folder_does_not_stand[checkout found,folder found]
-- A failed base read answers Gone only when the folder is absent; when it stands, preserve the joined folder error or the missing checkout record message — src/request_base/read_base_of_tests.rs::read_base_of_answers_gone_only_when_the_folder_does_not_stand[checkout error absent,checkout error present,checkout missing absent,checkout missing present,folder error absent,folder error present]
+- A failed checkout base read answers Gone only when the folder is absent; when it stands, preserve the joined folder error or the missing checkout record message — src/request_base/read_base_of_tests.rs::read_base_of_answers_gone_only_when_the_folder_does_not_stand[checkout error absent,checkout error present,checkout missing absent,checkout missing present]
+
+## read_request_base
+
+- Return the recorded base when found; for a missing or failed record read answer Gone when the folder is absent, otherwise retain the failure — src/request_base/read_request_base_tests.rs::read_request_base_distinguishes_missing_folder_from_record_failure[found,missing absent,missing present,error absent,error present]
+
+## base_read_report
+
+- Report a gone folder or the read failure, retaining earlier lines first — src/request_base/base_read_report_tests.rs::base_read_report_preserves_earlier_lines_and_distinguishes_gone[gone,gone after move,failed,failed after move]
 
 ## gone_or_failed
 
@@ -182,6 +190,29 @@
 
 - Report a partly removed folder as failed under the verb given, with the error's text then where its work is as lines, owner whoever holds files in the folder open or may delete them, next copy out what is needed, delete it by hand and run ccwuji sweep — src/folder/partly_removed_report_tests.rs::partly_removed_report_words_each_verb_and_path
 - With nothing listed as left, word the first line `<path> was partly removed: git removed its worktree entry, and what it left there could not be listed`, the rest unchanged — src/folder/partly_removed_report_tests.rs::partly_removed_report_words_each_verb_and_path
+
+## folder_refusal
+
+- A branch not on its parent is refused with next `repeat once the checkout has joined its parent`, naming no zone — src/folder/folder_refusal_tests.rs::not_on_parent
+- `folder_refusal` answers `PartlyRemoved` with failure for any folder: copy out needed files, delete the folder by hand and run `ccwuji sweep` — src/folder/folder_refusal_tests.rs::step_refused_is_a_failure
+
+## folder_error_owner
+
+- A refusal's owner names the checkout, worded when the report is built — src/folder/folder_error_owner_tests.rs::a_refusal_names_its_owner
+- `folder_error_owner` names whoever holds files in the partly removed folder open or may delete them — src/folder/folder_error_owner_tests.rs::a_refusal_names_its_owner
+
+## folder_error_report
+
+- `folder_error_report` names the files left behind, warns which work is in no commit and gives the owner and cleanup steps — src/folder/folder_error_report_tests.rs::a_failure_keeps_folder_refusals_next
+
+## folder_refusal_outcome
+
+- `folder_refusal_outcome` answers `PartlyRemoved` with outcome `failed` — src/folder/folder_refusal_outcome_tests.rs::only_a_folder_removed_meanwhile_is_folder_gone
+- FolderError::RemovedMeanwhile answers exit 3, outcome `folder-gone` — src/folder/folder_refusal_outcome_tests.rs::only_a_folder_removed_meanwhile_is_folder_gone, src/folder/folder_refusal_outcome_tests.rs::a_folder_removed_meanwhile_is_folder_gone
+
+## folder_error_fields
+
+- folder_error_fields returns the folder path for RemovedMeanwhile and no field for other errors — src/folder/folder_error_fields_tests.rs::folder_error_fields_names_only_a_removed_folder
 
 ## lock_name_for
 

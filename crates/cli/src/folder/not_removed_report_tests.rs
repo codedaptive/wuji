@@ -6,7 +6,8 @@ use std::path::PathBuf;
 
 use wuji_types::FolderError;
 
-use super::{folder_error_report, not_removed_report};
+use super::not_removed_report;
+use verbs::folder::folder_error_report;
 use verbs::report::{ExitCode, Report};
 
 #[test]

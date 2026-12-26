@@ -5,7 +5,8 @@ use folders::make::read_zone_merge;
 use folders::narrow_waiting;
 use wuji_types::{FolderKind, FolderRecord, ListedRecord};
 
-use super::{cone_verb_error, folder_error_report, run_cone_verb, unknown_zone_report, zone_merge_paths};
+use super::{cone_verb_error, run_cone_verb, unknown_zone_report, zone_merge_paths};
+use verbs::folder::folder_error_report;
 use verbs::config::Config;
 use crate::lock::folder_wait;
 use verbs::report::Report;

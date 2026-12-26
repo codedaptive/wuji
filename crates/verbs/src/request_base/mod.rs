@@ -1,5 +1,6 @@
 mod as_zone_lines;
 mod base_read_error;
+mod base_read_report;
 mod fork_point;
 mod gone_or_failed;
 mod op_base;
@@ -12,6 +13,8 @@ mod request_base_of;
 #[cfg(test)]
 mod as_zone_lines_tests;
 #[cfg(test)]
+mod base_read_report_tests;
+#[cfg(test)]
 mod gone_or_failed_tests;
 #[cfg(test)]
 mod op_base_tests;
@@ -20,12 +23,19 @@ mod partners_line_tests;
 #[cfg(test)]
 mod read_base_of_tests;
 #[cfg(test)]
+mod read_request_base_tests;
+#[cfg(test)]
 mod recorded_base_of_tests;
+#[cfg(test)]
+mod records_answer;
+#[cfg(test)]
+mod records_stand_in;
 #[cfg(test)]
 mod request_base_of_tests;
 
 pub use as_zone_lines::as_zone_lines;
 pub use base_read_error::BaseReadError;
+pub use base_read_report::base_read_report;
 pub use fork_point::fork_point;
 pub use gone_or_failed::gone_or_failed;
 pub use op_base::op_base;

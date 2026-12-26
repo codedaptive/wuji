@@ -6,7 +6,8 @@ use std::cell::Cell;
 use wuji_types::Version;
 
 use super::below_floor::below_floor;
-use super::{git_floor, git_floor_report};
+use super::git_floor;
+use verbs::report::git_floor_report;
 
 macro_rules! exempt_verb_test {
     ($name:ident, $verb:literal) => {

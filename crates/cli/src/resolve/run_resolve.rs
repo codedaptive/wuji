@@ -4,7 +4,7 @@ use verbs::config::with_receipts;
 use verbs::context::FolderContext;
 use verbs::lock::locked_act_waiting;
 use verbs::report::{failure_report, snapshot_step_failure, with_moved_first, with_settled, Holder, Report};
-use verbs::request_base::{read_request_base, recorded_base_of};
+use verbs::request_base::{base_read_report, read_request_base, recorded_base_of};
 use wuji_api::LogOps;
 use wuji_system::System;
 use wuji_types::{
@@ -60,9 +60,9 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
     let (finished_move, finish_written) = finish_pending_move(run, log, VERB, &[], &|error| {
         snapshot_step_failure(VERB, &error, None, Holder::Request, Some(folder))
     })?;
-    read_request_base(&Folders::new(&run.git, log, &System), run.folder).map_err(|why| {
-        let (report, moved) = (failure_report(VERB, &why), moved_before(false, finish_written, &run.request_ref));
-        Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
+    read_request_base(&Folders::new(&run.git, log, &System), &System, run.folder).map_err(|error| {
+        let earlier = moved_before(false, finish_written, &run.request_ref).into_iter().collect();
+        base_read_report(VERB, folder, earlier, error)
     })?;
     let (SnapshotTarget::Request { actor, .. } | SnapshotTarget::Checkout { actor, .. }) = &run.target;
     let taken = snapshot_folder(&run.git, log, &System, &run.target, &run.settings.excludes, run.settings.cap_bytes)
@@ -82,7 +82,8 @@ fn act<L: LogOps>(run: &RequestRun, log: &L, snapshot_ref: &str) -> Result<Repor
         let done = format!("rebased: {} moved from {from} to {to}", run.request_ref);
         let onto = base.as_ref().map(|resolved| recorded_base_of(&resolved.base));
         let line = onto.as_ref().map(|onto| rewritten_base_line(folder, &onto.base));
-        let written = rewrite_record_to(run, VERB, Ok(onto), Some(&done), moved.as_deref()).map_err(listed)?;
+        let before = with_moved_first(moved.as_deref(), Vec::new());
+        let written = rewrite_record_to(run, &System, VERB, Ok(onto), &before, Some(&done)).map_err(listed)?;
         move_folder_with_config(&run.git, log, run.config, folder, from, to, folder_tree.as_ref(), actor, run.folders_wait)
         .map_err(|error| {
             let (kept, moved) = (&taken.commit, moved.as_deref());

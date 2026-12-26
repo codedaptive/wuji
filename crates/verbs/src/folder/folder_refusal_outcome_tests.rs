@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use wuji_types::FolderError;
 
 use super::{folder_error_report, folder_refusal_outcome};
-use verbs::report::{ExitCode, OutValue, Report};
+use crate::report::{ExitCode, OutValue, Report};
 
 #[test]
 fn a_folder_removed_meanwhile_is_folder_gone() {

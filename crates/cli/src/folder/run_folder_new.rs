@@ -9,7 +9,8 @@ use verbs::report::{failure_report, ExitCode, Report};
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::FolderError;
 
-use super::{checkout_made_report, folder_error_report, folder_setup_for, new_usage_report, request_folder_paths};
+use super::{checkout_made_report, folder_setup_for, new_usage_report, request_folder_paths};
+use verbs::folder::folder_error_report;
 use crate::lock::folder_wait;
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;

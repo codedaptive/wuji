@@ -8,8 +8,7 @@ use wuji_types::{
 };
 
 use super::folder_refusal;
-use crate::report::shell_word_for;
-use verbs::report::{fill_next_words, ExitCode};
+use crate::report::{fill_next_words, ExitCode};
 
 fn oid(c: char) -> Oid {
     Oid::parse(&c.to_string().repeat(40)).expect("a valid oid")
@@ -95,8 +94,6 @@ fn different_folder() {
     );
 }
 
-/// The verb's own folder that is not a Wuji folder is replaced by a new request folder; a path in the
-/// way of a folder being made is moved or another path chosen.
 #[test]
 fn not_a_folder_next_by_whose_folder_it_is() {
     let rows = [
@@ -113,7 +110,6 @@ fn not_a_folder_next_by_whose_folder_it_is() {
     }
 }
 
-/// Only NotAFolder reads `own_folder`: another variant's next is the same either way.
 #[test]
 fn other_variants_ignore_own_folder() {
     let error = FolderError::BranchExists { branch: "wuji/fix-1".to_string() };
@@ -334,8 +330,8 @@ fn folder_unreachable_names_the_volume_and_the_hand_unlock_of_its_path() {
     let rows = [("/v/fix", "/v/fix"), ("/v/my fix", "'/v/my fix'")];
     for (folder, word) in rows {
         let error = FolderError::FolderUnreachable { path: path(folder), why: "/v is on volume 9".to_string() };
-        let printed = folder_refusal(&error, false)
-            .map(|(exit, next)| (exit, fill_next_words(&next, |word| shell_word_for(word, false))));
+        let fill = |marked: &str| if marked == folder { word.to_string() } else { format!("<unexpected {marked}>") };
+        let printed = folder_refusal(&error, false).map(|(exit, next)| (exit, fill_next_words(&next, fill)));
         let next = format!(
             "reach the volume it was on, then repeat; if it was deleted from a volume that came back under another \
              identity, unlock and prune it by hand (git worktree unlock {word}, git worktree prune) and the next \
