@@ -20,6 +20,8 @@ fn names_the_admin_folder_whose_gitdir_is_the_root() {
     let cases = [
         ("absolute", "/w/a", dirs(&[("/r/.git/worktrees/a", "/w/a/.git")]), Some("/r/.git/worktrees/a")),
         ("trailing newline", "/w/a", dirs(&[("/r/.git/worktrees/a", "/w/a/.git\n")]), Some("/r/.git/worktrees/a")),
+        ("trailing space", "/w/a", dirs(&[("/r/.git/worktrees/a", "/w/a/.git ")]), Some("/r/.git/worktrees/a")),
+        ("trailing tab", "/w/a", dirs(&[("/r/.git/worktrees/a", "/w/a/.git\t")]), Some("/r/.git/worktrees/a")),
         ("doubled slash", "/w/a", dirs(&[("/r/.git/worktrees/a", "/w//a/.git")]), None),
         ("relative, resolved", "/private/r/rel", rel(), Some("/r/.git/worktrees/rel")),
         ("relative, unresolved text", "/r/rel", rel(), None),

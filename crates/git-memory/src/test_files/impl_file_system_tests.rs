@@ -65,7 +65,8 @@ fn remove_tree() {
             }
             assert_eq!(files.remove_tree(folder).map_err(|error| error.kind()), expected, "{name}");
             if expected.is_err() {
-                assert_eq!(files.entry(file).unwrap().unwrap().kind, FsEntryKind::File, "{name}");
+                assert_eq!(files.entry(file).map_err(|e| e.kind()), Err(ErrorKind::PermissionDenied), "{name}");
+                assert_eq!(files.entry(folder).unwrap().unwrap().kind, FsEntryKind::Folder, "{name}");
                 let error = files.measure_tree(folder, &[]).unwrap_err();
                 assert_eq!(error.kind(), ErrorKind::PermissionDenied, "{name}");
             } else {

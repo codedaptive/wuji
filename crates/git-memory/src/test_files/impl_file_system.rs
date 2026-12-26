@@ -1,5 +1,4 @@
 use super::{is_folder::is_folder, TestFiles};
-use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
@@ -75,26 +74,8 @@ impl FileSystem for TestFiles {
     fn create_dir(&self, path: &Path) -> io::Result<()> { self.lock().create_dir(path) }
     fn remove_dir(&self, path: &Path) -> io::Result<()> { self.lock().remove_dir(path) }
     fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> { self.lock().canonicalize(path) }
-
-    fn create_dir_all(&self, path: &Path) -> io::Result<()> {
-        self.lock().dirs.extend(path.ancestors().map(Path::to_owned));
-        Ok(())
-    }
-
-    fn list(&self, dir: &Path) -> io::Result<Option<Vec<OsString>>> {
-        let g = self.lock();
-        let dir = g.resolve(dir, true)?;
-        if g.files.contains_key(&dir) {
-            return Err(ErrorKind::NotADirectory.into());
-        }
-        let names: BTreeSet<_> = g.files.keys().chain(g.dirs.iter()).chain(g.links.keys())
-            .filter_map(|path| path.strip_prefix(&dir).ok()?.iter().next())
-            .map(OsString::from).collect();
-        if names.is_empty() && !g.dirs.contains(&dir) {
-            return Ok(None);
-        }
-        Ok(Some(names.into_iter().collect()))
-    }
+    fn create_dir_all(&self, path: &Path) -> io::Result<()> { self.lock().create_dir_all(path) }
+    fn list(&self, dir: &Path) -> io::Result<Option<Vec<OsString>>> { self.lock().list(dir) }
 
     fn entry(&self, path: &Path) -> io::Result<Option<EntryFacts>> {
         let g = self.lock();

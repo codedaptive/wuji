@@ -5,7 +5,7 @@ use wuji_api::FileSystem;
 
 #[test]
 fn set_unreadable() {
-    let rows: [(&str, fn()); 4] = [
+    let rows: [(&str, fn()); 5] = [
         ("folder is marked", || {
             let files = TestFiles::default();
             files.create_dir_all(Path::new("/d/sub")).unwrap();
@@ -31,6 +31,14 @@ fn set_unreadable() {
             let files = TestFiles::default();
             files.set_unreadable(Path::new("/d/missing"));
             assert!(files.lock().unreadable.is_empty());
+        }),
+        ("beneath a marked folder panics", || {
+            let files = TestFiles::default();
+            let inner = Path::new("/d/sub/inner");
+            files.create_dir_all(inner).unwrap();
+            files.set_unreadable(Path::new("/d/sub"));
+            assert!(std::panic::catch_unwind(|| files.set_unreadable(inner)).is_err());
+            assert!(!files.lock().unreadable.contains(inner));
         }),
     ];
     let mut failures = Vec::new();

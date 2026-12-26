@@ -15,7 +15,7 @@ fn folder() -> TestFiles {
 
 #[test]
 fn set_mtime() {
-    let rows: [(&str, fn()); 4] = [
+    let rows: [(&str, fn()); 5] = [
         ("set on a written file raises the clock", || {
             let files = folder();
             files.write_whole(Path::new("/d/f"), b"x").unwrap();
@@ -47,6 +47,13 @@ fn set_mtime() {
             assert_eq!(stamp_of(&files, "/d/missing"), None, "a missing path stamps nothing");
             files.write_whole(Path::new("/d/f"), b"x").unwrap();
             assert_eq!(stamp_of(&files, "/d/f"), Some(1), "a missing path stamps nothing");
+        }),
+        ("beneath a marked folder panics", || {
+            let files = folder();
+            files.write_whole(Path::new("/d/m/f"), b"x").unwrap();
+            files.set_unreadable(Path::new("/d/m"));
+            assert!(std::panic::catch_unwind(|| files.set_mtime(Path::new("/d/m/f"), 9)).is_err());
+            assert_eq!(stamp_of(&files, "/d/m/f"), Some(1), "beneath a marked folder panics");
         }),
     ];
     let mut failures = Vec::new();

@@ -5,6 +5,9 @@ use wuji_types::{measure_entry, measure_entry_error, FsEntryKind, TreeSize};
 
 impl Guards<'_> {
     pub(super) fn tree_size(&self, path: &Path, skip: &[&str]) -> io::Result<TreeSize> {
+        if self.beneath_unreadable(path) {
+            return Err(measure_entry_error(path, ErrorKind::PermissionDenied.into()));
+        }
         let included = |key: &Path| key.starts_with(path) && !skip.iter().any(|dir| key.starts_with(path.join(dir)));
         if let Some(key) = self.unreadable.iter().find(|key| included(key)) {
             return Err(measure_entry_error(key, ErrorKind::PermissionDenied.into()));

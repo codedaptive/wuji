@@ -29,6 +29,8 @@ macro_rules! contract_cases_file_system {
             rename_over_an_unreadable_empty_folder_is_refused,
             remove_dir_of_an_unreadable_empty_folder_then_make_it_again,
             making_inside_an_unreadable_folder_is_refused,
+            rename_of_an_unreadable_folder_in_its_parent_then_make_it_again,
+            rename_out_of_an_unreadable_folder_is_refused,
             clone_tree_of_an_unreadable_source_is_refused,
         );
     };

@@ -767,13 +767,13 @@
 ## TestFiles (the file_system contract's test owner)
 
 - Clone every build dir, so the clone case expects Shared or Copied — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
-- Refuse a build dir whose source folder is unreadable, or keep one already in the target — src/test_files/copy_tree_tests.rs::copy_tree
-- Set a file's time, through a link to its target, and never let a later write stamp older — src/test_files/set_mtime_tests.rs::set_mtime
+- Refuse a build dir whose source folder is unreadable, or keep one already in the target; answer Absent and copy nothing when a folder above the source is unreadable — src/test_files/copy_tree_tests.rs::copy_tree
+- Set a file's time, through a link to its target, and never let a later write stamp older, and panic for a path beneath an unreadable folder, as the real owner does — src/test_files/set_mtime_tests.rs::set_mtime
 - Stamp a link when it is made — src/test_files/make_link_tests.rs::make_link
 - Count a link's own time toward newest — src/test_files/tree_size_tests.rs::tree_size
 - Count a folder's time toward newest with no bytes, leaving out the root and skipped folders — src/test_files/tree_size_tests.rs::tree_size
-- Refuse measure_tree with PermissionDenied naming an unreadable folder at or below the path, not one under a skipped name — src/test_files/tree_size_tests.rs::tree_size_with_unreadable_folder
-- Mark a folder unreadable, through a link its target, and mark nothing for a file or a missing path — src/test_files/set_unreadable_tests.rs::set_unreadable
+- Refuse measure_tree with PermissionDenied naming an unreadable folder at or below the path, not one under a skipped name, and naming the path itself when it lies beneath an unreadable folder — src/test_files/tree_size_tests.rs::tree_size_with_unreadable_folder
+- Mark a folder unreadable, through a link its target, and mark nothing for a file or a missing path, and panic for a path beneath an unreadable folder, as the real owner does — src/test_files/set_unreadable_tests.rs::set_unreadable
 
 ## TestFiles::write_whole_executable
 
@@ -813,7 +813,7 @@
 - Refuse a missing source or destination parent with NotFound, a move into itself with InvalidInput, a folder onto a non-empty folder with DirectoryNotEmpty, a file or link onto a folder with IsADirectory, and a folder onto a file or link with NotADirectory — src/test_files/move_entry_tests.rs::move_entry
 - Succeed when source and destination are the same — src/test_files/move_entry_tests.rs::move_entry
 - Move a folder's unreadable marks to the destination, leaving none at the source — src/test_files/move_entry_tests.rs::move_entry
-- Refuse a move into an unreadable folder, an unreadable folder's move to another parent, and a folder's move over an unreadable empty folder, with PermissionDenied, leaving both in place and the destination still unreadable — src/test_files/move_entry_tests.rs::move_entry
+- Refuse a move into or out of an unreadable folder, an unreadable folder's move to another parent, and a folder's move over an unreadable empty folder, with PermissionDenied, leaving both in place and the destination still unreadable — src/test_files/move_entry_tests.rs::move_entry
 
 ## TestFiles::remove_file
 
@@ -822,8 +822,18 @@
 ## TestFiles::remove_tree
 
 - Drop the executable marks under the folder, so a file appended later there is not runnable on unix — src/test_files/runnable_tests.rs::runnable
-- Refuse a folder with an unreadable mark at or under it with PermissionDenied and leave every entry and mark in place; the real owner refuses too and keeps the marked folder, but may first remove entries it read before it — src/test_files/impl_file_system_tests.rs::remove_tree
+- Refuse a folder with an unreadable mark at or under it with PermissionDenied and leave every entry and mark in place, an entry beneath the mark answering PermissionDenied and the folder still answering Folder; the real owner refuses too and keeps the marked folder, but may first remove entries it read before it — src/test_files/impl_file_system_tests.rs::remove_tree
 - Refuse and keep the marked folder listed, as the real owner does — wuji-api contract::file_system::remove_tree_of_an_unreadable_folder_keeps_it
+
+## TestFiles::list
+
+- Refuse an unreadable folder and any path beneath it with PermissionDenied — src/test_files/list_tests.rs::list
+- List an ordinary folder's names in order, answer None for a missing folder and refuse a file with NotADirectory — src/test_files/list_tests.rs::list
+
+## TestFiles::create_dir_all
+
+- Refuse a path beneath an unreadable folder with PermissionDenied, making nothing, and succeed on the unreadable folder itself — src/test_files/create_dir_all_tests.rs::create_dir_all
+- Make every missing folder on an ordinary path — src/test_files/create_dir_all_tests.rs::create_dir_all
 
 ## TestFiles::write_new
 
@@ -840,10 +850,18 @@
 - Create one folder level, refusing a missing parent with NotFound and a second creation with AlreadyExists — wuji-api contract::file_system::create_dir_makes_one_new_level
 - Refuse a file or dangling link with AlreadyExists — src/test_files/create_dir_tests.rs::create_dir
 
+## Guards::beneath_unreadable
+
+- Answer true for a path at any depth beneath an unreadable folder, and false for the folder itself, a sibling and a path whose name only starts with the folder's name — src/test_files/beneath_unreadable_tests.rs::beneath_unreadable
+
+## Guards::resolve
+
+- Refuse a path through an unreadable folder with PermissionDenied, directly or by a followed link, and resolve the unreadable folder itself — src/test_files/resolve_tests.rs::resolve
+
 ## Guards::new_path
 
 - Resolve links in the parent, not the final name, and require the resolved parent to exist — src/test_files/new_path_tests.rs::new_path
-- Refuse a path under an unreadable folder with PermissionDenied, before checking whether it exists, so create_dir and write_new refuse it — src/test_files/new_path_tests.rs::new_path
+- Refuse a path under an unreadable folder with PermissionDenied, through Guards::resolve, before checking whether it exists, so create_dir and write_new refuse it — src/test_files/new_path_tests.rs::new_path
 
 ## TestFiles::remove_dir
 

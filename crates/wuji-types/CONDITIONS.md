@@ -717,6 +717,21 @@
 - Refuse the build directory and name the folder's symlink — src/system/ancestor_refusal_tests.rs::ancestor_refusal_names_the_symlinked_ancestor [the folder's ancestor is a symlink]
 - Name the parent's symlink in the refusal when both sides have one — src/system/ancestor_refusal_tests.rs::ancestor_refusal_names_the_symlinked_ancestor [both sides: the parent's is named]
 
+## clonefile_refused
+
+- Put `clonefile refused: ` before a text reason, unchanged — src/system/clonefile_refused_tests.rs::clonefile_refused_names_why [a text why]
+- Put `clonefile refused: ` before an io error's own text — src/system/clonefile_refused_tests.rs::clonefile_refused_names_why [an io error why]
+
+## clone_holder_not_made
+
+- Name a holder whose path has a space, give the text reason and say nothing was copied — src/system/clone_holder_not_made_tests.rs::clone_holder_not_made_names_the_holder [a text why, a path with a space]
+- Name a nested holder, give the io error's own text and say nothing was copied — src/system/clone_holder_not_made_tests.rs::clone_holder_not_made_names_the_holder [an io error why, a nested path]
+
+## clone_folder_not_opened
+
+- Name a folder whose path has a space, give the text reason and say nothing was copied — src/system/clone_folder_not_opened_tests.rs::clone_folder_not_opened_names_the_folder [a text why, a path with a space]
+- Name a nested folder, give the io error's own text and say nothing was copied — src/system/clone_folder_not_opened_tests.rs::clone_folder_not_opened_names_the_folder [an io error why, a nested path]
+
 ## measure_entry
 
 - Count a folder's mtime but not its length — src/system/measure_entry_tests.rs::measure_entry [folder]

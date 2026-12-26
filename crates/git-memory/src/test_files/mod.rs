@@ -1,11 +1,14 @@
+mod beneath_unreadable;
 mod canonical;
 mod canonicalize;
 mod copy_tree;
 mod create_dir;
+mod create_dir_all;
 mod guards;
 mod has_children;
 mod impl_file_system;
 mod is_folder;
+mod list;
 mod lock;
 mod make_link;
 mod move_entry;
@@ -29,6 +32,9 @@ mod write_whole_synced;
 pub(crate) use test_files::TestFiles;
 
 #[cfg(test)]
+mod beneath_unreadable_tests;
+
+#[cfg(test)]
 mod canonical_tests;
 
 #[cfg(test)]
@@ -41,6 +47,9 @@ mod copy_tree_tests;
 mod create_dir_tests;
 
 #[cfg(test)]
+mod create_dir_all_tests;
+
+#[cfg(test)]
 mod has_children_tests;
 
 #[cfg(test)]
@@ -48,6 +57,9 @@ mod impl_file_system_tests;
 
 #[cfg(test)]
 mod is_folder_tests;
+
+#[cfg(test)]
+mod list_tests;
 
 #[cfg(test)]
 mod make_link_tests;

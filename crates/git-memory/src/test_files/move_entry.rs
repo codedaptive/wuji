@@ -27,9 +27,6 @@ impl Guards<'_> {
 }
 
 fn check_destination(g: &Guards<'_>, from: &Path, to: &Path, folder: bool) -> io::Result<()> {
-    if to.ancestors().skip(1).any(|a| g.unreadable.contains(a)) {
-        return Err(ErrorKind::PermissionDenied.into());
-    }
     if to.starts_with(from) {
         return Err(ErrorKind::InvalidInput.into());
     }

@@ -11,6 +11,7 @@ fn move_entry() {
             let mut g = files.lock();
             g.dirs.extend(["root".into(), "root/src".into(), "root/src/sub".into(), "root/empty".into()]);
             g.files.insert("root/src/file".into(), vec![1]);
+            g.files.insert("root/src/sub/f".into(), vec![2]);
             g.stamps.insert("root/src/file".into(), 7);
             g.marks.insert("root/src/file".into());
             g.unreadable.insert("root/src/sub".into());
@@ -32,7 +33,7 @@ fn move_entry() {
         ("empty", "src/link", ErrorKind::NotADirectory),
         ("src/file", "empty/file", ErrorKind::PermissionDenied),
         ("src/sub", "sub", ErrorKind::PermissionDenied),
-        ("src", "empty", ErrorKind::PermissionDenied),
+        ("src/sub/f", "f", ErrorKind::PermissionDenied),
     ] {
         let files = make();
         let root = Path::new("root");

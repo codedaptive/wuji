@@ -29,4 +29,13 @@ fn copy_tree() {
     assert!(matches!(result, Refused { dir, .. } if dir == "locked"));
     assert!(!g.files.contains_key(Path::new("dst/locked/file")));
     assert!(!g.dirs.contains(Path::new("dst/locked")));
+    let files = TestFiles::default();
+    let mut g = files.lock();
+    g.dirs.extend(["src".into(), "src/build".into()]);
+    g.files.insert("src/build/file".into(), vec![7]);
+    g.unreadable.insert("src".into());
+    let result = g.copy_tree(Path::new("src"), Path::new("dst"), "build");
+    assert_eq!(result, Absent { dir: "build".into() }, "source beneath the mark");
+    assert!(!g.files.contains_key(Path::new("dst/build/file")), "source beneath the mark");
+    assert!(!g.dirs.contains(Path::new("dst/build")), "source beneath the mark");
 }

@@ -630,7 +630,7 @@
 
 ## FileSystemOwner::make_unreadable
 
-- Make the folder's listing refused, and answer false when the owner cannot on this OS — wuji-api contract::file_system::measure_tree_names_an_unreadable_entry
+- Make the folder's listing refused, and answer false when the owner cannot on this OS, or runs as root (the real owner can still list the folder) — wuji-api contract::file_system::measure_tree_names_an_unreadable_entry
 
 ## FileSystem::read
 
@@ -642,6 +642,7 @@
 
 - Replace a link with a file without changing the target — wuji-api contract::file_system::a_removed_or_overwritten_link_no_longer_shows
 - Make missing parents and replace the whole file on a second write — wuji-api contract::file_system::write_whole_then_read_gives_the_bytes_back
+- Refuse a file inside a folder whose listing is refused with PermissionDenied — wuji-api contract::file_system::making_inside_an_unreadable_folder_is_refused
 
 ## FileSystem::write_whole_executable
 
@@ -652,6 +653,7 @@
 - Make a link at the path naming the target, making missing parents; entry reports the link without following it — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there
 - Replace a file or a link already at the path — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there
 - Refuse a folder at the path with IsADirectory, leaving the folder and what it holds — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there [over a folder]
+- Refuse a link inside a folder whose listing is refused with PermissionDenied — wuji-api contract::file_system::making_inside_an_unreadable_folder_is_refused
 - On Windows, turn each / of the target into \ — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there [missing parent]
 - On Windows, refuse a non-UTF-8 target with InvalidData, leaving the path as it was — wuji-api contract::file_system::write_link_makes_a_link_replacing_what_was_there [non-UTF-8 target]
 
@@ -664,6 +666,7 @@
 ## FileSystem::append_line
 
 - Append a newline-terminated line of its own after a torn tail or in a new file — wuji-api contract::file_system::append_line_after_a_torn_tail_starts_its_own_line
+- Refuse a file inside a folder whose listing is refused with PermissionDenied — wuji-api contract::file_system::making_inside_an_unreadable_folder_is_refused
 
 ## FileSystem::remove_file
 
@@ -676,8 +679,10 @@
 - Move the link itself without changing its target — wuji-api contract::file_system::a_removed_or_overwritten_link_no_longer_shows
 - Move the file and its bytes to the new path — wuji-api contract::file_system::rename_moves_a_file
 - Refuse moving a folder whose listing is refused to another parent with PermissionDenied, leaving it in place — wuji-api contract::file_system::rename_of_an_unreadable_folder_to_another_parent_is_refused
-- Refuse moving a folder over an empty folder whose listing is refused with PermissionDenied, leaving the source in place and the destination still refused — wuji-api contract::file_system::rename_over_an_unreadable_empty_folder_is_refused
+- On macOS, refuse moving a folder over an empty folder whose listing is refused with PermissionDenied, leaving the source in place and the destination still refused — wuji-api contract::file_system::rename_over_an_unreadable_empty_folder_is_refused
 - Refuse a move into a folder whose listing is refused with PermissionDenied, leaving the source — wuji-api contract::file_system::making_inside_an_unreadable_folder_is_refused
+- Refuse moving an entry out of a folder whose listing is refused with PermissionDenied, leaving nothing at the destination — wuji-api contract::file_system::rename_out_of_an_unreadable_folder_is_refused
+- Move a folder whose listing is refused within its parent; the old path can then be made again and measured — wuji-api contract::file_system::rename_of_an_unreadable_folder_in_its_parent_then_make_it_again
 
 ## FileSystem::create_dir_all
 
@@ -689,17 +694,19 @@
 - List an empty folder after its last file goes — wuji-api contract::file_system::list_of_a_folder_after_its_last_file_goes_is_empty
 - List the folder's names in sorted order — wuji-api contract::file_system::list_is_sorted
 - Answer None for a missing folder — wuji-api contract::file_system::read_list_and_entry_of_nothing_answer_none
+- Refuse a folder whose listing is refused with PermissionDenied — wuji-api contract::file_system::remove_tree_of_an_unreadable_folder_keeps_it
 
 ## FileSystem::entry
 
 - Distinguish file, folder and link and give the link target without following it — wuji-api contract::file_system::entry_tells_a_file_a_folder_and_a_link_apart
 - Answer None for an absent path — wuji-api contract::file_system::read_list_and_entry_of_nothing_answer_none
+- Answer Folder for a folder whose listing is refused — wuji-api contract::file_system::remove_tree_of_an_unreadable_folder_keeps_it
 
 ## FileSystem::remove_tree
 
 - Remove only the link when the path is a link — wuji-api contract::file_system::a_removed_or_overwritten_link_no_longer_shows
 - Remove the folder and its contents, answering true then false — wuji-api contract::file_system::remove_file_and_remove_tree_answer_true_then_false
-- Refuse a folder whose listing is refused, or a folder holding one, with PermissionDenied, and keep the refused folder listed in its parent — wuji-api contract::file_system::remove_tree_of_an_unreadable_folder_keeps_it
+- Refuse a folder whose listing is refused, or a folder holding one, with PermissionDenied, and keep the refused folder listed in its parent; entry still answers Folder for it, and listing it and measuring the tree both return PermissionDenied — wuji-api contract::file_system::remove_tree_of_an_unreadable_folder_keeps_it
 
 ## FileSystem::clone_tree
 
@@ -749,6 +756,7 @@
 - Answer NotFound when the parent is missing — wuji-api contract::file_system::create_dir_makes_one_new_level
 - Answer AlreadyExists when the path is taken — wuji-api contract::file_system::create_dir_makes_one_new_level
 - Refuse a folder inside a folder whose listing is refused with PermissionDenied — wuji-api contract::file_system::making_inside_an_unreadable_folder_is_refused
+- Make a folder again at the path a refused folder was renamed from — wuji-api contract::file_system::rename_of_an_unreadable_folder_in_its_parent_then_make_it_again
 
 ## FileSystem::remove_dir
 

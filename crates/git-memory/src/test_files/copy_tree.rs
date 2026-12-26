@@ -1,7 +1,7 @@
 use super::{guards::Guards, is_folder::is_folder};
 use std::io::{self, ErrorKind};
 use std::path::Path;
-use wuji_types::{ancestor_refusal, build_dir_outcome, BuildDirClone};
+use wuji_types::{ancestor_refusal, build_dir_outcome, clonefile_refused, BuildDirClone};
 
 impl Guards<'_> {
     pub(super) fn copy_tree(&mut self, parent: &Path, folder: &Path, dir: &str) -> BuildDirClone {
@@ -20,13 +20,14 @@ impl Guards<'_> {
         }
         let source = parent.join(dir);
         let dest = folder.join(dir);
-        let linked = links.contains_key(&source);
+        let hidden = self.beneath_unreadable(&source);
+        let linked = !hidden && links.contains_key(&source);
         let dest_exists = is_folder(self, &dest) || self.files.contains_key(&dest) || links.contains_key(&dest);
-        let source_exists = is_folder(self, &source) || self.files.contains_key(&source);
+        let source_exists = !hidden && (is_folder(self, &source) || self.files.contains_key(&source));
         let unreadable = self.unreadable.contains(&source);
         let copy = source_exists.then_some(|| {
             if unreadable {
-                return Err(format!("clonefile refused: {}", io::Error::from(ErrorKind::PermissionDenied)));
+                return Err(clonefile_refused(io::Error::from(ErrorKind::PermissionDenied)));
             }
             self.parents(&dest).map_err(|error| error.to_string())?;
             let folders: Vec<_> = self.dirs.iter().filter_map(|path| path.strip_prefix(&source).ok())

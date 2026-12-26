@@ -33,11 +33,12 @@ type Row = (&'static str, &'static str, &'static str, &'static [&'static str], O
 
 #[test]
 fn tree_size_with_unreadable_folder() {
-    let rows: [Row; 4] = [
+    let rows: [Row; 5] = [
         ("included child", "root/out", "root", &[], Some("root/out: ")),
         ("skipped child", "root/out", "root", &["out"], None),
         ("measured child", "root/out", "root/out", &[], Some("root/out: ")),
         ("measured root", "root", "root", &[], Some("root: ")),
+        ("beneath the mark", "root", "root/out", &[], Some("root/out: ")),
     ];
     let mut failures = Vec::new();
     for (name, unreadable, path, skip, expected_prefix) in rows {

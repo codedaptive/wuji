@@ -3,6 +3,10 @@ use std::io::ErrorKind;
 use wuji_types::FsEntryKind;
 
 pub fn rename_over_an_unreadable_empty_folder_is_refused<O: FileSystemOwner>(make: impl Fn() -> O) {
+    if !cfg!(target_os = "macos") {
+        eprintln!("rename_over_an_unreadable_empty_folder_is_refused: skipped, the refusal is pinned on macOS only");
+        return;
+    }
     let owner = make();
     let fs = owner.file_system();
     let root = owner.root();

@@ -4,7 +4,8 @@ use std::path::Path;
 impl TestFiles {
     pub(crate) fn set_unreadable(&self, path: &Path) {
         let mut g = self.lock();
-        let Ok(resolved) = g.resolve(path, true) else { return };
+        let resolved = g.resolve(path, true)
+            .unwrap_or_else(|error| panic!("set_unreadable {}: {error}", path.display()));
         if !g.dirs.contains(&resolved) {
             return;
         }
