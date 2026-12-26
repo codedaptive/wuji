@@ -28,6 +28,12 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
   - `GitError`, with display, is_killed_by_signal, is_unavailable, is_identity_unknown (ADR 0108), is_unreachable
     and is_pre_push_refusal (ADR 0128, SPEC-gitio "Reading a remote's failure"), refusal and signing_failed. is_identity_unknown is true when git's stderr holds any of `Author identity unknown`,
     `Committer identity unknown`, `unable to auto-detect email address` or `empty ident name`;
+  - the stderr texts a GitError is made with and read by, one copy each so maker and reader cannot drift (house
+    rule 1): `UNAVAILABLE_STDERR` (`git could not be run`, with `UNAVAILABLE_REASON_PREFIX`), which gitio gives for
+    a git that could not be run or was stopped and is_unavailable reads; and `NOT_A_REPOSITORY_STDERR`
+    (`fatal: not a git repository`, code 128), which gitio gives for ccvcslib's NotAWorkingCopy and reads in its
+    gone-folder check (with no args, answered as no_folder when the folder does not stand), and git-memory gives outside every worktree (git_dir and toplevel; "git-memory" below)
+    (Orc #28464);
   - `ConfigSetting {value, scope, origin}` (ADR 0108): a config key's value as git uses it, the ConfigScope it came
     from and the file that set it. `HooksPathSetting` is a type alias of ConfigSetting; the alias goes in the
     set that removes the re-exports ("The re-export", below);
