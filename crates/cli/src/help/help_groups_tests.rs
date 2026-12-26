@@ -193,6 +193,17 @@ fn version_has_the_spec_line_without_the_citation() {
 }
 
 #[test]
+fn join_and_the_two_flow_rows_have_the_spec_lines() {
+    for (name, term, line) in [
+        ("join", "join", "join your work into its parent branch; rebased if the parent moved"),
+        ("help operator", "help operator", "the operator's flow: checkouts, joins, publishing and recovery"),
+        ("help landing", "help landing", "the zone and landing flow, until it leaves"),
+    ] {
+        assert_eq!((entry(name).term, entry(name).line), (term, line), "{name}");
+    }
+}
+
+#[test]
 fn shared_rows_share_term_and_line() {
     for (first, second, term, line) in [
         (

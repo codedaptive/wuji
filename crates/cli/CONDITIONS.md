@@ -301,6 +301,7 @@
 - Print the operator flow's five standalone steps as SPEC-cli 08 gives them — src/help/operator_help_lines_tests.rs::the_five_standalone_steps_in_order
 - Print the zone and landing flow's seven steps as help landing — src/help/landing_help_lines_tests.rs::the_seven_landing_steps_in_order
 - Group the verbs under the SPEC-cli 08 headings, folder new and push in the upkeep group, guard and backup out of the leaving group — src/help/help_groups_tests.rs::the_groups_are_agent_folder_landing_setup_with_the_spec_headings, src/help/help_groups_tests.rs::each_group_lists_its_verbs_in_the_spec_order, src/help/help_groups_tests.rs::the_three_folder_rows_have_the_spec_words_in_their_groups
+- The join, help operator and help landing rows carry the SPEC-cli 08 lines — src/help/help_groups_tests.rs::join_and_the_two_flow_rows_have_the_spec_lines
 - help folder prints the line of each of its three rows — src/help/verb_help_lines_tests.rs::folder_is_its_forms_its_three_lines_then_its_notes
 - help landing answers the landing flow, next ccwuji init, topic landing — src/help/help_asked_tests.rs::help_landing_is_the_landing_flow, src/help/help_report_tests.rs::the_landing_flow_is_done_and_next_is_init
 
