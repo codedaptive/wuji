@@ -1,6 +1,5 @@
+use verbs::report::partner_label;
 use wuji_types::{Oid, RequestPartner};
-
-use crate::args::partner_label;
 
 pub fn partner_moved(partners: &[RequestPartner], current: &[Option<Oid>]) -> Vec<String> {
     partners

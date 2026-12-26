@@ -8,7 +8,6 @@ mod guard_sub_verb;
 mod no_arguments_report;
 mod parse_args;
 mod parsed_args;
-mod partner_label;
 mod partner_names;
 mod sub_verb_reader;
 mod zone_sub_verb;
@@ -23,8 +22,6 @@ mod guard_sub_verb_tests;
 mod no_arguments_report_tests;
 #[cfg(test)]
 mod parse_args_tests;
-#[cfg(test)]
-mod partner_label_tests;
 #[cfg(test)]
 mod partner_names_tests;
 #[cfg(test)]
@@ -42,7 +39,6 @@ pub(crate) use guard_sub_verb::guard_sub_verb;
 pub(crate) use no_arguments_report::no_arguments_report;
 pub(crate) use parse_args::parse_args;
 pub(crate) use parsed_args::ParsedArgs;
-pub(crate) use partner_label::partner_label;
 pub(crate) use partner_names::{cut_partners, partner_names, CutPartner};
 pub(crate) use sub_verb_reader::sub_verb_reader;
 pub(crate) use zone_sub_verb::zone_sub_verb;

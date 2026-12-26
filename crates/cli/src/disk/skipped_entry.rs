@@ -1,5 +1,7 @@
-use verbs::report::{next_word, plain_next_words};
+use verbs::report::next_word;
 use wuji_types::{write_json_string, FolderKind, FolderRecord, ListedRecord, SkipKind, SkippedFolder};
+
+use crate::report::plain_next_words;
 
 pub fn skipped_entry(folder: &SkippedFolder) -> (String, String) {
     let path = folder.path.display().to_string();

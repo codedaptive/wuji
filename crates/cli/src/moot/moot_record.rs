@@ -1,9 +1,10 @@
 use std::path::Path;
 
-use verbs::report::{plain_next_words, Report};
+use verbs::report::Report;
 use wuji_types::{write_json_string, write_json_strings};
 
 use super::{moot_kind_word, RecordParts};
+use crate::report::plain_next_words;
 
 pub fn moot_record(parts: &RecordParts, report: &Report) -> String {
     let facts = &parts.facts;

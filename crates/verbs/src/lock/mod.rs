@@ -17,7 +17,6 @@ mod recover_into;
 mod scoped_lock_report;
 mod set_aside_lock_fault;
 mod waiting;
-use recover_into::recover_into;
 use waiting::waiting;
 
 #[cfg(test)]
@@ -62,5 +61,6 @@ pub use locked_uninit_act::locked_uninit_act;
 pub use locked_zone::locked_zone;
 pub use nothing_set_aside::NOTHING_SET_ASIDE;
 pub use oplog_report::oplog_report;
+pub use recover_into::recover_into;
 pub use scoped_lock_report::scoped_lock_report;
 pub use set_aside_lock_fault::set_aside_lock_fault;

@@ -1,7 +1,7 @@
 use wuji_types::ListedRecord;
 
-use crate::args::partner_label;
 use verbs::context::branch_short_name;
+use verbs::report::partner_label;
 
 pub(crate) fn record_name(record: &ListedRecord) -> String {
     match record {

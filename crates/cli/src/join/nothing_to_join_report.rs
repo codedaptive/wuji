@@ -1,8 +1,7 @@
-use verbs::report::{with_moved_first, ExitCode, OutValue, Report};
+use verbs::report::{partner_label, with_moved_first, ExitCode, OutValue, Report};
 use verbs::request_base::recorded_base_of;
 use wuji_types::RequestBase;
 
-use crate::args::partner_label;
 use crate::request_base::partners_json;
 
 pub(crate) fn nothing_to_join_report(zone: &str, request: &str, base: &RequestBase, moved: Option<&str>) -> Report {

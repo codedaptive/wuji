@@ -1,6 +1,5 @@
+use verbs::report::partner_label;
 use wuji_types::PartnerName;
-
-use super::partner_label;
 
 pub(crate) fn check_partner_names(zone: &str, names: &[PartnerName]) -> Result<(), String> {
     for (at, name) in names.iter().enumerate() {
