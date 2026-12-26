@@ -510,7 +510,7 @@
 ## branch_lock_key
 
 - Keep a name already meeting the zone rule as its own key — src/locks/branch_lock_key_tests.rs::branch_lock_key_maps_each_byte_and_cuts_to_100["main"]
-- Replace each byte outside ASCII letters, digits, hyphens, underscores and dots with an underscore, so a/b and a_b share a key — src/locks/branch_lock_key_tests.rs::branch_lock_key_maps_each_byte_and_cuts_to_100["a/b"]
+- Replace each byte outside ASCII letters, digits, hyphens, underscores and dots with an underscore, so a/b and a_b share a key — src/locks/branch_lock_key_tests.rs::branch_lock_key_maps_each_byte_and_cuts_to_100["a/b"], src/locks/branch_lock_key_tests.rs::branch_lock_key_maps_each_byte_and_cuts_to_100["a_b"]
 - Replace each byte of a multi-byte character, so é gives two underscores — src/locks/branch_lock_key_tests.rs::branch_lock_key_maps_each_byte_and_cuts_to_100["é"]
 - Cut the key to 100 bytes — src/locks/branch_lock_key_tests.rs::branch_lock_key_maps_each_byte_and_cuts_to_100[&long_name]
 
@@ -1195,7 +1195,7 @@
 
 ## ListedRecord
 
-- Hold a folder record or a checkout record with every field it was made with — src/folders/listed_record_tests.rs::listed_record_holds_a_folder_or_a_checkout_record
+- Hold a folder record or a checkout record with every field it was made with — src/folders/listed_record_tests.rs::listed_record_holds_a_folder_or_a_checkout_record, src/folders/checkout_record_tests.rs::checkout_record_holds_branch_parent_base_paths_and_actor
 - Compare equal only when the variant and the record both match — src/folders/listed_record_tests.rs::listed_record_is_equal_only_when_variant_and_record_match
 - Be the record of both FolderDisk and SkippedFolder, for a folder and for a checkout — src/folders/listed_record_tests.rs::folder_disk_and_skipped_folder_hold_a_listed_record
 
@@ -1558,7 +1558,7 @@
 
 - Guard prepared transactions and pre-push input for the guarded remote; refuse unreadable input and require exact intended moves for guarded refs unless the transaction is a no-op — src/land/guard/guard_decide_tests.rs::guard_decide_cases
 - Apply the intended-move check and pack exceptions to protected branches and name promote as the next step for a refusal — src/land/guard/guard_decide_tests.rs::guard_decide_protected_branch
-- Allow a line on an evidence record only as a creation under an intent listing it, or as a transaction pack's line; refuse its move, delete or symbolic value even under an intent, in either hook — src/land/guard/guard_decide_tests.rs::guard_decide_cases
+- Allow a line on an evidence record only as a creation under an intent listing it, or as a transaction pack's line; refuse its move, delete or symbolic value even under an intent, in either hook — src/land/guard/guard_decide_tests.rs::guard_decide_cases, src/land/guard/guard_decide_with_packs_tests.rs::guard_decide_with_packs_cases
 
 ## guard_decide_with_packs
 
