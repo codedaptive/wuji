@@ -23,6 +23,7 @@ fn fresh_with_files() -> (GitMemory, Arc<system_memory::Memory>) {
 fn fresh_bare() -> (GitMemory, Arc<system_memory::Memory>) {
     let files = Arc::new(system_memory::Memory::new());
     let git = GitMemory::new(top()).with_files(files.clone());
+    files.create_dir_all(git.repo()).unwrap();
     git.make_bare();
     (git, files)
 }
