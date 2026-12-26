@@ -13,6 +13,7 @@ mod scratch_close;
 mod scratch_drop;
 mod scratch_new;
 mod scratch_path;
+#[cfg(unix)]
 mod standalone_path;
 mod world;
 mod world_bin_path;
@@ -35,7 +36,7 @@ mod world_standalone_repository;
 mod ran_from_error_tests;
 #[cfg(test)]
 mod ran_seen_tests;
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod standalone_path_tests;
 #[cfg(test)]
 mod world_bin_path_tests;
