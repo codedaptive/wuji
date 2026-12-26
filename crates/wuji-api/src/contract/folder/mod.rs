@@ -1,3 +1,11 @@
+#[cfg(unix)]
+mod a_linked_subfolder_through_a_link_answers_its_linked_folder;
+#[cfg(unix)]
+pub use a_linked_subfolder_through_a_link_answers_its_linked_folder::a_linked_subfolder_through_a_link_answers_its_linked_folder;
+#[cfg(unix)]
+mod worktree_remove_of_a_linked_subfolder_is_refused;
+#[cfg(unix)]
+pub use worktree_remove_of_a_linked_subfolder_is_refused::worktree_remove_of_a_linked_subfolder_is_refused;
 mod a_folder_through_a_symlinked_parent_answers_as_its_real_path;
 pub use a_folder_through_a_symlinked_parent_answers_as_its_real_path::a_folder_through_a_symlinked_parent_answers_as_its_real_path;
 mod folder_methods_answer_through_a_symlinked_parent;
