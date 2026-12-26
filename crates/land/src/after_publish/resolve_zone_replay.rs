@@ -1,6 +1,6 @@
 use crate::after_publish::{
-    continue_zone_replay, decide_zone_resolve, move_resolved_zone, read_zone_replay_state, remove_zone_replay_state,
-    requests_to_rebase, write_zone_replay_state, ZoneResolveStep, PAUSE_FILE,
+    continue_zone_replay, decide_zone_resolve, folder_answered_tree, move_resolved_zone, read_zone_replay_state,
+    remove_zone_replay_state, requests_to_rebase, write_zone_replay_state, ZoneResolveStep, PAUSE_FILE,
 };
 use std::path::Path;
 use wuji_api::{FileSystem, GitObjects, GitRefs, GitRepo, JoinOps, LogOps};
@@ -53,6 +53,7 @@ where
             Ok(unsettled(ZoneResolved::FilesWritten { written, skipped, gitlinks }))
         }
         (ZoneResolveStep::Continue { tree }, Some(state)) => {
+            let tree = folder_answered_tree(git, fs, folder, &tree, &state.pause.files)?;
             let Settled { answer: (next, not_replayed), settled } =
                 continue_zone_replay(git, join, state, &tree, receipts)?;
             save(git, fs, folder, &next)?;

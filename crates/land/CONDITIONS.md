@@ -265,3 +265,21 @@
 - Continue a paused zone replay only over the paused commit's first-parent line (join's continue_line), answering the commits left out as not_replayed on Moved or Paused — tests/after_publish_zit/bridge_continue.rs::resolve_zone_replay_continues_only_the_first_parent_line
 - A retry after a failed zone move answers Moved with not_replayed empty and the state file keeps no not_replayed list — tests/after_publish_zit/bridge_continue.rs::resolve_zone_replay_retry_after_failed_move_answers_empty_not_replayed
 - Refuse a pause off that line with ZoneResolveError::Join(PausedOffLine), leaving the state file, folder files and zone ref unchanged — tests/after_publish_zit/bridge_continue.rs::resolve_zone_replay_refuses_off_line_pause_and_fresh_replay_recovers
+- Refuse a second pause on the same file while the folder's file holds markers, leaving the state file and zone ref unchanged — tests/after_publish_zit/resolving.rs::resolve_zone_replay_second_conflict_on_same_file_refuses_markers
+- Refuse a second pause on a different file while the folder's file holds markers, leaving the state file and zone ref unchanged — tests/after_publish_zit/resolving.rs::resolve_zone_replay_second_conflict_on_different_file_refuses_markers
+- Commit the folder's clean bytes when the caller's tree holds markers — tests/after_publish_zit/resolving.rs::resolve_zone_replay_clean_folder_overrides_marked_caller_tree
+- Commit the folder's bytes when the caller's tree holds other bytes — tests/after_publish_zit/resolving.rs::resolve_zone_replay_clean_folder_overrides_other_caller_bytes
+- Commit a deletion when the folder lacks a file the caller's tree holds — tests/after_publish_zit/resolving.rs::resolve_zone_replay_deleted_folder_file_overrides_caller_tree
+- Refuse markers on every run until the folder is clean, then move the zone with the clean bytes — tests/after_publish_zit/resolving.rs::resolve_zone_replay_repeated_marked_refusals_then_clean_resolution
+
+## folder_answered_tree
+
+- Answer the caller's tree unchanged when the folder's bytes equal its blob — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["equal bytes keep the tree"]
+- Take the folder's bytes where they differ from the tree's — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["different bytes take the folder's"]
+- Keep the executable kind the tree holds, with the folder's bytes — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["an executable entry keeps its kind"]
+- Remove a path the folder lacks — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["a path the folder lacks is removed"]
+- Add a folder file the tree lacks — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["a path the tree lacks is added"]
+- Leave the tree's entry where the folder holds a folder — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["a folder is skipped"]
+- Keep a link whose target is the tree's — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["a link with the tree's target is kept"]
+- Refuse a link whose target is not the tree's — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["a link with another target is refused"]
+- Add an executable folder file the tree lacks as a plain file — src/after_publish/folder_answered_tree_tests.rs::answers_each_file_from_the_folder["an executable the tree lacks is added as a file"]
