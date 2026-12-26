@@ -22,7 +22,7 @@ pub(crate) fn remove_folder<G: GitRepo + GitRefs + GitHistory + GitFolder + GitO
     folder: &Path,
     state: SavedState<'_>,
     receipts: &dyn Fn(&Path) -> bool,
-    origin: &str,
+    origin: Option<&str>,
     actor: &str,
     locks: FolderLocks<'_>,
 ) -> Result<(Removed, Vec<SetAside>), FolderError> {
@@ -71,7 +71,7 @@ fn request_removal<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + 
     gone: bool,
     state: &SavedState<'_>,
     receipts: &dyn Fn(&Path) -> bool,
-    origin: &str,
+    origin: Option<&str>,
 ) -> Result<FolderRemoval, FolderError> {
     let (head, tip, record) = folder_state(git, fs, folder, worktree, admin_dir, gone)?;
     let (request, snap) = match (record.kind, &record.request) {
@@ -110,7 +110,7 @@ fn request_removal<G: GitRepo + GitRefs + GitHistory + GitFolder + GitObjects + 
         &head,
         &tip,
         JoinReads {
-            origin: Some(origin),
+            origin,
             recorded: &|| recorded_removed(git, log, &head, &tip),
             receipts,
         },

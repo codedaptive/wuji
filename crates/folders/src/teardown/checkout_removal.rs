@@ -47,11 +47,11 @@ fn in_parent<G: GitRefs + GitHistory + GitObjects + ?Sized>(
         return Ok(None);
     }
     if joined_by_content(git, &record.base, &parent, tip)? {
-        return Ok(Some(ContentOn::Zone));
+        return Ok(Some(ContentOn::Parent));
     }
-    Err(FolderError::NotJoined {
+    Err(FolderError::NotOnParent {
         path: folder.to_path_buf(),
         branch: record.branch.clone(),
-        zone_branch: record.parent.clone(),
+        parent: record.parent.clone(),
     })
 }

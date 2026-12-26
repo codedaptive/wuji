@@ -19,7 +19,7 @@ pub(super) fn is_folder(f: &Fixture, path: &Path) -> bool {
 
 fn remove_set_aside(m: &Removal) -> Result<(Removed, Vec<SetAside>), FolderError> {
     caller(&m.f, || folders::remove_set_aside(
-        m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR, crate::FOLDERS_WAIT))
+        m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, true, &[], None, &|_: &Path| false, Some(ORIGIN), ACTOR, crate::FOLDERS_WAIT))
 }
 
 fn one_set_aside(m: &Removal) -> SetAside {

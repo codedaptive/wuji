@@ -47,7 +47,8 @@ pub enum FoldersCall {
     RemakeOrphans { zone: String, request: String, actor: String },
     RemoveEveryFolder { actor: String },
     RemoveSetAside {
-        folder: PathBuf, saved: bool, refused: Vec<PathBuf>, cap: Option<u64>, origin: String, actor: String,
+        folder: PathBuf, saved: bool, refused: Vec<PathBuf>, cap: Option<u64>, origin: Option<String>,
+        actor: String,
     },
     RestartZoneWaiting {
         zone: String, start: Oid, origin_branch: String, paths: Vec<String>, actor: String, key: Option<String>,

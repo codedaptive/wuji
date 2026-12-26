@@ -44,9 +44,9 @@ impl Removal {
         let git_dir = f.git.git_dir(&folder).unwrap();
         Self { f, folder, local, git_dir }
     }
-    pub fn remove_set_aside(&self) -> Result<wuji_types::Removed, FolderError> {
+    pub fn remove_set_aside(&self, origin: Option<&str>) -> Result<wuji_types::Removed, FolderError> {
         removed_finished(&self.f, caller(&self.f, || {
-            folders::remove_set_aside(self.f.git, folder_log!(self.f), &*self.f.files, &self.folder, true, &[], None, &|_: &Path| false, ORIGIN, ACTOR, crate::FOLDERS_WAIT)
+            folders::remove_set_aside(self.f.git, folder_log!(self.f), &*self.f.files, &self.folder, true, &[], None, &|_: &Path| false, origin, ACTOR, crate::FOLDERS_WAIT)
         }))
     }
     pub fn snapshot(&self) { set_ref(self.f.git, SNAP, self.f.git.read_ref(SNAP).unwrap().as_ref(), &self.f.head); }

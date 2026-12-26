@@ -166,7 +166,7 @@ where
 
     fn remove_set_aside(
         &self, folder: &Path, saved: bool, refused: &[PathBuf], cap: Option<u64>, receipts: &dyn Fn(&Path) -> bool,
-        origin: &str, actor: &str, wait: LockWait<'_>,
+        origin: Option<&str>, actor: &str, wait: LockWait<'_>,
     ) -> Result<(Removed, Vec<SetAside>), FolderError> {
         remove::remove_set_aside(
             self.git, self.log, self.fs, folder, saved, refused, cap, receipts, origin, actor, wait,

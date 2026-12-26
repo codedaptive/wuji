@@ -27,7 +27,7 @@ fn rewritten(missing: bool) -> Removal {
 fn remove_ignoring_receipts(m: &Removal) -> Result<Removed, FolderError> {
     removed_finished(&m.f, caller(&m.f, || folders::remove_set_aside(
         m.f.git, folder_log!(m.f), &*m.f.files, &m.folder, true, &[], None,
-        &|path: &Path| path.starts_with("kit/zone/receipts"), ORIGIN, ACTOR, crate::FOLDERS_WAIT)))
+        &|path: &Path| path.starts_with("kit/zone/receipts"), Some(ORIGIN), ACTOR, crate::FOLDERS_WAIT)))
 }
 
 fn kept_branches(m: &Removal) -> Vec<(String, Oid)> {
@@ -67,7 +67,7 @@ fn origin_content_precedes_zone_receipt_merge() {
         ], "rewritten zone");
         set_ref(m.f.git, ZONE, Some(&m.f.head), &zone);
         let before = observe(&m);
-        assert!(matches!(m.remove_set_aside(), Err(FolderError::NotJoined { .. })));
+        assert!(matches!(m.remove_set_aside(Some(ORIGIN)), Err(FolderError::NotJoined { .. })));
         assert_eq!(observe(&m), before);
         if origin_holds {
             let tree = m.f.git.tree_of(&tip).unwrap();

@@ -1,6 +1,6 @@
 // codechi:test zit
 use super::maintenance_support::{
-    assert_delete_pair, caller, checkout_on, observe_folder, records, refs, removed_finished, ACTOR, ORIGIN,
+    assert_delete_pair, caller, checkout_on, observe_folder, records, refs, removed_finished, ACTOR,
 };
 use crate::support::{assert_branch_op, assert_ordinary, commit, commit_paths, folder_log, set_ref, setup, write, Fixture};
 use crate::FOLDERS_WAIT;
@@ -12,7 +12,7 @@ use wuji_types::{CheckoutRecord, ContentOn, Dropped, FolderError, Kept, Oid, OpP
 
 fn remove(f: &Fixture, folder: &Path, saved: bool) -> Result<Removed, FolderError> {
     removed_finished(f, caller(f, || folders::remove_set_aside(
-        f.git, folder_log!(f), &*f.files, folder, saved, &[], None, &|_: &Path| false, ORIGIN, ACTOR, FOLDERS_WAIT)))
+        f.git, folder_log!(f), &*f.files, folder, saved, &[], None, &|_: &Path| false, None, ACTOR, FOLDERS_WAIT)))
 }
 
 #[test]
@@ -71,10 +71,10 @@ fn remove_set_aside_refuses_a_checkout_whose_work_would_be_lost_without_changes(
                 assert_eq!(named, path);
                 assert!(refused.is_empty(), "{refused:?}");
             }
-            ("not in its parent", FolderError::NotJoined { path: named, branch, zone_branch }) => {
+            ("not in its parent", FolderError::NotOnParent { path: named, branch, parent }) => {
                 assert_eq!(named, path);
                 assert_eq!(branch, "refs/heads/fix-a");
-                assert_eq!(zone_branch, "refs/heads/topic");
+                assert_eq!(parent, "refs/heads/topic");
             }
             ("parent gone", FolderError::ParentMissing { parent }) => assert_eq!(parent, "refs/heads/topic"),
             (case, error) => panic!("{case}: {error:?}"),
@@ -151,7 +151,7 @@ fn remove_set_aside_removes_a_checkout_its_parent_holds_by_content_and_keeps_its
     let log = records(&f);
     let op = log[start..].iter().find(|r| r.kind == "folder-remove" && r.phase == OpPhase::Intent).unwrap();
     let branch = format!("refs/wuji/kept/fix-a/{}/branch", op.op_id);
-    assert_eq!(removed, Removed::Present { kept: Some(Kept { ref_name: branch.clone(), on: ContentOn::Zone }) });
+    assert_eq!(removed, Removed::Present { kept: Some(Kept { ref_name: branch.clone(), on: ContentOn::Parent }) });
     expected_refs.insert(branch, tip);
     assert_eq!(refs(f.git), expected_refs);
     assert!(f.files.entry(&path).unwrap().is_none());
