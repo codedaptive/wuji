@@ -207,7 +207,8 @@ no evidence, judges no rule and knows no batch: what is ready to publish is the 
   rebase, so the remote's earlier copy is kept at `refs/wuji/kept/<branch name>/<old id>` on the remote when it is the
   branch's last verified push.
 - **Any local branch, fast-forward only:** `ccwuji push <branch> [--remote <name>] --actor <name>`, run anywhere in
-  the repository, a checkout or none. Its usual use is a parent after joins have moved it.
+  the repository, a checkout or none, with or without a config: `--remote` is all it needs from one. Its usual use
+  is a parent after joins have moved it.
   - **The remote** is `--remote`, else the config's `remote`. Neither: exit 2, outcome `bad-config`, `no remote is
     named, so push has nowhere to push; nothing ran`, next `ccwuji push <branch> --remote <name>, or ccwuji init
     --remote <name> --replace`.
@@ -251,6 +252,10 @@ no evidence, judges no rule and knows no batch: what is ready to publish is the 
   config.
 - `guard status --json` shows an absent `origin`, `integration` or `remote` as `null`.
 - The checkout verbs also run with no config at all, on the defaults (SPEC-cli 01 "Config"). They never write one.
+  The checkout verbs are `folder new`; `folder remove`, `folder widen` and `folder narrow` given a checkout
+  ("Upkeep in a checkout"; SPEC-separation "What stays"); every agent verb run in a checkout ("The agent verbs in a
+  checkout"); and `ccwuji push` when `--remote` names the remote. With no config and no `--remote`, push answers
+  its `no remote is named` refusal below, never a missing-config refusal.
 
 ## Safety in an existing repository
 - Wuji writes only: the branches it makes, the parent a join moves, its folders, its records and refs under

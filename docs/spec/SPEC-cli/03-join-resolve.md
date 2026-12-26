@@ -181,7 +181,9 @@
 - **In a zone folder** (ADR 0079): `ccwuji resolve --actor <name>` (01) settles the zone's paused replay with land
   resolve_zone_replay (SPEC-land 05), under `join-<z>` after recover. The zone's coordinator owns it. The cli passes
   the folder's tree as snapshot builds it (folder_saved_state's `tree`; no snapshot ref is written, as a zone folder
-  has no saved state), the config's receipts and the zone's open requests. Before land's call the cli reads the
+  has no saved state), the config's receipts and the zone's open requests. land commits each conflicted path from
+  the folder's bytes even when the save rules leave it out of that tree (SPEC-land 05), so the answer names no
+  conflicted path as refused. Before land's call the cli reads the
   pause (for its widening and its lines) with land's decode_zone_replay_state (SPEC-land 05). A file it refuses is
   answered as land's NotOurs, below; no file is NothingToResolve.
   - The first run and a next run with markers left (StillMarked) answer as a request's do, owned by the zone's
