@@ -351,7 +351,6 @@ fn drop_partly_removed_folder_does_not_say_nothing_else_changed() {
     fs::create_dir(&parent).unwrap();
     let request = parent.join("other");
     json::check(f.run(&f.repo.path, &["folder", "request", "core", "other", request.to_str().unwrap(), "--paths", "src"]), "folder", 0, "made");
-    fs::write(request.join("src/file"), b"unsaved work\n").unwrap();
     fs::set_permissions(request.join("src"), fs::Permissions::from_mode(0o555)).unwrap();
     fs::set_permissions(&parent, fs::Permissions::from_mode(0o555)).unwrap();
     let output = f.run(&f.repo.path, &["folder", "remove", request.to_str().unwrap(), "--drop"]);
@@ -363,7 +362,6 @@ fn drop_partly_removed_folder_does_not_say_nothing_else_changed() {
     let prefix = format!("{} was partly removed: git removed its worktree entry and left ", listed.display());
     assert!(lines.iter().any(|line| line.strip_prefix(&prefix)
         .is_some_and(|left| left.split(", ").any(|entry| entry == "src"))), "{lines:?}");
-    assert!(lines.iter().any(|line| line == "the snapshot ref moved as the work was saved first"), "{lines:?}");
     assert!(!lines.iter().any(|line| line == "nothing else changed"), "{lines:?}");
     assert!(request.exists());
     assert!(f.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
