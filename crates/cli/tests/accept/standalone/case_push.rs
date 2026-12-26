@@ -1,8 +1,10 @@
 use std::fs;
 use std::path::Path;
-use super::{ref_snapshot, State};
+use super::{ref_moves::ref_moves, ref_snapshot, State};
 use crate::stage::git_out;
 use crate::world::World;
+
+const TRACKING: &str = "refs/remotes/pub/main";
 
 pub fn case_push(state: &mut State<'_>) -> Result<String, String> {
     let work = state.work.clone();
@@ -11,20 +13,30 @@ pub fn case_push(state: &mut State<'_>) -> Result<String, String> {
     let clone = root.join("publisher");
     let remote_text = remote.to_str().ok_or("remote path is not UTF-8")?;
     let clone_text = clone.to_str().ok_or("clone path is not UTF-8")?;
-    let before = ref_snapshot(state.world, &work)?;
+    let mut before = ref_snapshot(state.world, &work)?;
     state.world.git_ok(root, &["init", "--bare", "-q", "-b", "main", remote_text])?;
     state.world.git_ok(&work, &["remote", "add", "pub", remote_text])?;
-    let pushed = state.command(&work, &["push", "main", "--remote", "pub"], &[])?;
+    let pushed = state.command(&work, &["push", "main", "--remote", "pub"], &[TRACKING])?;
     if !pushed.is(0, "pushed") { return Err(pushed.saw); }
     let tip = git_out(state.world, &work, &["rev-parse", "refs/heads/main"]);
     remote_holds(state.world, &work, &tip)?;
+    let refs = ref_snapshot(state.world, &work)?;
+    let held = refs.get(TRACKING).map_or("absent", String::as_str);
+    if tip.is_empty() || held != tip { return Err(format!("after pushed, {TRACKING} is {held}, main's tip is {tip}")); }
     let repeated = state.command(&work, &["push", "main", "--remote", "pub"], &[])?;
     if !repeated.is(0, "already-pushed") { return Err(repeated.saw); }
     state.world.git_ok(root, &["clone", "-q", "-b", "main", remote_text, clone_text])?;
     state.world.git_ok(&clone, &["config", "user.name", "Accept Drive"])?;
     state.world.git_ok(&clone, &["config", "user.email", "accept@example.invalid"])?;
     let ahead = publish(state.world, &clone, "ahead", &["push", "-q", "origin", "main"])?;
-    state.world.git_ok(&work, &["fetch", "-q", "--refmap=", "pub", "main"])?;
+    let unfetched = ref_snapshot(state.world, &work)?;
+    state.world.git_ok(&work, &["fetch", "-q", "pub", "main"])?;
+    let fetched = ref_snapshot(state.world, &work)?;
+    let moved = ref_moves(&unfetched, &fetched);
+    let held = fetched.get(TRACKING).map_or("absent", String::as_str);
+    if moved != [TRACKING] || held != ahead {
+        return Err(format!("the user's fetch moved {moved:?}; {TRACKING} is {held}, the remote's main is {ahead}"));
+    }
     let reply = state.command(&work, &["push", "main", "--remote", "pub"], &[])?;
     if !reply.is(0, "remote-ahead") { return Err(reply.saw); }
     remote_holds(state.world, &work, &ahead)?;
@@ -40,8 +52,11 @@ pub fn case_push(state: &mut State<'_>) -> Result<String, String> {
     remote_holds(state.world, &work, &diverged)?;
     let evidence = state.world.git_ok(&work, &["ls-remote", "pub", "refs/wuji/evidence/*"])?;
     if !evidence.trim().is_empty() { return Err(format!("remote evidence refs: {evidence}")); }
-    if before != ref_snapshot(state.world, &work)? { return Err("a local ref moved".to_string()); }
-    Ok(format!("pushed, already-pushed, remote-ahead at {ahead}, then remote-diverged with the remote kept at {diverged}"))
+    let mut after = ref_snapshot(state.world, &work)?;
+    before.remove(TRACKING);
+    after.remove(TRACKING);
+    if before != after { return Err("a local ref moved".to_string()); }
+    Ok(format!("pushed with {TRACKING} at main's tip, already-pushed, the user's fetch moving only {TRACKING} to {ahead}, remote-ahead at {ahead}, then remote-diverged with the remote kept at {diverged}"))
 }
 
 fn publish(world: &World, clone: &Path, text: &str, push: &[&str]) -> Result<String, String> {
