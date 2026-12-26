@@ -19,10 +19,13 @@ From wave 4 crate `land` depends on wuji-types and wuji-api only (below). One fi
   land judges it no further. It takes the origin's land lock and runs its recover through that Log. The
   KillPidProbe it gave with_lock is the probe the program builds that Log's store with.
   - **Finding it.** land keeps the rule and exposes it in two public functions; the caller (cli) runs them in turn and
-    builds the handles only for a guarded origin.
+    builds the handles only for a guarded origin. Whether a path is absolute is judged by wuji-types'
+    git_reads_absolute (SPEC-api), not by land (Orc #29045).
     - `local_origin(git: &G, remote) -> Result<Option<PathBuf>, GitError>`, `G: ?Sized + GitRepo + GitRemote`: the
-      remote's first push URL as a repository path on this machine, by today's local_origin_path rule (a `file://`
-      URL, an absolute path or a drive path as it stands, a relative path under git's toplevel). None for no push
+      remote's first push URL as a repository path on this machine, by today's local_origin_path rule: a `file://`
+      URL; a path git_reads_absolute calls absolute on this platform, as it stands (on Windows one starting with `/`
+      or `\` is rooted, as git reads it, and so is a drive path; on Unix only `/` roots a path); a drive path
+      (`C:/x`, `C:\x`) on any platform, as it stands; else a relative path, under git's toplevel. None for no push
       URL, an empty URL or one that names a host.
     - `origin_guarded(origin_git: &G2, fs: &dyn FileSystem) -> bool`, `G2: ?Sized + GitRepo`: true when origin_git's
       common_dir answers and fs's entry finds guard.json there (06). A common dir or an entry that cannot be read is

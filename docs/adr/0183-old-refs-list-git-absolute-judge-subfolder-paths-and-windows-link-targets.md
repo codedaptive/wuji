@@ -23,7 +23,13 @@
 - **A link's target on Windows.** write_link turns each `/` into `\` on Windows, as git for Windows writes a link.
   Reading the link back gave `\`, so the stand-in's status called a link it had just written changed. git for
   Windows reads `\` back as `/`, so git's status calls it clean. The stand-in follows git (house rule 6). The
-  contract row runs on Windows, so a difference from git shows there.
+  contract row runs on Windows, so a difference from git shows there. Where the turn back happens (Orc #29026,
+  Coord-land #29022, same day): the FileSystem readers keep the platform's form, and whoever compares a target with
+  a blob turns it through wuji-types' path_text, the one shared conversion, as land already does. A turn inside each
+  reader would have been one copy per file system. The order of the comparison (Orc #29055, Kong sev 1 on land
+  #29052): path_text of the target first, raw bytes only when path_text fails (a non-UTF-8 target on Unix). Raw
+  bytes first would call a Windows entry whose blob holds `a\b` clean, where git for Windows reads the link back as
+  `a/b` and calls it changed.
 
 ## Not chosen
 - A home for list_old_refs in oplog with oplog-memory depending on oplog: a stand-in may not depend on the real

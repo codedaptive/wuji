@@ -228,7 +228,10 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
       requests_made, snap_ref, sparse_paths and zone_branch;
     - from land: guard_decide_with_packs, with guard_decide, which it calls and which holds the evidence-record rule
       (SPEC-land 06; guard_decide_with_evidence and guard_decide_with_hotfix go, ADR 0160); decide_chained_hook, decode_zone_replay_state, evidence_items_text,
-      is_evidence_name and squash_part_refs_joined;
+      is_evidence_name and squash_part_refs_joined; and the checks land, land-memory and cli all make, one copy each
+      (house rule 1, Orc #28889): is_evidence_detail (true when the detail holds no `\n` and no `\r`),
+      check_backup_host (an empty host or one holding `/` is BackupError::BadHost) and check_protected_branch (a
+      branch not in the protected list is PromoteError::NotProtected);
     - from oplog: encode_marked_record, history_matches, find_undo_target, plan_restore and
       recovery_close_valued. encode_marked_record is the op log's line format, so that format moves whole with it:
       OpRecord's JSON encode and decode, the valued and marked forms included, so it keeps one home. An oplog item
@@ -404,7 +407,7 @@ folders, snapshot and join reach the disk and other programs only through these 
   | `create_dir_all(path)` | |
   | `list(dir) -> io::Result<Option<Vec<OsString>>>` | the names in a folder, sorted; None when the folder is not there |
   | `entry(path) -> io::Result<Option<EntryFacts>>` | what is at the path, not following a link: its kind, `FsEntryKind { File, Folder, Link, Other }` (EntryKind already names a git tree entry), its length, and for a link its target. EntryFacts and FsEntryKind are in wuji-types |
-  | `remove_tree(path) -> io::Result<bool>` | a folder and all it holds, a link as a link; false when nothing is there |
+  | `remove_tree(path) -> io::Result<bool>` | a folder and all it holds, a link as a link; false when nothing is there. A folder at `path` whose listing is refused (a mode-000 folder; a stand-in's folder marked unreadable) is refused with PermissionDenied and nothing removed, as std's remove_dir_all answers; entry still answers it, since its own facts can be read (Orc #28970, folders #28961). A listing-refused folder deeper inside answers an Err, and what is left is unspecified: the real walk may remove its siblings before it meets it, and a real mode-000 folder's children are denied where the stand-in still answers them, so only the target case is shared and no case relies on what is left (folders #29008) |
   | `clone_tree(parent, folder, dir) -> BuildDirClone` | one build dir of clone_build_dirs: everything clone_build_dir does today for `dir` (relative to both folders), answering its BuildDirClone, moved to wuji-types. The walk is made on descriptors so that nothing put in place by name afterwards is cloned, so the walk and the refusals it meets (a symlinked ancestor on either side, a symlink at the dir in the parent, an unopenable holder; a symlink at the dir in the folder is something there already, so Kept, SPEC-folders WO-folders-3) belong to the implementation, never to the caller. folders keeps the loop over the build dirs and its default list. A pure decision both implementations make (the outcome from what each side holds, a refusal's words) goes to wuji-types, so the stand-in answers Absent, Kept and Refused as the real one does |
   | `measure_tree(path, skip) -> io::Result<TreeSize>` | folders' measure_tree, with `skip` as it takes it and TreeSize moved to wuji-types; folders words the io error as its FolderError today. A link, a Windows junction included (std's is_symlink), counts as the length of the text read_link gives; its target is neither counted nor walked, and its own modified time counts toward newest. An entry the walk listed that answers not found when the walk reads it (its facts, or the listing of a folder it listed) is gone mid-walk, as on a live build: it counts zero bytes and no time, nothing below it is walked, and the walk goes on. Any other error stays the error, and names the entry that failed (ADR 0157): both file systems answer an io::Error of the same ErrorKind whose text is `<the entry's path>: <the io error's own text>`, the entry being the one whose facts or listing failed (`path` itself when it is the one). Both build it with wuji-types' one pure `measure_entry_error(path: &Path, error: io::Error) -> io::Error`, which keeps the error's kind and gives that text. No type changes, and folders words it as before, so its FolderError names the folder and, through this text, the entry inside it. A contract case holds it: an entry below `path` that cannot be read (a folder whose listing is refused) answers that kind, with its own path at the start of the text. A `path` not found at all is zero bytes and no time, as today. So is a `path` whose facts were read but whose own listing then answers not found: it vanished between the two, as an entry gone mid-walk does. The real file system cannot be made to lose an entry at that instant, so no contract case holds this. system-memory's own test covers it with its vanish hook (below). Both file systems add each entry by wuji-types' pure `measure_entry(size: TreeSize, kind: FsEntryKind, len, mtime: Option<u64>) -> TreeSize`: a folder adds no bytes, a file, a link or any other entry adds `len` (saturating), and the entry's time, when it has one, counts toward newest |
   | `free_bytes(path) -> io::Result<u64>` | the bytes the caller may still write on that path's volume: statvfs_free_bytes on Unix, free_bytes_available_to_caller on Windows. A path holding a NUL answers InvalidInput, as std does |
@@ -527,8 +530,15 @@ folders, snapshot and join reach the disk and other programs only through these 
   answers; one failure of a named method with a given io error kind and raw OS code; a path another process removes
   just before the next remove_file of it, so that call finds it gone and answers false (a file that vanishes
   between list and remove); and a path another process removes just after measure_tree's walk lists it, so the walk
-  finds it gone when it reads it and skips it (Orc #19226). A test can read the tree back
-  and the runner's calls. None of these is part of a contract suite.
+  finds it gone when it reads it and skips it (Orc #19226). Two marks by path (ADR 0184): `fail_entry_at(path,
+  kind)`, after which entry of that path answers an io error of that kind every time, while its listing and its
+  children answer as before; and `refuse_listing(path)`, after which list, measure_tree and remove_tree refuse that
+  folder with PermissionDenied, removing nothing, while entry still answers it as a folder, as a mode-000 folder
+  answers. remove_tree of a folder holding a refused folder below it refuses too (folders #29008). The mark also
+  refuses every write into the folder with PermissionDenied, writing nothing: create_dir in it, a new file in it,
+  and a rename into it, as mode 000 refuses them on macOS (house rule 6, Orc #29072). A test can read
+  the tree back and the runner's calls. None of these is part of a contract suite; the contract owner's
+  make_unreadable calls refuse_listing.
 - **Dependencies:** wuji-api and wuji-types.
 
 ## wuji-api (interface): join and snapshot for land (wave 4, ADR 0132)
@@ -977,11 +987,16 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
   system-memory.
   - Only the folders' contents are in the FileSystem. The worktree records, each index, the sparse lists and each
     folder's HEAD are the stand-in's own state. status_paths walks the folder with list and entry.
-  - **A link's target, read back** (ADR 0183). status_paths compares a link in the folder with its 120000 entry by
-    the target as git reads it back. On Unix that is the target's bytes. On Windows git for Windows reads a link's
-    `\` as `/`, the reverse of the turn write_link makes, so a link written from an entry whose target holds `/`
-    reads back equal and is clean, as git's status answers; it is not a change. The contract row for it runs on
-    Windows too (rule 18).
+  - **A link's target, read back** (ADR 0183). Every FileSystem reader (entry, the walks) gives a link's target in
+    the platform's own form, as read_link gives it: on Windows with `\`, the turn write_link made. Whoever compares
+    a target with a 120000 entry's blob (status_paths, land) turns it into git's form through wuji-types' path_text,
+    the one shared conversion, and compares that, as git for Windows reads a link back with `/`. The order is fixed
+    (Orc #29055, land #29052): path_text of the target is compared with the blob first, and the target's raw bytes
+    only when path_text fails (a target that is not UTF-8, on Unix). So a link written from an entry whose target
+    holds `/` compares equal and is clean, as git's status answers; and on Windows an entry whose blob holds `\`
+    (`a\b`) reads back as `a/b`, differs, and is changed, as git for Windows answers. No reader turns the form
+    itself (Orc #29026, Coord-land #29022). The contract row for it runs on Windows too
+    (rule 18).
   - **Worktrees.** worktree_add records a worktree and leaves its folder empty, as gitio's leaves it holding only
     `.git` (q64 make_empty_working_copy): sparse_set or worktree_fill fills it. worktree_list answers the records;
     worktree_remove drops the record and the folder; worktree_fill writes every file of HEAD's tree, whatever the
@@ -1106,9 +1121,16 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
     which sets a file's modified time, since the trait sets none (the real owner through std's File::set_modified,
     the stand-in's through Memory::set_mtime). Given a link, it follows it and sets its target's time, on both
     sides. It is for files only. The real owner given a folder answers the error opening it gives (EISDIR on Unix),
-    and no case calls it on one. `make_unreadable(path) -> bool` (ADR 0157, for measure_tree's failing-entry case)
-    makes a folder's listing refused and answers true; false declines, where the file system cannot make one
-    (wuji-system's owner on Windows), and that case then checks nothing. The hooks are the test owner's, not
+    and no case calls it on one. `make_unreadable(path) -> bool` (ADR 0157, ADR 0184) makes a folder's listing
+    refused, as a mode-000 folder's is, for list, measure_tree and remove_tree alike, and answers true; false
+    declines, where the file system cannot make one (wuji-system's owner on Windows), and that case then checks
+    nothing. The real owner sets mode 000; system-memory's owner calls refuse_listing ("What a test can set",
+    system-memory). Two cases use it: measure_tree's failing entry below `path`, and the target itself, where a
+    folder made unreadable answers entry as a folder and list, measure_tree and remove_tree each refuse it with
+    PermissionDenied, removing nothing (Orc #28970, gitio uykptxqq#2). Further cases on a folder made unreadable
+    (Orc #29072): create_dir, a new file and a rename into it each answer PermissionDenied and write nothing; and a
+    rename across parents, a rename over an empty folder and clone_tree from a marked source each answer as the real
+    file system does. All run on wuji-system's owner on macOS and on the stand-ins' owners. The hooks are the test owner's, not
     FileSystem's: no caller of the trait needs them.
   - runner: a program's exit code and output come back; a program past its limit is ended and answers as
     run_formatter_child answers a timeout. Its factory gives a `RunnerOwner` (in `wuji_api::contract`): the Runner,

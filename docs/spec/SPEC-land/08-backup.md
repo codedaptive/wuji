@@ -132,6 +132,9 @@ and JSON for a request are unchanged.
 
 ## restore_backup(git, refs, host, actor) -> Vec<ref>
 (actor: the op's actor; its one op goes through oplog apply, which requires one)
+- First, before it reads the remote, the host is checked by wuji-types' check_backup_host: an empty host or one
+  holding `/` names no backup namespace and is refused `BackupError::BadHost(host)`, nothing fetched and nothing
+  restored (Coord-land #29046).
 - Fetches `refs/wuji-backup/<host>/*` and lists what is there against what is here. It creates only refs that
   are absent locally (one op); a ref that exists and differs is listed, not moved.
 

@@ -282,8 +282,9 @@ still come through the caller. Join stops after a rebase.
 ## WO-join-5: remembered resolutions and merge rules by path
 - On resolve, record per path: key = (base, ours, theirs blob ids), value = resolved blob, in
   `<common>/wuji/resolutions/`. In replay, a conflicted path whose key is known gets its remembered blob.
-  - A key needs all three blob ids. A path missing on a side (added on both, or deleted on one) has no key, so it is
-    neither recorded nor filled and stays conflicted. A resolution that deletes the path records nothing. A key whose
+  - A key needs all three blob ids. A path missing on a side (added on both, or deleted on one), or not a blob on a
+    side (a gitlink included), has no key, so it is neither recorded nor filled and stays conflicted; the resolution
+    store is not read for it (Coord-join #28973). A resolution that deletes the path records nothing. A key whose
     remembered blob the repository no longer holds is read as unknown, never as an error.
   - Only a plain or executable file gets a remembered resolution. A path with a key whose entry in the conflicted tree
     is anything else (a symlink, a submodule, a folder, or no entry) is never filled and stays conflicted; the store
