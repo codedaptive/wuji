@@ -105,8 +105,10 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     exactly when `refname` starts with `refs/`, as written: no trimming, and no case folding, so `Refs/x` and
     ` refs/x` are refused. `NotFullRefName` is a unit struct (Debug, Clone, Copy, PartialEq, Eq, std Error) whose
     text is `not a full ref name`. check_ref_moves calls it after its empty and NUL checks, and its text is
-    BadMove's reason. gitio calls it for its own full-name checks (WO-gitio-ff-mmvl-refs), so the rule has one home
-    (house rule 1).
+    BadMove's reason. git-memory calls it for its own full-name checks (WO-gitio-ff-mmvl-refs): its ref reads
+    (read_ref, and rev_parse for a name under `refs/`) and disk_usage_only, refusing with GitError::refusal and the
+    text `not a full ref name: <name>` (disk_usage_only quotes the name), so the rule has one home (house rule 1). Both are exported at the crate root
+    (Orc #28467).
   - **The emptied-commit rule (ADR 0129).** Every commit-by-commit replay drops a commit that a replay empties,
     and keeps one that was already empty at its source. join's private dropped_as_emptied and git-memory's replay
     each hold a copy of that rule today. It moves to wuji-types as `dropped_as_emptied<E>(merged_tree: &Oid,
