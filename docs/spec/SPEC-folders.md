@@ -792,6 +792,11 @@ torn down are separate questions. Only the second removes anything, and only on 
     refused unsaved work before the teardown, so the branch holds every tracked and untracked file the folder
     held. What the refs cannot vouch for is the ignored and left-out files, and the next sends the reader through
     them first (Director #28084).
+    - These words are the error's, and this is their one place: SPEC-cli gives none of its own. cli gives them
+      wherever it meets PartlyRemoved, in remove, keep and drop, a checkout's remove, uninit's teardown and sweep
+      alike. They come after the lines the verb already gives for what moved before it (uninit's guard-hooks line,
+      sweep's deleted refs), and the next is never a repeat: no rerun finishes a removal git left half done (cli
+      #28165).
     - In a set-aside teardown ("Set aside", below) git's remove ran with the root already renamed, so it deleted
       none of the folder's files. The folder is renamed back and its set-aside file removed, as for any refusal
       after the rename, so no sweep deletes what it holds: Wuji deletes no file git refused, and the ignored and
