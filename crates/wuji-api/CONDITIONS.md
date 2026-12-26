@@ -12,6 +12,7 @@
 
 - Return the absolute repository root — wuji-api contract::repo::toplevel_is_the_repository_folder
 - A handle on a linked worktree answers that worktree's own folder, and the main handle still answers the repository root — src/contract/folder/linked_toplevel_is_its_own_folder.rs::linked_toplevel_is_its_own_folder
+- A handle on an existing subfolder of a linked worktree, named through a symlinked parent, answers the linked worktree's folder (unix) — wuji-api contract::folder::a_linked_subfolder_through_a_link_answers_its_linked_folder
 
 ## GitRepo::git_dir
 
@@ -242,6 +243,7 @@
 ## GitFolder::head
 
 - Answer a folder named through a symlinked parent with the real folder's branch and commit (unix) — wuji-api contract::folder::a_folder_through_a_symlinked_parent_answers_as_its_real_path
+- Answer an existing subfolder of a linked worktree named through a symlinked parent with that worktree's branch and commit (unix) — wuji-api contract::folder::a_linked_subfolder_through_a_link_answers_its_linked_folder
 - Return the checked-out branch ref and commit — wuji-api contract::folder::head_names_the_branch_and_commit
 
 ## GitFolder::put_on_branch
@@ -373,6 +375,7 @@
 - List the linked folder with its branch and HEAD after creation and only the original after removal — wuji-api contract::folder::worktree_add_list_remove
 - Without force, drop the entry of a linked worktree whose folder is gone — wuji-api contract::folder::worktree_remove_of_a_gone_folder_drops_its_entry
 - Refuse with code 128 and "fatal: '<path>' is not a working tree" a present folder no worktree is registered at — wuji-api contract::folder::worktree_remove_of_an_unregistered_folder_is_refused
+- Refuse with code 128 and "fatal: '<path>' is not a working tree" a subfolder of a linked worktree named through a symlinked parent, and keep the worktree listed (unix) — wuji-api contract::folder::worktree_remove_of_a_linked_subfolder_is_refused
 - Answer a folder named through a symlinked parent as the real folder (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::worktree_fill

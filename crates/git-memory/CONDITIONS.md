@@ -93,7 +93,13 @@
 ## GitMemory::folder_key
 
 - Look a folder up through a symlinked parent by its real path (unix) — wuji-api contract::folder::a_folder_through_a_symlinked_parent_answers_as_its_real_path
+- Answer an existing folder below a registered worktree, named through a symlinked parent, as the longest registered folder above its real path (unix) — wuji-api contract::folder::a_linked_subfolder_through_a_link_answers_its_linked_folder
 - Name the path as given when the folder is not registered — src/git_memory_folder_key_tests.rs::folder_through_symlink
+
+## GitMemory::worktree_key
+
+- Look a worktree up by the path as given or its real path, never by a folder above it (unix) — wuji-api contract::folder::worktree_remove_of_a_linked_subfolder_is_refused
+- Answer a worktree named through a symlinked parent as the real worktree (unix) — wuji-api contract::folder::folder_methods_answer_through_a_symlinked_parent
 
 ## GitFolder::head
 

@@ -126,13 +126,13 @@ impl GitFolder for GitMemory {
 
     fn worktree_remove(&self, path: &Path, force: bool) -> Result<(), GitError> {
         let mut store = self.begin_at("worktree_remove", path)?;
-        let key = self.folder_key(&store, &self.folder.join(path));
+        let key = self.worktree_key(&store, &self.folder.join(path));
         store.worktree_remove(self.files("worktree_remove")?, &self.top, &key, force)
     }
 
     fn worktree_fill(&self, folder: &Path) -> Result<(), GitError> {
         let mut store = self.begin_at("worktree_fill", folder)?;
-        let key = self.folder_key(&store, folder);
+        let key = self.worktree_key(&store, folder);
         store.worktree_fill(self.files("worktree_fill")?, &key)
     }
 }

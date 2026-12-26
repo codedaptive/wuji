@@ -15,6 +15,7 @@ mod git_memory_fail_once_after;
 mod git_memory_fail_once_at;
 mod git_memory_files;
 mod git_memory_folder_key; #[cfg(test)] mod git_memory_folder_key_tests;
+mod git_memory_worktree_key;
 mod git_memory_keep_emptied; #[cfg(test)] mod git_memory_keep_emptied_tests;
 mod git_memory_labels;
 mod git_memory_lock;
