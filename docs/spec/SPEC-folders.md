@@ -376,11 +376,13 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
   (SPEC-cli 01), which "Joined by content" reads (below). None reads as an origin branch that does not exist: the
   origin is not read and the zone alone decides, so None refuses more, never less. cli passes None for a checkout,
   whose joined reading is its parent's (SPEC-checkouts, ADR 0175), and for a request folder whose config names no
-  origin (SPEC-checkouts "Configuration"). Only when its branch is joined (below): worktree_remove, branch deleted, snapshot refs swept, as one op;
+  origin (SPEC-checkouts "Configuration"; ADR 0176). Only when its branch is joined (below): worktree_remove, branch deleted, snapshot refs swept, as one op;
   a present folder is set aside (WO-folders-8) and answered, and the caller deletes its files with
   `finish_set_aside(set_aside) -> [SetAsideLeft]` once it holds no lock (step 6).
   - Removed, present or gone, carries `kept: Option<Kept>`, `Kept {ref_name: String, on: ContentOn}`,
-    `ContentOn = Zone | Origin`: `ref_name` is the full name of the ref that keeps the branch tip,
+    `ContentOn = Zone | Origin | Parent`. `Zone` and `Origin` are a request folder's; `Parent` is a checkout's
+    alone, whose ref and reading SPEC-checkouts gives ("What remove keeps for a checkout", "Joined, for a checkout",
+    ADR 0173, ADR 0175). For a request folder, `ref_name` is the full name of the ref that keeps the branch tip,
     `refs/wuji/dropped/<zone>/<request>/<op id>/branch`, and `on` the branch whose content joined it, when the
     branch is joined but not contained in its zone: by content (ADR 0112) or by the merge reading (ADR 0070, `on`
     Zone; Joined below), as drop keeps it; None when the branch is contained in its zone.
