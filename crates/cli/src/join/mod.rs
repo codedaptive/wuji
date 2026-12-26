@@ -63,6 +63,8 @@ mod finished_by_paused_join_tests;
 #[cfg(test)]
 mod finished_move_part_tests;
 #[cfg(test)]
+mod follow_answer_tests;
+#[cfg(test)]
 mod fresh_replay_tests;
 #[cfg(test)]
 mod index_back_tree_tests;
