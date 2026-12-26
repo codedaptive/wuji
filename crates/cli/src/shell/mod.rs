@@ -31,6 +31,8 @@ mod common_read_report_tests;
 #[cfg(test)]
 mod entry_only_fs;
 #[cfg(test)]
+pub(crate) use entry_only_fs::EntryOnlyFs;
+#[cfg(test)]
 mod fill_repeat_tests;
 #[cfg(test)]
 mod floor_command_tests;

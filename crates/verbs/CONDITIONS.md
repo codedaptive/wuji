@@ -13,6 +13,10 @@
 
 - Return the recorded base when found; for a missing or failed record read answer Gone when the folder is absent, otherwise retain the failure — src/request_base/read_request_base_tests.rs::read_request_base_distinguishes_missing_folder_from_record_failure[found,missing absent,missing present,error absent,error present]
 
+## FolderRecordsStandIn
+
+- FolderRecordsStandIn answers the FolderRecords contract — src/request_base/folder_records_stand_in_tests.rs::folder_records::read_checkout_record_answers_the_checkout_record, src/request_base/folder_records_stand_in_tests.rs::folder_records::read_recorded_base_answers_the_folder_record, src/request_base/folder_records_stand_in_tests.rs::folder_records::rewrite_checkout_base_rewrites_a_checkout_record_only, src/request_base/folder_records_stand_in_tests.rs::folder_records::rewrite_request_base_rewrites_a_request_record_only
+
 ## base_read_report
 
 - Report a gone folder or the read failure, retaining earlier lines first — src/request_base/base_read_report_tests.rs::base_read_report_preserves_earlier_lines_and_distinguishes_gone[gone,gone after move,failed,failed after move]

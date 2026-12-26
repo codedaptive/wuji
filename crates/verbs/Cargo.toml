@@ -9,9 +9,13 @@ rust-version.workspace = true
 wuji-types = { path = "../wuji-types" }
 wuji-api = { path = "../wuji-api" }
 
+[features]
+stand-in = []
+
 [dev-dependencies]
 git-memory = { path = "../git-memory" }
 join-memory = { path = "../join-memory" }
 oplog-memory = { path = "../oplog-memory" }
 snapshot-memory = { path = "../snapshot-memory" }
 system-memory = { path = "../system-memory" }
+wuji-api = { path = "../wuji-api", features = ["contract"] }

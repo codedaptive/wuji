@@ -1,11 +1,11 @@
-use wuji_api::{FileSystem, FoldersOps};
+use wuji_api::{FileSystem, FolderRecords};
 use wuji_types::RecordedBase;
 
 use super::{gone_or_failed, BaseReadError};
 use crate::context::FolderContext;
 use crate::folder::folder_error_why;
 
-pub fn read_request_base<F: FoldersOps + ?Sized>(
+pub fn read_request_base<F: FolderRecords + ?Sized>(
     folders: &F,
     fs: &dyn FileSystem,
     folder: &FolderContext,
