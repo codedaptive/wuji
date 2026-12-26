@@ -177,7 +177,8 @@ Setter and reader names: set_answer, calls.
 
 - Answer BadName naming the name is_evidence_name refuses — wuji-api contract::land_ops::record_evidence_refuses_a_bad_name
 - Answer BadName before the detail is looked at — wuji-api contract::land_ops::record_evidence_checks_the_name_before_the_detail
-- Answer BadDetail naming the detail when it holds a line feed, after the name check, keeping the answer set — src/impl_land_ops_tests.rs::record_evidence_with_a_bad_detail_keeps_the_set_answer
+- Answer BadDetail naming a detail is_evidence_detail refuses, after the name check — wuji-api contract::land_ops::record_evidence_refuses_a_bad_detail
+- Keep the answer set when the detail is refused — src/impl_land_ops_tests.rs::record_evidence_with_a_bad_detail_keeps_the_set_answer
 - Keep the answer set when the name is refused — src/impl_land_ops_tests.rs::record_evidence_with_a_bad_name_keeps_the_set_answer
 - Otherwise answer the next answer set for record_evidence — src/impl_land_ops_tests.rs::answered_from_what_the_test_set
 - Panic naming record_evidence when none is left — src/impl_land_ops_tests.rs::no_answer_left_panics_naming_the_method [record_evidence]
@@ -209,7 +210,8 @@ Setter and reader names: set_answer, calls.
 
 ## LandOps::restore_backup (LandMemory)
 
-- Answer BadHost naming a host holding a slash, recording the call and keeping the answer set — src/impl_land_ops_tests.rs::restore_backup_with_a_bad_host_keeps_the_set_answer
+- Answer BadHost naming a host check_backup_host refuses — wuji-api contract::land_ops::restore_backup_refuses_a_bad_host
+- Record the call and keep the answer set when the host is refused — src/impl_land_ops_tests.rs::restore_backup_with_a_bad_host_keeps_the_set_answer
 - Otherwise answer the next answer set for restore_backup — src/impl_land_ops_tests.rs::answered_from_what_the_test_set
 - Panic naming restore_backup when none is left — src/impl_land_ops_tests.rs::no_answer_left_panics_naming_the_method [restore_backup]
 
@@ -220,7 +222,8 @@ Setter and reader names: set_answer, calls.
 
 ## LandOps::promote (LandMemory)
 
-- Answer NotProtected naming a branch that is not one of the protected names, recording the call and keeping the answer set — src/impl_land_ops_tests.rs::promote_with_an_unprotected_branch_keeps_the_set_answer
+- Answer NotProtected naming a branch check_protected_branch refuses — wuji-api contract::land_ops::promote_refuses_an_unprotected_branch
+- Record the call and keep the answer set when the branch is refused — src/impl_land_ops_tests.rs::promote_with_an_unprotected_branch_keeps_the_set_answer
 - Otherwise answer the next answer set for promote — src/impl_land_ops_tests.rs::answered_from_what_the_test_set
 - Panic naming promote when none is left — src/impl_land_ops_tests.rs::no_answer_left_panics_naming_the_method [promote]
 

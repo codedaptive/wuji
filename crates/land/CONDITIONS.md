@@ -5,6 +5,9 @@
 - Land::new keeps every handle it was given, with an origin and without one — src/land/land_new_tests.rs::keeps_every_handle_it_was_given
 - record_evidence on Land refuses a bad name — tests/land_ops/main.rs, wuji-api contract::land_ops::record_evidence_refuses_a_bad_name
 - record_evidence on Land checks the name before the detail — tests/land_ops/main.rs, wuji-api contract::land_ops::record_evidence_checks_the_name_before_the_detail
+- record_evidence on Land refuses a bad detail — tests/land_ops/main.rs, wuji-api contract::land_ops::record_evidence_refuses_a_bad_detail
+- restore_backup on Land refuses a bad host — tests/land_ops/main.rs, wuji-api contract::land_ops::restore_backup_refuses_a_bad_host
+- promote on Land refuses an unprotected branch — tests/land_ops/main.rs, wuji-api contract::land_ops::promote_refuses_an_unprotected_branch
 - Every other LandOps method is one call of the land function its row in SPEC-api's LandOps table names, whose own tests prove it
 
 ## push_branch
