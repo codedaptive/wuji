@@ -48,9 +48,10 @@ fn fill_remembered_kind_rows() {
     use wuji_types::TreeEntryKind;
 
     for (case, side_kind, conflicted_kind, filled) in [
-        ("executable file", TreeEntryKind::ExecutableFile, TreeEntryKind::ExecutableFile, true),
-        ("link", TreeEntryKind::Link, TreeEntryKind::Link, false),
-        ("nested repository", TreeEntryKind::File, TreeEntryKind::NestedRepository, false),
+        ("plain file", TreeEntryKind::File, TreeEntryKind::File, Some(TreeEntryKind::File)),
+        ("executable file", TreeEntryKind::ExecutableFile, TreeEntryKind::ExecutableFile, Some(TreeEntryKind::ExecutableFile)),
+        ("link", TreeEntryKind::Link, TreeEntryKind::Link, None),
+        ("nested repository", TreeEntryKind::File, TreeEntryKind::NestedRepository, None),
     ] {
         let git = GitMemory::new("repo");
         let fs = Memory::new();
@@ -69,11 +70,11 @@ fn fill_remembered_kind_rows() {
         let tree = git.tree_of_entries(&[(path_string, conflicted_kind, ours)]).unwrap();
         assert_eq!(resolution_key_at(&git, &parent, &tip, &source, &path), Ok(Some(key.clone())), "{case}");
         let result = fill_remembered(&git, &fs, &parent, &tip, &source, &tree, vec![path.clone()]);
-        if filled {
+        if let Some(kind) = filled {
             let (new, kept) = result.unwrap_or_else(|error| panic!("{case}: {error:?}"));
             assert_eq!(kept, Vec::<PathBuf>::new(), "{case}");
             assert_eq!(git.tree_entry(&new, &path), Ok(Some(fixed)), "{case}");
-            assert_eq!(git.tree_entry_kind(&new, &path), Ok(Some(TreeEntryKind::ExecutableFile)), "{case}");
+            assert_eq!(git.tree_entry_kind(&new, &path), Ok(Some(kind)), "{case}");
         } else {
             assert_eq!(result, Ok((tree.clone(), vec![path.clone()])), "{case}");
         }

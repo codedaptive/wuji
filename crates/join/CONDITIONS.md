@@ -723,6 +723,7 @@
 - Treat malformed store data as unknown — tests/resolution/remembered.rs::malformed_store_is_unknown
 - Propagate native replay command failures — src/replay_settling_tests.rs::native_replay_failure_is_propagated
 - Ignore a remembered fill for a non-UTF-8 path — src/fill_remembered_tests.rs::a_path_that_is_not_unicode_is_kept_and_never_filled
+- Fill a remembered resolution for a plain file — src/fill_remembered_tests.rs::fill_remembered_kind_rows["plain file"]
 - Fill a remembered resolution for an executable file — src/fill_remembered_tests.rs::fill_remembered_kind_rows["executable file"]
 - Keep a remembered link conflicted and never fill it — src/fill_remembered_tests.rs::fill_remembered_kind_rows["link"]
 - Keep a remembered nested repository conflicted and never fill it — src/fill_remembered_tests.rs::fill_remembered_kind_rows["nested repository"]
