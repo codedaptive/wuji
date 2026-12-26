@@ -223,8 +223,9 @@
     folder is answered exit 3, outcome `folder-gone`, earlier moves reported first. The verb's own folder is an agent
     verb's folder context, status included, which takes no lock, or the folder a harness verb was given or acts on:
     `folder restart <zone>`'s zone folder, the standing folder it moves, is its own (Coord-cli #28537). The answer
-    holds as well when a verb's read of its own folder's record fails because that folder is not there (a
-    checkout's record read through read_base_of, by every caller): verbs asks the FileSystem whether the folder
+    holds as well when a verb's read of its own folder's record or base fails because that folder is not there:
+    every such read, a checkout's through read_base_of and a request's through read_request_base (join, resolve,
+    status, folder release), by every caller (Coord-cli #28549): verbs asks the FileSystem whether the folder
     stands before it answers the read as a plain failure, and a folder that does not stand is this answer. The answer
     holds wherever the error comes back: the shell's read of the folder context (verbs' ContextError::Git, before
     any verb runs) as well as a verb's own later git call. The line is `no folder at <folder>; nothing changed`,
