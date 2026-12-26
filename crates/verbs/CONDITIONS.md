@@ -77,10 +77,6 @@
 - Drop an open with no close before a later open, keep the text between as plain text, and fill the later marked word — src/report/fill_next_words_tests.rs::fill_next_words_fills_each_marked_word[14]
 - Give back each word next_word marked, with any marks inside it — src/report/fill_next_words_tests.rs::fill_next_words_gives_back_each_word_next_word_marked
 
-## partner_label
-
-- Give the zone alone when no request is given, and `<zone>/<request>` when one is — src/report/partner_label_tests.rs::partner_label_cases
-
 ## dash_led
 
 - Answer true only for a word whose first character is a dash; an empty word or a dash later in the word is not dash-led — src/args/dash_led_tests.rs::only_a_word_starting_with_a_dash_is_dash_led

@@ -53,7 +53,7 @@ fn act<L: LogOps>(
     with: &[PartnerName],
     origin_branch: &str,
 ) -> Result<Report, Report> {
-    let (finished_move, finish_written) = finish_pending_move(run, log, VERB, &|error| {
+    let (finished_move, finish_written) = finish_pending_move(run, log, VERB, &[], &|error| {
         snapshot_step_failure(VERB, &error, None, Holder::Request, Some(&run.folder.toplevel))
     })?;
     let folders = Folders::new(&run.git, log, &System);

@@ -9,7 +9,7 @@ use verbs::report::{failure_report, next_word, with_settled, Report};
 use verbs::zone_pause::refuse_if_paused;
 use wuji_api::GitRepo;
 use wuji_system::System;
-use wuji_types::{request_branch, LockName, Settled};
+use wuji_types::{landing_name, request_branch, LockName, Settled};
 
 use super::squash_request_report;
 use crate::guard::guard_refs_for;
@@ -81,9 +81,10 @@ pub fn run_squash_request(
 }
 
 fn not_a_request(zone: &str, request: &str) -> Report {
+    let label = landing_name(zone, Some(request));
     landing_refusal(
         VERB,
-        vec![format!("{zone}/{request} is not a request of zone {zone}"), "nothing moved".to_string()],
+        vec![format!("{label} is not a request of zone {zone}"), "nothing moved".to_string()],
         "the harness that makes Wuji folders",
         format!("name a request of zone {zone}: ccwuji squash {} --only <request> --actor <name>", next_word(zone)),
     )

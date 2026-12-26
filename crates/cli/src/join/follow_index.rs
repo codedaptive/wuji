@@ -13,11 +13,19 @@ use wuji_api::{GitFolder, GitObjects};
 use wuji_types::{GitError, IndexTreeError, Oid};
 
 use super::{PendingMove, RequestRun};
-use verbs::report::{own_git_failure, Report};
+use verbs::report::{failure_report, git_folder_gone, Report};
 
-pub(crate) fn follow_index(run: &RequestRun, verb: &str, pending: &PendingMove) -> Result<(), Report> {
+pub(crate) fn follow_index(
+    run: &RequestRun,
+    verb: &str,
+    earlier: &[String],
+    pending: &PendingMove,
+) -> Result<(), Report> {
     let folder = run.folder.toplevel.as_path();
-    let fail = |error: &GitError| own_git_failure(verb, error, Some(folder), &error.to_string());
+    let fail = |error: &GitError| {
+        git_folder_gone(verb, error, folder, earlier.to_vec())
+            .unwrap_or_else(|| failure_report(verb, &error.to_string()))
+    };
     let tree = |tip: &Oid| run.git.commit_info(tip).map(|info| info.tree).map_err(|error| fail(&error));
     let at_old = match run.git.index_tree(folder) {
         Ok(index) => index == tree(&pending.old)?,

@@ -46,7 +46,7 @@ fn act<L: LogOps>(
     record: &CheckoutRecord,
     rule: &SaveRule,
 ) -> Result<Report, Report> {
-    finish_checkout_move(run, log, VERB)?;
+    finish_checkout_move(run, log, VERB, &[])?;
     let paused = ::join::paused_join(&System, &run.folder.git_dir)
         .map_err(|error| failure_report(VERB, &error.to_string()))?;
     if let Some(refusal) = absorb_refusal(paused.is_some(), &[], Holder::Checkout) {

@@ -1,10 +1,13 @@
+#[cfg(unix)]
 use std::fs;
 use std::io;
+#[cfg(unix)]
 use std::os::unix::fs::symlink;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use super::{executable, world_bin_path, Scratch, World};
+use super::standalone_git::standalone_git;
 use super::standalone_path::standalone_path;
+use super::{executable, world_bin_path, Scratch, World};
 
 impl World {
     pub fn standalone() -> io::Result<World> {
@@ -12,13 +15,9 @@ impl World {
         let root = scratch.path().to_path_buf();
         let tmp = Scratch::new()?;
         let entries: Vec<PathBuf> = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect();
-        let git = entries.iter().find(|entry| executable(entry, "git"))
-            .ok_or_else(|| io::Error::other("git is not on PATH"))?.join("git");
-        let git_dir = tmp.path().join("standalone-git");
-        fs::create_dir(&git_dir)?;
-        symlink(fs::canonicalize(git)?, git_dir.join("git"))?;
+        let git = standalone_git(&entries)?;
         let mut safe = standalone_path(&entries, executable);
-        safe.insert(0, git_dir);
+        safe.insert(0, git_folder(&git, tmp.path())?);
         let safe = std::env::join_paths(safe).map_err(io::Error::other)?;
         let path = world_bin_path(World::ccwuji_bin(), &safe).map_err(io::Error::other)?;
         let mut world = World {
@@ -30,4 +29,18 @@ impl World {
         world.base = base.stdout.trim().to_string();
         Ok(world)
     }
+}
+
+#[cfg(unix)]
+fn git_folder(git: &Path, tmp: &Path) -> io::Result<PathBuf> {
+    let folder = tmp.join("standalone-git");
+    fs::create_dir(&folder)?;
+    symlink(git, folder.join("git"))?;
+    Ok(folder)
+}
+
+#[cfg(not(unix))]
+fn git_folder(git: &Path, _tmp: &Path) -> io::Result<PathBuf> {
+    git.parent().map(Path::to_path_buf)
+        .ok_or_else(|| io::Error::other(format!("{} has no parent folder", git.display())))
 }

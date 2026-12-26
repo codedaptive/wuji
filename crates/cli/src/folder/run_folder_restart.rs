@@ -12,8 +12,8 @@ use verbs::report::{ExitCode, OutValue, Report};
 use verbs::zone_pause::refuse_if_paused;
 use wuji_types::{FolderError, LockName, RestartZone, Restarted};
 
-use super::folder_error_report;
 use super::resolve_start::resolve_start;
+use super::{folder_error_report, own_folder_gone};
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
@@ -64,6 +64,13 @@ pub(super) fn run_folder_restart(
                 restart_zone_waiting(&git, log, &System, &request, folder_wait(context.folders_wait))
             })
             .map_err(|error| {
+                if let FolderError::Git(git) = &error {
+                    if let Some(gone) =
+                        git.is_no_folder().and_then(|own| own_folder_gone(VERB, &error, own, Vec::new()))
+                    {
+                        return gone;
+                    }
+                }
                 let mut report = folder_error_report("restart", &error);
                 match error {
                     FolderError::Plan(plan) => {

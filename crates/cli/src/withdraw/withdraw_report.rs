@@ -1,4 +1,4 @@
-use wuji_types::WithdrawAnswer;
+use wuji_types::{landing_name, WithdrawAnswer};
 
 use verbs::report::{next_word, ExitCode, OutValue, Report};
 
@@ -15,7 +15,7 @@ pub fn withdraw_report(zone: &str, request: Option<&str>, answer: &WithdrawAnswe
         ),
         Some(request) => (
             format!("refs/wuji/request-squash/{zone}/{request}"),
-            format!("{zone}/{request}"),
+            landing_name(zone, Some(request)),
             format!(
                 "ccwuji squash {} --only {} --actor <name> makes a new squash, with a new change ID, when the request \
                  is ready for review",

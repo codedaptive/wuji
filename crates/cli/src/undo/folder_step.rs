@@ -24,7 +24,7 @@ pub(super) fn folder_step<L: LogOps>(
     let folder = &run.folder.toplevel;
     match step {
         UndoStep::SetIndex => set_index_to_branch(run, &earlier).map(|()| None),
-        UndoStep::MoveFolder => finish_pending_move(run, log, VERB, &|error| {
+        UndoStep::MoveFolder => finish_pending_move(run, log, VERB, &earlier, &|error| {
             snapshot_failure(VERB, error, Holder::of(&run.target), Some(folder))
         })
         .map(|_| None),

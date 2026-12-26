@@ -27,11 +27,17 @@ fn only_the_listed_variables_are_set() {
     let env = world_env(Path::new("/r"), Path::new("/t"), OsStr::new("/bin"));
     let mut keys: Vec<String> = env.iter().map(|(k, _)| k.to_string_lossy().into_owned()).collect();
     keys.sort();
-    assert_eq!(
-        keys,
-        [
-            "GIT_ATTR_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_TERMINAL_PROMPT", "HOME", "LC_ALL", "PATH", "TEMP", "TMP", "TMPDIR",
-            "USERPROFILE",
-        ]
-    );
+    #[cfg(not(windows))]
+    let expected = [
+        "GIT_ATTR_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_TERMINAL_PROMPT", "HOME", "LC_ALL", "PATH", "TEMP", "TMP", "TMPDIR",
+        "USERPROFILE",
+    ];
+    #[cfg(windows)]
+    let expected = [
+        "GIT_ATTR_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_TERMINAL_PROMPT", "HOME", "LC_ALL", "PATH", "SystemRoot", "TEMP", "TMP",
+        "TMPDIR", "USERPROFILE",
+    ];
+    assert_eq!(keys, expected);
+    #[cfg(windows)]
+    assert_eq!(value(&env, "SystemRoot"), std::env::var("SystemRoot").ok());
 }

@@ -1,8 +1,15 @@
-use wuji_types::AsZone;
+use wuji_types::{landing_name, AsZone};
 
 pub fn as_zone_lines(as_zone: &[AsZone]) -> Vec<String> {
     as_zone
         .iter()
-        .map(|entry| format!("partner {0}/{1} read as zone {0}'s tip: {2}", entry.zone, entry.request, entry.why))
+        .map(|entry| {
+            format!(
+                "partner {} read as zone {}'s tip: {}",
+                landing_name(&entry.zone, Some(&entry.request)),
+                entry.zone,
+                entry.why
+            )
+        })
         .collect()
 }
