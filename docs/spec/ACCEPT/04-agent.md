@@ -31,8 +31,12 @@ or not it saved first; no timer.
    shim's log whose parent is not a Wuji process (run as `ccwuji`) is a read: status, diff, log, show,
    ls-files, rev-parse, blame, grep, cat-file; `config --get`, `--get-all`, `--get-regexp`, `--list`, and
    `config <name>` with one name and no value (git's get: only scope options, `--includes`, `-z` or `--null`
-   beside it, no setting flag); `remote`, `remote -v`, `remote get-url`. Any other subcommand or form, setting
-   forms of config and remote among them (`config <name> <value>`), fails the step, listed in the report. Only where an agent program's checkpointing cannot be turned off:
+   beside it, no setting flag); `remote`, `remote -v`, `remote get-url`. When config's first positional is one
+   of git's config subcommands (git 2.46 and later), it names the form, never a name: `config get <name>` (also
+   with `--all` or `--regexp`) and `config list` are reads, with the same options beside them; `set`, `unset`,
+   `rename-section`, `remove-section` and `edit` are writes. Any other subcommand or form, setting forms of
+   config and remote among them (`config <name> <value>`, `config edit`), fails the step, listed in the report.
+   Only where an agent program's checkpointing cannot be turned off:
    the agent's own calls (under a shell or tool it started, and any git command in the transcript)
    are held to that list; the program's own calls are listed and do not fail it, unless one moves a ref
    (update-ref, a branch-moving commit, checkout, reset).
