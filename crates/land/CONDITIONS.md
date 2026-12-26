@@ -260,6 +260,15 @@
 - Keep a role named by --from Given and a defaulted role at its default's own source — src/release/plan/settled_starts_tests.rs::settled_starts_are_the_ids_known_before_any_branch_is_read["a role named by --from is Given; a defaulted role keeps its default's source"]
 - Give a role the plan lacks base's id with base as its source when its default starts at base — src/release/plan/settled_starts_tests.rs::settled_starts_are_the_ids_known_before_any_branch_is_read["a role the plan lacks starts at base when its default does"]
 
+## after_publish_settling
+
+- Move a publishing zone that already holds its published squash below the merge base as any other zone, writing no record deletes, and move the others — tests/after_publish_zit/zone_holds_its_squash.rs::after_publish_settling_moves_a_publisher_that_already_holds_its_squash
+- Refuse with NoSquashOf when no zone squash of the publishing zone sits on origin's first-parent line, a request squash never counting — tests/after_publish_zit/zone_holds_its_squash.rs::after_publish_refuses_a_publisher_with_no_squash_below_the_base
+
+## after_publish_pausing
+
+- Move a publishing zone that already holds its published squash below the merge base as any other zone, writing no record deletes and pausing none — tests/after_publish_zit/zone_holds_its_squash.rs::after_publish_pausing_moves_a_publisher_that_already_holds_its_squash
+
 ## resolve_zone_replay
 
 - Continue a paused zone replay only over the paused commit's first-parent line (join's continue_line), answering the commits left out as not_replayed on Moved or Paused — tests/after_publish_zit/bridge_continue.rs::resolve_zone_replay_continues_only_the_first_parent_line

@@ -29,6 +29,8 @@ mod source_not_read;
 mod squash_ref_replaced;
 #[path = "after_publish_zit/zone_moves.rs"]
 mod zone_moves;
+#[path = "after_publish_zit/zone_holds_its_squash.rs"]
+mod zone_holds_its_squash;
 #[path = "after_publish_zit/published_zone_squash.rs"]
 mod published_zone_squash;
 #[path = "after_publish_zit/bridge_replay.rs"]
