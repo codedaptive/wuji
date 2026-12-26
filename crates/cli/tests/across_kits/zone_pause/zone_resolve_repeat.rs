@@ -1,8 +1,9 @@
 // codechi:test zit
 use super::fixture::{pause_path, paused};
 use crate::{after_publish::fixture::World, json::{self, check}, support::{raw, write, Config, ZoneConfig}};
-use std::fs;
+use std::{fs, process::Output};
 use wuji_api::{GitHistory, GitRefs, GitRepo};
+use wuji_types::Oid;
 
 fn assert_no_markers(w: &World, refs: &[&str]) {
     for reference in refs {
@@ -31,6 +32,27 @@ fn config(w: &World) -> Config {
     config
 }
 
+fn repeat_marked(w: &World, path: &str, tip: &Oid, resolve: &dyn Fn() -> Output) {
+    let (file, pause) = (w.b.join(path), pause_path(w));
+    let before_file = fs::read(&file).unwrap();
+    let before_pause = fs::read(&pause).unwrap();
+    let refs = raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
+    for _ in 0..2 {
+        let answer = check(resolve(), "resolve", 1, "still-marked");
+        assert_eq!(answer.text("next"), "fix the files, then ccwuji resolve --actor <name>");
+        assert!(answer.strings("lines").iter().any(|line| line == &format!("  {path} (lines 1, 3, 5)")));
+        assert_eq!(fs::read(&pause).unwrap(), before_pause);
+        assert_eq!(fs::read(&file).unwrap(), before_file);
+        assert_eq!(&w.tip("b"), tip);
+        assert_eq!(raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
+        let names = raw(&w.s.f.git, &["for-each-ref", "--format=%(refname)", "refs/heads/zone/b", "refs/wuji"]);
+        let names = std::str::from_utf8(&names).unwrap();
+        let selected: Vec<&str> = names.lines().collect();
+        assert!(selected.contains(&"refs/heads/zone/b"));
+        assert_no_markers(w, &selected);
+    }
+}
+
 fn repeat_then_clean(w: &World, path: &str, settings: Option<&Config>) {
     let zone = format!("Zone paragraph: {}\n", "zone words ".repeat(30));
     let core = format!("Core paragraph: {}\n", "core words ".repeat(30));
@@ -55,24 +77,8 @@ fn repeat_then_clean(w: &World, path: &str, settings: Option<&Config>) {
     assert!(written.split(|byte| *byte == b'\n').any(|line| line.starts_with(b">>>>>>> ")));
     let marked = format!("<<<<<<< {old}\n{zone}=======\n{core}>>>>>>> {origin}\n");
     write(&w.b, path, marked.as_bytes());
-    let before_file = fs::read(&file).unwrap();
-    let before_pause = fs::read(&pause).unwrap();
     assert_eq!(w.tip("b"), old);
-    let refs = raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
-    for _ in 0..2 {
-        let answer = check(resolve(), "resolve", 1, "still-marked");
-        assert_eq!(answer.text("next"), "fix the files, then ccwuji resolve --actor <name>");
-        assert!(answer.strings("lines").iter().any(|line| line == &format!("  {path} (lines 1, 3, 5)")));
-        assert_eq!(fs::read(&pause).unwrap(), before_pause);
-        assert_eq!(fs::read(&file).unwrap(), before_file);
-        assert_eq!(w.tip("b"), old);
-        assert_eq!(raw(&w.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
-        let names = raw(&w.s.f.git, &["for-each-ref", "--format=%(refname)", "refs/heads/zone/b", "refs/wuji"]);
-        let names = std::str::from_utf8(&names).unwrap();
-        let selected: Vec<&str> = names.lines().collect();
-        assert!(selected.contains(&"refs/heads/zone/b"));
-        assert_no_markers(w, &selected);
-    }
+    repeat_marked(w, path, &old, &resolve);
     write(&w.b, path, resolved.as_bytes());
     let done = json::read(resolve(), "resolve", 0);
     assert_eq!(done.text("next"), "ccwuji status");
@@ -93,10 +99,46 @@ fn zone_resolve_repeat_with_markers_leaves_the_pause_unchanged() {
 
 #[test]
 fn zone_resolve_repeat_with_markers_over_the_cap() {
+    const ADDED: &str = "src/added";
     let w = World::new();
+    let git = &w.s.f.git;
+    let zone = format!("Zone paragraph: {}\n", "zone words ".repeat(30));
+    let core = format!("Core paragraph: {}\n", "core words ".repeat(30));
+    let first = w.b_join("first", &[(ADDED, zone.as_bytes())]);
+    let second = w.request("b", "second");
+    fs::remove_file(second.join(ADDED)).unwrap();
+    let dropped = w.join(&second, "b", "second", &[]);
+    assert!(raw(git, &["ls-tree", dropped.as_str(), "--", ADDED]).is_empty());
+    w.core(&[(ADDED, core.as_bytes())]);
+    let squash = json::read(w.s.command(git.repo(), &["squash", "core"]).output().unwrap(), "squash", 0);
+    w.s.app(&["land", squash.text("commit")], 0, "landed");
+    w.s.app(&["publish"], 0, "published");
+    let origin = git.read_ref("refs/heads/main").unwrap().unwrap();
+    paused(&w);
+    let pause = pause_path(&w);
+    assert!(pause.exists());
     let mut settings = config(&w);
     settings.cap_bytes = 64;
-    repeat_then_clean(&w, "src/file", Some(&settings));
+    w.s.f.configure(&settings);
+    let resolve = || w.s.f.command(&w.b, &["--json", "--actor", "x", "resolve"]).output().unwrap();
+    json::read(resolve(), "resolve", 1);
+    let marked = format!("<<<<<<< {first}\n{zone}=======\n{core}>>>>>>> {origin}\n");
+    write(&w.b, ADDED, marked.as_bytes());
+    assert_eq!(w.tip("b"), dropped);
+    assert_eq!(raw(&w.git(&w.b), &["rev-parse", "HEAD"]), format!("{dropped}\n").into_bytes());
+    assert!(fs::metadata(w.b.join(ADDED)).unwrap().len() > 64);
+    repeat_marked(&w, ADDED, &dropped, &resolve);
+    write(&w.b, ADDED, zone.as_bytes());
+    let done = json::read(resolve(), "resolve", 0);
+    assert_eq!(done.text("next"), "ccwuji status");
+    let tip = w.tip("b");
+    assert_eq!(git.merge_base(&origin, &tip).unwrap(), Some(origin.clone()));
+    assert!(!pause.exists());
+    let replayed = raw(git, &["rev-list", "--reverse", &format!("{origin}..{tip}")]);
+    let replayed = std::str::from_utf8(&replayed).unwrap().lines().next().unwrap().to_string();
+    assert!(!raw(git, &["ls-tree", replayed.as_str(), "--", ADDED]).is_empty(), "the replay of first lacks {ADDED}");
+    assert_eq!(raw(git, &["show", &format!("{replayed}:{ADDED}")]), zone.as_bytes());
+    assert_no_markers(&w, &["refs/heads/zone/b"]);
 }
 
 #[test]
