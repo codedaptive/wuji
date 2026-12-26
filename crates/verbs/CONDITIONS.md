@@ -15,7 +15,8 @@
 
 ## FolderRecordsStandIn
 
-- FolderRecordsStandIn answers the FolderRecords contract — src/request_base/folder_records_stand_in_tests.rs::folder_records::read_checkout_record_answers_the_checkout_record, src/request_base/folder_records_stand_in_tests.rs::folder_records::read_recorded_base_answers_the_folder_record, src/request_base/folder_records_stand_in_tests.rs::folder_records::rewrite_checkout_base_rewrites_a_checkout_record_only, src/request_base/folder_records_stand_in_tests.rs::folder_records::rewrite_request_base_rewrites_a_request_record_only
+- FolderRecordsStandIn answers the FolderRecords contract — src/request_base/folder_records_stand_in/impl_folder_records_tests.rs::folder_records::read_checkout_record_answers_the_checkout_record, src/request_base/folder_records_stand_in/impl_folder_records_tests.rs::folder_records::read_recorded_base_answers_the_folder_record, src/request_base/folder_records_stand_in/impl_folder_records_tests.rs::folder_records::rewrite_checkout_base_rewrites_a_checkout_record_only, src/request_base/folder_records_stand_in/impl_folder_records_tests.rs::folder_records::rewrite_request_base_rewrites_a_request_record_only
+- FolderRecordsStandIn's rewrite_request_base refuses a partner whose zone or request name the branch rules refuse with a plan error, before it reads or rewrites the record — src/request_base/folder_records_stand_in/rewrite_request_base_tests.rs::rewrite_request_base_refuses_a_bad_partner[bad zone,bad request,bad zone before a git failure]
 
 ## base_read_report
 

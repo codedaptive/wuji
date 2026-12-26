@@ -15,8 +15,6 @@ mod as_zone_lines_tests;
 #[cfg(test)]
 mod base_read_report_tests;
 #[cfg(test)]
-mod folder_records_stand_in_tests;
-#[cfg(test)]
 mod gone_or_failed_tests;
 #[cfg(test)]
 mod op_base_tests;

@@ -5,7 +5,8 @@ use std::cell::RefCell;
 use wuji_api::contract::{FolderRecordsOwner, RecordSeed, SeededRecords};
 use wuji_types::RecordError;
 
-use super::{FolderRecordsStandIn, StoredRecord};
+use super::FolderRecordsStandIn;
+use crate::request_base::StoredRecord;
 
 struct Owner;
 
