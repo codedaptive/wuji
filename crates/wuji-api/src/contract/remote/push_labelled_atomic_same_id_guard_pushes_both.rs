@@ -8,7 +8,7 @@ where
 {
     let (g, remote, name, _keep) = make();
     let x = pushed_branch(&g, &name, "refs/heads/topic");
-    let n = commit(&g, &[], &[x.clone()], "next");
+    let n = commit(&g, &[], std::slice::from_ref(&x), "next");
     let requests = [
         push_request("refs/heads/new", &n),
         PushRef { refname: "refs/heads/topic".into(), new: Some(x.clone()), lease: PushLease::At(x.clone()) },

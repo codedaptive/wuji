@@ -8,8 +8,8 @@ where
 {
     let (g, remote, name, _keep) = make();
     let x = pushed_branch(&g, &name, "refs/heads/topic");
-    let n = commit(&g, &[], &[x.clone()], "next");
-    let y = commit(&remote, &[], &[x.clone()], "moved");
+    let n = commit(&g, &[], std::slice::from_ref(&x), "next");
+    let y = commit(&remote, &[], std::slice::from_ref(&x), "moved");
     let move_topic = RefUpdate { refname: "refs/heads/topic".into(), old: Some(x.clone()), new: y.clone() };
     assert_eq!(remote.update_refs(&[move_topic]).unwrap(), UpdateRefsOutcome::Updated);
     let requests = [
