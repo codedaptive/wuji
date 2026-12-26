@@ -43,7 +43,7 @@ fn act(context: &ShellContext) -> Result<Report, Report> {
     let Some(request) = record.request.as_deref() else {
         return Err(failure_report("need", "this folder's record names no request"));
     };
-    read_branch_tips(&git, &record.zone, request, "need")?;
+    read_branch_tips(&git, &record.zone, request, "need", Some(folder.toplevel.as_path()))?;
     let Some(lock) = lock_name_for(args.verb.lock, &record.zone) else {
         return Err(failure_report("need", "the verb table gives need no lock; need runs under join-<zone>"));
     };
@@ -58,7 +58,7 @@ fn act(context: &ShellContext) -> Result<Report, Report> {
             None,
             || {
                 need_waiting(&git, log, &System, &folder.toplevel, &clean, &context.actor, folder_wait(context.folders_wait))
-                    .map_err(|error| need_error_report(&error, Holder::Request))
+                    .map_err(|error| need_error_report(&error, &folder.toplevel, Holder::Request))
             },
         ))?;
         let report = need_report(&clean, &needed.added, &gaps(&needed.record), String::new());

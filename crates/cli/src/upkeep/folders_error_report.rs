@@ -1,6 +1,6 @@
 use wuji_types::{FolderError, OplogError};
 
-use crate::folder::{folder_error_owner, folder_refusal};
+use crate::folder::{folder_error_owner, folder_refusal, folder_refusal_outcome};
 use verbs::folder::folder_error_why;
 use verbs::lock::{folder_lock_fault, lock_report};
 use verbs::report::{failure_report, next_word, ExitCode, Holder, Report};
@@ -62,7 +62,7 @@ pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
 }
 
 fn why_report(verb: &str, error: &FolderError, exit: ExitCode, next: String) -> Report {
-    let outcome = if exit == ExitCode::Refused { "refused" } else { "failed" };
+    let outcome = if exit == ExitCode::Refused { folder_refusal_outcome(error) } else { "failed" };
     Report {
         verb: verb.to_string(),
         exit,

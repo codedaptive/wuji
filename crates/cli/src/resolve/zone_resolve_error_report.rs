@@ -1,9 +1,10 @@
 use std::path::{Path, PathBuf};
 
-use wuji_types::{tree_refusal, JoinError, JoinRunError, ZoneResolveError};
+use wuji_types::{tree_refusal, JoinError, JoinRunError, TreeWithPathsAnswerError, ZoneResolveError};
 
 use super::{resolve_refusal_report, with_fresh_replay};
-use verbs::report::{commit_signing_report, failure_report, next_word, ExitCode, Holder, Report};
+use crate::join::join_run_git_error;
+use verbs::report::{commit_signing_report, failure_report, git_folder_gone, next_word, ExitCode, Holder, Report};
 
 const VERB: &str = "resolve";
 const RESOLVE: &str = "ccwuji resolve --actor <name>";
@@ -14,12 +15,20 @@ pub fn zone_resolve_error_report(
     files: &[PathBuf],
     resolved: &[PathBuf],
     state: &Path,
+    own: Option<&Path>,
 ) -> Report {
-    let signing = match &error {
-        ZoneResolveError::Git(git) | ZoneResolveError::Join(JoinError::Git(git)) => commit_signing_report(VERB, git, None),
+    let git = match &error {
+        ZoneResolveError::Git(git)
+        | ZoneResolveError::Join(JoinError::Git(git))
+        | ZoneResolveError::Tree(TreeWithPathsAnswerError::Git(git)) => Some(git),
+        ZoneResolveError::Files(error) => join_run_git_error(error),
         _ => None,
     };
-    if let Some(report) = signing {
+    let answered = git.and_then(|git| {
+        own.and_then(|own| git_folder_gone(VERB, git, own, Vec::new()))
+            .or_else(|| commit_signing_report(VERB, git, None))
+    });
+    if let Some(report) = answered {
         return report;
     }
     let text = error.to_string();
@@ -56,11 +65,11 @@ pub fn zone_resolve_error_report(
             failure_report(VERB, &text)
         }
         ZoneResolveError::StillMarked { files: marked } => {
-            resolve_refusal_report(&JoinRunError::StillMarked(marked), None, RESOLVE, Holder::Request)
+            resolve_refusal_report(&JoinRunError::StillMarked(marked), None, RESOLVE, Holder::Request, None)
         }
         ZoneResolveError::Join(error) => {
             let error = JoinRunError::Replay(error);
-            let report = resolve_refusal_report(&error, None, RESOLVE, Holder::Request);
+            let report = resolve_refusal_report(&error, None, RESOLVE, Holder::Request, None);
             match &error {
                 JoinRunError::Replay(JoinError::PausedOffLine { tip, .. }) => {
                     let then = format!("ccwuji after-publish --move {zone}");
@@ -69,10 +78,10 @@ pub fn zone_resolve_error_report(
                 _ => report,
             }
         }
-        ZoneResolveError::Files(error) => resolve_refusal_report(&error, None, RESOLVE, Holder::Request),
-        ZoneResolveError::Tree(error) => resolve_refusal_report(&tree_refusal(error, files), None, RESOLVE, Holder::Request),
-        ZoneResolveError::Git(error) => resolve_refusal_report(&JoinRunError::Git(error), None, RESOLVE, Holder::Request),
-        ZoneResolveError::Op(record) => resolve_refusal_report(&JoinRunError::OpFailed(record), None, RESOLVE, Holder::Request),
+        ZoneResolveError::Files(error) => resolve_refusal_report(&error, None, RESOLVE, Holder::Request, None),
+        ZoneResolveError::Tree(error) => resolve_refusal_report(&tree_refusal(error, files), None, RESOLVE, Holder::Request, None),
+        ZoneResolveError::Git(error) => resolve_refusal_report(&JoinRunError::Git(error), None, RESOLVE, Holder::Request, None),
+        ZoneResolveError::Op(record) => resolve_refusal_report(&JoinRunError::OpFailed(record), None, RESOLVE, Holder::Request, None),
     };
     Report { owner: Some("the zone's coordinator".to_string()), ..report }
 }

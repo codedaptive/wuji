@@ -67,7 +67,7 @@ fn an_unborn_head_is_refused_naming_the_folder() {
     ];
     for (holder, next) in rows {
         assert_eq!(
-            snapshot_error_report(&SnapshotError::UnbornHead { folder: PathBuf::from("/w/a-r1") }, holder),
+            snapshot_error_report(&SnapshotError::UnbornHead { folder: PathBuf::from("/w/a-r1") }, holder, None),
             report(
                 ExitCode::Refused,
                 "refused",
@@ -83,7 +83,7 @@ fn an_unborn_head_is_refused_naming_the_folder() {
 #[test]
 fn a_detached_head_is_refused_naming_the_folder() {
     assert_eq!(
-        snapshot_error_report(&SnapshotError::DetachedHead { folder: PathBuf::from("/w/a-r1") }, Holder::Request),
+        snapshot_error_report(&SnapshotError::DetachedHead { folder: PathBuf::from("/w/a-r1") }, Holder::Request, None),
         report(
             ExitCode::Refused,
             "refused",
@@ -97,7 +97,7 @@ fn a_detached_head_is_refused_naming_the_folder() {
 #[test]
 fn a_path_that_is_not_utf8_is_refused_naming_the_file() {
     assert_eq!(
-        snapshot_error_report(&SnapshotError::PathNotUtf8 { path: PathBuf::from("data/big.bin") }, Holder::Request),
+        snapshot_error_report(&SnapshotError::PathNotUtf8 { path: PathBuf::from("data/big.bin") }, Holder::Request, None),
         report(
             ExitCode::Refused,
             "refused",
@@ -113,7 +113,7 @@ fn a_path_that_is_not_utf8_is_refused_naming_the_file() {
 fn a_moved_snapshot_ref_is_busy_and_nothing_moved() {
     let stale = OpResult::Stale { refname: "refs/wuji/snap/core/fix-1".to_string(), actual: Some(oid()) };
     assert_eq!(
-        snapshot_error_report(&SnapshotError::RefMoved(record(Some(stale))), Holder::Request),
+        snapshot_error_report(&SnapshotError::RefMoved(record(Some(stale))), Holder::Request, None),
         report(
             ExitCode::Busy,
             "busy",
@@ -127,7 +127,7 @@ fn a_moved_snapshot_ref_is_busy_and_nothing_moved() {
 #[test]
 fn a_moved_snapshot_ref_without_a_stale_result_is_busy() {
     assert_eq!(
-        snapshot_error_report(&SnapshotError::RefMoved(record(None)), Holder::Request),
+        snapshot_error_report(&SnapshotError::RefMoved(record(None)), Holder::Request, None),
         report(
             ExitCode::Busy,
             "busy",
@@ -141,7 +141,7 @@ fn a_moved_snapshot_ref_without_a_stale_result_is_busy() {
 #[test]
 fn a_repeated_op_is_already_done() {
     assert_eq!(
-        snapshot_error_report(&SnapshotError::OpRepeated(record(Some(OpResult::Moved))), Holder::Request),
+        snapshot_error_report(&SnapshotError::OpRepeated(record(Some(OpResult::Moved))), Holder::Request, None),
         report(ExitCode::Done, "already-done", &["this snapshot was already done"], None, "nothing to do")
     );
 }
@@ -150,7 +150,7 @@ fn a_repeated_op_is_already_done() {
 fn a_bad_target_is_a_failure_with_its_reason() {
     let error = SnapshotError::BadTarget { reason: "the zone \"..\" cannot name a ref".to_string() };
     assert_eq!(
-        snapshot_error_report(&error, Holder::Request),
+        snapshot_error_report(&error, Holder::Request, None),
         failed("the snapshot ref cannot be named: the zone \"..\" cannot name a ref")
     );
 }
@@ -158,11 +158,11 @@ fn a_bad_target_is_a_failure_with_its_reason() {
 #[test]
 fn git_is_a_failure_in_the_clis_words() {
     assert_eq!(
-        snapshot_error_report(&SnapshotError::Git(git_error()), Holder::Request),
+        snapshot_error_report(&SnapshotError::Git(git_error()), Holder::Request, None),
         failed("git failed while snapshotting the folder")
     );
     let signing = GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
-    let unsigned = snapshot_error_report(&SnapshotError::Git(signing), Holder::Request);
+    let unsigned = snapshot_error_report(&SnapshotError::Git(signing), Holder::Request, None);
     assert_eq!(unsigned.verb, "snapshot");
     assert_eq!(unsigned.outcome, "signing-failed");
     assert_eq!(
@@ -175,7 +175,7 @@ fn git_is_a_failure_in_the_clis_words() {
 #[test]
 fn oplog_is_a_failure_in_the_clis_words() {
     let error = SnapshotError::Oplog(OplogError::Malformed { line: None, reason: "no op_id".to_string() });
-    assert_eq!(snapshot_error_report(&error, Holder::Request), failed("the op log could not be read or written"));
+    assert_eq!(snapshot_error_report(&error, Holder::Request, None), failed("the op log could not be read or written"));
 }
 
 #[test]
@@ -184,14 +184,14 @@ fn a_file_size_error_is_a_failure_naming_the_file() {
         path: PathBuf::from("data/loop"),
         error: std::io::Error::other("too many levels of symbolic links"),
     };
-    assert_eq!(snapshot_error_report(&error, Holder::Request), failed("the size of data/loop could not be read"));
+    assert_eq!(snapshot_error_report(&error, Holder::Request, None), failed("the size of data/loop could not be read"));
 }
 
 #[test]
 fn a_cap_mismatch_is_a_failure_naming_the_paths() {
     let error = SnapshotError::CapMismatch { paths: vec![PathBuf::from("a/x.bin"), PathBuf::from("b/y.log")] };
     assert_eq!(
-        snapshot_error_report(&error, Holder::Request),
+        snapshot_error_report(&error, Holder::Request, None),
         failed(
             "the capped tree did not differ from the full tree by the refused files only: a/x.bin, b/y.log; \
              git read an exclude differently than intended, or the folder changed while snapshot ran"
@@ -203,7 +203,7 @@ fn a_cap_mismatch_is_a_failure_naming_the_paths() {
 fn an_index_not_set_is_a_failure_naming_the_commit() {
     let error = SnapshotError::IndexNotSet { commit: oid(), error: git_error() };
     assert_eq!(
-        snapshot_error_report(&error, Holder::Request),
+        snapshot_error_report(&error, Holder::Request, None),
         failed("commit 0123456789abcdef0123456789abcdef01234567 was written but the folder's index was not set")
     );
 }
@@ -211,26 +211,26 @@ fn an_index_not_set_is_a_failure_naming_the_commit() {
 #[test]
 fn a_trailers_error_is_a_failure_in_the_clis_words() {
     let error = SnapshotError::Trailers(WujiTrailerError::Git(git_error()));
-    assert_eq!(snapshot_error_report(&error, Holder::Request), failed("HEAD's Wuji trailers could not be read"));
+    assert_eq!(snapshot_error_report(&error, Holder::Request, None), failed("HEAD's Wuji trailers could not be read"));
 }
 
 #[test]
 fn a_change_id_error_is_a_failure_in_the_clis_words() {
     let error =
         SnapshotError::ChangeId(ChangeIdError::Malformed { text: "abc".to_string(), reason: "too short".to_string() });
-    assert_eq!(snapshot_error_report(&error, Holder::Request), failed("a new change ID could not be drawn"));
+    assert_eq!(snapshot_error_report(&error, Holder::Request, None), failed("a new change ID could not be drawn"));
 }
 
 #[test]
 fn a_bad_sentence_is_a_failure_naming_its_reason() {
     let error = SnapshotError::BadSentence { reason: "the sentence is empty".to_string() };
-    assert_eq!(snapshot_error_report(&error, Holder::Request), failed("the sentence was refused: the sentence is empty"));
+    assert_eq!(snapshot_error_report(&error, Holder::Request, None), failed("the sentence was refused: the sentence is empty"));
 }
 
 #[test]
 fn a_head_without_a_change_id_is_a_failure_naming_the_commit() {
     assert_eq!(
-        snapshot_error_report(&SnapshotError::ChangeIdMissing { head: oid() }, Holder::Request),
+        snapshot_error_report(&SnapshotError::ChangeIdMissing { head: oid() }, Holder::Request, None),
         failed(&format!("HEAD 0123456789abcdef0123456789abcdef01234567 carries no {WUJI_CHANGE_ID_KEY}"))
     );
 }
@@ -239,7 +239,7 @@ fn a_head_without_a_change_id_is_a_failure_naming_the_commit() {
 fn a_moved_branch_is_a_failure_naming_what_happened() {
     let stale = OpResult::Stale { refname: "refs/heads/a/r1".to_string(), actual: Some(oid()) };
     assert_eq!(
-        snapshot_error_report(&SnapshotError::BranchMoved(record(Some(stale))), Holder::Request),
+        snapshot_error_report(&SnapshotError::BranchMoved(record(Some(stale))), Holder::Request, None),
         failed("the folder's branch moved while snapshot ran")
     );
 }
@@ -255,7 +255,7 @@ fn no_arm_prints_an_inner_errors_display() {
         SnapshotError::FileSize { path: PathBuf::from("data/loop"), error: std::io::Error::other("io text 7731") },
     ];
     for error in errors {
-        let printed = format!("{:?}", snapshot_error_report(&error, Holder::Request));
+        let printed = format!("{:?}", snapshot_error_report(&error, Holder::Request, None));
         for inner in ["5521", "write-tree", "malformed op data", "too short", "7731"] {
             assert!(!printed.contains(inner), "{inner} in {printed}");
         }
@@ -271,7 +271,7 @@ fn every_report_is_under_the_verb_snapshot() {
         SnapshotError::Git(git_error()),
     ];
     for error in errors {
-        assert_eq!(snapshot_error_report(&error, Holder::Request).verb, "snapshot");
+        assert_eq!(snapshot_error_report(&error, Holder::Request, None).verb, "snapshot");
     }
 }
 
@@ -289,7 +289,7 @@ fn a_held_op_log_lock_is_busy_naming_its_holder() {
         removed_guards: Vec::new(),
     });
     let shown = oplog.to_string();
-    let report = snapshot_error_report(&SnapshotError::Oplog(oplog), Holder::Request);
+    let report = snapshot_error_report(&SnapshotError::Oplog(oplog), Holder::Request, None);
     assert_eq!((report.verb.as_str(), report.exit, report.outcome.as_str()), ("snapshot", ExitCode::Busy, "busy"));
     assert_eq!(report.owner.as_deref(), Some("pid 4242 on build-7"));
     assert_eq!(report.next, "repeat the same command later");

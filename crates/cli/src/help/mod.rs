@@ -1,7 +1,3 @@
-//! help: ccwuji help, ccwuji --help, ccwuji -h, ccwuji help operator and ccwuji <verb> --help: whether a command
-//! line asks for help, and the report that answers it: the program help's groups and rows, the operator's flow, or
-//! one verb's usage one line per form, its row's line and its notes, plain or as the `--json` object.
-
 mod agent_group;
 mod exit_code_help_lines;
 mod find_help_entry;
@@ -16,6 +12,8 @@ mod help_request;
 mod help_topic;
 mod help_words;
 mod landing_group;
+mod landing_help_lines;
+mod landing_row_name;
 mod operator_help_lines;
 mod operator_row_name;
 mod program_help_lines;
@@ -37,6 +35,8 @@ mod help_entry_json_tests;
 mod help_groups_tests;
 #[cfg(test)]
 mod help_report_tests;
+#[cfg(test)]
+mod landing_help_lines_tests;
 #[cfg(test)]
 mod operator_help_lines_tests;
 #[cfg(test)]
@@ -66,6 +66,8 @@ use help_request::HelpRequest;
 use help_topic::HelpTopic;
 use help_words::HelpWords;
 use landing_group::LANDING_GROUP;
+use landing_help_lines::landing_help_lines;
+use landing_row_name::LANDING_ROW_NAME;
 use operator_help_lines::operator_help_lines;
 use operator_row_name::OPERATOR_ROW_NAME;
 use program_help_lines::program_help_lines;

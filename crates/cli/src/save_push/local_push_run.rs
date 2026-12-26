@@ -36,8 +36,9 @@ pub(crate) fn local_push_run(
             (local.saved.commit.clone(), Some(local), None)
         }
         None => {
-            let (finished, _) =
-                finish_pending_move(run, log, VERB, &|error| save_step_failure(&error, None, Holder::of(&run.target)))?;
+            let (finished, _) = finish_pending_move(run, log, VERB, &|error| {
+                save_step_failure(&error, None, Holder::of(&run.target), Some(&run.folder.toplevel))
+            })?;
             match run.git.read_ref(refname) {
                 Ok(Some(tip)) => (tip, None, finished),
                 Ok(None) => return Err(missing_branch_report(VERB, refname, false, Holder::of(&run.target))),

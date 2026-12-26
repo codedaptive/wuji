@@ -14,8 +14,8 @@ use wuji_system::System;
 use wuji_types::{BuildDirClone, LockName, RequestPartner};
 
 use super::{
-    add_partners_part, build_output_json, build_output_lines, cut_on_partners, folder_error_report,
-    folder_made_report, folder_setup_for, zone_folder_of,
+    add_partners_part, build_output_json, build_output_lines, cut_on_partners, folder_made_report,
+    folder_setup_for, own_folder_error_report, zone_folder_of,
 };
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
@@ -48,7 +48,7 @@ pub fn run_folder_request(
             let (record, as_zone, settled) = if partners.is_empty() {
                 let wait = folder_wait(context.folders_wait);
                 let made = make_request_folder_waiting(&setup, log, zone, request, paths, wait)
-                    .map_err(|error| folder_error_report("request", &error))?;
+                    .map_err(|error| own_folder_error_report("request", &error, &path))?;
                 (made, Vec::new(), Vec::new())
             } else {
                 cut_on_partners(&setup, log, config, zone, request, paths, partners, context.folders_wait)?

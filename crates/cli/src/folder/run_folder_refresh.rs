@@ -8,9 +8,9 @@ use verbs::config::Config;
 use verbs::context::{repository_error, repository_report};
 use verbs::lock::locked_act_waiting;
 use verbs::opkey::op_key;
-use verbs::report::{failure_report, Report};
+use verbs::report::{failure_report, git_folder_gone, Report};
 use wuji_api::{GitRefs, GitRepo};
-use wuji_types::{LockName, PartnerName};
+use wuji_types::{GitError, LockName, PartnerName};
 
 use super::{
     read_folder_at, refresh_folder_refusal, refresh_not_a_folder, refresh_onto_merge, refresh_plain,
@@ -62,16 +62,20 @@ pub fn run_folder_refresh(
         note_recovered(locked_act_waiting(log, &lock, &key, context.join_wait(), &wait_notice, VERB, None, || {
             let unchanged = format!("the zone folder {} is unchanged", folder.display());
             let unread = |what: String| failure_report(VERB, &format!("{what}; {unchanged}"));
+            let unread_git = |error: &GitError, what: String| {
+                git_folder_gone(VERB, error, &folder, Vec::new()).unwrap_or_else(|| unread(what))
+            };
             let records =
                 crate::read_local_op_log(&common).map_err(|_| unread("the op log could not be read".to_string()))?;
             let zone_ref = format!("refs/heads/zone/{zone}");
             let tip = match git.read_ref(&zone_ref) {
                 Ok(Some(tip)) => tip,
                 Ok(None) => return Err(unread(format!("{zone_ref} does not exist"))),
-                Err(_) => return Err(unread(format!("git could not read {zone_ref}"))),
+                Err(error) => return Err(unread_git(&error, format!("git could not read {zone_ref}"))),
             };
-            let git_dir =
-                git.git_dir(&folder).map_err(|error| unread(format!("git could not name its git dir: {error}")))?;
+            let git_dir = git
+                .git_dir(&folder)
+                .map_err(|error| unread_git(&error, format!("git could not name its git dir: {error}")))?;
             let merge = read_zone_merge(&System, &git_dir).map_err(|error| unread(format!("its record: {error}")))?;
             let folders_wait = context.folders_wait;
             let facts =

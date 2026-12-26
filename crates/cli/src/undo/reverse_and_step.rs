@@ -42,7 +42,8 @@ pub(super) fn reverse_and_step<L: LogOps>(
         ApplyOutcome::Repeated(done) => (already_undone_report(&done.op_id, &target.op_id, step), done.op_id),
         ApplyOutcome::Failed(failed) => return Err(failed_undo_report(&target.op_id, &failed, holder)),
     };
-    let restored = folder_step(run, log, step, &records[index], &undo_op)?;
+    let moved = report.lines.split_last().map_or_else(Vec::new, |(_folder_line, moved)| moved.to_vec());
+    let restored = folder_step(run, log, step, &records[index], &undo_op, moved)?;
     Ok(restored.iter().fold(report, |report, (join, kept)| with_kept_resolutions(with_restored(report, join), kept)))
 }
 
@@ -54,7 +55,10 @@ fn snapshot_refusal(run: &RequestRun, error: &SnapshotError) -> Report {
     if let Some(report) = signing {
         return report;
     }
-    let report = Report { verb: VERB.to_string(), ..snapshot_error_report(error, Holder::of(&run.target)) };
+    let report = Report {
+        verb: VERB.to_string(),
+        ..snapshot_error_report(error, Holder::of(&run.target), Some(&run.folder.toplevel))
+    };
     let attempt_branch = match folder_record_of(run.folder) {
         Ok(FolderRecord { kind: FolderKind::Attempt(_), .. }) => run.request_ref.strip_prefix("refs/heads/"),
         Ok(_) | Err(_) => None,

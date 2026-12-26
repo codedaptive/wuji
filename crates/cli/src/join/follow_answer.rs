@@ -1,5 +1,5 @@
 use folders::Folders;
-use verbs::report::{Holder, Report};
+use verbs::report::{with_moved_first, Holder, Report};
 use verbs::request_base::recorded_base_of;
 use verbs::zone_folder_move::{follow_zone_folder, followed_folder_note, FollowedFolder};
 use wuji_api::LogOps;
@@ -9,8 +9,8 @@ use wuji_types::{BaseJoinAnswer, JoinAnswer, Oid, RecordedBase, SnapshotTarget};
 use super::nothing_to_join_report::nothing_to_join_report;
 use super::partners_conflicted_report::partners_conflicted_report;
 use super::{move_refusal_report, read_pending_move, rewrite_record_to, RequestRun};
-use crate::folder::move_folder_with_config;
-use crate::save::request_of_target;
+use crate::folder::{move_folder_with_config, own_folder_gone};
+use crate::save::{request_of_target, rewritten_base_line};
 
 const VERB: &str = "join";
 
@@ -69,21 +69,26 @@ fn rewrite_then_move<L: LogOps>(
     done: String,
     moved: Option<&str>,
 ) -> Result<(), Report> {
-    rewrite_record_to(run, VERB, base, Some(&done), moved)?;
-    let (SnapshotTarget::Request { actor, .. } | SnapshotTarget::Checkout { actor, .. }) = &run.target;
     let (git, folder) = (&run.git, &run.folder.toplevel);
+    let line = base.as_ref().ok().and_then(Option::as_ref).map(|base| rewritten_base_line(folder, &base.base));
+    let rewritten = if rewrite_record_to(run, VERB, base, Some(&done), moved)? { line } else { None };
+    let (SnapshotTarget::Request { actor, .. } | SnapshotTarget::Checkout { actor, .. }) = &run.target;
     move_folder_with_config(git, log, run.config, folder, from, to, None, actor, run.folders_wait)
-        .map_err(|error| move_refusal_report(&error, vec![done], moved, Holder::Request))
+        .map_err(|error| {
+            let earlier = with_moved_first(moved, [done.clone()].into_iter().chain(rewritten).collect());
+            own_folder_gone(VERB, &error, folder, earlier)
+                .unwrap_or_else(|| move_refusal_report(&error, vec![done], moved, Holder::Request))
+        })
 }
 
-/// `report` with followed_folder_note's line for the zone folder `followed` names (SPEC-cli 06). When the note also
-/// gives a next (the zone folder was not moved), the owner is the zone's coordinator and next is
-/// `<the note's next>; and in the request folder: <the report's own next>`; a note with no next (a folder left on
-/// its partner merge) adds its line only. Nothing is added when the note gives no line.
 fn with_followed(mut report: Report, zone: &str, followed: Option<Result<FollowedFolder, String>>) -> Report {
     let Some((line, next)) = followed.and_then(|followed| followed_folder_note(zone, &followed)) else {
         return report;
     };
+    if report.outcome == "folder-gone" {
+        report.lines.insert(report.lines.len().saturating_sub(1), line);
+        return report;
+    }
     report.lines.push(line);
     if let Some(next) = next {
         report.owner = Some("the zone's coordinator".to_string());

@@ -9,7 +9,7 @@ use wuji_types::{
     zone_branch, AsZone, FolderError, FolderRecord, JoinError, JoinRunError, Partner, PartnerMerge, Settled,
 };
 
-use super::{folder_error_report, partner_conflict_report};
+use super::{folder_error_report, own_folder_error_report, partner_conflict_report};
 use verbs::config::{with_receipts, Config};
 use crate::lock::folder_wait;
 use verbs::report::{commit_signing_report, failure_report, Report};
@@ -82,7 +82,8 @@ pub(crate) fn cut_on_partners<L: wuji_api::LogOps>(
         Ok(Settled { answer: PartnerMerge::Merged(base), settled }) => {
             let base = recorded_base_of(&base);
             let made = make_request_folder_on_waiting(setup, log, zone, request, paths, &base, folder_wait(folders_wait));
-            Ok((made.map_err(refused)?, as_zone, settled))
+            let record = made.map_err(|error| own_folder_error_report("request", &error, &setup.path))?;
+            Ok((record, as_zone, settled))
         }
     }
 }

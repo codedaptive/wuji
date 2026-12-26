@@ -94,7 +94,7 @@ fn snapshot_if_unsaved<L: wuji_api::LogOps>(
     let settings = snapshot_settings_for(config);
     let in_folder = Git::new(folder);
     let state = folder_saved_state(&in_folder, &System, target, &settings.excludes, settings.cap_bytes)
-        .map_err(|error| force_saved_state_failure(target, error))?;
+        .map_err(|error| force_saved_state_failure(target, error, Some(folder)))?;
     if !state.refused.is_empty() {
         return Err(Report {
             next: "move them out of the folder, then repeat".to_string(),
@@ -115,7 +115,7 @@ fn snapshot_if_unsaved<L: wuji_api::LogOps>(
     };
     if !saved {
         snapshot_folder(&in_folder, log, &System, target, &settings.excludes, settings.cap_bytes)
-            .map_err(|error| snapshot_failure(VERB, error, Holder::of(target)))?;
+            .map_err(|error| snapshot_failure(VERB, error, Holder::of(target), Some(folder)))?;
     }
     Ok(())
 }

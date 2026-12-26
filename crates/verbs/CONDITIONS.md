@@ -121,6 +121,17 @@
 ## actor_for
 
 - An agent verb in a checkout acts as the branch without refs/heads/, and refuses --actor as usage — src/context/actor_for_tests.rs::an_agent_verb_in_a_checkout_acts_as_its_branch_and_takes_no_actor
+- An agent verb in a zone folder is refused, owner the zone's coordinator — src/context/actor_for_tests.rs::an_agent_verb_outside_a_request_folder_is_refused_naming_the_folder
+
+## context_report
+
+- A worktree with no Wuji record is refused not-a-folder, owner whoever makes Wuji folders in this repository — src/context/context_report_tests.rs::a_worktree_without_a_record_is_not_a_wuji_folder_and_asks_for_a_new_one
+- Outside any git repository an agent verb is a usage error, not-a-repository, with git's text as its only line, owner whoever ran this command, next run it inside a Wuji folder — src/context/context_report_tests.rs::outside_a_repository_is_a_usage_error_not_a_repository
+- A folder record Wuji did not write is refused naming the file, owner whoever makes Wuji folders in this repository, next ask them to make it again — src/context/context_report_tests.rs::a_record_wuji_did_not_write_is_refused_naming_the_file
+
+## repository_report
+
+- Outside any git repository a repository verb keeps the directory line, owner whoever sets up Wuji in this repository, next run ccwuji <verb> inside the git repository — src/context/repository_report_tests.rs::init_outside_a_repository_is_a_usage_error_naming_the_directory
 
 ## branch_short_name
 
@@ -147,3 +158,35 @@
 
 - List push after publish-hotfix and before rereview — src/args/verbs_tests.rs::built_verbs_are_listed_alphabetically
 - Make push a harness verb under the branch lock that needs the config — src/args/verbs_tests.rs::push_is_a_harness_verb_under_the_branch_lock_that_needs_the_config
+
+## context_report
+
+- Answer a GitError that is the no-folder refusal as refused, folder-gone, naming the folder — src/report/folder_gone_report_tests.rs::context_report_names_a_missing_folder
+
+## folder_gone_report
+
+- Refuse as folder-gone with the line, owner, next and `folder` field naming the folder; earlier lines come first and the line then ends `nothing else changed`, otherwise `nothing changed` — src/report/folder_gone_report_tests.rs::folder_gone_report_names_the_folder_and_prior_moves
+
+## git_folder_gone
+
+- Answer folder-gone only for a no-folder error naming the verb's own folder; another folder's, or any other git error, answers nothing; earlier lines come first and the line then ends `nothing else changed` — src/report/git_folder_gone_tests.rs::only_a_no_folder_answer_for_the_own_folder_is_folder_gone
+
+## own_git_failure
+
+- Answer folder-gone only for a no-folder error naming the own folder given; with no own folder, another folder's, or any other git error, answer the failure with the words given — src/report/own_git_failure_tests.rs::own_git_failure_names_only_its_own_missing_folder
+
+## index_not_set_lines
+
+- Name the commit the branch stands at for an index-not-set error; any other snapshot error gives no line — src/report/index_not_set_lines_tests.rs::index_not_set_lines_say_where_the_branch_stands
+
+## snapshot_git_error
+
+- Answer the git error inside a git, trailers or index-not-set snapshot error; any other snapshot error answers nothing — src/report/snapshot_git_error_tests.rs::snapshot_git_error_finds_git_errors_in_snapshot_shapes
+
+## snapshot_step_failure
+
+- Answer the own folder missing, met by git, the trailers read or the index step, as folder-gone, with the earlier move first and `nothing else changed` after it; an index-not-set error names the commit the branch stands at before it; another folder missing stays the step failure — src/report/git_folder_gone_tests.rs::snapshot_step_failure_distinguishes_folder_and_earlier_move
+
+## snapshot_failure
+
+- Answer the own folder missing, met by git, the trailers read or the index step, as folder-gone; an index-not-set error names the commit the branch stands at before it; another folder missing stays the failure — src/report/git_folder_gone_tests.rs::snapshot_failure_distinguishes_the_own_folder

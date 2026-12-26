@@ -11,6 +11,7 @@ mod undo_save_join_resolve;
 mod rename_030;
 mod evidence;
 mod gap_verbs;
+mod folder_gone;
 mod zone_pause;
 mod request_squash_only;
 mod zone_set;

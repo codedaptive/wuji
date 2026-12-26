@@ -17,7 +17,8 @@ pub(crate) fn read_checkout_join_facts(
 ) -> Result<CheckoutJoinFacts, Report> {
     let git = &run.git;
     let (branch, parent) = (branch_short_name(&record.branch), branch_short_name(&record.parent));
-    let refused = |error: JoinRunError| checkout_join_refusal_report(VERB, &error, branch, parent, None);
+    let own = Some(run.folder.toplevel.as_path());
+    let refused = |error: JoinRunError| checkout_join_refusal_report(VERB, &error, branch, parent, None, own);
     let fail = |error: wuji_types::GitError| failure_report(VERB, &error.to_string());
     let parent_tip = git
         .read_ref(&record.parent)
@@ -29,7 +30,7 @@ pub(crate) fn read_checkout_join_facts(
         .ok_or_else(|| refused(JoinRunError::RequestMissing(record.branch.clone())))?;
     let settings = &run.settings;
     let folder_tree = folder_saved_state(git, &System, &run.target, &settings.excludes, settings.cap_bytes)
-        .map_err(|error| snapshot_step_failure(VERB, &error, None, Holder::Checkout))?
+        .map_err(|error| snapshot_step_failure(VERB, &error, None, Holder::Checkout, Some(&run.folder.toplevel)))?
         .tree;
     Ok(CheckoutJoinFacts {
         folder_tree,

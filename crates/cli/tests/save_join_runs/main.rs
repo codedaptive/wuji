@@ -8,6 +8,7 @@ mod json;
 mod support;
 mod saves;
 mod checkout_two_locks;
+mod checkout_absorb;
 mod save_rule_tests;
 mod save_dot_path_tests;
 #[cfg(unix)]

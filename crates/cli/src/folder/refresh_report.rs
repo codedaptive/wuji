@@ -8,15 +8,8 @@ use wuji_types::Oid;
 use verbs::report::{next_word, ExitCode, OutValue, Report};
 use verbs::zone_folder_move::{folder_part, zone_folder_lines, ZoneFolderOutcome, FOLDER_PARTS};
 
-/// Lines: the paths set ("set the zone folder <folder>'s paths to: ...") when `paths_changed`, else that the folder
-/// already holds the zone's paths; then zone_folder_lines at `tip`, the commit it was to move to. Failed is exit
-/// Failure "folder-failed", Refused exit Refused "folder-not-moved", AtTip with no paths changed Done
-/// "already-refreshed", Moved or AtTip after a paths change Done "refreshed". NoFolder, which move_zone_folder never
-/// answers, is "folder-failed" too. The owner is the folder unless Done. next: the folder part the outcome needs
-/// (FOLDER_PARTS), then the repeat of this command, with ` --with <zone>` for each of `with` in order, the folder and
-/// each zone going in as a fill-in word (report::next_word), so the printed next shows each as one shell word and
-/// --json shows it raw; Done is "nothing to do". Fields: folder, zone, tip, paths, paths_changed, and moved (true only
-/// for Moved).
+use super::zone_paths_line;
+
 pub fn refresh_report(
     zone: &str,
     folder: &Path,
@@ -27,10 +20,7 @@ pub fn refresh_report(
     with: &[String],
 ) -> Report {
     let shown = folder.display();
-    let first = match paths_changed {
-        true => format!("set the zone folder {shown}'s paths to: {}", paths.join(", ")),
-        false => format!("the zone folder {shown} already holds zone {zone}'s paths"),
-    };
+    let first = zone_paths_line(zone, folder, paths, paths_changed);
     let (exit, word) = match outcome {
         ZoneFolderOutcome::Failed { .. } | ZoneFolderOutcome::NoFolder => (ExitCode::Failure, "folder-failed"),
         ZoneFolderOutcome::Refused { .. } => (ExitCode::Refused, "folder-not-moved"),

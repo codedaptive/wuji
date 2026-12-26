@@ -21,12 +21,12 @@ pub(crate) fn commit_save(
     let (saved, formatted, snapshot_written) = match &settings.formatter {
         Some(_) => {
             let (saved, formatted, written) = save_from_formatted(git, log, target, sentence, settings, rule)
-                .map_err(|(error, written)| failure(target, error, moved_line(finish_wrote || written).as_deref()))?;
+                .map_err(|(error, written)| failure(run, error, moved_line(finish_wrote || written).as_deref()))?;
             (saved.outcome, formatted, finish_wrote || written)
         }
         None => {
             let saved = save(git, log, &System, target, sentence, &settings.excludes, settings.cap_bytes, rule)
-                .map_err(|error| failure(target, error, moved_line(finish_wrote).as_deref()))?;
+                .map_err(|error| failure(run, error, moved_line(finish_wrote).as_deref()))?;
             (saved, None, finish_wrote)
         }
     };
@@ -35,9 +35,11 @@ pub(crate) fn commit_save(
 
 const SAVE_LINE: &str = "no save commit was written and the branch did not move; the snapshot ref may have moved";
 
-fn failure(target: &SnapshotTarget, error: SaveError, moved: Option<&str>) -> Report {
-    match (error, target) {
-        (SaveError::Snapshot(error), _) => save_step_failure(&error, moved, Holder::of(target)),
+fn failure(run: &RequestRun, error: SaveError, moved: Option<&str>) -> Report {
+    match (error, &run.target) {
+        (SaveError::Snapshot(error), target) => {
+            save_step_failure(&error, moved, Holder::of(target), Some(&run.folder.toplevel))
+        }
         (SaveError::HookRefused(refusal), _) => {
             let report = hooked_commit_refusal_report("save", &refusal, SAVE_LINE);
             Report { lines: with_moved_first(moved, report.lines), ..report }

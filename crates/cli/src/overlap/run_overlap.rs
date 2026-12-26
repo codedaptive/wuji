@@ -32,14 +32,6 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "overlap";
 
-/// The config, then the zone read by parse_overlap_args (an Err is overlap's usage report, exit 2, before the verb
-/// runs git). Then the zone's open requests from the folder records, each based at its fork point from the zone
-/// (read_named_zones; its failure report is relabelled to the verb overlap), and join's overlap over
-/// them (a failure is overlap_error_report); the pairs' paths are kept for the MOOT-aware mode (moot's note_paths)
-/// and reported by overlap_report. That report gets its savings by
-/// with_counted_savings: one counted git log -p per open request (overlap_queries: `<base>..<tip>`), their output
-/// characters summed by Git::output_chars; no open requests counts 0. A count that fails drops the savings, so the
-/// answer goes out without the line; an error report is not Done and runs no count.
 pub fn run_overlap(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
     let Some(config) = &context.config else {
@@ -52,7 +44,7 @@ pub fn run_overlap(context: &ShellContext, cwd: &Path) -> Report {
         }
     };
     let git = Git::new(cwd);
-    let named = match read_named_zones(&git, std::slice::from_ref(&zone)) {
+    let named = match read_named_zones(&git, std::slice::from_ref(&zone), None) {
         Ok(named) => named,
         Err(mut report) => {
             report.verb = VERB.to_string();

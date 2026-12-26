@@ -53,7 +53,7 @@ pub fn move_refusal_report(
     Report {
         verb: VERB.to_string(),
         exit: ExitCode::Refused,
-        outcome: "refused".to_string(),
+        outcome: crate::folder::folder_refusal_outcome(error).to_string(),
         lines,
         owner: Some(folder_error_owner(error, true, holder).unwrap_or_else(|| holder.folder_owner().to_string())),
         next,

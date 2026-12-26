@@ -2,7 +2,7 @@ use std::path::Path;
 
 use wuji_types::AttemptsStopped;
 
-use super::{folder_error_report, with_checkout_lines};
+use super::{folder_error_report, folder_refusal_outcome, with_checkout_lines};
 use verbs::report::{failure_report, rescoped_lines, ExitCode, OutValue, Report};
 
 pub(crate) fn attempts_stopped_report(dir: &Path, n: u32, stopped: &AttemptsStopped) -> Report {
@@ -15,7 +15,7 @@ pub(crate) fn attempts_stopped_report(dir: &Path, n: u32, stopped: &AttemptsStop
             Report {
                 verb: "folder".into(),
                 exit: ExitCode::Refused,
-                outcome: "refused".into(),
+                outcome: folder_refusal_outcome(error).into(),
                 lines: Vec::new(),
                 owner: first.owner,
                 next: first.next,

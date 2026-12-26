@@ -1,7 +1,4 @@
 // codechi:test zut
-//! find_help_entry: the row named exactly, with its group; None for any other word.
-//! Unit test: the help groups are pure data.
-
 use super::find_help_entry;
 
 #[test]
@@ -20,15 +17,22 @@ fn version_is_in_setup() {
 }
 
 #[test]
-fn restore_backup_is_a_landing_verb() {
+fn restore_backup_is_an_upkeep_verb() {
     let (group, entry) = find_help_entry("restore-backup").expect("restore-backup is in the help");
-    assert_eq!(group.key, "landing");
+    assert_eq!(group.key, "folder");
     assert_eq!(entry.name, "restore-backup");
 }
 
 #[test]
+fn folder_is_its_first_row() {
+    let (group, entry) = find_help_entry("folder").expect("folder is in the help");
+    assert_eq!(group.key, "folder");
+    assert_eq!(entry.term, "folder new <path> --parent <branch> --branch <branch> --paths <path>...");
+}
+
+#[test]
 fn other_words_are_none() {
-    for name in ["nosuch", "", "-h", "--help", "Save", "save ", "help operator"] {
+    for name in ["nosuch", "", "-h", "--help", "Save", "save ", "help operator", "help landing"] {
         assert_eq!(find_help_entry(name), None, "{name:?}");
     }
 }

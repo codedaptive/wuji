@@ -55,7 +55,7 @@ pub fn run_status(context: &ShellContext) -> Report {
     };
     let git = Git::new(&folder.toplevel);
     if let ListedRecord::Checkout(record) = &folder.record {
-        return read_checkout_status(&git, record)
+        return read_checkout_status(&git, record, &folder.toplevel)
             .map_or_else(|refusal| refusal, |status| checkout_status_report(&status));
     }
     let record = match record_for_verb("status", folder) {
@@ -85,8 +85,8 @@ fn report_for(git: &Git, folder: &FolderContext, kind: FolderKind, state: &Statu
             |error| failure_report("status", &error.reason),
             |branch| attempt_status_report(k, &branch, state),
         ),
-        FolderKind::Request => read_base_status(git, folder).map_or_else(
-            |error| failure_report("status", &error),
+        FolderKind::Request => read_base_status(git, folder, "status").map_or_else(
+            |refusal| refusal,
             |status| with_base_status(status_report(state), &status),
         ),
         FolderKind::Zone => status_report(state),

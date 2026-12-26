@@ -63,7 +63,7 @@ pub fn run_folder_remove(
         let own = own_lock_of(&record);
         set_aside_locked(log, (&join, own.as_ref()), &key, context.join_wait(), VERB, false, || {
             let target = listed_snapshot_target(&record, actor);
-            let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), present, &settings)?;
+            let (saved, refused) = remove_saved_state(&git, &folder, target.as_ref(), present, &settings, Some(&folder))?;
             let wait = context.folders_wait;
             let (removed, set_aside) = with_receipts(config, |receipts| {
                 note_recovered(locked_act_waiting(

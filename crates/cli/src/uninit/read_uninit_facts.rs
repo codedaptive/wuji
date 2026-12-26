@@ -116,7 +116,7 @@ fn unsaved(
         return Ok(!paths.changed.is_empty() || !paths.untracked.is_empty() || !paths.conflicted.is_empty());
     }
     let target = listed_snapshot_target(record, actor).ok_or_else(|| failed("folder record names no request"))?;
-    let (saved, refused) = remove_saved_state(git, &entry.path, Some(&target), true, settings)
+    let (saved, refused) = remove_saved_state(git, &entry.path, Some(&target), true, settings, None)
         .map_err(|report| Report { verb: "uninit".into(), ..report })?;
     Ok(!saved || !refused.is_empty())
 }

@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use wuji_types::JoinRunError;
 
 use crate::join::join_refusal_report;
@@ -5,7 +7,13 @@ use verbs::report::{with_moved_first, ExitCode, Holder, Report};
 
 const VERB: &str = "resolve";
 
-pub fn resolve_refusal_report(error: &JoinRunError, moved: Option<&str>, resolve: &str, holder: Holder) -> Report {
+pub fn resolve_refusal_report(
+    error: &JoinRunError,
+    moved: Option<&str>,
+    resolve: &str,
+    holder: Holder,
+    own: Option<&Path>,
+) -> Report {
     let (lines, next) = match error {
         JoinRunError::NothingToResolve { .. } => {
             return Report {
@@ -55,7 +63,7 @@ pub fn resolve_refusal_report(error: &JoinRunError, moved: Option<&str>, resolve
             vec![error.to_string(), "the file is kept".to_string()],
             "mend or remove that file by hand, then ccwuji join".to_string(),
         ),
-        _ => return join_refusal_report(VERB, error, moved, holder),
+        _ => return join_refusal_report(VERB, error, moved, holder, own),
     };
     Report {
         verb: VERB.to_string(),

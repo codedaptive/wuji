@@ -1,11 +1,22 @@
+use std::path::Path;
+
 use wuji_types::{OpResult, OplogError, SnapshotError, WUJI_CHANGE_ID_KEY};
 
 use verbs::lock::lock_report;
-use verbs::report::{commit_signing_report, failure_report, repeat_head_refusal, ExitCode, Holder, Report};
+use verbs::report::{
+    commit_signing_report, failure_report, git_folder_gone, index_not_set_lines, repeat_head_refusal,
+    snapshot_git_error, ExitCode, Holder, Report,
+};
 
 const VERB: &str = "snapshot";
 
-pub fn snapshot_error_report(error: &SnapshotError, holder: Holder) -> Report {
+pub fn snapshot_error_report(error: &SnapshotError, holder: Holder, own: Option<&Path>) -> Report {
+    let gone = own
+        .zip(snapshot_git_error(error))
+        .and_then(|(own, git)| git_folder_gone(VERB, git, own, index_not_set_lines(error)));
+    if let Some(report) = gone {
+        return report;
+    }
     match error {
         SnapshotError::UnbornHead { .. } | SnapshotError::DetachedHead { .. } => {
             repeat_head_refusal(VERB, vec![error.to_string(), "nothing was snapshotted".to_string()], holder)

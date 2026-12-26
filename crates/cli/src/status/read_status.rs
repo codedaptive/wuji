@@ -25,13 +25,13 @@
 
 use gitio::Git;
 use wuji_api::GitFolder;
-use wuji_types::gaps;
+use wuji_types::{gaps, GitError};
 
 use crate::record_for_verb;
 use super::{left_out_paths, read_overlaps, read_progress, StatusState};
 use verbs::config::SnapshotSettings;
 use verbs::context::FolderContext;
-use verbs::report::{failure_report, Report};
+use verbs::report::{own_git_failure, Report};
 
 pub fn read_status(
     folder: &FolderContext,
@@ -42,17 +42,19 @@ pub fn read_status(
     let (progress, zone_tip) = read_progress(folder, settings, actor, verb)?;
     let git = Git::new(&folder.toplevel);
     let record = record_for_verb(verb, folder)?;
-    let paths = git.status_paths(&folder.toplevel).map_err(|error| failure_report(verb, &error.to_string()))?;
+    let failed = |error: GitError| own_git_failure(verb, &error, Some(&folder.toplevel), &error.to_string());
+    let paths = git.status_paths(&folder.toplevel).map_err(failed)?;
     Ok(StatusState {
         left_out: left_out_paths(&paths, &settings.excludes),
         paths,
         overlaps: read_overlaps(
             &git,
-            git.worktree_list().map_err(|error| failure_report(verb, &error.to_string()))?,
+            git.worktree_list().map_err(failed)?,
             &record.zone,
             &progress.request,
             &zone_tip,
             verb,
+            &folder.toplevel,
         )?,
         gaps: gaps(record),
         ..progress

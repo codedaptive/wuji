@@ -43,8 +43,9 @@ pub(crate) fn run_checkout_join(context: &ShellContext, folder: &FolderContext, 
 }
 
 fn act<L: LogOps>(run: &RequestRun, log: &L, record: &CheckoutRecord) -> Result<Report, Report> {
-    let (finished, finish_written) =
-        finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None, Holder::Checkout))?;
+    let (finished, finish_written) = finish_pending_move(run, log, VERB, &|error| {
+        snapshot_step_failure(VERB, &error, None, Holder::Checkout, Some(&run.folder.toplevel))
+    })?;
     let moved = moved_before(false, finish_written, &run.request_ref);
     let moved_first =
         |report: Report| Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report };
@@ -83,8 +84,9 @@ fn save_and_join<L: LogOps>(
             receipts,
         )
     });
+    let own = Some(run.folder.toplevel.as_path());
     let Settled { answer, settled } =
-        joined.map_err(|error| checkout_join_refusal_report(VERB, &error, branch, parent, moved.as_deref()))?;
+        joined.map_err(|error| checkout_join_refusal_report(VERB, &error, branch, parent, moved.as_deref(), own))?;
     let (part, not_followed) =
         follow_checkout_answer(run, log, (branch, parent), followers, &answer, moved.as_deref())?;
     let report = checkout_join_report(branch, parent, &save, finished, part, not_followed);

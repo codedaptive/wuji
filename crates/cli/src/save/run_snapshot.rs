@@ -53,7 +53,7 @@ pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
                 settings.formatter.as_ref(),
             )
             .map(|outcome| snapshot_report(&outcome))
-            .map_err(|error| snapshot_error_report(&error, Holder::of(&target)))
+            .map_err(|error| snapshot_error_report(&error, Holder::of(&target), Some(&folder.toplevel)))
         }))
     })
     .unwrap_or_else(|report| report)

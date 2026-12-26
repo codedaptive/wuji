@@ -17,8 +17,8 @@ use wuji_system::System;
 use wuji_types::{request_branch, FolderError, LockName, ReleaseAnswer, SaveError, SaveRule, Settled, SnapshotTarget};
 
 use super::{
-    folder_error_report, folder_kind_refusal, move_folder_with_config, release_paths_refused_next,
-    release_paused_report, release_report,
+    folder_error_report, folder_kind_refusal, move_folder_with_config, own_folder_gone,
+    release_paths_refused_next, release_paused_report, release_report,
 };
 use crate::join::{
     finish_pending_move, join_refusal_report, move_refusal_report, moved_before, rewrite_record_to,
@@ -26,7 +26,7 @@ use crate::join::{
 };
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
-use crate::save::{paths_refused_report, request_of_target, save_rule_for};
+use crate::save::{paths_refused_report, request_of_target, rewritten_base_line, save_rule_for};
 use crate::shell::ShellContext;
 use crate::{record_for_verb, with_op_log};
 
@@ -88,8 +88,9 @@ fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Repo
         let remain = FolderError::AttemptsRemain { path: folder.toplevel.clone(), attempts };
         return Err(folder_error_report("release", &remain));
     }
-    let (_, finish_written) =
-        finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None, Holder::Request))?;
+    let (_, finish_written) = finish_pending_move(run, log, VERB, &|error| {
+        snapshot_step_failure(VERB, &error, None, Holder::Request, Some(&folder.toplevel))
+    })?;
     let recorded = read_request_base(&Folders::new(git, log, &System), folder).map_err(failed)?;
     if recorded.partners.is_empty() {
         return Ok(with_settled(release_report(request, &ReleaseAnswer::NotOnPartners, None), &[], "zone"));
@@ -100,14 +101,18 @@ fn release<L: LogOps>(run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Repo
     let Settled { answer, settled } = with_receipts(run.config, |receipts| {
         release_partners_settling(git, log, &System, &run.request_ref, &base, actor, receipts)
     })
-    .map_err(|error| join_refusal_report(VERB, &error, moved, Holder::Request))?;
+    .map_err(|error| join_refusal_report(VERB, &error, moved, Holder::Request, Some(&folder.toplevel)))?;
     if let ReleaseAnswer::Released { from, to, base } = &answer {
         let done = format!("released: {} moved from {from} to {to}, replayed onto {}", run.request_ref, base.base);
-        rewrite_record_to(run, VERB, Ok(Some(recorded_base_of(base))), Some(&done), moved)?;
+        let line = rewrite_record_to(run, VERB, Ok(Some(recorded_base_of(base))), Some(&done), moved)?
+            .then(|| rewritten_base_line(&folder.toplevel, &base.base));
         move_folder_with_config(git, log, run.config, &folder.toplevel, from, to, None, actor, run.folders_wait)
-            .map_err(|error| Report {
-                verb: VERB.to_string(),
-                ..move_refusal_report(&error, vec![done], moved, Holder::Request)
+            .map_err(|error| {
+                let earlier = with_moved_first(moved, [done.clone()].into_iter().chain(line).collect());
+                own_folder_gone(VERB, &error, &folder.toplevel, earlier).unwrap_or_else(|| Report {
+                    verb: VERB.to_string(),
+                    ..move_refusal_report(&error, vec![done], moved, Holder::Request)
+                })
             })?;
     }
     Ok(with_settled(release_report(request, &answer, moved), &settled, "zone"))
@@ -126,7 +131,7 @@ fn save_work<L: LogOps>(
             let moved = moved_before(false, finish_written || written, &run.request_ref);
             match error {
                 SaveError::Snapshot(error) => {
-                    snapshot_step_failure(VERB, &error, moved.as_deref(), Holder::Request)
+                    snapshot_step_failure(VERB, &error, moved.as_deref(), Holder::Request, Some(&run.folder.toplevel))
                 }
                 SaveError::HookRefused(refusal) => {
                     let report = hooked_commit_refusal_report(VERB, &refusal, NOTHING_MOVED);

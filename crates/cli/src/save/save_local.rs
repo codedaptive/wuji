@@ -11,8 +11,9 @@ pub fn save_local(
     sentence: &str,
     rule: &SaveRule,
 ) -> Result<SavedLocal, Report> {
-    let (finished, finish_wrote) =
-        finish_pending_move(run, log, "save", &|error| save_step_failure(&error, None, Holder::of(&run.target)))?;
+    let (finished, finish_wrote) = finish_pending_move(run, log, "save", &|error| {
+        save_step_failure(&error, None, Holder::of(&run.target), Some(&run.folder.toplevel))
+    })?;
     let (saved, formatted, moved) = commit_save(run, log, sentence, rule, finish_wrote)?;
     Ok(SavedLocal { saved, formatted, finished, moved })
 }

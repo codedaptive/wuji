@@ -9,16 +9,17 @@ use verbs::context::{context_report, FolderContext};
 use verbs::join::snapshot_failure;
 use verbs::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
 use verbs::opkey::op_key;
-use verbs::report::{failure_report, Holder, Report};
+use verbs::report::{failure_report, own_git_failure, Holder, Report};
 use wuji_system::System;
 use wuji_api::{GitRefs, LogOps};
 use wuji_types::{attempt_branch, request_branch, FolderError, GitError, LockName, SetAside, SnapshotTarget};
 
 use super::{
     attempts_saved, folder_error_report, keep_move_refused_report, kept_report, move_folder_with_config,
-    not_removed_report, pending_keep_move, remake_stopped_report, request_folder_refusal, request_unsaved,
+    not_removed_report, own_folder_gone, pending_keep_move, remake_stopped_report, request_folder_refusal, request_unsaved,
     set_aside_locked, with_remade_lines,
 };
+use crate::join::moved_before;
 use crate::lock::{folder_wait, wait_notice};
 use crate::moot::note_recovered;
 use crate::save::{request_of_target, snapshot_target_for};
@@ -65,7 +66,7 @@ fn keep_under_lock<L: LogOps>(
 ) -> Result<(Report, Vec<SetAside>), Report> {
     let (zone, request, actor) = request_of_target(target, &folder.toplevel, VERB)?;
     let refused = |error: FolderError| folder_error_report("keep", &error);
-    let git_failed = |error: GitError| failure_report(VERB, &error.to_string());
+    let git_failed = |error: GitError| own_git_failure(VERB, &error, Some(&folder.toplevel), &error.to_string());
     let settings = snapshot_settings_for(config);
     let (excludes, cap) = (&settings.excludes, settings.cap_bytes);
     let plan_refused = |error| refused(FolderError::Plan(error));
@@ -76,17 +77,21 @@ fn keep_under_lock<L: LogOps>(
             crate::read_local_op_log(&folder.common).map_err(|error| failure_report(VERB, &error.to_string()))?;
         let branch_at = git.read_ref(&request_ref).map_err(git_failed)?;
         if let Some((old, new)) = pending_keep_move(&records, &request_ref, &kept_branch, branch_at.as_ref()) {
-            snapshot_folder(git, log, &System, target, excludes, cap)
-                .map_err(|error| snapshot_failure(VERB, error, Holder::Request))?;
+            let outcome = snapshot_folder(git, log, &System, target, excludes, cap)
+                .map_err(|error| snapshot_failure(VERB, error, Holder::Request, Some(&folder.toplevel)))?;
             let report = match move_folder_with_config(git, log, config, &folder.toplevel, &old, &new, None, actor, folders_wait) {
                 Ok(_) => kept_report(k, &old, &new, &[], true),
-                Err(error) => keep_move_refused_report(k, &old, &new, true, &error),
+                Err(error) => {
+                    let moved = moved_before(false, outcome.written, &request_ref);
+                    own_folder_gone(VERB, &error, &folder.toplevel, moved.into_iter().collect())
+                        .unwrap_or_else(|| keep_move_refused_report(k, &old, &new, true, &error))
+                }
             };
             return Ok((report, Vec::new()));
         }
     }
     let state = folder_saved_state(git, &System, target, excludes, cap)
-        .map_err(|error| snapshot_failure(VERB, error, Holder::Request))?;
+        .map_err(|error| snapshot_failure(VERB, error, Holder::Request, Some(&folder.toplevel)))?;
     if !state.saved || !state.refused.is_empty() {
         return Err(request_unsaved(&folder.toplevel));
     }
@@ -110,7 +115,17 @@ fn keep_under_lock<L: LogOps>(
     .map_err(|report| with_remade_lines(report, &remade))?;
     let report = match move_folder_with_config(git, log, config, &folder.toplevel, &old, &new, None, actor, folders_wait) {
         Ok(_) => kept_report(k, &old, &new, &remade, false),
-        Err(error) => with_remade_lines(keep_move_refused_report(k, &old, &new, false, &error), &remade),
+        Err(error) => {
+            let kept = format!(
+                "kept attempt {k}: the request branch moved from {old} to {new}; the attempt folders are removed"
+            );
+            let earlier = remade.iter()
+                .map(|path| format!("re-made the orphan attempt folder {}", path.display()))
+                .chain([kept])
+                .collect();
+            own_folder_gone(VERB, &error, &folder.toplevel, earlier)
+                .unwrap_or_else(|| with_remade_lines(keep_move_refused_report(k, &old, &new, false, &error), &remade))
+        }
     };
     Ok((report, set_aside))
 }

@@ -1,9 +1,5 @@
-//! setup_group: the program help's setup verbs, `help operator` and `--version`, in the spec's words.
-//! A bare const; help_groups_tests covers it.
+use super::{HelpEntry, HelpGroup, LANDING_ROW_NAME, OPERATOR_ROW_NAME};
 
-use super::{HelpEntry, HelpGroup, OPERATOR_ROW_NAME};
-
-/// install and uninstall share one row of the spec's table.
 const INSTALL_TERM: &str = "install, uninstall";
 const INSTALL_LINE: &str = "place ccwuji and offer skill wiring; remove what install placed";
 
@@ -22,7 +18,12 @@ pub const SETUP_GROUP: HelpGroup = HelpGroup {
         HelpEntry {
             name: OPERATOR_ROW_NAME,
             term: OPERATOR_ROW_NAME,
-            line: "the operator's flow, from init to publish and recovery",
+            line: "the operator's flow: checkouts, joins, publishing and recovery",
+        },
+        HelpEntry {
+            name: LANDING_ROW_NAME,
+            term: LANDING_ROW_NAME,
+            line: "the zone and landing flow, until it leaves",
         },
         HelpEntry { name: "--version", term: "--version", line: "the version and the commit" },
     ],

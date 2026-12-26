@@ -1,9 +1,17 @@
+use std::path::Path;
+
 use wuji_types::JoinRunError;
 
 use super::{ask_coordinator_next, restore_why};
-use verbs::report::{ExitCode, Holder, Report};
+use crate::join::join_run_git_error;
+use verbs::report::{git_folder_gone, ExitCode, Holder, Report};
 
-pub fn restore_check_report(error: &JoinRunError, holder: Holder) -> Report {
+pub fn restore_check_report(error: &JoinRunError, holder: Holder, own: Option<&Path>) -> Report {
+    let gone =
+        own.zip(join_run_git_error(error)).and_then(|(own, git)| git_folder_gone("undo", git, own, Vec::new()));
+    if let Some(report) = gone {
+        return report;
+    }
     let refused = |next: &str| (ExitCode::Refused, "refused", next.to_string());
     let failed = (ExitCode::Failure, "failed", "repeat the same command".to_string());
     let (exit, outcome, next) = match error {

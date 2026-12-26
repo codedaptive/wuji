@@ -12,7 +12,7 @@ fn status_is_its_usage_its_line_and_its_baseline() {
         help_of("status"),
         vec![
             "ccwuji status [--json]",
-            "where you are, what you changed, whether your zone moved, anything conflicted, and the next step",
+            "where you are: your branch, its parent, what you changed, whether the parent moved, anything conflicted, and the next step",
             "tokens saved is counted against: git status and git diff HEAD over this folder",
         ]
     );
@@ -38,7 +38,7 @@ fn log_has_no_baseline_line() {
 }
 
 #[test]
-fn folder_is_its_forms_its_line_then_its_note() {
+fn folder_is_its_forms_its_three_lines_then_its_notes() {
     assert_eq!(
         help_of("folder"),
         vec![
@@ -56,8 +56,10 @@ fn folder_is_its_forms_its_line_then_its_note() {
             "ccwuji folder release <request folder path> --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder widen <folder path> <path>... --actor <name> [--key <operation key>] [--json]",
             "ccwuji folder narrow <folder path> --actor <name> [--key <operation key>] [--json]",
-            "make, refresh and remove zone, request and attempt folders; release a request from its partners; \
-             widen a folder for one run, then narrow it",
+            "make a sparse checkout on a new branch from its parent",
+            "remove a folder; widen a folder for one run, then narrow it back to its recorded paths",
+            "make and refresh zone, request and attempt folders; keep or drop attempts; release a request from its \
+             partners",
             "restart <zone> --start <commit>: keeps the old tip under refs/wuji/dropped/zone/ and resets the zone \
              branch, base and folder to a commit on the configured origin branch. Requires a clean zone folder and \
              no open request or attempt folders",

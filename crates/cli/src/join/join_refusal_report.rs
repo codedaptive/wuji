@@ -1,10 +1,24 @@
+use std::path::Path;
+
 use wuji_types::{JoinError, JoinRunError, OplogError};
 
-use super::{fresh_replay, join_signing_report};
+use super::{fresh_replay, join_run_git_error, join_signing_report};
 use verbs::lock::lock_report;
-use verbs::report::{failure_report, with_moved_first, ExitCode, Holder, Report};
+use verbs::report::{failure_report, git_folder_gone, with_moved_first, ExitCode, Holder, Report};
 
-pub fn join_refusal_report(verb: &str, error: &JoinRunError, moved: Option<&str>, holder: Holder) -> Report {
+pub fn join_refusal_report(
+    verb: &str,
+    error: &JoinRunError,
+    moved: Option<&str>,
+    holder: Holder,
+    own: Option<&Path>,
+) -> Report {
+    let gone = own
+        .zip(join_run_git_error(error))
+        .and_then(|(own, git)| git_folder_gone(verb, git, own, with_moved_first(moved, Vec::new())));
+    if let Some(report) = gone {
+        return report;
+    }
     if let Some(report) = join_signing_report(verb, error, moved) {
         return report;
     }

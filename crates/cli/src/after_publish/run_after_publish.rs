@@ -64,7 +64,7 @@ pub fn run_after_publish(context: &ShellContext, cwd: &Path) -> Report {
                     })
                     .cloned()
                     .collect();
-                split_paused_zones(&git, read_named_zones(&git, &free)?)?;
+                split_paused_zones(&git, read_named_zones(&git, &free, None)?)?;
             }
             if words.published.is_none() {
                 refuse_published_squashes(&git, &refs, &words.moves, &refs.integration_branch)?;
@@ -75,7 +75,7 @@ pub fn run_after_publish(context: &ShellContext, cwd: &Path) -> Report {
             let mut settled = Vec::new();
             for zone in &zones {
                 let holder = note_recovered(locked_zone(log, zone, &key, config.join_wait(), &wait_notice, || {
-                    let named = read_named_zones(&git, std::slice::from_ref(zone))?;
+                    let named = read_named_zones(&git, std::slice::from_ref(zone), None)?;
                     let (mut free, found) = split_paused_zones(&git, named)?;
                     pauses.extend(found);
                     let Some(named) = free.pop() else { return Ok(()) };

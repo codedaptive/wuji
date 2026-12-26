@@ -53,8 +53,9 @@ fn act<L: LogOps>(
     with: &[PartnerName],
     origin_branch: &str,
 ) -> Result<Report, Report> {
-    let (finished_move, finish_written) =
-        finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None, Holder::Request))?;
+    let (finished_move, finish_written) = finish_pending_move(run, log, VERB, &|error| {
+        snapshot_step_failure(VERB, &error, None, Holder::Request, Some(&run.folder.toplevel))
+    })?;
     let folders = Folders::new(&run.git, log, &System);
     let recorded = read_request_base(&folders, run.folder).map_err(|why| {
         let (report, moved) = (failure_report(VERB, &why), moved_before(false, finish_written, &run.request_ref));
@@ -77,7 +78,7 @@ fn act<L: LogOps>(
         )
     });
     let Settled { answer: BaseJoinWith { answer, as_zone }, settled } =
-        joined.map_err(|error| join_refusal_report(VERB, &error, moved.as_deref(), Holder::Request))?;
+        joined.map_err(|error| join_refusal_report(VERB, &error, moved.as_deref(), Holder::Request, Some(folder)))?;
     let zone_folder = follow_answer(run, log, &answer, moved.as_deref())?;
     let (request_ref, zone) = (request_ref.clone(), zone.to_string());
     let outcome =

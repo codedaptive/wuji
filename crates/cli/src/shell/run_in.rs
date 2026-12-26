@@ -8,7 +8,7 @@ use super::{
     checkout_with_refusal, dispatch, fill_repeat, floor_command, git_floor, left_old_lines, moves_store,
     runs_on_defaults, with_own_usage, ShellContext, ShellIo,
 };
-use crate::args::{parse_args, ParsedArgs};
+use crate::args::{folder_sub_verb, parse_args, FolderSub, ParsedArgs};
 use crate::config_toml::read_merge_toml;
 use verbs::args::usage_report;
 use verbs::config::{config_path, default_config, load_config, protected_refs};
@@ -74,8 +74,13 @@ fn shell_context(args: ParsedArgs, cwd: &Path, io: &ShellIo) -> Result<ShellCont
         (false, _) => None,
         (true, Some(folder)) => Some(load(&folder.common)?),
         (true, None) => {
-            let common =
-                Git::new(cwd).common_dir().map_err(|error| repository_report(verb, &repository_error(cwd, error)))?;
+            let common = Git::new(cwd).common_dir().map_err(|error| {
+                let error = repository_error(cwd, error);
+                match reads_folder_context(&args) {
+                    true => context_report(verb, &error),
+                    false => repository_report(verb, &error),
+                }
+            })?;
             Some(load(&common)?)
         }
     };
@@ -87,4 +92,20 @@ fn shell_context(args: ParsedArgs, cwd: &Path, io: &ShellIo) -> Result<ShellCont
         None => Vec::new(),
     };
     Ok(ShellContext { args, actor, folder, config, protected, folders_wait: io.folders_wait })
+}
+
+fn reads_folder_context(args: &ParsedArgs) -> bool {
+    match args.verb.name {
+        "snapshot" | "commit-files" => true,
+        "folder" => matches!(
+            folder_sub_verb(&args.rest),
+            Ok(FolderSub::Widen
+                | FolderSub::Narrow
+                | FolderSub::Attempts
+                | FolderSub::Drop
+                | FolderSub::Keep
+                | FolderSub::Release)
+        ),
+        _ => false,
+    }
 }

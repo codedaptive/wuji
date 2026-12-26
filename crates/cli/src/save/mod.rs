@@ -13,6 +13,7 @@ mod finish_checkout_move;
 mod left_behind_report;
 mod paths_refused_report;
 mod request_of_target;
+mod rewritten_base_line;
 mod run_checkout_save;
 mod run_save;
 mod run_snapshot;
@@ -55,6 +56,8 @@ mod paths_refused_report_tests;
 #[cfg(test)]
 mod request_of_target_tests;
 #[cfg(test)]
+mod rewritten_base_line_tests;
+#[cfg(test)]
 mod save_error_report_tests;
 #[cfg(test)]
 mod save_report_tests;
@@ -94,6 +97,7 @@ pub(crate) use finish_checkout_move::finish_checkout_move;
 pub(crate) use left_behind_report::left_behind_report;
 pub(crate) use paths_refused_report::paths_refused_report;
 pub(crate) use request_of_target::request_of_target;
+pub(crate) use rewritten_base_line::rewritten_base_line;
 pub(crate) use run_checkout_save::run_checkout_save;
 pub(crate) use run_save::run_save;
 pub(crate) use run_snapshot::run_snapshot;
