@@ -5,7 +5,7 @@ use crate::FOLDERS_WAIT;
 use folders::make::read_folder_record;
 use folders::record::record_path;
 use folders::{make_zone_folder_waiting, read_zone_merge, restart_zone_waiting, set_zone_merge};
-use wuji_types::{FolderError, Oid, OpPhase, RecordedBase, RequestPartner, RestartZone};
+use wuji_types::{FolderError, GitError, Oid, OpPhase, OpResult, RecordedBase, RequestPartner, RestartZone};
 use std::path::PathBuf;
 use wuji_api::{FileSystem, GitFolder, GitRefs, GitRepo};
 
@@ -121,6 +121,34 @@ fn restart_refuses_a_zone_whose_folder_is_gone() {
     assert!(f.git.list_refs("refs/wuji/dropped/zone/red/").unwrap().is_empty());
     assert_eq!(done_restarts(&f), 0);
     assert_eq!(f.files.read(&record_path(&dir)).unwrap(), record);
+}
+
+#[test]
+fn restart_refuses_a_zone_whose_folder_vanishes_before_the_files_step() {
+    let f = Fixture::new();
+    let (folder, start) = restart_setup(&f);
+    let dir = f.git.git_dir(&folder).unwrap();
+    let record = f.files.read(&record_path(&dir)).unwrap();
+    assert!(record.is_some());
+    let ops_before = records(&f).len();
+    f.git.fail_once("head", GitError::no_folder(&folder));
+    let paths = zone_paths();
+    let request = restart_of(&start, &paths, None);
+    let result = restart_zone_waiting(f.git, folder_log!(f), &*f.files, &request, FOLDERS_WAIT);
+    assert!(matches!(&result, Err(FolderError::Git(e)) if e.is_no_folder() == Some(folder.as_path())), "{result:?}");
+    assert_eq!(f.git.read_ref("refs/heads/zone/red").unwrap(), Some(f.head.clone()));
+    assert!(f.git.list_refs("refs/wuji/dropped/zone/red/").unwrap().is_empty());
+    assert_eq!(done_restarts(&f), 0);
+    assert_eq!(f.files.read(&record_path(&dir)).unwrap(), record);
+    let ops = records(&f);
+    let ops = &ops[ops_before..];
+    assert_eq!(ops.len(), 2);
+    assert_eq!(ops[0].kind, "folder-restart");
+    assert_eq!(ops[0].phase, OpPhase::Intent);
+    assert_eq!(ops[1].kind, "folder-restart");
+    assert_eq!(ops[1].phase, OpPhase::Failed);
+    assert!(matches!(&ops[1].result, Some(OpResult::StepRefused { why }) if why.contains(&format!("no folder at {}", folder.display()))));
+    assert_eq!(ops[0].op_id, ops[1].op_id);
 }
 
 #[test]
