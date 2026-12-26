@@ -408,7 +408,7 @@ folders, snapshot and join reach the disk and other programs only through these 
   | `list(dir) -> io::Result<Option<Vec<OsString>>>` | the names in a folder, sorted; None when the folder is not there |
   | `entry(path) -> io::Result<Option<EntryFacts>>` | what is at the path, not following a link: its kind, `FsEntryKind { File, Folder, Link, Other }` (EntryKind already names a git tree entry), its length, and for a link its target. EntryFacts and FsEntryKind are in wuji-types |
   | `remove_tree(path) -> io::Result<bool>` | a folder and all it holds, a link as a link; false when nothing is there. A folder at `path` whose listing is refused (a mode-000 folder; a stand-in's folder marked unreadable) is refused with PermissionDenied and nothing removed, as std's remove_dir_all answers; entry still answers it, since its own facts can be read (Orc #28970, folders #28961). A listing-refused folder deeper inside answers an Err, and what is left is unspecified: the real walk may remove its siblings before it meets it, and a real mode-000 folder's children are denied where the stand-in still answers them, so only the target case is shared and no case relies on what is left (folders #29008) |
-  | `clone_tree(parent, folder, dir) -> BuildDirClone` | one build dir of clone_build_dirs: everything clone_build_dir does today for `dir` (relative to both folders), answering its BuildDirClone, moved to wuji-types. The walk is made on descriptors so that nothing put in place by name afterwards is cloned, so the walk and the refusals it meets (a symlinked ancestor on either side, a symlink at the dir in the parent, an unopenable holder; a symlink at the dir in the folder is something there already, so Kept, SPEC-folders WO-folders-3) belong to the implementation, never to the caller. folders keeps the loop over the build dirs and its default list. A pure decision both implementations make (the outcome from what each side holds, a refusal's words) goes to wuji-types, so the stand-in answers Absent, Kept and Refused as the real one does |
+  | `clone_tree(parent, folder, dir) -> BuildDirClone` | one build dir of clone_build_dirs: everything clone_build_dir does today for `dir` (relative to both folders), answering its BuildDirClone, moved to wuji-types. The walk is made on descriptors so that nothing put in place by name afterwards is cloned, so the walk and the refusals it meets (a symlinked ancestor on either side, a symlink at the dir in the parent, an unopenable holder; a symlink at the dir in the folder is something there already, so Kept, SPEC-folders WO-folders-3) belong to the implementation, never to the caller. folders keeps the loop over the build dirs and its default list. A pure decision both implementations make (the outcome from what each side holds, a refusal's words) goes to wuji-types, so the stand-in answers Absent, Kept and Refused as the real one does. A Refused's words come from `wuji_types::system`, one function each, so both implementations give the same bytes (Orc #29445, gitio nlooovql#1): `ancestor_refusal(dir, parent_link, folder_link) -> Option<BuildDirClone>`, the Refused for a symlinked ancestor, the parent's side named first when both are links; `clonefile_refused(why)`, `clonefile refused: <why>`; `clone_holder_not_made(holder, why)`, `could not make <holder>: <why>; nothing copied`; and `clone_folder_not_opened(folder, why)`, `could not open <folder>: <why>; nothing copied`. Their bytes are those wuji-system's clone_tree already printed. Beside them, `wuji_types::system::DENIED`, the text `Permission denied (os error 13)`: the one copy of the denial text a stand-in gives for a folder marked unreadable, on every host, as macOS words error 13, never the host's own decoding of it. system-memory and git-memory's TestFiles both use it, in a Refused's why and in every other marked-folder denial (Orc #29571, #29562) |
   | `measure_tree(path, skip) -> io::Result<TreeSize>` | folders' measure_tree, with `skip` as it takes it and TreeSize moved to wuji-types; folders words the io error as its FolderError today. A link, a Windows junction included (std's is_symlink), counts as the length of the text read_link gives; its target is neither counted nor walked, and its own modified time counts toward newest. An entry the walk listed that answers not found when the walk reads it (its facts, or the listing of a folder it listed) is gone mid-walk, as on a live build: it counts zero bytes and no time, nothing below it is walked, and the walk goes on. Any other error stays the error, and names the entry that failed (ADR 0157): both file systems answer an io::Error of the same ErrorKind whose text is `<the entry's path>: <the io error's own text>`, the entry being the one whose facts or listing failed (`path` itself when it is the one). Both build it with wuji-types' one pure `measure_entry_error(path: &Path, error: io::Error) -> io::Error`, which keeps the error's kind and gives that text. No type changes, and folders words it as before, so its FolderError names the folder and, through this text, the entry inside it. A contract case holds it: an entry below `path` that cannot be read (a folder whose listing is refused) answers that kind, with its own path at the start of the text. A `path` not found at all is zero bytes and no time, as today. So is a `path` whose facts were read but whose own listing then answers not found: it vanished between the two, as an entry gone mid-walk does. The real file system cannot be made to lose an entry at that instant, so no contract case holds this. system-memory's own test covers it with its vanish hook (below). Both file systems add each entry by wuji-types' pure `measure_entry(size: TreeSize, kind: FsEntryKind, len, mtime: Option<u64>) -> TreeSize`: a folder adds no bytes, a file, a link or any other entry adds `len` (saturating), and the entry's time, when it has one, counts toward newest |
   | `free_bytes(path) -> io::Result<u64>` | the bytes the caller may still write on that path's volume: statvfs_free_bytes on Unix, free_bytes_available_to_caller on Windows. A path holding a NUL answers InvalidInput, as std does |
   | `volume_of(path) -> io::Result<u64>` | folders' volume_of, per platform as today |
@@ -532,12 +532,22 @@ folders, snapshot and join reach the disk and other programs only through these 
   between list and remove); and a path another process removes just after measure_tree's walk lists it, so the walk
   finds it gone when it reads it and skips it (Orc #19226). Two marks by path (ADR 0184): `fail_entry_at(path,
   kind)`, after which entry of that path answers an io error of that kind every time, while its listing and its
-  children answer as before; and `refuse_listing(path)`, after which list, measure_tree and remove_tree refuse that
-  folder with PermissionDenied, removing nothing, while entry still answers it as a folder, as a mode-000 folder
-  answers. remove_tree of a folder holding a refused folder below it refuses too (folders #29008). The mark also
-  refuses every write into the folder with PermissionDenied, writing nothing: create_dir in it, a new file in it,
-  and a rename into it, as mode 000 refuses them on macOS (house rule 6, Orc #29072). A test can read
-  the tree back and the runner's calls. None of these is part of a contract suite; the contract owner's
+  children answer as before; and `refuse_listing(path)`, after which the folder behaves as a mode-000 folder does
+  on macOS, on every OS (house rule 6; Orc #29072, #29276, #29318, rlxrnvrr#2). entry still answers it as a
+  folder. Each refusal is PermissionDenied with nothing changed, the mark kept:
+  - being listed, measured or removed whole: list, measure_tree and remove_tree of the folder, and remove_tree of
+    a folder holding it below (folders #29008);
+  - renames across parents of the folder itself, over it (empty or not), into it and out of it;
+  - anything made inside it: a file written or appended, write_new, a link, and a folder (create_dir, and
+    create_dir_all of a new path under it);
+  - removals inside it: remove_file, remove_dir and remove_tree of a child;
+  - a clone from it: clone_tree answers Refused (its why starting `clonefile refused:`), nothing copied.
+
+  The refusal comes before the answer the path would otherwise give (NotFound, AlreadyExists, DirectoryNotEmpty):
+  the nearest node that exists at or above the path decides, and only a marked folder refuses. Ok as before: a
+  rename of the folder within its parent (the mark moves with it, as it does under a renamed parent), remove_dir
+  of the marked folder when it is empty, and create_dir_all of the marked folder itself. A test can read the tree
+  back and the runner's calls. None of these is part of a contract suite; the contract owner's
   make_unreadable calls refuse_listing.
 - **Dependencies:** wuji-api and wuji-types.
 
@@ -772,6 +782,17 @@ open_intent, recover, with_lock, with_lock_notifying, new_op_id and apply_protec
 | `sweep_set_aside() -> Result<SetAsideSwept, FolderError>` | sweep_set_aside |
 | `uninit_folder_checks() -> Result<Vec<FolderLeft>, FolderError>` | uninit_folder_checks |
 | `widen_waiting(folder, paths, wait) -> Result<ConeSet, FolderError>` | widen_waiting |
+
+**FolderRecords: the folder record's four methods** (ADR 0185; Orc #29256, cli #29245). wuji-api holds a second,
+narrow trait beside FoldersOps, `FolderRecords`, with the four methods that read and rewrite a folder's record:
+`read_recorded_base`, `read_checkout_record`, `rewrite_request_base` and `rewrite_checkout_base`, each with
+FoldersOps' signature and answer (the table above). read_recorded_base answers the recorded base of any folder
+record, a zone's and an attempt's as well as a request's, with the partners it records (Orc #29408, gitio
+ouoxwtqx). FoldersOps keeps them too. wuji-api gives every FoldersOps a
+FolderRecords by a blanket impl (`impl<T: FoldersOps + ?Sized> FolderRecords for T`), each method calling the
+FoldersOps one, so folders' Folders and FoldersMemory implement nothing new. Code that reaches the record and
+nothing else of folders (verbs' shared record helpers: read_base_of, read_request_base and the record rewrite)
+takes `FolderRecords`, never FoldersOps, so its stand-in has those four methods and no more (house rule 3).
 
 | LandOps method | Answers as land's |
 |---|---|
@@ -1135,9 +1156,13 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
     folder made unreadable answers entry as a folder and list, measure_tree and remove_tree each refuse it with
     PermissionDenied, removing nothing (Orc #28970, gitio uykptxqq#2). Further cases on a folder made unreadable
     (Orc #29072): create_dir, a new file and a rename into it each answer PermissionDenied and write nothing; and a
-    rename across parents, a rename over an empty folder and clone_tree from a marked source each answer as the real
-    file system does. All run on wuji-system's owner on macOS and on the stand-ins' owners. The hooks are the test owner's, not
-    FileSystem's: no caller of the trait needs them.
+    rename across parents and clone_tree from a marked source each answer as the real file system does. A rename
+    over an empty folder made unreadable answers PermissionDenied and leaves both where they were. The mode-000
+    cases model macOS (Orc #29276, gitio pnvzsyms): macOS refuses that rename with EACCES (proven on real macOS by
+    folders' run and Kong's probe), while Linux checks only the parents for a rename and likely replaces the folder.
+    So the real owner's rename-over case skips off macOS, beside make_unreadable's own skip, and system-memory and
+    git-memory's TestFiles refuse it on every OS. The rest run on wuji-system's owner on macOS and on the stand-ins'
+    owners. The hooks are the test owner's, not FileSystem's: no caller of the trait needs them.
   - runner: a program's exit code and output come back; a program past its limit is ended and answers as
     run_formatter_child answers a timeout. Its factory gives a `RunnerOwner` (in `wuji_api::contract`): the Runner,
     and the two programs the cases run, `exits_with` (one that exits with a given code and output) and `runs_past`
@@ -1192,6 +1217,13 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
     each zone.
   - **Real only, never a case.** Everything folders and land do beyond those shapes stays their own tests, as
     today. The stand-ins answer it from what a verbs test sets.
+  - **`contract::folder_records`** (ADR 0185), behind the contract feature, generic over FolderRecords with a
+    `FolderRecordsOwner` as FoldersOwner is. It holds the four methods' answers every owner gives alike; the
+    order's preflight names the cases. folders runs it against `Folders` as it runs folders_ops, folders-memory
+    against FoldersMemory, and verbs' tests against verbs' own four-method stand-in (verbs takes the contract
+    feature as a dev-dependency), so that stand-in cannot drift from the real record (house rule 6). FoldersMemory
+    computes no read or rewrite: it answers what its owner queued, so on it the success rows prove only that those
+    queued answers come back as the case expects, and the record's real behaviour is proven on Folders (Orc #29408).
 
 ## Tests
 
@@ -1210,8 +1242,8 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
 - **system-memory:** the file_system and runner cases, plus what a test can set on it.
 - **join-memory and snapshot-memory (wave 4):** the join_ops and snapshot_ops cases, plus what a test can set on
   them.
-- **folders-memory and land-memory (wave 5):** the folders_ops and land_ops cases, plus what a test can set on
-  them.
+- **folders-memory and land-memory (wave 5):** the folders_ops and land_ops cases, folders-memory the
+  folder_records cases too (ADR 0185), plus what a test can set on them.
 - **Wave 1 is done when:**
   - the five suites pass on gitio and git-memory, and the folder suite passes on gitio;
   - every listed crate has its CONDITIONS.md (SPEC-layers): gitio, wuji-types, wuji-api, git-memory and testkit;

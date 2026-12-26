@@ -58,6 +58,13 @@ Every folder is an ordinary git worktree. From wave 3 it depends on wuji-types a
 - **folders-memory** is FoldersMemory (SPEC-api), in the folders zone. The pure decisions it answers itself (a bad
   name or path judged from the arguments alone) move to wuji-types where they are not there yet, so folders and
   FoldersMemory call one copy.
+- **The record's text, public** (ADR 0186; Orc #29486, folders ozyxykkk#1). `folders::record` exports what
+  writes and reads a record's JSON, so it is encoded in one place (house rule 1):
+  `encode_folder_record(&FolderRecord) -> String`; `CheckoutRead { record: CheckoutRecord, volume: Option<u64> }`
+  and `encode_checkout_record(&CheckoutRead) -> String`; `decode_folder_record(text) -> Result<FolderRecord,
+  RecordError>`; and `record_path(git_dir) -> PathBuf`, where the record lives. folders' runner of SPEC-api's
+  contract::folder_records writes its seed records through the encoders, never JSON of its own. They change no
+  record's bytes, and nothing outside folders writes a record.
 - **Unchanged.** Every folders function, its arguments, its answers and folders' own tests, except that
   force_remove_set_aside loses its unused `_saved` argument. Wave 5 adds the impl and the stand-in; it changes no
   behaviour.
