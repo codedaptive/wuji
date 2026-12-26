@@ -20,7 +20,6 @@ impl Guards<'_> {
         move_keys(&mut self.stamps, &from, &to);
         self.marks.remove(&to);
         move_paths(&mut self.marks, &from, &to);
-        self.unreadable.remove(&to);
         move_paths(&mut self.unreadable, &from, &to);
         move_paths(&mut self.dirs, &from, &to);
         Ok(())
@@ -28,11 +27,17 @@ impl Guards<'_> {
 }
 
 fn check_destination(g: &Guards<'_>, from: &Path, to: &Path, folder: bool) -> io::Result<()> {
+    if to.ancestors().skip(1).any(|a| g.unreadable.contains(a)) {
+        return Err(ErrorKind::PermissionDenied.into());
+    }
     if to.starts_with(from) {
         return Err(ErrorKind::InvalidInput.into());
     }
     if folder && has_children(g, to) {
         return Err(ErrorKind::DirectoryNotEmpty.into());
+    }
+    if folder && g.unreadable.contains(to) {
+        return Err(ErrorKind::PermissionDenied.into());
     }
     if !folder && is_folder(g, to) {
         return Err(ErrorKind::IsADirectory.into());
@@ -42,6 +47,9 @@ fn check_destination(g: &Guards<'_>, from: &Path, to: &Path, folder: bool) -> io
     }
     if to.parent().is_some_and(|p| !p.as_os_str().is_empty() && !is_folder(g, p)) {
         return Err(ErrorKind::NotFound.into());
+    }
+    if folder && g.unreadable.contains(from) && from.parent() != to.parent() {
+        return Err(ErrorKind::PermissionDenied.into());
     }
     Ok(())
 }

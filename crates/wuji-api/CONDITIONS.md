@@ -675,6 +675,9 @@
 - Move a folder with its contents to the new path — wuji-api contract::file_system::rename_moves_a_folder_with_its_contents
 - Move the link itself without changing its target — wuji-api contract::file_system::a_removed_or_overwritten_link_no_longer_shows
 - Move the file and its bytes to the new path — wuji-api contract::file_system::rename_moves_a_file
+- Refuse moving a folder whose listing is refused to another parent with PermissionDenied, leaving it in place — wuji-api contract::file_system::rename_of_an_unreadable_folder_to_another_parent_is_refused
+- Refuse moving a folder over an empty folder whose listing is refused with PermissionDenied, leaving the source in place and the destination still refused — wuji-api contract::file_system::rename_over_an_unreadable_empty_folder_is_refused
+- Refuse a move into a folder whose listing is refused with PermissionDenied, leaving the source — wuji-api contract::file_system::making_inside_an_unreadable_folder_is_refused
 
 ## FileSystem::create_dir_all
 
@@ -696,6 +699,7 @@
 
 - Remove only the link when the path is a link — wuji-api contract::file_system::a_removed_or_overwritten_link_no_longer_shows
 - Remove the folder and its contents, answering true then false — wuji-api contract::file_system::remove_file_and_remove_tree_answer_true_then_false
+- Refuse a folder whose listing is refused, or a folder holding one, with PermissionDenied, and keep the refused folder listed in its parent — wuji-api contract::file_system::remove_tree_of_an_unreadable_folder_keeps_it
 
 ## FileSystem::clone_tree
 
@@ -703,6 +707,7 @@
 - From an owner that cannot clone, answer Refused naming the build dir and leave none of those files in the target — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
 - After a successful clone, answer Kept naming the build dir on a second clone into the same folder — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
 - Answer Absent naming a build dir missing from the parent — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
+- Answer Refused naming the build dir when the parent's build dir is a folder whose listing is refused, leaving nothing in the target — wuji-api contract::file_system::clone_tree_of_an_unreadable_source_is_refused
 
 ## FileSystem::measure_tree
 
@@ -731,6 +736,7 @@
 
 - Write the given bytes at a new path — wuji-api contract::file_system::write_new_creates_once_and_keeps_the_first_bytes
 - Answer AlreadyExists at an existing path and keep the first bytes — wuji-api contract::file_system::write_new_creates_once_and_keeps_the_first_bytes
+- Refuse a file inside a folder whose listing is refused with PermissionDenied — wuji-api contract::file_system::making_inside_an_unreadable_folder_is_refused
 
 ## FileSystem::write_whole_synced
 
@@ -742,12 +748,14 @@
 - Make one folder level — wuji-api contract::file_system::create_dir_makes_one_new_level
 - Answer NotFound when the parent is missing — wuji-api contract::file_system::create_dir_makes_one_new_level
 - Answer AlreadyExists when the path is taken — wuji-api contract::file_system::create_dir_makes_one_new_level
+- Refuse a folder inside a folder whose listing is refused with PermissionDenied — wuji-api contract::file_system::making_inside_an_unreadable_folder_is_refused
 
 ## FileSystem::remove_dir
 
 - Refuse a non-empty folder and keep its contents — wuji-api contract::file_system::remove_dir_removes_only_an_empty_folder
 - Remove an empty folder and leave its parent — wuji-api contract::file_system::remove_dir_removes_only_an_empty_folder
 - Refuse a missing folder — wuji-api contract::file_system::remove_dir_removes_only_an_empty_folder
+- Remove an empty folder whose listing is refused; the folder can then be made again and measured — wuji-api contract::file_system::remove_dir_of_an_unreadable_empty_folder_then_make_it_again
 
 ## FileSystem::canonicalize
 
@@ -958,11 +966,20 @@
 ## LandOps::record_evidence
 
 - Refuse a name that is empty, over 40 characters, or holds a character other than a lowercase ASCII letter, a digit or `-`, with BadName naming it, before reading the commit — wuji-api contract::land_ops::record_evidence_refuses_a_bad_name
+- Refuse a detail holding a line feed or carriage return with BadDetail naming it, before reading the commit — wuji-api contract::land_ops::record_evidence_refuses_a_bad_detail
 - Check the name before the detail — wuji-api contract::land_ops::record_evidence_checks_the_name_before_the_detail
 
 ## LandOps::push_branch
 
 - No case: one call of land's push_branch, proved by land tests/push_branch_zit/push_cases.rs and tests/push_branch_zit/checkpoint_cases.rs; land-memory's answer is proved by src/impl_land_ops_tests.rs::answered_from_what_the_test_set
+
+## LandOps::restore_backup
+
+- Refuse a host that is empty or holds a `/` with BadHost naming it, before reading the remote — wuji-api contract::land_ops::restore_backup_refuses_a_bad_host
+
+## LandOps::promote
+
+- Refuse a branch that is not exactly one of the protected names with NotProtected naming it, before reading the commit — wuji-api contract::land_ops::promote_refuses_an_unprotected_branch
 
 ## read_ref_value
 

@@ -5,6 +5,9 @@ use std::path::{Path, PathBuf};
 impl Guards<'_> {
     pub(super) fn new_path(&self, path: &Path) -> io::Result<PathBuf> {
         let path = self.resolve(path, false)?;
+        if path.ancestors().skip(1).any(|a| self.unreadable.contains(a)) {
+            return Err(ErrorKind::PermissionDenied.into());
+        }
         if self.files.contains_key(&path) || self.links.contains_key(&path) || is_folder(self, &path) {
             return Err(ErrorKind::AlreadyExists.into());
         }

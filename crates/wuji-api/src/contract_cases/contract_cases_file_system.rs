@@ -24,6 +24,12 @@ macro_rules! contract_cases_file_system {
             write_whole_synced_replaces_the_whole_file,
             create_dir_makes_one_new_level, remove_dir_removes_only_an_empty_folder,
             canonicalize_resolves_a_link_and_refuses_a_missing_part,
+            remove_tree_of_an_unreadable_folder_keeps_it,
+            rename_of_an_unreadable_folder_to_another_parent_is_refused,
+            rename_over_an_unreadable_empty_folder_is_refused,
+            remove_dir_of_an_unreadable_empty_folder_then_make_it_again,
+            making_inside_an_unreadable_folder_is_refused,
+            clone_tree_of_an_unreadable_source_is_refused,
         );
     };
 }

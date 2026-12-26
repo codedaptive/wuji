@@ -10,6 +10,9 @@ fn copy_tree() {
     g.dirs.insert("src/build".into());
     g.files.insert("src/build/file".into(), vec![7]);
     g.files.insert("blocked".into(), vec![9]);
+    g.dirs.insert("src/locked".into());
+    g.files.insert("src/locked/file".into(), vec![1]);
+    g.unreadable.insert("src/locked".into());
     for (dir, expected) in [
         ("build", Copied { dir: "build".into() }),
         ("build", Kept { dir: "build".into() }),
@@ -22,4 +25,8 @@ fn copy_tree() {
     assert!(matches!(result, Refused { dir, .. } if dir == "build"));
     assert!(!g.dirs.contains(Path::new("blocked/build")));
     assert!(!g.files.contains_key(Path::new("blocked/build/file")));
+    let result = g.copy_tree(Path::new("src"), Path::new("dst"), "locked");
+    assert!(matches!(result, Refused { dir, .. } if dir == "locked"));
+    assert!(!g.files.contains_key(Path::new("dst/locked/file")));
+    assert!(!g.dirs.contains(Path::new("dst/locked")));
 }

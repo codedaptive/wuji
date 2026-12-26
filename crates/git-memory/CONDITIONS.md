@@ -767,6 +767,7 @@
 ## TestFiles (the file_system contract's test owner)
 
 - Clone every build dir, so the clone case expects Shared or Copied — wuji-api contract::file_system::clone_tree_target_holds_the_source_files
+- Refuse a build dir whose source folder is unreadable, or keep one already in the target — src/test_files/copy_tree_tests.rs::copy_tree
 - Set a file's time, through a link to its target, and never let a later write stamp older — src/test_files/set_mtime_tests.rs::set_mtime
 - Stamp a link when it is made — src/test_files/make_link_tests.rs::make_link
 - Count a link's own time toward newest — src/test_files/tree_size_tests.rs::tree_size
@@ -811,7 +812,8 @@
 - Drop the destination's mark when a link moves over a marked file — src/test_files/move_entry_tests.rs::move_entry
 - Refuse a missing source or destination parent with NotFound, a move into itself with InvalidInput, a folder onto a non-empty folder with DirectoryNotEmpty, a file or link onto a folder with IsADirectory, and a folder onto a file or link with NotADirectory — src/test_files/move_entry_tests.rs::move_entry
 - Succeed when source and destination are the same — src/test_files/move_entry_tests.rs::move_entry
-- Move a folder's unreadable marks to the destination, leaving none at the source, and drop the destination's own mark — src/test_files/move_entry_tests.rs::move_entry
+- Move a folder's unreadable marks to the destination, leaving none at the source — src/test_files/move_entry_tests.rs::move_entry
+- Refuse a move into an unreadable folder, an unreadable folder's move to another parent, and a folder's move over an unreadable empty folder, with PermissionDenied, leaving both in place and the destination still unreadable — src/test_files/move_entry_tests.rs::move_entry
 
 ## TestFiles::remove_file
 
@@ -820,7 +822,8 @@
 ## TestFiles::remove_tree
 
 - Drop the executable marks under the folder, so a file appended later there is not runnable on unix — src/test_files/runnable_tests.rs::runnable
-- Refuse a folder with an unreadable mark at or under it with PermissionDenied and leave every entry and mark in place, as a real remove_dir_all of a mode-000 folder does — src/test_files/impl_file_system_tests.rs::remove_tree
+- Refuse a folder with an unreadable mark at or under it with PermissionDenied and leave every entry and mark in place; the real owner refuses too and keeps the marked folder, but may first remove entries it read before it — src/test_files/impl_file_system_tests.rs::remove_tree
+- Refuse and keep the marked folder listed, as the real owner does — wuji-api contract::file_system::remove_tree_of_an_unreadable_folder_keeps_it
 
 ## TestFiles::write_new
 
@@ -840,6 +843,7 @@
 ## Guards::new_path
 
 - Resolve links in the parent, not the final name, and require the resolved parent to exist — src/test_files/new_path_tests.rs::new_path
+- Refuse a path under an unreadable folder with PermissionDenied, before checking whether it exists, so create_dir and write_new refuse it — src/test_files/new_path_tests.rs::new_path
 
 ## TestFiles::remove_dir
 
