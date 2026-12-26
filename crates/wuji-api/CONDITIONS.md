@@ -959,3 +959,9 @@
 - Report BadMove for a name containing NUL before checking its format — src/check_restore_ref_names_tests.rs::check_restore_ref_names["NUL in name"]
 - Report BadMove when the format check returns false — src/check_restore_ref_names_tests.rs::check_restore_ref_names["format refused"]
 - Preserve a format check error in OplogError::Git — src/check_restore_ref_names_tests.rs::check_restore_ref_names["format error"]
+- Report BadMove naming an empty name before checking any formats — src/check_restore_ref_names_tests.rs::check_restore_ref_names["empty name"]
+
+## list_old_refs
+
+- List the refs under the old prefix, then those under the old backup prefix, in that order — src/list_old_refs_tests.rs::list_old_refs["both prefixes"]
+- Refuse with the listing's own error, unchanged, when a listing fails — src/list_old_refs_tests.rs::list_old_refs["listing error"]

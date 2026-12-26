@@ -21,6 +21,7 @@ fn read_ref_value() {
                 ("refs/heads/topic".into(), topic.clone()),
             ],
             read_error,
+            list_error: None,
             format: Ok(true),
             asked: RefCell::default(),
         };

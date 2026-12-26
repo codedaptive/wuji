@@ -16,11 +16,12 @@ fn check_restore_ref_names() {
         ("full name", vec!["refs/heads/main"], Ok(true), vec!["refs/heads/main"], Accepted),
         ("short name", vec!["refs/heads/main", "heads/topic"], Ok(true), vec![], BadMove("heads/topic")),
         ("NUL in name", vec!["refs/heads/nu\0l"], Ok(true), vec![], BadMove("refs/heads/nu\0l")),
+        ("empty name", vec!["refs/heads/main", ""], Ok(true), vec![], BadMove("")),
         ("format refused", vec!["refs/heads/a..b"], Ok(false), vec!["refs/heads/a..b"], BadMove("refs/heads/a..b")),
         ("format error", vec!["refs/heads/main"], Err(error.clone()), vec!["refs/heads/main"], Git(error)),
     ] {
         let git = RefsStandIn {
-            refs: Vec::new(), read_error: None, format, asked: RefCell::default(),
+            refs: Vec::new(), read_error: None, list_error: None, format, asked: RefCell::default(),
         };
         let refs: Vec<String> = names.into_iter().map(String::from).collect();
         let result = crate::check_restore_ref_names(&git, &refs);
