@@ -14,3 +14,15 @@ fn read_follows_chain() {
     m.make_link(Path::new("dir"), Path::new("/link"));
     assert_eq!(m.read(Path::new("/link")).unwrap_err().kind(), IsADirectory);
 }
+
+#[test]
+fn vanish_before_read_drops_the_mark_of_a_vanished_folder() {
+    let m = Memory::new();
+    let path = Path::new("/a");
+    m.create_dir_all(path).unwrap();
+    m.refuse_listing(path);
+    m.vanish_before_read(path, 1);
+    assert_eq!(m.read(path).unwrap(), None, "vanished folder");
+    m.create_dir_all(path).unwrap();
+    assert_eq!(m.list(path).map_err(|e| e.kind()), Ok(Some(vec![])), "vanished folder");
+}

@@ -19,3 +19,28 @@ fn remove_dir_refusals_leave_the_tree_intact() {
         assert_eq!(m.tree(), before);
     }
 }
+
+#[test]
+fn remove_dir_drops_the_listing_mark() {
+    let mut failed = Vec::new();
+    for (row, nonempty) in [("removed folder", false), ("refused removal", true)] {
+        if std::panic::catch_unwind(|| {
+            let m = Memory::new();
+            let path = Path::new("/p/marked");
+            m.create_dir_all(path).unwrap();
+            m.refuse_listing(path);
+            if nonempty {
+                m.write_whole(Path::new("/p/marked/file"), b"file").unwrap();
+                assert_eq!(m.remove_dir(path).unwrap_err().kind(), DirectoryNotEmpty, "{row}");
+                assert_eq!(m.list(path).unwrap_err().kind(), PermissionDenied, "{row}");
+            } else {
+                assert!(m.remove_dir(path).is_ok(), "{row}");
+                m.create_dir_all(path).unwrap();
+                assert_eq!(m.list(path).map_err(|e| e.kind()), Ok(Some(vec![])), "{row}");
+            }
+        }).is_err() {
+            failed.push(row);
+        }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}

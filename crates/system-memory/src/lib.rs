@@ -27,6 +27,7 @@ mod node;
 mod parents;
 mod read;
 mod realpath_forgiving;
+mod refuse_listing;
 mod remove_file;
 mod remove_tree;
 mod rename;
@@ -70,6 +71,7 @@ pub use unbounded_call::UnboundedCall;
 
 #[cfg(test)] mod canonicalize_tests;
 #[cfg(test)] mod create_dir_tests;
+#[cfg(test)] mod refuse_listing_tests;
 #[cfg(test)] mod remove_dir_tests;
 #[cfg(test)] mod run_attached_tests;
 #[cfg(test)] mod start_detached_tests;

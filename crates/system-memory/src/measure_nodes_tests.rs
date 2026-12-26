@@ -97,3 +97,23 @@ fn measure_tree_names_failed_entries_and_preserves_skips_and_vanishes() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[test]
+fn measure_tree_drops_the_mark_of_a_vanished_folder() {
+    let mut failed = Vec::new();
+    for (row, marked) in [("vanished folder", "/real/d/a"), ("folder below vanished", "/real/d/a/inner")] {
+        if std::panic::catch_unwind(|| {
+            let m = Memory::new();
+            m.write_whole(Path::new("/real/d/a/x"), b"file").unwrap();
+            m.create_dir_all(Path::new(marked)).unwrap();
+            m.refuse_listing(marked);
+            m.vanish_after_list(Path::new("/real/d/a"));
+            assert!(m.measure_tree(Path::new("/real/d"), &[]).is_ok(), "{row}");
+            m.create_dir_all(Path::new(marked)).unwrap();
+            assert_eq!(m.list(Path::new(marked)).map_err(|e| e.kind()), Ok(Some(vec![])), "{row}");
+        }).is_err() {
+            failed.push(row);
+        }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}

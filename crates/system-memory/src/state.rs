@@ -13,6 +13,7 @@ pub(crate) struct State {
     pub unbounded_calls: Vec<crate::UnboundedCall>,
     pub failures: BTreeMap<Method, (usize, io::Error)>,
     pub entry_failures: BTreeMap<PathBuf, ErrorKind>,
+    pub listing_refused: BTreeSet<PathBuf>,
     pub vanish: BTreeSet<PathBuf>,
     pub vanish_before_read: BTreeMap<PathBuf, usize>,
     pub vanish_after_list: BTreeSet<PathBuf>,

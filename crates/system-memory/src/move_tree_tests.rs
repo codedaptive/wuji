@@ -41,3 +41,53 @@ fn rename_moves_subtree_including_links() {
     m.rename(Path::new("/new/link"), Path::new("/other")).unwrap();
     assert_eq!(m.tree()[Path::new("/other")], crate::Node::Link("sub/a".into(), 0));
 }
+
+#[test]
+fn rename_carries_the_listing_mark() {
+    use std::io::ErrorKind::{DirectoryNotEmpty, PermissionDenied};
+
+    let mut failed = Vec::new();
+    for row in ["moves the mark", "parent move carries a marked child", "replaced empty folder drops its mark", "refused rename keeps the mark"] {
+        if std::panic::catch_unwind(|| {
+            let m = Memory::new();
+            match row {
+                "moves the mark" => {
+                    m.create_dir_all(Path::new("/a")).unwrap();
+                    m.refuse_listing("/a");
+                    assert!(m.rename(Path::new("/a"), Path::new("/b")).is_ok(), "{row}");
+                    assert_eq!(m.list(Path::new("/b")).map_err(|e| e.kind()), Err(PermissionDenied), "{row}");
+                    m.create_dir_all(Path::new("/a")).unwrap();
+                    assert_eq!(m.list(Path::new("/a")).map_err(|e| e.kind()), Ok(Some(vec![])), "{row}");
+                }
+                "parent move carries a marked child" => {
+                    m.write_whole(Path::new("/p/child/f"), b"file").unwrap();
+                    m.refuse_listing("/p/child");
+                    assert!(m.rename(Path::new("/p"), Path::new("/q")).is_ok(), "{row}");
+                    assert_eq!(m.list(Path::new("/q/child")).map_err(|e| e.kind()), Err(PermissionDenied), "{row}");
+                    assert_eq!(m.list(Path::new("/q")).unwrap(), Some(vec!["child".into()]), "{row}");
+                    m.create_dir_all(Path::new("/p/child")).unwrap();
+                    assert_eq!(m.list(Path::new("/p/child")).map_err(|e| e.kind()), Ok(Some(vec![])), "{row}");
+                }
+                "replaced empty folder drops its mark" => {
+                    m.create_dir_all(Path::new("/src")).unwrap();
+                    m.create_dir_all(Path::new("/dst")).unwrap();
+                    m.refuse_listing("/dst");
+                    assert!(m.rename(Path::new("/src"), Path::new("/dst")).is_ok(), "{row}");
+                    assert_eq!(m.list(Path::new("/dst")).map_err(|e| e.kind()), Ok(Some(vec![])), "{row}");
+                }
+                "refused rename keeps the mark" => {
+                    m.create_dir_all(Path::new("/src")).unwrap();
+                    m.write_whole(Path::new("/full/file"), b"file").unwrap();
+                    m.refuse_listing("/src");
+                    assert_eq!(m.rename(Path::new("/src"), Path::new("/full")).unwrap_err().kind(), DirectoryNotEmpty, "{row}");
+                    assert_eq!(m.list(Path::new("/src")).unwrap_err().kind(), PermissionDenied, "{row}");
+                    assert_eq!(m.list(Path::new("/full")).unwrap(), Some(vec!["file".into()]), "{row}");
+                }
+                _ => unreachable!(),
+            }
+        }).is_err() {
+            failed.push(row);
+        }
+    }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
+}

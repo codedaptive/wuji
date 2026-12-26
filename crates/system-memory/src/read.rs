@@ -8,6 +8,7 @@ pub(crate) fn read(memory: &Memory, path: &Path) -> io::Result<Option<Vec<u8>>> 
     if state.vanish_before_read(path) {
         let resolved = state.resolve(path, false)?;
         state.tree.remove(&resolved);
+        state.listing_refused.remove(&resolved);
     }
     match state.tree.get(&state.resolve(path, true)?) {
         Some(Node::File(data, _, _)) => Ok(Some(data.clone())),

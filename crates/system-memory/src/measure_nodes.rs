@@ -13,6 +13,9 @@ pub(crate) fn measure_nodes(state: &mut State, path: &Path, skip: &[&str]) -> io
     }
     match state.tree.get(&root) {
         None => return Ok(empty),
+        Some(Node::Folder(_)) if state.listing_refused.contains(&root) => {
+            return Err(measure_entry_error(path, io::Error::from(ErrorKind::PermissionDenied)));
+        }
         Some(Node::Folder(_)) => {}
         Some(node) => return Ok(add(empty, node)),
     }
@@ -20,6 +23,7 @@ pub(crate) fn measure_nodes(state: &mut State, path: &Path, skip: &[&str]) -> io
     for gone in vanished {
         state.vanish_after_list.remove(&gone);
         state.tree.retain(|key, _| !key.starts_with(&gone));
+        state.listing_refused.retain(|key| !key.starts_with(&gone));
     }
     Ok(size)
 }
@@ -53,6 +57,9 @@ fn walk(
             }
             Some(kind) => return Err(measure_entry_error(&path.join(rest), io::Error::from(*kind))),
             None => {}
+        }
+        if matches!(node, Node::Folder(_)) && state.listing_refused.contains(key) {
+            return Err(measure_entry_error(&path.join(rest), io::Error::from(ErrorKind::PermissionDenied)));
         }
         if top.is_some() {
             size = add(size, node);

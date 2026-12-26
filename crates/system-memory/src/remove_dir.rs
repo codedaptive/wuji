@@ -13,5 +13,6 @@ pub(crate) fn remove_dir(memory: &Memory, path: &Path) -> io::Result<()> {
         return Err(ErrorKind::DirectoryNotEmpty.into());
     }
     state.tree.remove(&path);
+    state.listing_refused.retain(|key| !key.starts_with(&path));
     Ok(())
 }

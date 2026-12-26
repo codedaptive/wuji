@@ -25,12 +25,18 @@ pub(crate) fn move_tree(state: &mut State, from: &Path, to: &Path) -> io::Result
         }
         _ => {}
     }
-    let paths: Vec<_> = state.tree.keys().filter(|p| p.starts_with(&from)).cloned().collect();
-    for path in paths {
+    let moved = |path: &Path| {
         let mut dest = to.clone();
         dest.extend(path.iter().skip(from.iter().count()));
+        dest
+    };
+    let marks: Vec<_> = state.listing_refused.iter().filter(|p| p.starts_with(&from)).map(|p| moved(p)).collect();
+    state.listing_refused.retain(|p| !p.starts_with(&from) && !p.starts_with(&to));
+    state.listing_refused.extend(marks);
+    let paths: Vec<_> = state.tree.keys().filter(|p| p.starts_with(&from)).cloned().collect();
+    for path in paths {
         if let Some(node) = state.tree.remove(&path) {
-            state.tree.insert(dest, node);
+            state.tree.insert(moved(&path), node);
         }
     }
     Ok(())

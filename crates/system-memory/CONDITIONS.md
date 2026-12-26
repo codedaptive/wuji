@@ -29,6 +29,15 @@
 - Return NotFound for a missing source — src/rename_tests.rs::rename_errors[/missing]
 - Refuse a nonempty destination with DirectoryNotEmpty — src/rename_tests.rs::rename_errors[/src]
 - Move a folder with its subtree and links — src/move_tree_tests.rs::rename_moves_subtree_including_links
+- Move a listing-refused folder's mark to the new path, so the old path lists normally — src/move_tree_tests.rs::rename_carries_the_listing_mark["moves the mark"]
+- Move the marks under a renamed parent to the same places under its new path — src/move_tree_tests.rs::rename_carries_the_listing_mark["parent move carries a marked child"]
+- Drop the mark of a marked empty folder the rename replaces — src/move_tree_tests.rs::rename_carries_the_listing_mark["replaced empty folder drops its mark"]
+- Keep the listing marks of a refused rename — src/move_tree_tests.rs::rename_carries_the_listing_mark["refused rename keeps the mark"]
+
+## remove_dir
+
+- Remove an empty folder and drop the listing marks at and under it, so a folder made again there lists normally — src/remove_dir_tests.rs::remove_dir_drops_the_listing_mark["removed folder"]
+- Refuse a folder that holds anything with DirectoryNotEmpty and keep its listing mark — src/remove_dir_tests.rs::remove_dir_drops_the_listing_mark["refused removal"]
 
 ## create_dir_all
 
@@ -42,6 +51,7 @@
 - List the contents of a linked folder — tests/contract.rs::file_system::list_follows_a_link_to_a_folder
 - Return an empty list after removing the last file — tests/contract.rs::file_system::list_of_a_folder_after_its_last_file_goes_is_empty
 - Follow a folder link and return NotADirectory for a file — src/list_tests.rs::list_link_and_file
+- Answer PermissionDenied for a folder marked with refuse_listing — src/refuse_listing_tests.rs::refuse_listing["list"]
 
 ## entry
 
@@ -55,6 +65,10 @@
 
 - Remove the subtree once, returning true and then false with nothing left — tests/contract.rs::file_system::remove_file_and_remove_tree_answer_true_then_false
 - Remove the link without changing the target tree — src/remove_tree_tests.rs::remove_tree_leaves_target
+- Answer PermissionDenied and remove nothing when the target folder is marked with refuse_listing — src/remove_tree_tests.rs::remove_tree_refuses_a_listing_refused_folder["target marked"]
+- Answer PermissionDenied and remove nothing when a folder under the target is marked — src/remove_tree_tests.rs::remove_tree_refuses_a_listing_refused_folder["parent of a marked folder"]
+- Answer a fail_once on RemoveTree before the mark is consulted — src/remove_tree_tests.rs::remove_tree_refuses_a_listing_refused_folder["fail_once first"]
+- Drop the listing marks at and under a removed tree, including a mark on a missing path — src/remove_tree_tests.rs::remove_tree_drops_marks_under_a_removed_tree["marked missing path"]
 
 ## clone_tree
 
@@ -80,7 +94,8 @@
 - Answer a failure marked on the walked folder with its kind and text prefixed by the walked path — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["folder root"]
 - Answer a failure marked on a file at the walked path with its kind and text prefixed by the walked path — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["file root"]
 - Answer a failure marked on a file below with its kind and text prefixed by that file's path, as the walk joins it (Path::join) — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["file below"]
-- Answer a failure marked on a folder below with its kind and text prefixed by that folder's path — tests/contract.rs::file_system::measure_tree_names_an_unreadable_entry
+- Answer PermissionDenied, its text prefixed by the walked path, for a walked folder marked with refuse_listing — src/refuse_listing_tests.rs::refuse_listing["measure_tree"]
+- Answer PermissionDenied, its text prefixed by that folder's path, for a folder below marked with refuse_listing — tests/contract.rs::file_system::measure_tree_names_an_unreadable_entry
 - Name the path the walk reached, as it joins it (Path::join), for a failure below a walk through a parent link — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["parent link"]
 - Do not consult a failure under a skipped top-level name — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["skipped subtree"]
 - Do not consult a failure under an entry that vanishes after listing — src/measure_nodes_tests.rs::measure_tree_names_failed_entries_and_preserves_skips_and_vanishes["vanished subtree"]
@@ -187,6 +202,7 @@
 - Remove only the marked file just before read 1, returning None without affecting a replacement — src/vanish_before_read_tests.rs::vanish_before_read[nth=1]
 - Remove only the marked file just before read 2, returning None without affecting a replacement — src/vanish_before_read_tests.rs::vanish_before_read[nth=2]
 - Remove only the marked file just before read 4, returning None without affecting a replacement — src/vanish_before_read_tests.rs::vanish_before_read[nth=4]
+- Drop the listing mark of the node the hook removes, so a folder made again there lists normally — src/read_tests.rs::vanish_before_read_drops_the_mark_of_a_vanished_folder
 
 ## vanish_after_list
 
@@ -197,3 +213,10 @@
 - Keep the mark on a skipped entry — src/vanish_after_list_tests.rs::vanish_after_list["skipped top"]
 - Keep the mark when measuring a file directly — src/vanish_after_list_tests.rs::vanish_after_list["file root retains mark"]
 - Consume the mark once and leave a replacement intact — src/vanish_after_list_tests.rs::vanish_after_list["once only"]
+- Drop the listing marks at and under a folder the walk found vanished, so a folder made again there lists normally — src/measure_nodes_tests.rs::measure_tree_drops_the_mark_of_a_vanished_folder
+
+## refuse_listing
+
+- Refuse the folder's listing (list, measure_tree, remove_tree) with PermissionDenied; a mark made through a link marks the folder it reaches — src/refuse_listing_tests.rs::refuse_listing
+- Leave entry on the marked folder answering Folder — src/refuse_listing_tests.rs::refuse_listing["entry"]
+- Leave other folders listing normally — src/refuse_listing_tests.rs::refuse_listing["sibling list"]
