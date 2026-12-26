@@ -11,6 +11,7 @@ if [ "${TING_CLEAN_TESTS_NESTED:-}" = 1 ]; then rmdir "$tmp"; echo "ting_clean_t
 live=
 cleanup() {
     if [ -n "$live" ]; then kill "$live" 2>/dev/null; fi
+    if [ -f "$tmp/spawned.pid" ]; then kill "$(cat "$tmp/spawned.pid")" 2>/dev/null; fi
     if [ -d "$tmp" ]; then chmod -R u+w "$tmp" 2>/dev/null; rm -r "$tmp"; fi
 }
 trap cleanup EXIT
@@ -27,13 +28,31 @@ while [ "\$d" != / ] && [ ! -d "\$d/.ccting" ]; do d=\$(dirname "\$d"); done
 echo "\$1 \$2 \$d" >> "$tmp/ccting.log"
 EOF
 chmod +x "$tmp/bin/ccting"
+cat > "$tmp/bin/ccting-spawn" <<EOF
+#!/bin/sh
+echo "\$1 \$2 \$3" >> "$tmp/ccting.log"
+sleep 30 </dev/null >/dev/null 2>&1 &
+echo \$! > "$tmp/spawned.pid"
+printf '{"pid":%s,"root":"%s"}' "\$!" "\$3" > "\$3/.ccting/writer.pid"
+EOF
+chmod +x "$tmp/bin/ccting-spawn"
 
 git init -q "$tmp/main"
 git -C "$tmp/main" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m base
-git -C "$tmp/main" worktree add -q "$tmp/wt-a" -b a
-git -C "$tmp/main" worktree add -q "$tmp/wt-b" -b b
-git -C "$tmp/main" worktree add -q "$tmp/wt-c" -b c
-git -C "$tmp/main" worktree add -q "$tmp/wt-a2" -b a2
+git -C "$tmp/main" branch zone/z
+record() {
+    gitdir=$(git -C "$1" rev-parse --path-format=absolute --git-dir)
+    base=$(git -C "$1" rev-parse HEAD)
+    printf '{"kind":"%s","zone":"z","request":"%s","base":"%s"}\n' "$2" "$3" "$base" > "$gitdir/wuji-folder.json"
+}
+worktree() {
+    git -C "$tmp/main" worktree add -q "$1" -b "req/z/$2"
+    record "$1" request "$2"
+}
+worktree "$tmp/wt-a" a
+worktree "$tmp/wt-b" b
+worktree "$tmp/wt-c" c
+worktree "$tmp/wt-a2" a2
 
 index() {
     mkdir -p "$1/.ccting"
@@ -70,7 +89,7 @@ case "$rc:$out" in "0:"*"no Ting index"*) pass "a repeat run is a no-op" ;; *) f
 
 mkdir -p "$tmp/parent/.ccting"
 printf 'parent' > "$tmp/parent/.ccting/ccting.db"
-git -C "$tmp/main" worktree add -q "$tmp/parent/wt-n" -b n
+worktree "$tmp/parent/wt-n" n
 lines=$(grep -c . "$tmp/ccting.log")
 run "$tmp/parent/wt-n"
 case "$rc:$out" in "0:"*"no Ting index"*) ;; *) fail "never unregisters the indexed parent of a checkout with no index" "exit $rc, $out" ;; esac
@@ -98,6 +117,16 @@ printf '{"pid":%s,"root":"%s"}' "$live" "$tmp/wt-b" > "$tmp/wt-b/.ccting/writer.
 
 run "$tmp/wt-b"
 if [ "$rc" = 0 ] && [ ! -e "$tmp/wt-b/.ccting" ]; then pass "removes an index whose writer has ended"; else fail "removes an index whose writer has ended" "exit $rc, $out"; fi
+
+worktree "$tmp/wt-r" r
+index "$tmp/wt-r"
+before=$(find "$tmp/wt-r/.ccting" -type f ! -name writer.pid -exec cksum {} \; | sort)
+out=$(CCTING="$tmp/bin/ccting-spawn" TING_CLEAN_WAIT=1 sh "$here/ting_clean.sh" "$tmp/wt-r" 2>&1); rc=$?
+after=$(find "$tmp/wt-r/.ccting" -type f ! -name writer.pid -exec cksum {} \; 2>/dev/null | sort)
+spawned=$(cat "$tmp/spawned.pid" 2>/dev/null)
+case "$rc:$out" in "3:"*"pid $spawned"*"registration was removed"*"files are kept"*) result=ok ;; *) result=bad ;; esac
+if [ "$result" = ok ] && [ -n "$spawned" ] && [ "$before" = "$after" ] && grep -qx "project remove $tmp/wt-r" "$tmp/ccting.log"; then pass "keeps the files when unregister leaves a live writer"; else fail "keeps the files when unregister leaves a live writer" "exit $rc, $out"; fi
+if [ -n "$spawned" ]; then kill "$spawned" 2>/dev/null; fi
 
 chmod 555 "$tmp/wt-c/.ccting"
 run "$tmp/wt-c"
@@ -128,10 +157,60 @@ case "$rc:$out" in "2:"*"not a git checkout"*) [ -f "$tmp/plain/.ccting/ccting.d
 
 git init -q "$tmp/other"
 git -C "$tmp/other" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m base
-git -C "$tmp/other" worktree add -q "$tmp/other-wt" -b o
+git -C "$tmp/other" branch zone/z
+git -C "$tmp/other" worktree add -q "$tmp/other-wt" -b req/z/o
+record "$tmp/other-wt" request o
 index "$tmp/other-wt"
 index "$tmp/wt-a"
 run "$tmp/wt-a"
 if [ "$rc" = 0 ] && [ ! -e "$tmp/wt-a/.ccting" ] && [ "$(cat "$tmp/other-wt/.ccting/ccting.db")" = aaaaaaaaaa ] && ! grep -q "other" "$tmp/ccting.log"; then pass "keeps another repository's checkout and its registration"; else fail "keeps another repository's checkout and its registration" "exit $rc, $out, $(cat "$tmp/ccting.log")"; fi
+
+for scenario in zone attempt checkout missing unreadable malformed nonobject missing-ref unjoined dirty; do
+    worktree "$tmp/refuse-$scenario" "$scenario"
+    index "$tmp/refuse-$scenario"
+    gitdir=$(git -C "$tmp/refuse-$scenario" rev-parse --path-format=absolute --git-dir)
+    case "$scenario" in
+        zone|attempt|checkout) record "$tmp/refuse-$scenario" "$scenario" "$scenario"; expected="$scenario folder, not a request" ;;
+        missing) rm "$gitdir/wuji-folder.json"; expected="no Wuji folder record" ;;
+        unreadable) chmod 000 "$gitdir/wuji-folder.json"; expected="no Wuji folder record" ;;
+        malformed) printf '{' > "$gitdir/wuji-folder.json"; expected="no Wuji folder record" ;;
+        nonobject) printf '[]\n' > "$gitdir/wuji-folder.json"; expected="no Wuji folder record" ;;
+        missing-ref) git -C "$tmp/main" update-ref -d refs/heads/req/z/missing-ref; expected="not joined to zone z" ;;
+        unjoined) git -C "$tmp/refuse-$scenario" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m unjoined; expected="not joined to zone z" ;;
+        dirty) printf 'unsaved\n' > "$tmp/refuse-$scenario/unsaved"; expected="unsaved changes" ;;
+    esac
+    before=$(find "$tmp/refuse-$scenario/.ccting" -type f -exec cksum {} \; | sort)
+    log_before=$(cat "$tmp/ccting.log" 2>/dev/null)
+    run "$tmp/refuse-$scenario"
+    after=$(find "$tmp/refuse-$scenario/.ccting" -type f -exec cksum {} \; 2>/dev/null | sort)
+    log_after=$(cat "$tmp/ccting.log" 2>/dev/null)
+    case "$rc:$out" in "2:tingclean: "*"$expected"*"nothing removed") result=ok ;; *) result=bad ;; esac
+    if [ "$result" = ok ] && [ -d "$tmp/refuse-$scenario/.ccting" ] && [ "$before" = "$after" ] && [ "$log_before" = "$log_after" ]; then pass "refuses $scenario without touching the index or Ting"; else fail "refuses $scenario without touching the index or Ting" "exit $rc, $out"; fi
+done
+
+worktree "$tmp/joined" joined
+index "$tmp/joined"
+git -C "$tmp/joined" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m joined
+git -C "$tmp/main" branch -f zone/z req/z/joined
+run "$tmp/joined"
+case "$rc:$out" in "0:"*"15 bytes reclaimed"*) [ ! -e "$tmp/joined/.ccting" ] && pass "removes a clean request whose own commit joined the zone" || fail "removes a clean request whose own commit joined the zone" "index remains" ;; *) fail "removes a clean request whose own commit joined the zone" "exit $rc, $out" ;; esac
+
+worktree "$tmp/empty-arg" empty-arg
+index "$tmp/empty-arg"
+log_before=$(cat "$tmp/ccting.log" 2>/dev/null)
+out=$(cd "$tmp/empty-arg" && CCTING="$tmp/bin/ccting" TING_CLEAN_WAIT=1 sh "$here/ting_clean.sh" "" 2>&1); rc=$?
+case "$rc:$out" in "2:usage"*) [ "$(cat "$tmp/empty-arg/.ccting/ccting.db")" = aaaaaaaaaa ] && [ "$(cat "$tmp/ccting.log" 2>/dev/null)" = "$log_before" ] && pass "refuses an empty folder argument run from inside a request" || fail "refuses an empty folder argument run from inside a request" "index removed or Ting called" ;; *) fail "refuses an empty folder argument run from inside a request" "exit $rc, $out" ;; esac
+
+mkdir "$tmp/scripts"
+printf 'printf called > "%s/make-script-called"\n' "$tmp" > "$tmp/scripts/ting_clean.sh"
+before_paths=$(find "$tmp" -name .ccting -print | sort)
+before_files=$(find "$tmp" -path '*/.ccting/*' -type f -exec cksum {} \; | sort)
+log_before=$(cat "$tmp/ccting.log" 2>/dev/null)
+out=$(${MAKE:-make} --no-print-directory -s -C "$tmp" -f "$here/../Makefile" tingclean DIR= 2>&1); rc=$?
+after_paths=$(find "$tmp" -name .ccting -print | sort)
+after_files=$(find "$tmp" -path '*/.ccting/*' -type f -exec cksum {} \; | sort)
+log_after=$(cat "$tmp/ccting.log" 2>/dev/null)
+case "$out" in *usage*"tingclean DIR="*) result=ok ;; *) result=bad ;; esac
+if [ "$rc" -ne 0 ] && [ "$result" = ok ] && [ ! -e "$tmp/make-script-called" ] && [ "$before_paths" = "$after_paths" ] && [ "$before_files" = "$after_files" ] && [ "$log_before" = "$log_after" ]; then pass "make tingclean without DIR prints usage without touching any index"; else fail "make tingclean without DIR prints usage without touching any index" "exit $rc, $out"; fi
 
 [ "$fails" = 0 ] && echo "ting_clean_tests: all passed" || { echo "ting_clean_tests: $fails failed"; exit 1; }

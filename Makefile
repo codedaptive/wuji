@@ -1,4 +1,4 @@
-# Wuji workspace targets: test-one, test-group, check, check-cross, test, accept, script-test and clean. A make
+# Wuji workspace targets: test-one, test-group, check, check-cross, test, accept, script-test, clean and tingclean. A make
 # file named in MAKEFILES may add its own targets beside them.
 CARGO ?= cargo
 # Every test runs git against throwaway repositories only, so no developer's or machine's git config or system
@@ -10,7 +10,7 @@ export GIT_CONFIG_NOSYSTEM := 1
 export GIT_ATTR_NOSYSTEM := 1
 # Nor does the identity of whoever runs make: git prefers these variables to the throwaway repository's own config.
 unexport GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_AUTHOR_DATE GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL GIT_COMMITTER_DATE
-.PHONY: test-one test-group check check-cross test accept script-test clean
+.PHONY: test-one test-group check check-cross test accept script-test clean tingclean
 
 # Three test groups: GROUP=unit (default), integration or validation; scripts/test_one.sh says what each runs.
 GROUP ?= unit
@@ -38,6 +38,9 @@ script-test:
 
 clean:
 	CARGO_TARGET_DIR="$(CURDIR)/cargo-target" $(CARGO) clean
+
+tingclean:
+	@if [ -z "$(DIR)" ]; then echo "usage: make tingclean DIR=<finished request folder>"; exit 2; fi; sh "$(CURDIR)/scripts/ting_clean.sh" "$(DIR)"
 
 test:
 	@$(MAKE) --no-print-directory test-group GROUP=$(GROUP)
