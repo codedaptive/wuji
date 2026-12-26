@@ -1606,6 +1606,11 @@
 - Expose the inner landing state error as the source — src/landing/land_error_source_tests.rs::state_source_is_the_inner_landing_state_error
 - Report no source for refusals made by land itself — src/landing/land_error_source_tests.rs::refusals_land_makes_itself_have_no_source
 
+## landing_name
+
+- Give the zone alone when there is no request — src/landing/landing_name_tests.rs::landing_name_is_the_zone_or_zone_slash_request
+- Give zone/request when there is a request — src/landing/landing_name_tests.rs::landing_name_is_the_zone_or_zone_slash_request
+
 ## LandingStateError
 
 - Name the repository and show the Git error — src/landing/landing_state_error_display_tests.rs::git_names_the_repository_and_the_git_error
