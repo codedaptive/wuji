@@ -3,7 +3,7 @@ use wuji_types::FolderError;
 use super::ContextError;
 use crate::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
 
-const OWNER: &str = "the harness that makes Wuji folders";
+const OWNER: &str = "whoever makes Wuji folders in this repository";
 
 pub fn context_report(verb: &str, error: &ContextError) -> Report {
     match error {

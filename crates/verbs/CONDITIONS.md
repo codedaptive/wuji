@@ -121,6 +121,11 @@
 ## actor_for
 
 - An agent verb in a checkout acts as the branch without refs/heads/, and refuses --actor as usage — src/context/actor_for_tests.rs::an_agent_verb_in_a_checkout_acts_as_its_branch_and_takes_no_actor
+- An agent verb in a zone folder is refused, owner whoever makes Wuji folders in this repository — src/context/actor_for_tests.rs::an_agent_verb_outside_a_request_folder_is_refused_naming_the_folder
+
+## context_report
+
+- A worktree with no Wuji record is refused not-a-folder, owner whoever makes Wuji folders in this repository — src/context/context_report_tests.rs::a_worktree_without_a_record_is_not_a_wuji_folder_and_asks_for_a_new_one
 
 ## branch_short_name
 

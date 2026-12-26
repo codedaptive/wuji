@@ -71,7 +71,7 @@ fn not_a_request_folder(verb: &str, zone: &str) -> Report {
             format!("this is a zone folder (zone {zone}): agent verbs run in a request folder"),
             "nothing ran".to_string(),
         ],
-        owner: Some("the harness that makes Wuji folders".to_string()),
+        owner: Some("whoever makes Wuji folders in this repository".to_string()),
         next: format!("run ccwuji {verb} inside a request folder Wuji made"),
         fields: Vec::new(),
     }

@@ -110,6 +110,7 @@ fn an_agent_verb_outside_a_request_folder_is_refused_naming_the_folder() {
     assert_eq!(report.verb, "save");
     let why = "this is a zone folder (zone a): agent verbs run in a request folder";
     assert_eq!(report.lines, vec![why.to_string(), "nothing ran".to_string()]);
+    assert_eq!(report.owner.as_deref(), Some("whoever makes Wuji folders in this repository"));
     assert_eq!(report.next, "run ccwuji save inside a request folder Wuji made");
 }
 

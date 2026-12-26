@@ -20,7 +20,7 @@ fn a_worktree_without_a_record_is_not_a_wuji_folder_and_asks_for_a_new_one() {
         report.lines,
         vec!["/r/main is not a Wuji folder: the worktree has no Wuji record".to_string()]
     );
-    assert_eq!(report.owner.as_deref(), Some("the harness that makes Wuji folders"));
+    assert_eq!(report.owner.as_deref(), Some("whoever makes Wuji folders in this repository"));
     assert_eq!(report.next, "ask the zone coordinator for a new request folder");
 }
 
@@ -38,7 +38,7 @@ fn a_record_wuji_did_not_write_is_refused_naming_the_file() {
         report.lines[0],
         "the folder record /r/.git/worktrees/a/wuji-folder.json is not one Wuji writes: zone is missing"
     );
-    assert_eq!(report.owner.as_deref(), Some("the harness that makes Wuji folders"));
+    assert_eq!(report.owner.as_deref(), Some("whoever makes Wuji folders in this repository"));
 }
 
 #[test]
@@ -57,7 +57,7 @@ fn outside_a_repository_is_a_usage_error_not_a_repository() {
                 "/tmp/elsewhere is in no git repository".to_string(),
                 "git rev-parse --show-toplevel: exit code 128: fatal: not a git repository".to_string(),
             ],
-            owner: Some("the harness that makes Wuji folders".to_string()),
+            owner: Some("whoever makes Wuji folders in this repository".to_string()),
             next: "run ccwuji save inside the git repository".to_string(),
             fields: Vec::new(),
         }
