@@ -39,6 +39,10 @@ fn joined_names_the_tip_already_in_the_zone() {
             next: "nothing to do: the request is on the zone",
         })
     );
+    assert_eq!(
+        answer_part(&answer, "work-a", None, Holder::Checkout).unwrap().next,
+        "nothing to do: the checkout is on its parent"
+    );
 }
 
 #[test]

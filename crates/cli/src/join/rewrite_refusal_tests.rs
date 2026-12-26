@@ -39,7 +39,7 @@ fn rewrite_refusal_refuses_a_not_a_folder_and_keeps_any_other_failure() {
             ExitCode::Refused,
             "refused",
             Some("this checkout"),
-            "ask the zone coordinator for a new request folder",
+            "make the checkout again with ccwuji folder new",
         ),
         (
             Holder::Request,

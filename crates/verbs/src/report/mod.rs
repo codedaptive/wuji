@@ -8,6 +8,7 @@ mod head_refusal;
 mod holder;
 mod holder_branch;
 mod holder_folder_owner;
+mod holder_joined_next;
 mod holder_moved_branch;
 mod holder_not_a_folder_next;
 mod holder_of;
@@ -45,6 +46,8 @@ mod head_refusal_tests;
 mod holder_branch_tests;
 #[cfg(test)]
 mod holder_folder_owner_tests;
+#[cfg(test)]
+mod holder_joined_next_tests;
 #[cfg(test)]
 mod holder_moved_branch_tests;
 #[cfg(test)]

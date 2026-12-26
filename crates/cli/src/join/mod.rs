@@ -42,6 +42,7 @@ mod run_join;
 mod save_from_formatted;
 mod save_part;
 mod save_work;
+mod text_field;
 mod then_moved;
 
 #[cfg(test)]
@@ -103,6 +104,8 @@ mod rewrite_refusal_tests;
 #[cfg(test)]
 mod save_part_tests;
 #[cfg(test)]
+mod text_field_tests;
+#[cfg(test)]
 mod then_moved_tests;
 
 pub(crate) use answer_part::answer_part;
@@ -145,3 +148,4 @@ pub(crate) use run_join::run_join;
 pub(crate) use save_from_formatted::save_from_formatted;
 pub(crate) use save_part::save_part;
 pub(crate) use save_work::save_work;
+pub(crate) use text_field::text_field;
