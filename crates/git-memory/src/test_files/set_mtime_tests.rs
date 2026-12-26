@@ -15,7 +15,7 @@ fn folder() -> TestFiles {
 
 #[test]
 fn set_mtime() {
-    let rows: [(&str, fn()); 5] = [
+    let rows: [(&str, fn()); 7] = [
         ("set on a written file raises the clock", || {
             let files = folder();
             files.write_whole(Path::new("/d/f"), b"x").unwrap();
@@ -54,6 +54,19 @@ fn set_mtime() {
             files.set_unreadable(Path::new("/d/m"));
             assert!(std::panic::catch_unwind(|| files.set_mtime(Path::new("/d/m/f"), 9)).is_err());
             assert_eq!(stamp_of(&files, "/d/m/f"), Some(1), "beneath a marked folder panics");
+        }),
+        ("through a file panics", || {
+            let files = folder();
+            files.write_whole(Path::new("/d/f"), b"x").unwrap();
+            assert!(std::panic::catch_unwind(|| files.set_mtime(Path::new("/d/f/x"), 9)).is_err());
+            assert_eq!(stamp_of(&files, "/d/f/x"), None, "through a file panics");
+            assert_eq!(stamp_of(&files, "/d/f"), Some(1), "through a file panics");
+        }),
+        ("through a link loop panics", || {
+            let files = folder();
+            files.make_link(Path::new("/d/loop"), Path::new("/d/loop"));
+            assert!(std::panic::catch_unwind(|| files.set_mtime(Path::new("/d/loop"), 9)).is_err());
+            assert_eq!(stamp_of(&files, "/d/loop"), Some(1), "through a link loop panics");
         }),
     ];
     let mut failures = Vec::new();

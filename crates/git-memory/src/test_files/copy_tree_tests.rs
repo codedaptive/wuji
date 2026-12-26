@@ -73,10 +73,7 @@ fn copy_tree() {
         g.unreadable.insert(mark.into());
         let before = (g.files.clone(), g.dirs.clone());
         let result = g.copy_tree(Path::new("src"), Path::new("dst"), dir);
-        assert!(matches!(&result, Refused { dir: refused, .. } if refused == dir), "{row}: {result:?}");
-        if cfg!(unix) {
-            assert_eq!(result, Refused { dir: dir.into(), why: why.into() }, "{row}");
-        }
+        assert_eq!(result, Refused { dir: dir.into(), why: why.into() }, "{row}");
         assert_eq!((g.files.clone(), g.dirs.clone()), before, "{row}: nothing copied");
     }
 }

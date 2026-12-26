@@ -1,10 +1,11 @@
 use super::{guards::Guards, is_folder::is_folder};
-use std::io;
 use std::path::Path;
 use wuji_types::{
     ancestor_refusal, build_dir_outcome, clone_folder_not_opened, clone_holder_not_made, clonefile_refused,
     BuildDirClone,
 };
+
+const DENIED: &str = "Permission denied (os error 13)";
 
 impl Guards<'_> {
     pub(super) fn copy_tree(&mut self, parent: &Path, folder: &Path, dir: &str) -> BuildDirClone {
@@ -52,12 +53,11 @@ impl Guards<'_> {
 }
 
 fn refuse_marks(marked: Option<&Path>, unreadable: bool, folder: &Path, holder: &Path) -> Result<(), String> {
-    let denied = io::Error::from_raw_os_error(13);
     match marked {
-        Some(marked) if folder.starts_with(marked) => Err(clone_folder_not_opened(folder, denied)),
-        Some(marked) if marked == holder => Err(clonefile_refused(denied)),
-        Some(_) => Err(clone_holder_not_made(holder, denied)),
-        None if unreadable => Err(clonefile_refused(denied)),
+        Some(marked) if folder.starts_with(marked) => Err(clone_folder_not_opened(folder, DENIED)),
+        Some(marked) if marked == holder => Err(clonefile_refused(DENIED)),
+        Some(_) => Err(clone_holder_not_made(holder, DENIED)),
+        None if unreadable => Err(clonefile_refused(DENIED)),
         None => Ok(()),
     }
 }
