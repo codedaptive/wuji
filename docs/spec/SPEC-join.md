@@ -649,6 +649,12 @@ the folder record's base, `tree` the snapshot's tree, and `paths` the changed pa
   Option, why}`, with no lines for a path left whole. NothingToFold carries the same `left`.
 - The folder is the caller's: its files already hold every hunk, so only its index moves, to the new tip (SPEC-cli
   02). join does not depend on folders.
+- **A checkout** (SPEC-checkouts "absorb"). `absorb_checkout(git, log, parent_ref, branch_ref, base, tree, paths,
+  actor)` runs these steps with `branch_ref` as the request ref and the parent's tip (`parent_ref`, a full ref
+  name) where the zone's tip is read, so a commit the parent holds is not rewritten, and its hunks are left with the
+  why `the commit that last touched these lines is already in <parent>`, the parent's name without `refs/heads/`.
+  It takes no zone. A missing parent or branch is the same JoinRunError that join_checkout_settling answers for it,
+  which cli words as SPEC-checkouts says.
 
 ## Tests
 ZUT: commit selection, overlap computation, resolution keying, the stop-after-rebase and paused-state decisions as data.

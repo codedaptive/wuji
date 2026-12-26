@@ -663,6 +663,7 @@ ends; run_attached passes its input through and gives the code, and on Unix a si
 | JoinOps method (wave 5) | Answers as join's |
 |---|---|
 | `absorb(zone, request_ref, base, tree, paths, actor) -> Result<AbsorbAnswer, JoinRunError>` | absorb |
+| `absorb_checkout(parent_ref, branch_ref, base, tree, paths, actor) -> Result<AbsorbAnswer, JoinRunError>` (SPEC-checkouts "absorb") | absorb_checkout |
 | `check_restore_join_state(folder, op) -> Result<(), JoinRunError>` | check_restore_join_state |
 | `join_on_base_with_origin(folder, zone, request_ref, base, origin_tip, names, actor, receipts) -> Result<Settled<BaseJoinWith>, JoinRunError>` | join_on_base_with_origin_settling |
 | `join_checkout(folder, parent_ref, branch_ref, base, actor, receipts) -> Result<Settled<BaseJoinAnswer>, JoinRunError>` (ADR 0165) | join_checkout_settling |
