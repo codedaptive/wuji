@@ -1,15 +1,14 @@
-//! missing_branch_report: the refusal of a verb whose zone or request branch does not exist.
+use verbs::report::{ExitCode, Holder, Report};
 
-use verbs::report::{ExitCode, Report};
-
-/// Exit 3 "refused", naming `refname`. A missing zone branch (`zone`) is the zone coordinator's to make; a missing
-/// request branch is this request's, whose folder is made again. join_refusal_report words the same two cases
-/// the same way.
-pub fn missing_branch_report(verb: &str, refname: &str, zone: bool) -> Report {
+pub fn missing_branch_report(verb: &str, refname: &str, zone: bool, holder: Holder) -> Report {
     let (owner, next) = if zone {
         ("the zone's coordinator", format!("have the zone made, then ccwuji {verb}"))
     } else {
-        ("this request", format!("make the request folder again, then ccwuji {verb}"))
+        let next = match holder {
+            Holder::Request => format!("make the request folder again, then ccwuji {verb}"),
+            Holder::Checkout => format!("{}, then ccwuji {verb}", holder.not_a_folder_next()),
+        };
+        (holder.owner(), next)
     };
     Report {
         verb: verb.to_string(),

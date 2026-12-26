@@ -1,6 +1,6 @@
 use wuji_types::Oid;
 
-use super::then_moved;
+use super::then_moved::then_moved;
 
 pub(crate) fn rebased_onto_merge_line(
     request_ref: &str,

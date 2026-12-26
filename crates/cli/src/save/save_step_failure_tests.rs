@@ -8,7 +8,7 @@ use wuji_types::{
 };
 
 use super::{save_error_report, save_step_failure};
-use verbs::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Holder, Report};
 
 fn git_error() -> GitError {
     GitError {
@@ -21,7 +21,7 @@ fn git_error() -> GitError {
 #[test]
 fn git_failure_describes_the_possible_snapshot_move() {
     assert_eq!(
-        save_step_failure(&SnapshotError::Git(git_error()), None),
+        save_step_failure(&SnapshotError::Git(git_error()), None, Holder::Request),
         Report {
             verb: "save".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(), owner: None,
             next: "repeat the same command".to_string(), fields: vec![],
@@ -37,7 +37,7 @@ fn git_failure_describes_the_possible_snapshot_move() {
 #[test]
 fn trailers_failure_describes_the_possible_snapshot_move() {
     assert_eq!(
-        save_step_failure(&SnapshotError::Trailers(WujiTrailerError::Git(git_error())), None),
+        save_step_failure(&SnapshotError::Trailers(WujiTrailerError::Git(git_error())), None, Holder::Request),
         Report {
             verb: "save".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(), owner: None,
             next: "repeat the same command".to_string(), fields: vec![],
@@ -55,7 +55,7 @@ fn change_id_failure_describes_the_possible_snapshot_move() {
     assert_eq!(
         save_step_failure(&SnapshotError::ChangeId(ChangeIdError::Malformed {
             text: "abc".to_string(), reason: "too short".to_string(),
-        }), None),
+        }), None, Holder::Request),
         Report {
             verb: "save".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(), owner: None,
             next: "repeat the same command".to_string(), fields: vec![],
@@ -73,7 +73,7 @@ fn oplog_failure_before_the_intent_says_an_op_may_be_open() {
     assert_eq!(
         save_step_failure(&SnapshotError::Oplog(OplogError::Malformed {
             line: None, reason: "no op_id".to_string(),
-        }), None),
+        }), None, Holder::Request),
         Report {
             verb: "save".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(), owner: None,
             next: "repeat the same command".to_string(), fields: vec![],
@@ -94,7 +94,7 @@ fn oplog_failure_after_the_intent_says_an_op_may_be_open() {
         stderr: "fatal: cannot lock ref 'refs/heads/main'\n".to_string(),
     };
     assert_eq!(
-        save_step_failure(&SnapshotError::Oplog(OplogError::Git(transaction)), None),
+        save_step_failure(&SnapshotError::Oplog(OplogError::Git(transaction)), None, Holder::Request),
         Report {
             verb: "save".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(), owner: None,
             next: "repeat the same command".to_string(), fields: vec![],
@@ -110,7 +110,12 @@ fn oplog_failure_after_the_intent_says_an_op_may_be_open() {
 #[test]
 fn other_errors_pass_through_to_save_error_report() {
     let error = SnapshotError::BadSentence { reason: "the sentence is empty or only whitespace".to_string() };
-    assert_eq!(save_step_failure(&error, None), save_error_report(&error));
+    assert_eq!(save_step_failure(&error, None, Holder::Request), save_error_report(&error, Holder::Request));
+    let unborn = SnapshotError::UnbornHead { folder: "/w/a".into() };
+    assert_eq!(
+        save_step_failure(&unborn, None, Holder::Checkout).next,
+        "check out the checkout's branch in the folder, then repeat the same command"
+    );
 }
 
 const MOVED: &str = "the snapshot ref moved as the work was saved first";
@@ -119,7 +124,7 @@ const MOVED: &str = "the snapshot ref moved as the work was saved first";
 fn refusal_puts_earlier_snapshot_move_first() {
     let head = wuji_types::Oid::parse("1111111111111111111111111111111111111111").unwrap();
     assert_eq!(
-        save_step_failure(&SnapshotError::ChangeIdMissing { head }, Some(MOVED)),
+        save_step_failure(&SnapshotError::ChangeIdMissing { head }, Some(MOVED), Holder::Request),
         Report {
             verb: "save".to_string(), exit: ExitCode::Refused, outcome: "refused".to_string(),
             owner: Some("the commit 1111111111111111111111111111111111111111".to_string()),
@@ -141,7 +146,7 @@ fn busy_snapshot_ref_puts_earlier_move_first() {
         phase: OpPhase::Failed, moves: vec![], result: Some(OpResult::Moved),
     };
     assert_eq!(
-        save_step_failure(&SnapshotError::RefMoved(record), Some(MOVED)),
+        save_step_failure(&SnapshotError::RefMoved(record), Some(MOVED), Holder::Request),
         Report {
             verb: "save".to_string(), exit: ExitCode::Busy, outcome: "busy".to_string(),
             owner: None, next: "repeat the same command later".to_string(), fields: vec![],
@@ -156,7 +161,7 @@ fn busy_snapshot_ref_puts_earlier_move_first() {
 #[test]
 fn step_failure_places_earlier_move_before_detail() {
     assert_eq!(
-        save_step_failure(&SnapshotError::Git(git_error()), Some(MOVED)),
+        save_step_failure(&SnapshotError::Git(git_error()), Some(MOVED), Holder::Request),
         Report {
             verb: "save".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(),
             owner: None, next: "repeat the same command".to_string(), fields: vec![],

@@ -25,7 +25,7 @@ fn run_case(case: Case, json: bool) -> Output {
             crate::support::join_wait(&f.common, 0);
             let held = with_store(&f.common, |store| oplog::acquire_lock_in(store, &LockName::Join("core".into()), &holder).unwrap());
             let output = f.app(args);
-            oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
+            crate::support::release_held_lock(&held).unwrap();
             return output;
         }
     }

@@ -5,6 +5,7 @@ mod json;
 #[path = "../common/support/mod.rs"]
 mod support;
 mod uninit;
+mod checkouts;
 mod refusals;
 mod hooks;
 mod recovery;

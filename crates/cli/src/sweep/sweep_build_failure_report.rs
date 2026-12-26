@@ -3,7 +3,7 @@ use wuji_types::{FolderError, OplogError};
 use crate::folder::folder_error_owner;
 use verbs::folder::folder_error_why;
 use verbs::lock::{folder_lock_fault, folder_lock_fault_after, scoped_lock_report};
-use verbs::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, Holder, OutValue, Report};
 use crate::upkeep::folders_error_report;
 
 pub fn sweep_build_failure_report(deleted: &[String], error: &FolderError) -> Report {
@@ -62,7 +62,7 @@ pub fn sweep_build_failure_report(deleted: &[String], error: &FolderError) -> Re
         exit: ExitCode::Failure,
         outcome: "failed".to_string(),
         lines,
-        owner: folder_error_owner(error, false),
+        owner: folder_error_owner(error, false, Holder::Request),
         next: "repeat the same command".to_string(),
         fields: vec![("deleted".to_string(), OutValue::Texts(deleted.to_vec()))],
     }

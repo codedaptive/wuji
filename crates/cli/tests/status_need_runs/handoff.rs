@@ -41,7 +41,7 @@ fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the
     assert_eq!(fs::read(f.request.join("src/upstream")).unwrap(), b"upstream work\n");
     let finished = status(&f, "joined");
     assert!(finished.is_null("stalled_from")); assert!(finished.is_null("stalled_to"));
-    assert_eq!(finished.text("next"), "wait for the zone's tests");
+    assert_eq!(finished.text("next"), "nothing to do: the request is on the zone");
     assert_eq!(f.records().iter().filter(|r| r.kind == "join-rebase" && r.phase == OpPhase::Done).count(), 1);
 }
 

@@ -1,6 +1,6 @@
 use folders::Folders;
 use verbs::folder::folder_error_why_for;
-use verbs::report::{failure_report, with_moved_first, Report};
+use verbs::report::{failure_report, with_moved_first, Holder, Report};
 use wuji_api::FoldersOps;
 use wuji_system::System;
 use wuji_types::{ListedRecord, Oid, RecordedBase};
@@ -46,7 +46,8 @@ pub(crate) fn rewrite_record_to(
             ListedRecord::Checkout(_) => folders.rewrite_checkout_base(folder, &base.base).map(drop),
         };
         rewritten.map_err(|error| {
-            rewrite_refusal(not_rewritten(Some(&base.base), folder_error_why_for(&error, true).join("; ")), &error)
+            let failed = not_rewritten(Some(&base.base), folder_error_why_for(&error, true).join("; "));
+            rewrite_refusal(failed, &error, Holder::of(&run.target))
         })
     })
 }

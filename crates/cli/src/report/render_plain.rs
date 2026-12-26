@@ -2,6 +2,7 @@ use verbs::report::{fill_next_words, Report};
 
 use super::shell_word;
 use crate::savings::{answer_chars, report_savings, savings_line};
+use crate::status::prints_no_next;
 
 pub fn render_plain(report: &Report) -> String {
     let mut out = String::new();
@@ -16,6 +17,8 @@ pub fn render_plain(report: &Report) -> String {
     if let Some(owner) = &report.owner {
         out.push_str(&format!("owner: {owner}\n"));
     }
-    out.push_str(&format!("next: {}\n", fill_next_words(&report.next, shell_word)));
+    if !prints_no_next(report) {
+        out.push_str(&format!("next: {}\n", fill_next_words(&report.next, shell_word)));
+    }
     out
 }

@@ -54,8 +54,14 @@ pub fn run_stats(context: &ShellContext, cwd: &Path) -> Report {
 }
 
 fn need_stats(git: &Git, common: &Path, zone: Option<String>) -> Result<NeedStats, Report> {
-    let config =
-        load_config(&System, "stats", common, &config_path(common).with_extension("toml"), read_merge_toml(common))?;
+    let config = load_config(
+        &System,
+        "stats",
+        common,
+        &config_path(common).with_extension("toml"),
+        read_merge_toml(common),
+        None,
+    )?;
     let zones: Vec<String> = match zone {
         Some(zone) if !config.zones.contains_key(&zone) => {
             return Err(Report { verb: "stats".to_string(), ..unknown_zone_report(&zone, &config) });

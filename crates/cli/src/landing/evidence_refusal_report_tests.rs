@@ -64,7 +64,7 @@ fn alternative_items_are_reported_for_each_refusal() {
                 "land", "evidence-missing",
                 &[&format!("{C} lacks the evidence approval; one of ccjin-proven, g7-passed, so nothing was landed and integration was not moved")],
                 &format!("whoever proves and reviews {C}"),
-                &format!("record approval; one of ccjin-proven, g7-passed with ccwuji evidence add <name> {C} --actor <name> once it is proven, then ccwuji land {C} --actor <name>"),
+                &format!("record approval; one of ccjin-proven, g7-passed with ccwuji evidence add <name> {C} --actor <name>, then ccwuji land {C} --actor <name>"),
                 vec![text("commit", C), ("missing".to_string(), OutValue::Texts(both.clone()))],
             ),
         ),
@@ -76,7 +76,7 @@ fn alternative_items_are_reported_for_each_refusal() {
                 "publish", "evidence-missing",
                 &[&format!("{C} lacks the evidence one of ccjin-proven, g7-passed, so nothing was pushed or moved")],
                 &format!("whoever proves and reviews {C}"),
-                &format!("record one of ccjin-proven, g7-passed with ccwuji evidence add <name> {C} --actor <name> once it is proven, then ccwuji publish --actor <name>"),
+                &format!("record one of ccjin-proven, g7-passed with ccwuji evidence add <name> {C} --actor <name>, then ccwuji publish --actor <name>"),
                 vec![text("commit", C), ("missing".to_string(), OutValue::Texts(either)), pushed()],
             ),
         ),
@@ -89,7 +89,7 @@ fn alternative_items_are_reported_for_each_refusal() {
                 &[&format!("origin's main was moved to {F}, published without the evidence approval; one of ccjin-proven, g7-passed"),
                   "the local main stays where it was and nothing was backed out, so the landing is still in flight"],
                 &format!("whoever pushed {F} to origin"),
-                &format!("record approval; one of ccjin-proven, g7-passed with ccwuji evidence add <name> {F} --actor <name> once it is proven, or ask whoever pushed it, then ccwuji publish --actor <name> again"),
+                &format!("record approval; one of ccjin-proven, g7-passed with ccwuji evidence add <name> {F} --actor <name>, or ask whoever pushed it, then ccwuji publish --actor <name> again"),
                 vec![text("found", F), ("missing".to_string(), OutValue::Texts(both)), pushed()],
             ),
         ),
@@ -108,7 +108,7 @@ fn each_refusal_is_reported_for_its_verb() {
     let reviewer = format!("whoever proves and reviews {C}");
     let gap_line = |so: &str| format!("{C} lacks the evidence approval, ccjin-proven, so {so}");
     let gap_next = |then: &str| {
-        format!("record each with ccwuji evidence add <name> {C} --actor <name> once it is proven, then {then}")
+        format!("record each with ccwuji evidence add <name> {C} --actor <name>, then {then}")
     };
     let gap_fields = |extra: Vec<(String, OutValue)>| {
         let mut fields = vec![text("commit", C), missing()];
@@ -119,7 +119,7 @@ fn each_refusal_is_reported_for_its_verb() {
     let stays = "the local main stays where it was and nothing was backed out, so the landing is still in flight";
     let unevidenced_next = |then: &str| {
         format!(
-            "record them with ccwuji evidence add <name> {F} --actor <name> once it is proven, or ask whoever pushed \
+            "record them with ccwuji evidence add <name> {F} --actor <name>, or ask whoever pushed \
              it, then {then} again"
         )
     };

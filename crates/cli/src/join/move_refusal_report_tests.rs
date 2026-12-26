@@ -1,18 +1,11 @@
 // codechi:test zut
-//! move_refusal_report: files in the way, a branch elsewhere and every other variant folder_refusal refuses are exit 3
-//! owned by folder_error_owner's owner or else the folder, after the lines of what was already done, and a disk probe
-//! error is a failure, with those lines first, and the moved line (moved_before's) ahead of them all; a held op log
-//! or folders lock is busy naming the holder, after those same lines. folders' own Display text is never printed.
-//! Unit tests: report::failure_report, lock::scoped_lock_report, folder::folder_refusal, folder::folder_error_why and
-//! folder::folder_error_why_for are pure and used directly. A NotAFolder is the own folder's: the folder moved is
-//! always this request's.
 
 use std::path::PathBuf;
 
 use wuji_types::{FolderError, LockError, LockRecord, Oid, OplogError};
 
 use super::move_refusal_report;
-use verbs::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, Holder, OutValue, Report};
 
 const OLD: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";
@@ -33,7 +26,7 @@ fn files_in_the_way_are_listed_and_the_next_join_finishes() {
         paths: vec![PathBuf::from("src/a.rs"), PathBuf::from("b.txt")],
     };
     assert_eq!(
-        move_refusal_report(&error, before(), None),
+        move_refusal_report(&error, before(), None, Holder::Request),
         Report {
             verb: "join".to_string(),
             exit: ExitCode::Refused,
@@ -59,7 +52,7 @@ fn a_move_refusal_puts_the_preceding_snapshot_move_first() {
         paths: vec![PathBuf::from("src/a.rs")],
     };
     assert_eq!(
-        move_refusal_report(&error, before(), Some("the snapshot ref moved as the work was saved first")),
+        move_refusal_report(&error, before(), Some("the snapshot ref moved as the work was saved first"), Holder::Request),
         Report {
             verb: "join".to_string(),
             exit: ExitCode::Refused,
@@ -87,7 +80,7 @@ fn a_branch_elsewhere_is_put_back() {
         new: oid(NEW),
     };
     assert_eq!(
-        move_refusal_report(&error, Vec::new(), None),
+        move_refusal_report(&error, Vec::new(), None, Holder::Request),
         Report {
             verb: "join".to_string(),
             exit: ExitCode::Refused,
@@ -107,7 +100,7 @@ fn a_branch_elsewhere_is_put_back() {
 fn a_folders_refusal_is_refused_with_folder_refusals_next_after_the_lines_before() {
     let error = FolderError::NotSaved { path: PathBuf::from("/w/fix-1") };
     assert_eq!(
-        move_refusal_report(&error, before(), None),
+        move_refusal_report(&error, before(), None, Holder::Request),
         Report {
             verb: "join".to_string(),
             exit: ExitCode::Refused,
@@ -132,7 +125,7 @@ fn a_branch_at_no_commit_says_no_commit() {
         new: oid(NEW),
     };
     assert_eq!(
-        move_refusal_report(&error, before(), None),
+        move_refusal_report(&error, before(), None, Holder::Request),
         Report {
             verb: "join".to_string(),
             exit: ExitCode::Refused,
@@ -154,34 +147,41 @@ fn a_branch_at_no_commit_says_no_commit() {
 fn a_folders_variant_is_refused_with_the_cli_line_not_folders_text() {
     let error =
         FolderError::NotAFolder { path: PathBuf::from("/w/fix-1"), reason: "its HEAD names no branch".to_string() };
-    assert_eq!(
-        move_refusal_report(&error, before(), None),
-        Report {
-            verb: "join".to_string(),
-            exit: ExitCode::Refused,
-            outcome: "refused".to_string(),
-            lines: vec![
-                "rebased: refs/heads/req/core/fix-1 moved".to_string(),
-                "/w/fix-1 is not a Wuji folder: its HEAD names no branch".to_string(),
-            ],
-            owner: Some("this request".to_string()),
-            next: "ask the zone coordinator for a new request folder".to_string(),
-            fields: Vec::new(),
-        }
-    );
+    let rows = [
+        (Holder::Request, "this request", "ask the zone coordinator for a new request folder"),
+        (Holder::Checkout, "this checkout", "make the checkout again with ccwuji folder new"),
+    ];
+    for (holder, owner, next) in rows {
+        assert_eq!(
+            move_refusal_report(&error, before(), None, holder),
+            Report {
+                verb: "join".to_string(),
+                exit: ExitCode::Refused,
+                outcome: "refused".to_string(),
+                lines: vec![
+                    "rebased: refs/heads/req/core/fix-1 moved".to_string(),
+                    "/w/fix-1 is not a Wuji folder: its HEAD names no branch".to_string(),
+                ],
+                owner: Some(owner.to_string()),
+                next: next.to_string(),
+                fields: Vec::new(),
+            },
+            "{holder:?}"
+        );
+    }
 }
 
 #[test]
 fn a_zone_folder_is_owned_by_the_zones_coordinator() {
     let error = FolderError::ZoneFolder { path: PathBuf::from("/w/core"), zone: "core".to_string() };
-    assert_eq!(move_refusal_report(&error, before(), None).owner.as_deref(), Some("the zone's coordinator"));
+    assert_eq!(move_refusal_report(&error, before(), None, Holder::Request).owner.as_deref(), Some("the zone's coordinator"));
 }
 
 #[test]
 fn a_free_disk_that_cannot_be_read_fails_with_its_path_and_reason() {
     let error = FolderError::DiskProbe { path: PathBuf::from("/w"), reason: "statfs failed".to_string() };
     assert_eq!(
-        move_refusal_report(&error, before(), None),
+        move_refusal_report(&error, before(), None, Holder::Request),
         Report {
             verb: "join".to_string(),
             exit: ExitCode::Failure,
@@ -205,12 +205,12 @@ fn a_held_lock_of_the_op_log_or_of_folders_is_busy_naming_the_holder_after_the_l
         removed_guards: Vec::new(),
     };
     let bad_name = FolderError::Lock(LockError::BadName("x/y".into()));
-    let bad = move_refusal_report(&bad_name, before(), Some("the snapshot ref moved as the work was saved first"));
+    let bad = move_refusal_report(&bad_name, before(), Some("the snapshot ref moved as the work was saved first"), Holder::Request);
     assert_eq!(bad.exit, ExitCode::Failure);
     assert_eq!(bad.outcome, "failed");
     assert_eq!(bad.lines, vec!["the snapshot ref moved as the work was saved first", "rebased: refs/heads/req/core/fix-1 moved", "the folder id \"x/y\" cannot name a lock file: folders makes every id within the rule, so this is a Wuji fault; nothing ran"]);
     assert_eq!(bad.next, "report this line");
-    assert_eq!(move_refusal_report(&bad_name, vec![], None).next, "report this line; nothing changed");
+    assert_eq!(move_refusal_report(&bad_name, vec![], None, Holder::Request).next, "report this line; nothing changed");
     let rows = vec![
         (
             "op log lock",
@@ -227,7 +227,7 @@ fn a_held_lock_of_the_op_log_or_of_folders_is_busy_naming_the_holder_after_the_l
     ];
     for (name, error, line) in rows {
         assert_eq!(
-            move_refusal_report(&error, before(), Some("the snapshot ref moved as the work was saved first")),
+            move_refusal_report(&error, before(), Some("the snapshot ref moved as the work was saved first"), Holder::Request),
             Report {
                 verb: "join".to_string(),
                 exit: ExitCode::Busy,

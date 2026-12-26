@@ -1,38 +1,39 @@
-// codechi:test zit
-//! missing_branch_report: a missing zone branch is the zone coordinator's, a missing request branch this request's;
-//! both exit 3 "refused", naming the branch and the verb to run again.
-
+// codechi:test zut
 use super::missing_branch_report;
-use verbs::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Holder, Report};
 
 #[test]
-fn a_missing_zone_branch_is_the_zone_coordinators() {
-    assert_eq!(
-        missing_branch_report("status", "refs/heads/zone/core", true),
-        Report {
-            verb: "status".to_string(),
-            exit: ExitCode::Refused,
-            outcome: "refused".to_string(),
-            lines: vec!["the branch refs/heads/zone/core does not exist".to_string()],
-            owner: Some("the zone's coordinator".to_string()),
-            next: "have the zone made, then ccwuji status".to_string(),
-            fields: Vec::new(),
-        }
-    );
-}
-
-#[test]
-fn a_missing_request_branch_is_this_requests() {
-    assert_eq!(
-        missing_branch_report("need", "refs/heads/req/core/fix-1", false),
-        Report {
-            verb: "need".to_string(),
-            exit: ExitCode::Refused,
-            outcome: "refused".to_string(),
-            lines: vec!["the branch refs/heads/req/core/fix-1 does not exist".to_string()],
-            owner: Some("this request".to_string()),
-            next: "make the request folder again, then ccwuji need".to_string(),
-            fields: Vec::new(),
-        }
-    );
+fn missing_branch_reports_name_the_owner_and_next_step() {
+    let rows = [
+        (
+            "status", "refs/heads/zone/core", true, Holder::Request,
+            "the branch refs/heads/zone/core does not exist",
+            "the zone's coordinator", "have the zone made, then ccwuji status",
+        ),
+        (
+            "need", "refs/heads/req/core/fix-1", false, Holder::Request,
+            "the branch refs/heads/req/core/fix-1 does not exist",
+            "this request", "make the request folder again, then ccwuji need",
+        ),
+        (
+            "save-push", "refs/heads/topic", false, Holder::Checkout,
+            "the branch refs/heads/topic does not exist",
+            "this checkout", "make the checkout again with ccwuji folder new, then ccwuji save-push",
+        ),
+    ];
+    for (verb, refname, zone, holder, line, owner, next) in rows {
+        assert_eq!(
+            missing_branch_report(verb, refname, zone, holder),
+            Report {
+                verb: verb.to_string(),
+                exit: ExitCode::Refused,
+                outcome: "refused".to_string(),
+                lines: vec![line.to_string()],
+                owner: Some(owner.to_string()),
+                next: next.to_string(),
+                fields: Vec::new(),
+            },
+            "{holder:?} {refname}"
+        );
+    }
 }

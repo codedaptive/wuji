@@ -52,6 +52,27 @@ fn ordinary_refs(cwd: &Path, home: &Path) -> Vec<String> {
 }
 
 #[test]
+fn land_in_a_checkout_without_config_refuses_without_moving_refs() {
+    let scratch = Scratch::new().unwrap();
+    let root = scratch.path();
+    let work = root.join("work");
+    let child = root.join("c");
+    git(root, root, &["init", "-q", "-b", "main", "work"]);
+    git(&work, root, &["config", "user.name", "Test"]);
+    git(&work, root, &["config", "user.email", "test@example.invalid"]);
+    fs::create_dir(work.join("a")).unwrap();
+    fs::write(work.join("a/file.txt"), "base\n").unwrap();
+    git(&work, root, &["add", "-A"]);
+    git(&work, root, &["commit", "-qm", "base"]);
+    let base = git(&work, root, &["rev-parse", "HEAD"]);
+    git(&work, root, &["switch", "--detach"]);
+    ccwuji(&work, root, &["folder", "new", "../c", "--parent", "main", "--branch", "work-c", "--paths", "a"], 0, "made");
+    let before = ordinary_refs(&work, root);
+    ccwuji(&child, root, &["land", base.trim()], 2, "no-config");
+    assert_eq!(ordinary_refs(&work, root), before);
+}
+
+#[test]
 fn checkout_parent_with_unsaved_changes_refuses_then_follows_join() {
     let scratch = Scratch::new().unwrap();
     let root = scratch.path();
@@ -92,4 +113,38 @@ fn checkout_parent_with_unsaved_changes_refuses_then_follows_join() {
     assert_eq!(parent_tip, child_tip);
     assert_eq!(git(&parent, root, &["rev-parse", "HEAD"]), parent_tip);
     assert!(git(&parent, root, &["status", "--porcelain"]).is_empty());
+}
+
+#[test]
+fn checkout_whose_saved_commits_revert_to_the_base_is_nothing_to_join_and_moves_no_parent() {
+    let scratch = Scratch::new().unwrap();
+    let root = scratch.path();
+    let work = root.join("work");
+    let parent = root.join("p");
+    let child = root.join("c");
+    git(root, root, &["init", "-q", "-b", "main", "work"]);
+    git(&work, root, &["config", "user.name", "Test"]);
+    git(&work, root, &["config", "user.email", "test@example.invalid"]);
+    fs::create_dir(work.join("a")).unwrap();
+    fs::create_dir(work.join("b")).unwrap();
+    fs::write(work.join("a/child.txt"), "base child\n").unwrap();
+    fs::write(work.join("a/parent.txt"), "base parent\n").unwrap();
+    fs::write(work.join("b/other.txt"), "base other\n").unwrap();
+    git(&work, root, &["add", "-A"]);
+    git(&work, root, &["commit", "-qm", "base"]);
+    ccwuji(&work, root, &["init", "--origin", "main", "--integration", "main", "--remote", "origin", "--require-none"], 0, "written");
+    git(&work, root, &["switch", "--detach"]);
+    ccwuji(&work, root, &["folder", "new", "../p", "--parent", "main", "--branch", "work-p", "--paths", "a"], 0, "made");
+    ccwuji(&work, root, &["folder", "new", "../c", "--parent", "work-p", "--branch", "work-c", "--paths", "a"], 0, "made");
+    fs::write(child.join("a/child.txt"), "child change\n").unwrap();
+    ccwuji(&child, root, &["save", "child change"], 0, "saved");
+    fs::write(child.join("a/child.txt"), "base child\n").unwrap();
+    ccwuji(&child, root, &["save", "child back"], 0, "saved");
+    fs::write(parent.join("a/parent.txt"), "parent change\n").unwrap();
+
+    let before = ordinary_refs(&work, root);
+    let parent_before = git(&work, root, &["rev-parse", "refs/heads/work-p"]);
+    ccwuji(&child, root, &["join"], 3, "nothing-to-join");
+    assert_eq!(git(&work, root, &["rev-parse", "refs/heads/work-p"]), parent_before);
+    assert_eq!(ordinary_refs(&work, root), before);
 }

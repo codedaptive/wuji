@@ -1,6 +1,6 @@
 // codechi:test rit
-use crate::{guard_fixture::Guard, json::check};
-use wuji_api::GitRefs;
+use crate::{guard_fixture::Guard, json::check, support::write_fixture_rule};
+use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{Oid, Op, RefMove, WUJI_OP_ENV};
 
 const MAIN: &str = "refs/heads/main";
@@ -22,15 +22,21 @@ fn open_intent(g: &Guard, op_id: &str, new: &Oid) {
 
 #[test]
 fn guard_allows_an_origin_move_under_an_open_intent_whatever_config_or_evidence() {
-    let g = Guard::new();
-    std::fs::write(g.f.common.join("wuji/config.json"), b"not json").unwrap();
-    open_intent(&g, "guard-zit-forward", &g.new);
-    let output = g.command(&["update-ref", MAIN, g.new.as_str(), g.f.base.as_str()])
-        .env(WUJI_OP_ENV, "guard-zit-forward").output().unwrap();
-    assert_eq!(output.status.code(), Some(0), "{output:?}");
-    assert!(output.stdout.is_empty(), "{output:?}");
-    assert!(output.stderr.is_empty(), "{output:?}");
-    assert_eq!(g.f.git.read_ref(MAIN).unwrap(), Some(g.new.clone()));
+    for case in ["undecodable config", "require-publish rule without evidence"] {
+        let g = Guard::new();
+        if case == "undecodable config" {
+            std::fs::write(g.f.common.join("wuji/config.json"), b"not json").unwrap();
+        } else {
+            write_fixture_rule(g.f.git.repo(), &g.f.init_args, &["--require-publish", "approval"]).unwrap();
+        }
+        open_intent(&g, "guard-zit-forward", &g.new);
+        let output = g.command(&["update-ref", MAIN, g.new.as_str(), g.f.base.as_str()])
+            .env(WUJI_OP_ENV, "guard-zit-forward").output().unwrap();
+        assert_eq!(output.status.code(), Some(0), "{case}: {output:?}");
+        assert!(output.stdout.is_empty(), "{case}: {output:?}");
+        assert!(output.stderr.is_empty(), "{case}: {output:?}");
+        assert_eq!(g.f.git.read_ref(MAIN).unwrap(), Some(g.new.clone()), "{case}");
+    }
 }
 
 #[test]

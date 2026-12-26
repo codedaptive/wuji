@@ -9,7 +9,7 @@ use verbs::report::{ExitCode, OutValue, Report};
 
 const HOOKS: [&str; 2] = ["reference-transaction", "pre-push"];
 
-pub fn guard_state_report(state: &GuardState, refs: &LandRefs, common: &Path) -> Report {
+pub fn guard_state_report(state: &GuardState, refs: Option<&LandRefs>, common: &Path) -> Report {
     let mut report = case_report(state, refs, common);
     if !state.protected.is_empty() {
         report.lines.push(format!("protected branches: {}", state.protected.join(", ")));
@@ -25,7 +25,7 @@ pub fn guard_state_report(state: &GuardState, refs: &LandRefs, common: &Path) ->
     report
 }
 
-fn case_report(state: &GuardState, refs: &LandRefs, common: &Path) -> Report {
+fn case_report(state: &GuardState, refs: Option<&LandRefs>, common: &Path) -> Report {
     let found = [state.reference_transaction, state.pre_push];
     let foreign: Vec<PathBuf> = HOOKS
         .iter()
@@ -39,7 +39,7 @@ fn case_report(state: &GuardState, refs: &LandRefs, common: &Path) -> Report {
     if let Some(shared) = &state.shared {
         return shared_status_report(state, shared, common);
     }
-    if guard_in_place(state, refs) {
+    if in_place(state, refs) {
         return guard_installed_report(false, state);
     }
     let hooks_dir = state.hooks_dir.display();
@@ -47,16 +47,16 @@ fn case_report(state: &GuardState, refs: &LandRefs, common: &Path) -> Report {
     for (name, _) in HOOKS.iter().zip(found).filter(|(_, hook)| *hook == HookState::Missing) {
         lines.push(format!("the {name} hook is missing from {hooks_dir}"));
     }
-    match &state.refs {
-        None => lines.push("there is no guard.json, so the guard has no branches to check".to_string()),
-        Some(written) if written != refs => lines.push(format!(
+    match (&state.refs, refs) {
+        (None, _) => lines.push("there is no guard.json, so the guard has no branches to check".to_string()),
+        (Some(written), Some(refs)) if written != refs => lines.push(format!(
             "guard.json guards {} and pushes to {}, but the Wuji config names {} and pushes to {}",
             branches(written),
             written.remote,
             branches(refs),
             refs.remote
         )),
-        Some(_) => {}
+        _ => {}
     }
     Report {
         verb: "guard".to_string(),
@@ -67,6 +67,10 @@ fn case_report(state: &GuardState, refs: &LandRefs, common: &Path) -> Report {
         next: "ccwuji guard install --actor <name>".to_string(),
         fields: guard_fields(state),
     }
+}
+
+fn in_place(state: &GuardState, refs: Option<&LandRefs>) -> bool {
+    refs.or(state.refs.as_ref()).is_some_and(|refs| guard_in_place(state, refs))
 }
 
 fn branches(refs: &LandRefs) -> String {

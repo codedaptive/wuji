@@ -1,14 +1,14 @@
 use wuji_types::{OpResult, OplogError, SnapshotError, WUJI_CHANGE_ID_KEY};
 
 use verbs::lock::lock_report;
-use verbs::report::{commit_signing_report, failure_report, repeat_head_refusal, ExitCode, Report};
+use verbs::report::{commit_signing_report, failure_report, repeat_head_refusal, ExitCode, Holder, Report};
 
 const VERB: &str = "snapshot";
 
-pub fn snapshot_error_report(error: &SnapshotError) -> Report {
+pub fn snapshot_error_report(error: &SnapshotError, holder: Holder) -> Report {
     match error {
         SnapshotError::UnbornHead { .. } | SnapshotError::DetachedHead { .. } => {
-            repeat_head_refusal(VERB, vec![error.to_string(), "nothing was snapshotted".to_string()])
+            repeat_head_refusal(VERB, vec![error.to_string(), "nothing was snapshotted".to_string()], holder)
         }
         SnapshotError::PathNotUtf8 { path } => refused(
             vec![format!(

@@ -9,11 +9,12 @@ pub fn uninit_removed_report(removal: &UninitRemoval) -> Report {
              whether it was set before: git config --unset extensions.worktreeConfig removes it".into(),
         );
     }
-    lines.push(format!(
-        "the remote {remote} keeps what Wuji pushed: list it with git ls-remote {remote} 'refs/wuji/*' \
-         'refs/wuji-backup/*' and delete each with git push {remote} --delete <ref>",
-        remote = removal.remote
-    ));
+    if let Some(remote) = &removal.remote {
+        lines.push(format!(
+            "the remote {remote} keeps what Wuji pushed: list it with git ls-remote {remote} 'refs/wuji/*' \
+             'refs/wuji-backup/*' and delete each with git push {remote} --delete <ref>"
+        ));
+    }
     lines.push(
         "the machine keeps what is not this repository's: the folder ccvcslib-git-slots-<user id> in the \
          system's temporary folder, and ~/.local/state/ccwuji".into(),

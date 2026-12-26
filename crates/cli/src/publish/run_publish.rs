@@ -43,12 +43,15 @@ fn locked_publish(context: &ShellContext, config: &Config, cwd: &Path) -> Report
         Ok(common) => common,
         Err(_) => return failure_report(VERB, "git could not name the repository's common dir"),
     };
-    let refs = guard_refs_for(config);
+    let refs = match guard_refs_for(config, VERB) {
+        Ok(refs) => refs,
+        Err(report) => return report,
+    };
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     let repeat = if words.push { REPEAT } else { REPEAT_NO_PUSH };
     with_op_log(&git, &common, |log| {
         note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {
-            let integration = &config.integration_branch;
+            let integration = &refs.integration_branch;
             let finished =
                 finish_stopped_move(&git, log, config, &common, VERB, integration, &context.actor, repeat, context.folders_wait)?;
             publish_batch(&git, log, &refs, &context.actor, words, repeat, config, context.folders_wait)

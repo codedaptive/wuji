@@ -41,6 +41,9 @@ mod set_identity;
 pub use set_identity::set_identity;
 mod stdin;
 pub use stdin::stdin;
+mod release_held_lock;
+#[allow(unused_imports)]
+pub use release_held_lock::release_held_lock;
 mod with_land_log;
 #[allow(unused_imports)]
 pub use with_land_log::with_land_log;

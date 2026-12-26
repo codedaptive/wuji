@@ -44,7 +44,10 @@ pub fn flow_requests(world: &World, checks: &mut Checks, state: &mut FlowState) 
     let zone = git_out(world, &world.work, &["rev-parse", "-q", "--verify", "zone/a"]);
     let tip = git_out(world, &world.work, &["rev-parse", "-q", "--verify", "req/a/r1"]);
     let joined = join.is(0, "joined");
-    let ok = joined && join.next == "wait for the zone's tests" && zone == tip && join.text("to") == tip;
+    let ok = joined
+        && join.next == "nothing to do: the request is on the zone"
+        && zone == tip
+        && join.text("to") == tip;
     let saw = format!("{}; next: {}; zone/a {zone}, req/a/r1 {tip}, to {}", join.saw, join.next, join.text("to"));
     checks.check("3. ccwuji join in r1", ok, &saw);
     if !joined {

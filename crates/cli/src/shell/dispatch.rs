@@ -22,6 +22,7 @@ use crate::overlap::run_overlap;
 use crate::promote::run_promote;
 use crate::publish::run_publish;
 use crate::publish_hotfix::run_publish_hotfix;
+use crate::push::run_push;
 use verbs::report::{failure_report, Report};
 use crate::rereview::run_rereview;
 use crate::resolve::run_resolve;
@@ -61,6 +62,7 @@ pub(crate) fn dispatch(context: &ShellContext, cwd: &Path) -> Report {
         "promote" => run_promote(context, cwd),
         "publish" => run_publish(context, cwd),
         "publish-hotfix" => run_publish_hotfix(context, cwd),
+        "push" => run_push(context, cwd),
         "rereview" => run_rereview(context, cwd),
         "resolve" => run_resolve(context),
         "restore" => run_restore(context, cwd),

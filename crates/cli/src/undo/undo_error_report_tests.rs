@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use wuji_types::{GitError, LockError, LockRecord, Oid, OplogError, RefMove};
 
 use super::undo_error_report;
-use verbs::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, Holder, OutValue, Report};
 
 const REQ: &str = "refs/heads/req/a/r1";
 const KEPT: &str = "nothing was undone; the snapshot taken first is kept";
@@ -168,7 +168,7 @@ fn every_arm() -> Vec<OplogError> {
 #[test]
 fn a_ref_moved_since_by_a_logged_op_is_refused_naming_that_op_and_its_actor() {
     assert_eq!(
-        undo_error_report(&moved_since(Some(("op-9", "a/other")))),
+        undo_error_report(&moved_since(Some(("op-9", "a/other"))), Holder::Request),
         refused(
             &["op op-7 cannot be undone: refs/heads/req/a/r1 moved since, by op op-9 of a/other", KEPT],
             Some("a/other"),
@@ -179,20 +179,22 @@ fn a_ref_moved_since_by_a_logged_op_is_refused_naming_that_op_and_its_actor() {
 
 #[test]
 fn a_ref_moved_since_outside_wuji_is_refused_saying_so() {
-    assert_eq!(
-        undo_error_report(&moved_since(None)),
-        refused(
-            &["op op-7 cannot be undone: refs/heads/req/a/r1 moved since, outside Wuji", KEPT],
-            None,
-            "ask the zone's coordinator about refs/heads/req/a/r1",
-        )
-    );
+    for (holder, next) in [
+        (Holder::Request, "ask the zone's coordinator about refs/heads/req/a/r1"),
+        (Holder::Checkout, "ask whoever made this checkout about refs/heads/req/a/r1"),
+    ] {
+        assert_eq!(
+            undo_error_report(&moved_since(None), holder),
+            refused(&["op op-7 cannot be undone: refs/heads/req/a/r1 moved since, outside Wuji", KEPT], None, next),
+            "{holder:?}"
+        );
+    }
 }
 
 #[test]
 fn a_protected_ref_is_refused_to_its_protector() {
     assert_eq!(
-        undo_error_report(&protected()),
+        undo_error_report(&protected(), Holder::Request),
         refused(
             &["refs/heads/req/a/r1 is protected by agent-b, and the undo is not a fast-forward of it", KEPT],
             Some("agent-b"),
@@ -204,35 +206,36 @@ fn a_protected_ref_is_refused_to_its_protector() {
 #[test]
 fn a_malformed_line_is_a_failure_naming_the_line() {
     assert_eq!(
-        undo_error_report(&malformed_at_line()),
+        undo_error_report(&malformed_at_line(), Holder::Request),
         failed("line 3 of the op log is not a record Wuji wrote")
     );
 }
 
 #[test]
 fn malformed_data_is_a_failure() {
-    assert_eq!(undo_error_report(&malformed_data()), failed("the op log holds data Wuji did not write"));
+    assert_eq!(
+        undo_error_report(&malformed_data(), Holder::Request),
+        failed("the op log holds data Wuji did not write")
+    );
 }
 
 #[test]
 fn an_io_error_is_a_failure_naming_the_path() {
     assert_eq!(
-        undo_error_report(&io_error()),
+        undo_error_report(&io_error(), Holder::Request),
         failed("the op log at /r/.git/wuji/oplog.jsonl could not be read or written")
     );
 }
 
 #[test]
 fn a_git_error_is_a_failure() {
-    assert_eq!(undo_error_report(&git_error()), failed("git failed while undoing"));
+    assert_eq!(undo_error_report(&git_error(), Holder::Request), failed("git failed while undoing"));
 }
 
-/// A repeat meets the same half-moved refs, so the next names the op and its first ref in words; an agent
-/// runs only the agent verbs, so no harness command is named.
 #[test]
 fn an_open_half_moved_op_is_refused_naming_it_and_its_first_ref_for_the_coordinator() {
     assert_eq!(
-        undo_error_report(&mixed()),
+        undo_error_report(&mixed(), Holder::Request),
         refused(
             &["op op-5 is open with its refs neither all moved nor all unmoved", KEPT],
             None,
@@ -244,7 +247,7 @@ fn an_open_half_moved_op_is_refused_naming_it_and_its_first_ref_for_the_coordina
 #[test]
 fn a_bad_move_is_a_failure_naming_the_ref() {
     assert_eq!(
-        undo_error_report(&bad_move()),
+        undo_error_report(&bad_move(), Holder::Request),
         failed("the undo would move refs/heads/bad..name, which is not a ref name git accepts")
     );
 }
@@ -252,20 +255,20 @@ fn a_bad_move_is_a_failure_naming_the_ref() {
 #[test]
 fn nothing_to_undo_from_oplog_is_a_failure_naming_the_refs() {
     assert_eq!(
-        undo_error_report(&nothing_to_undo()),
+        undo_error_report(&nothing_to_undo(), Holder::Request),
         failed("the op log holds no done op that moved refs/heads/req/a/r1, refs/wuji/snap/a/r1")
     );
 }
 
 #[test]
 fn an_unknown_op_is_a_failure_naming_it() {
-    assert_eq!(undo_error_report(&unknown_op()), failed("op op-3 is not in the op log"));
+    assert_eq!(undo_error_report(&unknown_op(), Holder::Request), failed("op op-3 is not in the op log"));
 }
 
 #[test]
 fn an_unknown_value_is_a_failure_naming_the_op_and_ref() {
     assert_eq!(
-        undo_error_report(&value_unknown()),
+        undo_error_report(&value_unknown(), Holder::Request),
         failed("the value of refs/heads/req/a/r1 as of op op-3 is unknown")
     );
 }
@@ -274,7 +277,7 @@ fn an_unknown_value_is_a_failure_naming_the_op_and_ref() {
 fn an_evidence_record_is_refused_since_it_is_never_moved() {
     let refname = "refs/wuji/evidence/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/approval";
     assert_eq!(
-        undo_error_report(&evidence_record()),
+        undo_error_report(&evidence_record(), Holder::Request),
         refused(
             &[&format!("{refname} is an evidence record, which is never moved"), KEPT],
             None,
@@ -285,19 +288,18 @@ fn an_evidence_record_is_refused_since_it_is_never_moved() {
 
 #[test]
 fn a_close_of_an_op_not_open_is_a_failure_naming_it() {
-    assert_eq!(undo_error_report(&not_open()), failed("op op-3 has no open intent in the op log"));
+    assert_eq!(undo_error_report(&not_open(), Holder::Request), failed("op op-3 has no open intent in the op log"));
 }
 
-/// oplog's Display of a StepRefused is the bare why, so the line must say whose refusal it is.
 #[test]
 fn a_step_refused_is_a_failure_saying_its_step_refused_and_why() {
-    assert_eq!(undo_error_report(&step_refused()), failed("refused by its step: step text 7741"));
+    assert_eq!(undo_error_report(&step_refused(), Holder::Request), failed("refused by its step: step text 7741"));
 }
 
 #[test]
 fn a_held_op_log_lock_is_busy_naming_its_holder_and_keeping_the_snapshot() {
     let error = held_lock();
-    let report = undo_error_report(&error);
+    let report = undo_error_report(&error, Holder::Request);
     assert_eq!(
         report,
         Report {
@@ -326,7 +328,7 @@ fn a_held_op_log_lock_is_busy_naming_its_holder_and_keeping_the_snapshot() {
 #[test]
 fn no_arm_prints_an_inner_errors_text_or_oplogs_display() {
     for error in every_arm().iter().chain([malformed_data(), moved_since(None)].iter()) {
-        let printed = format!("{:?}", undo_error_report(error));
+        let printed = format!("{:?}", undo_error_report(error, Holder::Request));
         for inner in [
             "3317",
             "4431",

@@ -2,7 +2,6 @@ mod already_undone;
 mod already_undone_report;
 mod ask_coordinator_next;
 mod checkout_joined_refusal;
-mod checkout_undo_words;
 mod choice_refusal;
 mod choose_undo;
 mod failed_undo_report;
@@ -33,8 +32,6 @@ mod already_undone_report_tests;
 mod ask_coordinator_next_tests;
 #[cfg(test)]
 mod checkout_joined_refusal_tests;
-#[cfg(test)]
-mod checkout_undo_words_tests;
 #[cfg(test)]
 mod choice_refusal_tests;
 #[cfg(test)]
@@ -69,7 +66,6 @@ mod with_restored_tests;
 pub(crate) use already_undone_report::already_undone_report;
 pub(crate) use ask_coordinator_next::ask_coordinator_next;
 pub(crate) use checkout_joined_refusal::checkout_joined_refusal;
-pub(crate) use checkout_undo_words::checkout_undo_words;
 pub(crate) use choice_refusal::choice_refusal;
 pub(crate) use choose_undo::choose_undo;
 pub(crate) use failed_undo_report::failed_undo_report;

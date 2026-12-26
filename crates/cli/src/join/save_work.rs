@@ -1,4 +1,4 @@
-use verbs::report::{hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, Report};
+use verbs::report::{hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, Holder, Report};
 use wuji_api::LogOps;
 use wuji_types::{SaveError, SaveOutcome, SaveRule, SnapshotTarget};
 
@@ -22,7 +22,9 @@ pub(crate) fn save_work<L: LogOps>(
             |(error, written)| {
                 let moved = moved_before(false, finish_written || written, &run.request_ref);
                 match (error, &run.target) {
-                    (SaveError::Snapshot(error), _) => snapshot_step_failure(VERB, &error, moved.as_deref()),
+                    (SaveError::Snapshot(error), target) => {
+                        snapshot_step_failure(VERB, &error, moved.as_deref(), Holder::of(target))
+                    }
                     (SaveError::HookRefused(refusal), _) => {
                         let report = hooked_commit_refusal_report(VERB, &refusal, JOIN_NOTHING_MOVED);
                         Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }

@@ -81,7 +81,7 @@ fn live_land_lock_prevents_all_five_verbs_and_identifies_its_real_holder() {
         assert_eq!(r.text("holder_key"), holder.key); assert_eq!(r.number("since"), holder.since);
         assert_eq!(s.observe(), before);
     }
-    oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap();
+    crate::support::release_held_lock(&lock).unwrap();
     s.run("would-merge", Some(s.squash.commit.as_str()), 0, "merges");
 }
 

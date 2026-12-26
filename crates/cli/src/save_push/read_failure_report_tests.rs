@@ -74,7 +74,7 @@ fn read_failure_report_keeps_the_save_and_names_the_read() {
     for Row { name, local, commit, lines, save_fields, saved_field, commit_field } in rows {
         let result = std::panic::catch_unwind(|| {
             let report = read_failure_report(
-                local.as_ref(), None, commit.as_ref(), "cloud", "refs/heads/req/cli/save-push", "index locked",
+                local.as_ref(), None, None, commit.as_ref(), "cloud", "refs/heads/req/cli/save-push", "index locked",
             );
             assert_eq!(report.verb, "save-push", "{name}");
             assert_eq!(report.exit, ExitCode::Failure, "{name}");

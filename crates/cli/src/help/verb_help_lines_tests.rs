@@ -62,7 +62,7 @@ fn folder_is_its_forms_its_line_then_its_note() {
              branch, base and folder to a commit on the configured origin branch. Requires a clean zone folder and \
              no open request or attempt folders",
             "refresh <zone folder path>: sets the zone folder's paths to the zone's paths and root files in the \
-             config and brings the folder to the zone branch's tip, so a zone's tests can run between publishes",
+             config and brings the folder to the zone branch's tip",
             "request --with <zone>|<zone>/<request>|<zone>@<commit> merges partners in order. Use a zone tip, \
              a request branch tip (falls back to the zone if the branch is gone), or a commit reachable from the \
              zone or one of its request branches. Receipt conflicts keep the requesting zone's version. \

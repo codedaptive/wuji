@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use wuji_types::{GitError, JoinRunError};
 
 use super::restore_check_report;
-use verbs::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Holder, Report};
 
 const STATE: &str = "/w/.git/wuji-join.json";
 
@@ -30,7 +30,7 @@ fn report(exit: ExitCode, outcome: &str, lines: &[&str], next: &str) -> Report {
 #[test]
 fn an_op_that_records_no_paused_join_is_refused_with_a_fresh_join_next() {
     assert_eq!(
-        restore_check_report(&JoinRunError::NotAResolveOp { op_id: "op-9".to_string() }),
+        restore_check_report(&JoinRunError::NotAResolveOp { op_id: "op-9".to_string() }, Holder::Request),
         report(
             ExitCode::Refused,
             "refused",
@@ -44,7 +44,7 @@ fn an_op_that_records_no_paused_join_is_refused_with_a_fresh_join_next() {
 fn a_recorded_state_that_cannot_be_read_back_is_refused_with_ask_the_coordinator_next() {
     let error = JoinRunError::RecordedStateCorrupt { op_id: "op-9".to_string(), reason: "no files key".to_string() };
     assert_eq!(
-        restore_check_report(&error),
+        restore_check_report(&error, Holder::Request),
         report(
             ExitCode::Refused,
             "refused",
@@ -58,7 +58,7 @@ fn a_recorded_state_that_cannot_be_read_back_is_refused_with_ask_the_coordinator
 fn another_paused_join_is_refused_with_status_next() {
     let error = JoinRunError::StatePresent { state: PathBuf::from(STATE) };
     assert_eq!(
-        restore_check_report(&error),
+        restore_check_report(&error, Holder::Request),
         report(
             ExitCode::Refused,
             "refused",
@@ -72,7 +72,7 @@ fn another_paused_join_is_refused_with_status_next() {
 fn a_state_file_wuji_did_not_write_is_refused_and_mended_by_hand() {
     let error = JoinRunError::StateCorrupt { path: PathBuf::from(STATE), reason: "commit is not an oid".to_string() };
     assert_eq!(
-        restore_check_report(&error),
+        restore_check_report(&error, Holder::Request),
         report(
             ExitCode::Refused,
             "refused",
@@ -90,7 +90,7 @@ fn a_state_file_wuji_did_not_write_is_refused_and_mended_by_hand() {
 fn an_unreadable_state_file_is_a_failure_to_repeat() {
     let error = JoinRunError::StateRead { path: PathBuf::from(STATE), source: io::Error::other("boom") };
     assert_eq!(
-        restore_check_report(&error),
+        restore_check_report(&error, Holder::Request),
         report(
             ExitCode::Failure,
             "failed",
@@ -108,7 +108,7 @@ fn errors_the_check_never_gives_are_failures_to_repeat() {
         JoinRunError::NothingToResolve { state: PathBuf::from(STATE) },
     ] {
         assert_eq!(
-            restore_check_report(&error),
+            restore_check_report(&error, Holder::Request),
             report(ExitCode::Failure, "failed", &[never, "nothing was changed"], "repeat the same command")
         );
     }
@@ -118,7 +118,7 @@ fn errors_the_check_never_gives_are_failures_to_repeat() {
 fn a_write_error_the_check_never_gives_is_a_failure_with_its_own_why() {
     let error = JoinRunError::StateWrite { path: PathBuf::from(STATE), source: io::Error::other("full") };
     assert_eq!(
-        restore_check_report(&error),
+        restore_check_report(&error, Holder::Request),
         report(
             ExitCode::Failure,
             "failed",
@@ -132,7 +132,7 @@ fn a_write_error_the_check_never_gives_is_a_failure_with_its_own_why() {
 fn a_git_failure_is_a_failure_to_repeat() {
     let error = JoinRunError::Git(GitError { args: Vec::new(), code: None, stderr: "not a repository".to_string() });
     assert_eq!(
-        restore_check_report(&error),
+        restore_check_report(&error, Holder::Request),
         report(
             ExitCode::Failure,
             "failed",

@@ -1,40 +1,39 @@
 // codechi:test rit
-//! guard_refs_for: each of the config's three names lands in its own LandRefs field.
-
-use std::collections::BTreeMap;
-
 use wuji_types::LandRefs;
 
 use super::guard_refs_for;
-use verbs::config::Config;
+use verbs::config::{default_config, Config};
 
 #[test]
-fn the_configs_branches_and_remote_each_in_their_field() {
-    let config = Config {
+fn guard_refs_for_gives_the_three_names_or_refuses_naming_the_absent_key() {
+    let all_set = Config {
+        origin_branch: Some("release".to_string()),
+        integration_branch: Some("develop".to_string()),
+        remote: Some("upstream".to_string()),
+        ..default_config()
+    };
+    let refs = LandRefs {
         origin_branch: "release".to_string(),
         integration_branch: "develop".to_string(),
         remote: "upstream".to_string(),
-        zones: BTreeMap::new(),
-        root_files: Vec::new(),
-        build_dirs: Vec::new(),
-        cap_bytes: 1,
-        floor_bytes: 0,
-        formatter: None,
-        evidence: None,
-        hotfix: None,
-        save_refuse: None,
-        receipts: None,
-        moot: None,
-        join_wait_seconds: None,
-        checkpoint_remote: None,
-        merge: Default::default(),
     };
-    assert_eq!(
-        guard_refs_for(&config),
-        LandRefs {
-            origin_branch: "release".to_string(),
-            integration_branch: "develop".to_string(),
-            remote: "upstream".to_string(),
-        }
-    );
+    let refused = |line: &str| Err(("bad-config".to_string(), line.to_string()));
+    let rows = [
+        ("all set", all_set.clone(), Ok(refs)),
+        (
+            "no origin_branch",
+            Config { origin_branch: None, ..all_set.clone() },
+            refused("origin_branch is not set in the Wuji config"),
+        ),
+        (
+            "no integration_branch",
+            Config { integration_branch: None, ..all_set.clone() },
+            refused("integration_branch is not set in the Wuji config"),
+        ),
+        ("no remote", Config { remote: None, ..all_set }, refused("remote is not set in the Wuji config")),
+    ];
+    for (name, config, expected) in rows {
+        let found = guard_refs_for(&config, "land").map_err(|report| (report.outcome, report.lines[0].clone()));
+        assert_eq!(found, expected, "{name}");
+    }
 }

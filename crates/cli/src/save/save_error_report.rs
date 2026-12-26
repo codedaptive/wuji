@@ -1,28 +1,32 @@
 use wuji_types::{OpRecord, OpResult, OplogError, SnapshotError, WUJI_CHANGE_ID_KEY};
 
 use verbs::lock::lock_report;
-use verbs::report::{failure_report, head_refusal, ExitCode, Report};
+use verbs::report::{failure_report, head_refusal, repeat_head_refusal, ExitCode, Holder, Report};
 
-/// The step after a refused sentence.
 const NEXT_SENTENCE: &str = "ccwuji save \"<one line saying what changed>\"";
-/// The step after a HEAD save cannot use: save's own next for head_refusal, naming ccwuji save rather than a repeat.
-const NEXT_HEAD: &str = "check out the request's branch in this folder, then ccwuji save again";
 
-pub fn save_error_report(error: &SnapshotError) -> Report {
+pub fn save_error_report(error: &SnapshotError, holder: Holder) -> Report {
     match error {
         SnapshotError::BadSentence { reason } => {
             refused(vec![reason.clone(), "nothing ran".to_string()], None, NEXT_SENTENCE)
         }
         SnapshotError::UnbornHead { .. } | SnapshotError::DetachedHead { .. } => {
-            head_refusal("save", vec![error.to_string(), "no save commit was written".to_string()], NEXT_HEAD)
+            let lines = vec![error.to_string(), "no save commit was written".to_string()];
+            match holder {
+                Holder::Request => {
+                    let next = format!("check out {} in this folder, then ccwuji save again", holder.branch());
+                    head_refusal("save", lines, &next)
+                }
+                Holder::Checkout => repeat_head_refusal("save", lines, holder),
+            }
         }
         SnapshotError::ChangeIdMissing { head } => refused(
             vec![
-                format!("HEAD {head} is this request's but carries no {WUJI_CHANGE_ID_KEY}"),
+                format!("HEAD {head} is {}'s but carries no {WUJI_CHANGE_ID_KEY}", holder.owner()),
                 "no save commit was written; the snapshot ref may have moved".to_string(),
             ],
             Some(format!("the commit {head}")),
-            "ask the zone's coordinator to mend HEAD's trailers",
+            &format!("ask {} to mend HEAD's trailers", holder.overseer()),
         ),
         SnapshotError::PathNotUtf8 { path } => refused(
             vec![format!(

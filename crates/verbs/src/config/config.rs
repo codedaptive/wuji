@@ -6,9 +6,9 @@ use super::{FormatterConfig, ZoneConfig};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
-    pub origin_branch: String,
-    pub integration_branch: String,
-    pub remote: String,
+    pub origin_branch: Option<String>,
+    pub integration_branch: Option<String>,
+    pub remote: Option<String>,
     pub zones: BTreeMap<String, ZoneConfig>,
     pub root_files: Vec<String>,
     pub build_dirs: Vec<String>,

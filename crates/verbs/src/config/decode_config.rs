@@ -1,7 +1,8 @@
 use wuji_types::{parse_json, JsonError, JsonValue};
 
 use super::{
-    decode_evidence, decode_formatter, decode_zones, take_members, take_name, take_number, take_strings, Config, ConfigError,
+    decode_evidence, decode_formatter, decode_zones, take_members, take_name, take_name_optional, take_number,
+    take_strings, Config, ConfigError,
 };
 
 const KEYS: [&str; 16] = [
@@ -36,9 +37,9 @@ fn config(text: &str) -> Result<Config, String> {
         receipts, moot, merge, wait, checkpoint_remote] = take_members(value, KEYS, "the config")?;
     let (evidence, hotfix) = decode_evidence(evidence)?;
     Ok(Config {
-        origin_branch: take_name(origin, "origin_branch")?,
-        integration_branch: take_name(integration, "integration_branch")?,
-        remote: take_name(remote, "remote")?,
+        origin_branch: take_name_optional(origin, "origin_branch")?,
+        integration_branch: take_name_optional(integration, "integration_branch")?,
+        remote: take_name_optional(remote, "remote")?,
         zones: decode_zones(zones)?,
         root_files: take_strings(root_files, "root_files")?,
         build_dirs: take_strings(build_dirs, "build_dirs")?,

@@ -34,7 +34,7 @@ pub fn run_folder_zone(
     };
     let start = match start {
         Some(rev) => super::resolve_start::resolve_start(&git, rev).map(Some),
-        None => origin_start(&git, zone, &config.origin_branch),
+        None => origin_start(&git, zone, config),
     };
     let start = match start {
         Ok(commit) => commit,
@@ -55,11 +55,11 @@ pub fn run_folder_zone(
     .unwrap_or_else(|report| report)
 }
 
-fn origin_start(git: &Git, zone: &str, origin_branch: &str) -> Result<Option<Oid>, Report> {
+fn origin_start(git: &Git, zone: &str, config: &Config) -> Result<Option<Oid>, Report> {
     let failure = |error: wuji_types::GitError| failure_report(VERB, &error.to_string());
     let Ok(branch) = zone_branch(zone) else { return Ok(None) };
     if git.read_ref(&format!("refs/heads/{branch}")).map_err(failure)?.is_some() {
         return Ok(None);
     }
-    origin_tip(origin_branch, |rev| git.rev_parse(rev)).map_err(failure)
+    origin_tip(config.require_origin_branch(VERB)?, |rev| git.rev_parse(rev)).map_err(failure)
 }

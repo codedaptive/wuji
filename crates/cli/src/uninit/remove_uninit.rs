@@ -20,7 +20,7 @@ pub fn remove_uninit(
     git: &Git,
     common: &Path,
     actor: &str,
-    remote: &str,
+    remote: Option<&str>,
     folders_wait: Duration,
     held: &[LockName],
 ) -> Result<UninitRemoval, Report> {
@@ -82,7 +82,7 @@ pub fn remove_uninit(
             refs,
             set_aside_left,
             worktree_config,
-            remote: remote.into(),
+            remote: remote.map(str::to_string),
         };
         log.clear_dead_locks(held)
             .map_err(|error| uninit_locks_held_report(&removal, &error))?;

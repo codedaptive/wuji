@@ -14,9 +14,9 @@ use verbs::config::Config;
 fn the_setup_carries_the_config_floor_the_actor_and_an_unmeasured_sweep() {
     let git = Git::new("/w/repo");
     let config = Config {
-        origin_branch: "main".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
+        origin_branch: Some("main".to_string()),
+        integration_branch: Some("integration".to_string()),
+        remote: Some("origin".to_string()),
         zones: BTreeMap::new(),
         root_files: Vec::new(),
         build_dirs: Vec::new(),

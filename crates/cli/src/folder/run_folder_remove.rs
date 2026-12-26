@@ -5,10 +5,10 @@ use gitio::Git;
 use verbs::config::{snapshot_settings_for, with_receipts, Config};
 use verbs::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
 use verbs::opkey::op_key;
-use verbs::report::{failure_report, ExitCode, Report, OWN_NOT_A_FOLDER_NEXT};
+use verbs::report::{failure_report, ExitCode, Holder, Report, OWN_NOT_A_FOLDER_NEXT};
 use wuji_api::GitRepo;
 use wuji_system::System;
-use wuji_types::{FolderError, LockName, Presence};
+use wuji_types::{FolderError, ListedRecord, LockName, Presence};
 
 use super::{
     folder_error_owner, folder_error_report, folder_removed_report, gone_unsaved_report, listed_snapshot_target,
@@ -53,6 +53,13 @@ pub fn run_folder_remove(
         if drop {
             return run_folder_remove_drop(context, config, &git, log, entry, &record, presence);
         }
+        let origin = match &record {
+            ListedRecord::Checkout(checkout) => checkout.parent.clone(),
+            ListedRecord::Folder(_) => match config.require_origin_branch(VERB) {
+                Ok(branch) => format!("refs/heads/{branch}"),
+                Err(refusal) => return refusal,
+            },
+        };
         let present = presence == Presence::Present;
         let folder = entry.path;
         let settings = snapshot_settings_for(config);
@@ -85,7 +92,7 @@ pub fn run_folder_remove(
                             &refused,
                             Some(settings.cap_bytes),
                             receipts.0,
-                            &format!("refs/heads/{}", config.origin_branch),
+                            &origin,
                             actor,
                             folder_wait(wait),
                         )
@@ -103,9 +110,6 @@ pub fn run_folder_remove(
     })
 }
 
-/// Exit 3 "not-a-folder": nothing at `path` is a folder Wuji made, for `reason`; nothing was removed. The owner is
-/// folder_error_owner's for a NotAFolder of its own folder: this request. The next is OWN_NOT_A_FOLDER_NEXT, as
-/// folder_refusal gives for that refusal: never a folder remove, since remove met it.
 fn not_a_folder(path: &Path, reason: &str) -> Report {
     Report {
         verb: VERB.to_string(),
@@ -115,6 +119,7 @@ fn not_a_folder(path: &Path, reason: &str) -> Report {
         owner: folder_error_owner(
             &FolderError::NotAFolder { path: path.to_path_buf(), reason: reason.to_string() },
             true,
+            Holder::Request,
         ),
         next: OWN_NOT_A_FOLDER_NEXT.to_string(),
         fields: Vec::new(),

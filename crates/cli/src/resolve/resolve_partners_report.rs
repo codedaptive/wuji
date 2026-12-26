@@ -10,7 +10,7 @@ pub(crate) fn resolve_partners_report(report: Report, resolved: &ResolvedBase) -
     if !resolved.left_partners.is_empty() {
         return left_set_report(report, &resolved.left_partners);
     }
-    if resolved.base.partners.is_empty() {
+    if ::join::kept_partner_merge(resolved).is_none() {
         return report;
     }
     let recorded = recorded_base_of(&resolved.base);

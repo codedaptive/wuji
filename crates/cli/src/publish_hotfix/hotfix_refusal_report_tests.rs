@@ -61,7 +61,7 @@ fn hotfix_refusal_report_cases() {
                 &[&format!("{HOTFIX} lacks the evidence security, tests, so nothing was pushed or moved")],
                 &format!("whoever proves and reviews {HOTFIX}"),
                 &format!(
-                    "record each with ccwuji evidence add <name> {HOTFIX} --actor <name> once it is proven, then \
+                    "record each with ccwuji evidence add <name> {HOTFIX} --actor <name>, then \
                      ccwuji publish-hotfix {HOTFIX} --no-push --actor <name>"
                 ),
                 vec![text("commit", HOTFIX), missing(&["security", "tests"])],
@@ -76,8 +76,8 @@ fn hotfix_refusal_report_cases() {
                 &[&format!("{HOTFIX} lacks the evidence one of ccjin-proven, g7-passed, so nothing was pushed or moved")],
                 &format!("whoever proves and reviews {HOTFIX}"),
                 &format!(
-                    "record one of ccjin-proven, g7-passed with ccwuji evidence add <name> {HOTFIX} --actor <name> once \
-                     it is proven, then ccwuji publish-hotfix {HOTFIX} --actor <name>"
+                    "record one of ccjin-proven, g7-passed with ccwuji evidence add <name> {HOTFIX} --actor <name>, \
+                     then ccwuji publish-hotfix {HOTFIX} --actor <name>"
                 ),
                 vec![text("commit", HOTFIX), missing(&["ccjin-proven|g7-passed"])],
             ),
@@ -94,7 +94,7 @@ fn hotfix_refusal_report_cases() {
                 ],
                 &format!("whoever pushed {FOUND} to origin"),
                 &format!(
-                    "record them with ccwuji evidence add <name> {FOUND} --actor <name> once it is proven, or ask \
+                    "record them with ccwuji evidence add <name> {FOUND} --actor <name>, or ask \
                      whoever pushed it, then ccwuji publish-hotfix {HOTFIX} --actor <name> again"
                 ),
                 vec![text("found", FOUND), missing(&["proof"])],

@@ -7,6 +7,7 @@ use crate::save::SavedLocal;
 pub struct PushRun {
     pub local: Option<SavedLocal>,
     pub finished: Option<PendingMove>,
+    pub checkout: Option<String>,
     pub remote: String,
     pub refname: String,
     pub tip: Oid,

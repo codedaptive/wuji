@@ -31,7 +31,7 @@ fn given(first: &str) -> Report {
         outcome: "rebased".to_string(),
         lines: vec![first.to_string()],
         owner: None,
-        next: "run the unit tests".to_string(),
+        next: "ccwuji status".to_string(),
         fields: vec![("from".to_string(), OutValue::Text("1111111111111111111111111111111111111111".to_string()))],
     }
 }
@@ -40,7 +40,7 @@ fn given(first: &str) -> Report {
 fn resolve_partners_report_cases() {
     let web_left = LeftPartner { zone: "web".to_string(), files: vec![PathBuf::from("Cargo.toml")] };
     let cases: Vec<Case> = vec![
-        ("no partners, none left", vec![], vec![], ONTO_ZONE, vec![], "run the unit tests", None),
+        ("no partners, none left", vec![], vec![], ONTO_ZONE, vec![], "ccwuji status", None),
         (
             "one kept zone partner",
             vec![partner("web", None, 'd')],
@@ -75,8 +75,7 @@ fn resolve_partners_report_cases() {
             vec![web_left],
             ONTO_ZONE,
             vec![
-                "the request has left its set's merge: it stands on the zone tip without its partners; its unit \
-                 tests run without them, and the set's tests run it with them after ccwuji join",
+                "the request has left its set's merge: it stands on the zone tip without its partners",
                 "partner web left: Cargo.toml",
             ],
             "ccwuji join",

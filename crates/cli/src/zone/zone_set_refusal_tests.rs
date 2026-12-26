@@ -8,9 +8,9 @@ use verbs::report::ExitCode;
 
 fn config() -> Config {
     Config {
-        origin_branch: "main".into(),
-        integration_branch: "integration".into(),
-        remote: "origin".into(),
+        origin_branch: Some("main".into()),
+        integration_branch: Some("integration".into()),
+        remote: Some("origin".into()),
         zones: BTreeMap::from([
             ("alpha".into(), ZoneConfig { paths: vec!["other".into()] }),
             ("core".into(), ZoneConfig { paths: vec!["src".into()] }),

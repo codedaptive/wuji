@@ -9,7 +9,7 @@ use super::{checkout_run_for, checkout_save_report, commit_save, finish_checkout
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
-use crate::{checkout_words, with_op_log};
+use crate::with_op_log;
 
 const VERB: &str = "save";
 
@@ -33,5 +33,5 @@ pub(crate) fn run_checkout_save(
             Ok(checkout_save_report(branch, &saved, formatted.as_ref(), finished.as_ref(), moved.as_deref()))
         }))
     })
-    .unwrap_or_else(checkout_words)
+    .unwrap_or_else(|report| report)
 }

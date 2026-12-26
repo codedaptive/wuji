@@ -6,7 +6,7 @@ use verbs::config::snapshot_settings_for;
 use verbs::context::{context_report, FolderContext};
 use verbs::lock::{lock_name_for, locked_act_waiting};
 use verbs::opkey::op_key;
-use verbs::report::{failure_report, Report};
+use verbs::report::{failure_report, Holder, Report};
 use wuji_system::System;
 use wuji_types::{ListedRecord, LockName, SnapshotTarget};
 
@@ -17,7 +17,7 @@ use crate::args::no_arguments_report;
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
-use crate::{checkout_words, record_for_verb, with_op_log};
+use crate::{record_for_verb, with_op_log};
 
 const VERB: &str = "snapshot";
 
@@ -53,13 +53,10 @@ pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
                 settings.formatter.as_ref(),
             )
             .map(|outcome| snapshot_report(&outcome))
-            .map_err(|error| snapshot_error_report(&error))
+            .map_err(|error| snapshot_error_report(&error, Holder::of(&target)))
         }))
     })
-    .unwrap_or_else(|report| match &target {
-        SnapshotTarget::Checkout { .. } => checkout_words(report),
-        SnapshotTarget::Request { .. } => report,
-    })
+    .unwrap_or_else(|report| report)
 }
 
 fn target_and_lock(context: &ShellContext, folder: &FolderContext) -> Result<(SnapshotTarget, LockName), Report> {

@@ -2,8 +2,6 @@
 //! status joined: `ccwuji status` reports joined only when the folder's saved work is the joined request tip's.
 //! Work snapshotted after a join (`ccwuji snapshot`) but never saved to the request branch is unsaved and not joined,
 //! next ccwuji save (a snapshot is not a save);
-//! a join with nothing new since, and a formatted save (the formatter set by `ccwuji init --replace`) then a join, stay
-//! joined, next "wait for the zone's tests".
 //! Status reads only: refs, index, record, op log and files are unchanged by it (observe::status_at).
 //! Every step drives the ccwuji binary as a child in a throwaway repository, reaching the
 //! snapshot, join, folders and oplog crates below cli through it; the cli lane owns it. More status
@@ -49,7 +47,7 @@ fn joined_with_nothing_new_stays_joined() {
     f.report(&["--json", "join"], "join", 0, "joined");
     let report = status(&f, "joined");
     assert!(report.flag("saved")); assert!(report.flag("joined"));
-    assert_eq!(report.text("next"), "wait for the zone's tests");
+    assert_eq!(report.text("next"), "nothing to do: the request is on the zone");
 }
 
 // An exec bit: only the test whose formatter is a #!/bin/sh script uses it.
@@ -80,5 +78,5 @@ fn a_formatted_save_then_join_stays_joined() {
     f.report(&["--json", "join"], "join", 0, "joined");
     let report = status(&f, "joined");
     assert!(report.flag("saved")); assert!(report.flag("joined"));
-    assert_eq!(report.text("next"), "wait for the zone's tests");
+    assert_eq!(report.text("next"), "nothing to do: the request is on the zone");
 }

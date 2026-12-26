@@ -66,7 +66,7 @@ fn zone_set_cases() {
             let mut args = vec!["--json", "--actor", "test", "zone", "set"];
             args.extend_from_slice(case.args);
             let output = f.command(f.git.repo(), &args).env("WUJI_FOLDERS_WAIT_SECS", "0").output().unwrap();
-            if let Some(lock) = lock { oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap(); }
+            if let Some(lock) = lock { crate::support::release_held_lock(&lock).unwrap(); }
             let report = json::check(output, "zone", case.exit, case.outcome);
             let after = fs::read_to_string(&path).unwrap();
             assert_eq!(f.records().len(), before_count, "{}", case.name);

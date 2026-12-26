@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use super::{choice_refusal, UndoChoice};
-use verbs::report::{ExitCode, OutValue, Report};
+use verbs::report::{ExitCode, Holder, OutValue, Report};
 
 fn report(outcome: &str, lines: &[&str], owner: Option<&str>, next: &str, fields: Vec<(String, OutValue)>) -> Report {
     Report {
@@ -71,6 +71,6 @@ fn choice_refusal_answers_a_zone_op_of_a_paused_zone_with_the_zone_paused_refusa
         ("nothing, zone paused", UndoChoice::Nothing, paused, None),
     ];
     for (name, choice, folder, expected) in rows {
-        assert_eq!(choice_refusal(&choice, "a", folder), expected, "{name}");
+        assert_eq!(choice_refusal(&choice, "a", folder, Holder::Request), expected, "{name}");
     }
 }

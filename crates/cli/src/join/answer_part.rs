@@ -1,16 +1,23 @@
 use wuji_types::JoinAnswer;
 
-use super::{then_moved, AnswerPart};
-use verbs::report::{ExitCode, OutValue};
+use super::then_moved::then_moved;
+use super::AnswerPart;
+use verbs::report::{ExitCode, Holder, OutValue};
 
-pub fn answer_part(answer: &JoinAnswer, request_ref: &str, moved: Option<&str>) -> Option<AnswerPart> {
-    const JOINED_NEXT: &str = "wait for the zone's tests";
+pub fn answer_part(
+    answer: &JoinAnswer,
+    request_ref: &str,
+    moved: Option<&str>,
+    holder: Holder,
+) -> Option<AnswerPart> {
+    const JOINED_NEXT: &str = "nothing to do: the request is on the zone";
+    let tip = holder.tip();
     Some(match answer {
         JoinAnswer::Joined { zone_ref, request_tip } => AnswerPart {
             lines: vec![match moved {
-                None => format!("joined: the request tip {request_tip} is already in {zone_ref}; nothing moved"),
+                None => format!("joined: {tip} {request_tip} is already in {zone_ref}; nothing moved"),
                 Some(moved) => format!(
-                    "joined: the request tip {request_tip} is already in {zone_ref}; {moved}; nothing else moved"
+                    "joined: {tip} {request_tip} is already in {zone_ref}; {moved}; nothing else moved"
                 ),
             }],
             fields: vec![text("zone_ref", zone_ref), text("request_tip", request_tip)],
@@ -26,14 +33,10 @@ pub fn answer_part(answer: &JoinAnswer, request_ref: &str, moved: Option<&str>) 
             next: JOINED_NEXT,
         },
         JoinAnswer::Rebased { from, to, .. } => AnswerPart {
-            lines: vec![
-                format!(
-                    "rebased: {request_ref} moved from {from} to {to}, replayed onto the zone; the folder moved with \
-                     it{}",
-                    then_moved(moved)
-                ),
-                "the unit tests must run again".to_string(),
-            ],
+            lines: vec![format!(
+                "rebased: {request_ref} moved from {from} to {to}, replayed onto the zone; the folder moved with it{}",
+                then_moved(moved)
+            )],
             fields: vec![text("from", from), text("to", to)],
             exit: ExitCode::Done,
             outcome: "rebased",
@@ -43,7 +46,7 @@ pub fn answer_part(answer: &JoinAnswer, request_ref: &str, moved: Option<&str>) 
             let paths: Vec<String> = files.iter().map(|file| file.display().to_string()).collect();
             let refs = moved.map_or("no ref moved".to_string(), |moved| format!("{moved}; no other ref moved"));
             let mut lines = vec![format!(
-                "conflicted: commit {commit} did not apply; {refs} and the folder stays at the request tip"
+                "conflicted: commit {commit} did not apply; {refs} and the folder stays at {tip}"
             )];
             lines.extend(paths.iter().map(|path| format!("  {path}")));
             lines.push(

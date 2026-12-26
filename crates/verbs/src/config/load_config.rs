@@ -12,16 +12,15 @@ pub fn load_config(
     common: &Path,
     toml_path: &Path,
     toml_pairs: Option<Result<Vec<(String, String)>, String>>,
+    defaults: Option<Config>,
 ) -> Result<Config, Report> {
-    match read_config(fs, common) {
-        Ok(Some(mut config)) => {
-            add_merge_pairs(&mut config, toml_pairs).map_err(|reason| {
-                let error = ConfigError { reason: format!("{}: {reason}", toml_path.display()) };
-                config_refusal(verb, &error, toml_path)
-            })?;
-            Ok(config)
-        }
-        Ok(None) => Err(missing_config_report(verb, &config_path(common))),
-        Err(error) => Err(config_refusal(verb, &error, &config_path(common))),
-    }
+    let mut config = read_config(fs, common)
+        .map_err(|error| config_refusal(verb, &error, &config_path(common)))?
+        .or(defaults)
+        .ok_or_else(|| missing_config_report(verb, &config_path(common)))?;
+    add_merge_pairs(&mut config, toml_pairs).map_err(|reason| {
+        let error = ConfigError { reason: format!("{}: {reason}", toml_path.display()) };
+        config_refusal(verb, &error, toml_path)
+    })?;
+    Ok(config)
 }

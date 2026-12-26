@@ -50,7 +50,7 @@ fn common() -> &'static Path {
 
 #[test]
 fn a_foreign_reference_transaction_is_refused_naming_its_path() {
-    let report = guard_state_report(&state(None, HookState::Foreign, HookState::Missing), &config_refs(), common());
+    let report = guard_state_report(&state(None, HookState::Foreign, HookState::Missing), Some(&config_refs()), common());
     assert_eq!(
         report,
         Report {
@@ -80,7 +80,7 @@ fn a_foreign_reference_transaction_is_refused_naming_its_path() {
 #[test]
 fn both_hooks_foreign_name_both() {
     let found = state(Some(config_refs()), HookState::Foreign, HookState::Foreign);
-    let report = guard_state_report(&found, &config_refs(), common());
+    let report = guard_state_report(&found, Some(&config_refs()), common());
     assert_eq!(report.outcome, "foreign-hook");
     assert_eq!(
         report.lines,
@@ -93,7 +93,7 @@ fn both_hooks_foreign_name_both() {
 
 #[test]
 fn a_foreign_pre_push_beside_a_wuji_reference_transaction_is_refused() {
-    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Foreign), &config_refs(), common());
+    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Foreign), Some(&config_refs()), common());
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(
         report.lines,
@@ -103,7 +103,7 @@ fn a_foreign_pre_push_beside_a_wuji_reference_transaction_is_refused() {
 
 #[test]
 fn in_place_is_installed_naming_the_hooks_folder_and_branches() {
-    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Wuji), &config_refs(), common());
+    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Wuji), Some(&config_refs()), common());
     assert_eq!(report.exit, ExitCode::Done);
     assert_eq!(report.outcome, "installed");
     assert_eq!(
@@ -121,7 +121,7 @@ fn in_place_is_installed_naming_the_hooks_folder_and_branches() {
 #[test]
 fn an_untouched_repository_names_both_hooks_and_guard_json_missing() {
     assert_eq!(
-        guard_state_report(&state(None, HookState::Missing, HookState::Missing), &config_refs(), common()),
+        guard_state_report(&state(None, HookState::Missing, HookState::Missing), Some(&config_refs()), common()),
         Report {
             verb: "guard".to_string(),
             exit: ExitCode::Done,
@@ -151,7 +151,7 @@ fn an_untouched_repository_names_both_hooks_and_guard_json_missing() {
 
 #[test]
 fn one_missing_hook_is_named_alone() {
-    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Missing), &config_refs(), common());
+    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Missing), Some(&config_refs()), common());
     assert_eq!(report.outcome, "not-installed");
     assert_eq!(
         report.lines,
@@ -167,7 +167,7 @@ fn a_guard_json_for_other_branches_names_both_sets() {
     let written = refs("main", "integration", "origin");
     let report = guard_state_report(
         &state(Some(written), HookState::Wuji, HookState::Wuji),
-        &refs("release", "develop", "upstream"),
+        Some(&refs("release", "develop", "upstream")),
         common(),
     );
     assert_eq!(report.exit, ExitCode::Done);
@@ -183,6 +183,43 @@ fn a_guard_json_for_other_branches_names_both_sets() {
     );
     assert_eq!(report.next, "ccwuji guard install --actor <name>");
     assert_eq!(report.fields[3], ("origin_branch".to_string(), text("main")));
+}
+
+#[test]
+fn a_config_naming_no_branches_is_judged_by_the_hooks_and_guard_json_alone() {
+    let not_installed = "the guard is not installed in /r/.git/hooks as the Wuji config asks";
+    let rows = [
+        (
+            "both hooks and guard.json",
+            state(Some(refs("release", "develop", "upstream")), HookState::Wuji, HookState::Wuji),
+            "installed",
+            vec![
+                "the guard is installed in /r/.git/hooks",
+                "it guards refs/heads/develop and refs/heads/release, and pushes of them to upstream",
+            ],
+            text("release"),
+        ),
+        (
+            "a hook missing",
+            state(Some(refs("release", "develop", "upstream")), HookState::Wuji, HookState::Missing),
+            "not-installed",
+            vec![not_installed, "the pre-push hook is missing from /r/.git/hooks"],
+            text("release"),
+        ),
+        (
+            "no guard.json",
+            state(None, HookState::Wuji, HookState::Wuji),
+            "not-installed",
+            vec![not_installed, "there is no guard.json, so the guard has no branches to check"],
+            OutValue::Null,
+        ),
+    ];
+    for (name, found, outcome, lines, origin) in rows {
+        let report = guard_state_report(&found, None, common());
+        assert_eq!((report.exit, report.outcome.as_str()), (ExitCode::Done, outcome), "{name}");
+        assert_eq!(report.lines, lines, "{name}");
+        assert_eq!(report.fields[3], ("origin_branch".to_string(), origin), "{name}");
+    }
 }
 
 #[test]
@@ -255,7 +292,7 @@ fn shared_and_relative_join_each_case() {
         ),
     ];
     for (found, exit, outcome, shared_field, relative_field, lines) in rows {
-        let report = guard_state_report(&found, &config_refs(), common());
+        let report = guard_state_report(&found, Some(&config_refs()), common());
         assert_eq!((report.exit, report.outcome.as_str()), (exit, outcome), "{outcome}");
         assert_eq!(report.lines, lines, "{outcome}");
         assert_eq!(

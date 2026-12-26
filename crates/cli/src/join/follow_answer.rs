@@ -1,15 +1,14 @@
 use folders::Folders;
-use verbs::report::Report;
+use verbs::report::{Holder, Report};
 use verbs::request_base::recorded_base_of;
 use verbs::zone_folder_move::{follow_zone_folder, followed_folder_note, FollowedFolder};
 use wuji_api::LogOps;
 use wuji_system::System;
 use wuji_types::{BaseJoinAnswer, JoinAnswer, Oid, RecordedBase, SnapshotTarget};
 
-use super::{
-    move_refusal_report, nothing_to_join_report, partners_conflicted_report, read_pending_move, rewrite_record_to,
-    RequestRun,
-};
+use super::nothing_to_join_report::nothing_to_join_report;
+use super::partners_conflicted_report::partners_conflicted_report;
+use super::{move_refusal_report, read_pending_move, rewrite_record_to, RequestRun};
 use crate::folder::move_folder_with_config;
 use crate::save::request_of_target;
 
@@ -74,7 +73,7 @@ fn rewrite_then_move<L: LogOps>(
     let (SnapshotTarget::Request { actor, .. } | SnapshotTarget::Checkout { actor, .. }) = &run.target;
     let (git, folder) = (&run.git, &run.folder.toplevel);
     move_folder_with_config(git, log, run.config, folder, from, to, None, actor, run.folders_wait)
-        .map_err(|error| move_refusal_report(&error, vec![done], moved))
+        .map_err(|error| move_refusal_report(&error, vec![done], moved, Holder::Request))
 }
 
 /// `report` with followed_folder_note's line for the zone folder `followed` names (SPEC-cli 06). When the note also

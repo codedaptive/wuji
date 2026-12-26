@@ -3,11 +3,7 @@ use wuji_types::{write_json_string, write_json_strings, LeftPartner};
 
 pub(crate) fn left_set_report(report: Report, partners: &[LeftPartner]) -> Report {
     let mut lines = report.lines;
-    lines.push(
-        "the request has left its set's merge: it stands on the zone tip without its partners; its unit tests run \
-         without them, and the set's tests run it with them after ccwuji join"
-            .to_string(),
-    );
+    lines.push("the request has left its set's merge: it stands on the zone tip without its partners".to_string());
     let mut objects = Vec::new();
     for partner in partners {
         let files: Vec<String> = partner.files.iter().map(|file| file.display().to_string()).collect();

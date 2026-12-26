@@ -6,14 +6,19 @@ use wuji_api::GitFolder;
 use wuji_types::{check_need_paths, sparse_paths};
 
 use super::refused_paths_report;
-use verbs::report::{failure_report, repeat_head_refusal, Report};
+use verbs::report::{failure_report, repeat_head_refusal, Holder, Report};
 
-pub fn read_need_paths(git: &Git, toplevel: &Path, raw: &[String]) -> Result<Vec<String>, Report> {
+pub fn read_need_paths(
+    git: &Git,
+    toplevel: &Path,
+    raw: &[String],
+    holder: Holder,
+) -> Result<Vec<String>, Report> {
     let fail = |what: String| failure_report("need", &what);
     let checked = check_need_paths(raw);
     let Some(commit) = git.head(toplevel).map_err(|error| fail(error.to_string()))?.1 else {
         let line = format!("HEAD of the folder {} has no commit", toplevel.display());
-        return Err(repeat_head_refusal("need", vec![line]));
+        return Err(repeat_head_refusal("need", vec![line], holder));
     };
     let mut missing = HashSet::new();
     for clean in &checked.clean {
@@ -40,6 +45,7 @@ pub fn read_need_paths(git: &Git, toplevel: &Path, raw: &[String]) -> Result<Vec
             })
             .collect::<Vec<_>>(),
         &commit,
+        holder,
     ))
 }
 

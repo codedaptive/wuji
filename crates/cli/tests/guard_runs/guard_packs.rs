@@ -40,3 +40,10 @@ fn guard_packs_still_refuses_direct_integration_deletion() {
         "only Wuji moves refs/heads/integration");
     assert_eq!(g.f.git.read_ref("refs/heads/integration").unwrap(), Some(g.f.base.clone()));
 }
+
+#[test]
+fn guard_packs_passes_with_an_undecodable_config() {
+    let g = Guard::new();
+    std::fs::write(g.f.common.join("wuji/config.json"), b"not json").unwrap();
+    pack_preserves_refs(&g, &["refs/heads/main", "refs/heads/integration"]);
+}

@@ -1,7 +1,7 @@
 use folders::Folders;
 use verbs::context::FolderContext;
 use verbs::lock::locked_act_waiting;
-use verbs::report::{failure_report, Report};
+use verbs::report::{failure_report, Holder, Report};
 use verbs::zone_pause::find_paused_zone;
 use wuji_system::System;
 use wuji_types::ListedRecord;
@@ -40,7 +40,8 @@ pub fn run_undo(context: &ShellContext) -> Report {
     with_op_log(&run.git, &run.folder.common, |log| {
         note_recovered(locked_act_waiting(log, &run.lock, &run.key, context.join_wait(), &wait_notice, VERB, None, || {
             let (zone, ..) = request_of_target(&run.target, &run.folder.toplevel, VERB)?;
-            let records = crate::read_local_valued_log(&run.folder.common).map_err(|error| undo_error_report(&error))?;
+            let records = crate::read_local_valued_log(&run.folder.common)
+                .map_err(|error| undo_error_report(&error, Holder::Request))?;
             let choice = choose_undo(&records, &context.actor, &own, &format!("refs/heads/zone/{zone}"));
             match choice {
                 UndoChoice::Nothing => Ok(nothing_to_undo_report(&next_as_status(context, &run, VERB))),
@@ -53,7 +54,8 @@ pub fn run_undo(context: &ShellContext) -> Report {
                         }
                         _ => None,
                     };
-                    choice_refusal(&choice, zone, paused.as_ref().map(|paused| paused.folder.as_path()))
+                    let paused_folder = paused.as_ref().map(|paused| paused.folder.as_path());
+                    choice_refusal(&choice, zone, paused_folder, Holder::Request)
                         .ok_or_else(|| failure_report(VERB, "a refused choice gave no refusal"))
                 }
                 UndoChoice::Step { index, step } => take_step(context, &run, log, &records, index, step),

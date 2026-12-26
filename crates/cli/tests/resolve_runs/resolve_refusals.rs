@@ -19,7 +19,7 @@ fn resolve_live_join_lock_is_exit_three_with_exact_holder_and_no_snapshot_or_sta
     assert!(report.lines().contains("nothing ran")); assert_eq!(f.observe(), before); assert_eq!(r.state_bytes(), state);
     assert_eq!(fs::read(f.lock_path()).unwrap(), bytes);
     assert_eq!(fs::read(f.request.join("sub/keep")).unwrap(), b"must not be snapshotted\n");
-    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap(); r.assert_unmoved();
+    crate::support::release_held_lock(&held).unwrap(); r.assert_unmoved();
 }
 
 #[test]
@@ -88,6 +88,6 @@ fn real_attempt_folders_refuse_join_and_resolve_before_held_lock_recovery_or_sna
             assert!(f.git.read_ref(&format!("{}core/task/{k}", wuji_types::TRYSNAP_REF_PREFIX)).unwrap().is_none());
         }
     }
-    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap(); assert!(!f.lock_path().exists());
+    crate::support::release_held_lock(&held).unwrap(); assert!(!f.lock_path().exists());
 }
 

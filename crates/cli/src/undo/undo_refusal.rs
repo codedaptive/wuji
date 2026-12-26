@@ -1,21 +1,15 @@
-//! undo_refusal: the report of an undo refused by what choose_undo found, before any snapshot or op log write.
-
 use super::UndoChoice;
-use verbs::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Holder, Report};
 
 const NOTHING_CHANGED: &str = "nothing was changed";
 
-/// Refused (exit 3), nothing changed, with a next an agent can follow: ZoneOwns, to the zone's coordinator, who can
-/// back the join out; Resolved, the way forward in words, since a resolve recorded before Wuji recorded the paused
-/// join leaves nothing to put back; NotAStep, naming the op and its kind, next ccwuji status. None for Nothing, Step and
-/// AlreadyUndone.
-pub fn undo_refusal(choice: &UndoChoice) -> Option<Report> {
+pub fn undo_refusal(choice: &UndoChoice, holder: Holder) -> Option<Report> {
     match choice {
         UndoChoice::Nothing | UndoChoice::Step { .. } | UndoChoice::AlreadyUndone { .. } => None,
         UndoChoice::ZoneOwns { op_id } => Some(refused(
             format!("op {op_id} is a completed join: the zone owns it now"),
-            Some("the zone's coordinator"),
-            format!("ask the zone's coordinator to back out op {op_id}"),
+            Some(holder.overseer()),
+            format!("ask {} to back out op {op_id}", holder.overseer()),
         )),
         UndoChoice::Resolved { op_id } => Some(refused(
             format!("op {op_id} resolved a join before Wuji recorded the paused join, so undo cannot put it back"),

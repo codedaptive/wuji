@@ -144,6 +144,7 @@ fn a_move_an_undo_left_stalled_says_the_undo_put_the_branch_back() {
     for (cause, expected) in [
         (MoveCause::Absorb, "an absorb's index move is stalled: refs/heads/req/core/fix-1 stands at 1111111111111111111111111111111111111111, the folder's index at 2222222222222222222222222222222222222222"),
         (MoveCause::UndoAbsorb, "an undo's index move is stalled: the undo put refs/heads/req/core/fix-1 back at 1111111111111111111111111111111111111111, the folder's index at 2222222222222222222222222222222222222222"),
+        (MoveCause::FastForward, "a folder move is stalled: a join fast-forwarded refs/heads/req/core/fix-1 to 1111111111111111111111111111111111111111, the folder at 2222222222222222222222222222222222222222"),
     ] {
         state.stalled.as_mut().unwrap().cause = cause;
         assert_eq!(status_lines(&state)[4..], [expected], "{cause:?}");

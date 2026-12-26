@@ -109,7 +109,6 @@ pub(crate) use answer_part::answer_part;
 pub(crate) use answer_part_value::AnswerPart;
 pub(crate) use attempt_next::attempt_next;
 pub(crate) use attempt_refusal::attempt_refusal;
-pub(crate) use base_answer_part::base_answer_part;
 pub(crate) use checkout::{
     checkout_answer_part, checkout_join_refusal_report, checkout_join_run, checkout_move_refusal_report,
     run_checkout_join,
@@ -118,13 +117,10 @@ pub(crate) use find_pending_move::find_pending_move;
 pub(crate) use finish_pending_move::finish_pending_move;
 pub(crate) use finished_by_paused_join::finished_by_paused_join;
 pub(crate) use finished_move_part::finished_move_part;
-pub(crate) use follow_index::follow_index;
 pub(crate) use fresh_replay::fresh_replay;
 pub(crate) use index_back_to_old_tip::index_back_to_old_tip;
-pub(crate) use index_back_tree::index_back_tree;
 pub(crate) use join_names::join_names;
 pub(crate) use join_outcome::JoinOutcome;
-pub(crate) use join_paused_refusal::join_paused_refusal;
 pub(crate) use join_refusal_report::join_refusal_report;
 pub(crate) use join_signing_report::join_signing_report;
 pub(crate) use join_report::join_report;
@@ -134,9 +130,7 @@ pub(crate) use move_cause::MoveCause;
 pub(crate) use move_refusal_report::move_refusal_report;
 pub(crate) use moved_before::moved_before;
 pub(crate) use not_replayed_part::not_replayed_part;
-pub(crate) use nothing_to_join_report::nothing_to_join_report;
 pub(crate) use parse_join_args::parse_join_args;
-pub(crate) use partners_conflicted_report::partners_conflicted_report;
 pub(crate) use partners_to_join::partners_to_join;
 pub(crate) use pending_base::pending_base;
 pub(crate) use pending_move::PendingMove;
@@ -151,4 +145,3 @@ pub(crate) use run_join::run_join;
 pub(crate) use save_from_formatted::save_from_formatted;
 pub(crate) use save_part::save_part;
 pub(crate) use save_work::save_work;
-pub(crate) use then_moved::then_moved;

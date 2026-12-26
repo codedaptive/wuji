@@ -9,5 +9,5 @@ pub struct UninitRemoval {
     pub guard_line: Option<String>,
     pub set_aside_left: Vec<wuji_types::SetAsideLeft>,
     pub worktree_config: bool,
-    pub remote: String,
+    pub remote: Option<String>,
 }

@@ -23,6 +23,6 @@ fn moved_forward(records: &[ValuedRecord], branch_ref: &str, tip: &Oid) -> Optio
         new: last.new.clone(),
         op_id: record.op_id.clone(),
         folder_tree: None,
-        cause: MoveCause::Rebase,
+        cause: MoveCause::FastForward,
     })
 }

@@ -9,7 +9,7 @@ use verbs::context::{context_report, FolderContext};
 use verbs::join::snapshot_failure;
 use verbs::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
 use verbs::opkey::op_key;
-use verbs::report::{failure_report, Report};
+use verbs::report::{failure_report, Holder, Report};
 use wuji_system::System;
 use wuji_api::{GitRefs, LogOps};
 use wuji_types::{attempt_branch, request_branch, FolderError, GitError, LockName, SetAside, SnapshotTarget};
@@ -76,7 +76,8 @@ fn keep_under_lock<L: LogOps>(
             crate::read_local_op_log(&folder.common).map_err(|error| failure_report(VERB, &error.to_string()))?;
         let branch_at = git.read_ref(&request_ref).map_err(git_failed)?;
         if let Some((old, new)) = pending_keep_move(&records, &request_ref, &kept_branch, branch_at.as_ref()) {
-            snapshot_folder(git, log, &System, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
+            snapshot_folder(git, log, &System, target, excludes, cap)
+                .map_err(|error| snapshot_failure(VERB, error, Holder::Request))?;
             let report = match move_folder_with_config(git, log, config, &folder.toplevel, &old, &new, None, actor, folders_wait) {
                 Ok(_) => kept_report(k, &old, &new, &[], true),
                 Err(error) => keep_move_refused_report(k, &old, &new, true, &error),
@@ -84,8 +85,8 @@ fn keep_under_lock<L: LogOps>(
             return Ok((report, Vec::new()));
         }
     }
-    let state =
-        folder_saved_state(git, &System, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
+    let state = folder_saved_state(git, &System, target, excludes, cap)
+        .map_err(|error| snapshot_failure(VERB, error, Holder::Request))?;
     if !state.saved || !state.refused.is_empty() {
         return Err(request_unsaved(&folder.toplevel));
     }

@@ -4,7 +4,7 @@
 //! already-undone op are not refused.
 
 use super::{undo_refusal, UndoChoice, UndoStep};
-use verbs::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Holder, Report};
 
 const NOTHING_CHANGED: &str = "nothing was changed";
 /// Commands an agent cannot run: harness verbs, and --actor, which agent verbs refuse.
@@ -44,21 +44,23 @@ fn not_a_step() -> UndoChoice {
 }
 
 #[test]
-fn a_completed_join_is_refused_to_the_zones_coordinator() {
-    assert_eq!(
-        undo_refusal(&zone_owns()),
-        refused(
-            &["op op-9 is a completed join: the zone owns it now", NOTHING_CHANGED],
-            Some("the zone's coordinator"),
-            "ask the zone's coordinator to back out op op-9",
-        )
-    );
+fn a_completed_join_is_refused_to_the_holders_overseer() {
+    for (holder, owner, next) in [
+        (Holder::Request, "the zone's coordinator", "ask the zone's coordinator to back out op op-9"),
+        (Holder::Checkout, "whoever made this checkout", "ask whoever made this checkout to back out op op-9"),
+    ] {
+        assert_eq!(
+            undo_refusal(&zone_owns(), holder),
+            refused(&["op op-9 is a completed join: the zone owns it now", NOTHING_CHANGED], Some(owner), next),
+            "{holder:?}"
+        );
+    }
 }
 
 #[test]
 fn a_resolve_recorded_without_its_paused_join_is_refused_with_the_way_forward_in_words() {
     assert_eq!(
-        undo_refusal(&resolved()),
+        undo_refusal(&resolved(), Holder::Request),
         refused(
             &[
                 "op op-8 resolved a join before Wuji recorded the paused join, so undo cannot put it back",
@@ -73,7 +75,7 @@ fn a_resolve_recorded_without_its_paused_join_is_refused_with_the_way_forward_in
 #[test]
 fn an_op_that_is_not_a_step_is_refused_naming_it_and_its_kind() {
     assert_eq!(
-        undo_refusal(&not_a_step()),
+        undo_refusal(&not_a_step(), Holder::Request),
         refused(
             &[
                 "op op-7 is a folder-move: only a save, a rebase or a resolve of this folder can be undone",
@@ -88,7 +90,7 @@ fn an_op_that_is_not_a_step_is_refused_naming_it_and_its_kind() {
 #[test]
 fn no_refusal_names_a_command_an_agent_cannot_run() {
     for choice in [zone_owns(), resolved(), not_a_step()] {
-        let report = undo_refusal(&choice).expect("a refusal");
+        let report = undo_refusal(&choice, Holder::Request).expect("a refusal");
         for command in UNREACHABLE {
             assert!(!report.next.contains(command), "{report:?}");
             assert!(!report.lines.iter().any(|line| line.contains(command)), "{report:?}");
@@ -114,6 +116,6 @@ fn nothing_a_step_and_an_already_undone_op_are_not_refused() {
             step: UndoStep::SetIndex,
         },
     ] {
-        assert_eq!(undo_refusal(&choice), None, "{choice:?}");
+        assert_eq!(undo_refusal(&choice, Holder::Request), None, "{choice:?}");
     }
 }

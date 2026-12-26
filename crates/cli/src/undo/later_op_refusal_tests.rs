@@ -5,7 +5,7 @@
 use wuji_types::{Oid, OpPhase, OpRecord, OpResult, RefMove};
 
 use super::later_op_refusal;
-use verbs::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Holder, Report};
 
 const REQ: &str = "refs/heads/req/a/r1";
 const SNAP: &str = "refs/wuji/snap/a/r1";
@@ -41,7 +41,7 @@ fn the_chosen_op_still_last_on_its_refs_is_not_refused() {
         op("op-1", "a/r1", OpPhase::Done, &[REQ]),
         op("op-2", "a/r1", OpPhase::Done, &[SNAP]),
     ];
-    assert_eq!(later_op_refusal(&records, 0, &scope()), None);
+    assert_eq!(later_op_refusal(&records, 0, &scope(), Holder::Request), None);
 }
 
 #[test]
@@ -51,7 +51,7 @@ fn a_later_open_or_failed_op_on_the_same_ref_is_not_refused() {
         op("op-2", "a/other", OpPhase::Intent, &[REQ]),
         op("op-3", "a/other", OpPhase::Failed, &[REQ]),
     ];
-    assert_eq!(later_op_refusal(&records, 0, &scope()), None);
+    assert_eq!(later_op_refusal(&records, 0, &scope(), Holder::Request), None);
 }
 
 #[test]
@@ -62,7 +62,7 @@ fn a_later_done_op_of_another_actor_is_refused_naming_it_and_its_actor() {
         op("op-3", "a/other", OpPhase::Done, &[SNAP, REQ]),
     ];
     assert_eq!(
-        later_op_refusal(&records, 0, &scope()),
+        later_op_refusal(&records, 0, &scope(), Holder::Request),
         Some(Report {
             verb: "undo".to_string(),
             exit: ExitCode::Refused,
@@ -86,7 +86,7 @@ fn of_two_later_ops_the_last_is_named() {
         op("op-2", "a/first", OpPhase::Done, &[REQ]),
         op("op-3", "a/second", OpPhase::Done, &[REQ]),
     ];
-    let report = later_op_refusal(&records, 0, &scope()).expect("a refusal");
+    let report = later_op_refusal(&records, 0, &scope(), Holder::Request).expect("a refusal");
     assert_eq!(report.owner.as_deref(), Some("a/second"));
     assert_eq!(
         report.lines[0],

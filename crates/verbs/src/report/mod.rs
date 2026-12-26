@@ -5,6 +5,15 @@ mod exit_code;
 mod failure_report;
 mod fill_next_words;
 mod head_refusal;
+mod holder;
+mod holder_branch;
+mod holder_folder_owner;
+mod holder_moved_branch;
+mod holder_not_a_folder_next;
+mod holder_of;
+mod holder_overseer;
+mod holder_owner;
+mod holder_tip;
 mod hooked_commit_refusal_report;
 mod next_word;
 mod next_word_marks;
@@ -33,6 +42,22 @@ mod fill_next_words_tests;
 #[cfg(test)]
 mod head_refusal_tests;
 #[cfg(test)]
+mod holder_branch_tests;
+#[cfg(test)]
+mod holder_folder_owner_tests;
+#[cfg(test)]
+mod holder_moved_branch_tests;
+#[cfg(test)]
+mod holder_not_a_folder_next_tests;
+#[cfg(test)]
+mod holder_of_tests;
+#[cfg(test)]
+mod holder_overseer_tests;
+#[cfg(test)]
+mod holder_owner_tests;
+#[cfg(test)]
+mod holder_tip_tests;
+#[cfg(test)]
 mod hooked_commit_refusal_report_tests;
 #[cfg(test)]
 mod next_word_tests;
@@ -60,6 +85,7 @@ pub use exit_code::ExitCode;
 pub use failure_report::failure_report;
 pub use fill_next_words::fill_next_words;
 pub use head_refusal::head_refusal;
+pub use holder::Holder;
 pub use hooked_commit_refusal_report::hooked_commit_refusal_report;
 pub use next_word::next_word;
 pub use next_word_marks::NEXT_WORD_MARKS;

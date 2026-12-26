@@ -1,28 +1,37 @@
 use wuji_types::{FolderError, OplogError};
 
-use crate::folder::{folder_error_owner, folder_refusal, OWN_FOLDER_OWNER};
+use crate::folder::{folder_error_owner, folder_refusal};
 use verbs::folder::{folder_error_why, folder_error_why_for};
 use verbs::lock::scoped_lock_report;
-use verbs::report::{failure_report, with_moved_first, ExitCode, Report};
+use verbs::report::{failure_report, with_moved_first, ExitCode, Holder, Report};
 
 const VERB: &str = "join";
 
-pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Option<&str>) -> Report {
+pub fn move_refusal_report(
+    error: &FolderError,
+    before: Vec<String>,
+    moved: Option<&str>,
+    holder: Holder,
+) -> Report {
     let mut lines = with_moved_first(moved, before);
     let next = match error {
         FolderError::MoveRefused { paths, .. } => {
             lines.push("the folder could not move; these files stand in the way:".to_string());
             lines.extend(paths.iter().map(|path| format!("  {}", path.display())));
-            lines.push(
-                "the request branch already stands at the new tip; the next ccwuji join, ccwuji resolve, ccwuji save or ccwuji undo \
-                 finishes the move first"
-                    .to_string(),
-            );
+            lines.push(format!(
+                "{} already stands at the new tip; the next ccwuji join, ccwuji resolve, ccwuji save or ccwuji undo \
+                 finishes the move first",
+                holder.moved_branch()
+            ));
             "move those files out of the way, then ccwuji join".to_string()
         }
         FolderError::BranchElsewhere { .. } => {
             lines.extend(folder_error_why(error));
-            "put the request branch back where Wuji left it, then ccwuji join".to_string()
+            format!("put {} back where Wuji left it, then ccwuji join", holder.moved_branch())
+        }
+        FolderError::NotAFolder { .. } => {
+            lines.extend(folder_error_why_for(error, true));
+            holder.not_a_folder_next().to_string()
         }
         other => match folder_refusal(other, true) {
             Some((ExitCode::Refused, next)) => {
@@ -46,7 +55,7 @@ pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Opti
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines,
-        owner: Some(folder_error_owner(error, true).unwrap_or_else(|| OWN_FOLDER_OWNER.to_string())),
+        owner: Some(folder_error_owner(error, true, holder).unwrap_or_else(|| holder.folder_owner().to_string())),
         next,
         fields: Vec::new(),
     }

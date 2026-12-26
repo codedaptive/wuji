@@ -1,28 +1,20 @@
-//! The report of the folder move after a resolve that folders::move_folder_with_receipts refused.
-//! resolve_move_refusal_report_tests covers it (it calls move_refusal_report, which is pure, directly).
-
 use wuji_types::{FolderError, Oid};
 
-use crate::folder::OWN_FOLDER_OWNER;
 use crate::join::move_refusal_report;
-use verbs::report::{with_moved_first, ExitCode, Report};
+use verbs::report::{with_moved_first, ExitCode, Holder, Report};
 
 const VERB: &str = "resolve";
 
-/// `moved` (moved_before's line for what the snapshots before the move moved) is the first line of each report, then
-/// `before` (what the resolve already did). Edits on paths the zone changed (MoveRefused) are exit 3
-/// "refused", owned by the folder: the paths, then the snapshot ref and commit that keep them, since the snapshot
-/// taken before join resolve holds them; next "put those files back to the folder's version, then ccwuji join".
-/// Anything else is move_refusal_report's report under the verb resolve.
 pub fn resolve_move_refusal_report(
     error: &FolderError,
     snapshot_ref: &str,
     snapshot_commit: &Oid,
     before: Vec<String>,
     moved: Option<&str>,
+    holder: Holder,
 ) -> Report {
     let FolderError::MoveRefused { paths, .. } = error else {
-        return Report { verb: VERB.to_string(), ..move_refusal_report(error, before, moved) };
+        return Report { verb: VERB.to_string(), ..move_refusal_report(error, before, moved, holder) };
     };
     let mut lines = with_moved_first(moved, before);
     lines.push("the folder could not move; edits on paths the zone changed stand in the way:".to_string());
@@ -33,7 +25,7 @@ pub fn resolve_move_refusal_report(
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines,
-        owner: Some(OWN_FOLDER_OWNER.to_string()),
+        owner: Some(holder.folder_owner().to_string()),
         next: "put those files back to the folder's version, then ccwuji join".to_string(),
         fields: Vec::new(),
     }

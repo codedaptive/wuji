@@ -4,7 +4,8 @@ use std::path::PathBuf;
 
 use wuji_types::{Oid, PausedJoin};
 
-use super::{index_back_tree, MoveCause, PendingMove};
+use super::index_back_tree::index_back_tree;
+use super::{MoveCause, PendingMove};
 
 const OLD: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";

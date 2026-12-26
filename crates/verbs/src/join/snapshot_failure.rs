@@ -2,12 +2,12 @@ use wuji_types::SnapshotError;
 use wuji_types::OplogError;
 
 use crate::lock::scoped_lock_report;
-use crate::report::{commit_signing_report, failure_report, repeat_head_refusal, Report};
+use crate::report::{commit_signing_report, failure_report, repeat_head_refusal, Holder, Report};
 
-pub fn snapshot_failure(verb: &str, error: SnapshotError) -> Report {
+pub fn snapshot_failure(verb: &str, error: SnapshotError, holder: Holder) -> Report {
     match error {
         SnapshotError::UnbornHead { .. } | SnapshotError::DetachedHead { .. } => {
-            repeat_head_refusal(verb, vec![error.to_string()])
+            repeat_head_refusal(verb, vec![error.to_string()], holder)
         }
         SnapshotError::Oplog(OplogError::Lock(lock)) => scoped_lock_report(verb, &lock, "the snapshot did not run"),
         SnapshotError::Git(ref git) => {

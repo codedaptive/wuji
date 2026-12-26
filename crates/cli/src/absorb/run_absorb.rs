@@ -1,7 +1,7 @@
 use folders::attempts_left;
 use snapshot::{saved_paths, snapshot_folder_formatted};
 use verbs::lock::locked_act_waiting;
-use verbs::report::{failure_report, snapshot_step_failure, Report};
+use verbs::report::{failure_report, snapshot_step_failure, Holder, Report};
 use wuji_api::LogOps;
 use wuji_api::{GitFolder, GitObjects, GitRefs};
 use wuji_system::System;
@@ -47,7 +47,7 @@ fn run_and_rule(context: &ShellContext) -> Result<(RequestRun<'_>, SaveRule), Re
 }
 
 fn act<L: LogOps>(context: &ShellContext, run: &RequestRun, log: &L, rule: &SaveRule) -> Result<Report, Report> {
-    finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None))?;
+    finish_pending_move(run, log, VERB, &|error| snapshot_step_failure(VERB, &error, None, Holder::Request))?;
     if let Some(refusal) = absorb_refusal(paused(run)?, &attempts(run)?) {
         return Ok(refusal);
     }
@@ -56,7 +56,7 @@ fn act<L: LogOps>(context: &ShellContext, run: &RequestRun, log: &L, rule: &Save
     let (excludes, formatter) = (&settings.excludes, settings.formatter.as_ref());
     let taken =
         snapshot_folder_formatted(git, log, &System, &System, &run.target, excludes, settings.cap_bytes, formatter)
-            .map_err(|error| snapshot_step_failure(VERB, &error, None))?;
+            .map_err(|error| snapshot_step_failure(VERB, &error, None, Holder::Request))?;
     let moved = moved_before(false, taken.written, &run.request_ref);
     let cap_lines: Vec<String> = taken.refused.iter().map(cap_refused_line).collect();
     let Some(tip) = git.read_ref(&run.request_ref).map_err(|error| fail(&error))? else {
@@ -64,7 +64,7 @@ fn act<L: LogOps>(context: &ShellContext, run: &RequestRun, log: &L, rule: &Save
     };
     let tip_tree = git.commit_info(&tip).map_err(|error| fail(&error))?.tree;
     let saved = saved_paths(git, &tip_tree, &taken.tree)
-        .map_err(|error| snapshot_step_failure(VERB, &error, moved.as_deref()))?;
+        .map_err(|error| snapshot_step_failure(VERB, &error, moved.as_deref(), Holder::Request))?;
     if saved.is_empty() {
         return Ok(nothing_to_absorb_report(cap_lines, &next_as_status(context, run, VERB)));
     }

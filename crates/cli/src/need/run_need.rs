@@ -6,7 +6,7 @@ use verbs::config::snapshot_settings_for;
 use verbs::context::FolderContext;
 use verbs::lock::{lock_name_for, locked_act_waiting};
 use verbs::opkey::op_key;
-use verbs::report::{failure_report, Report};
+use verbs::report::{failure_report, Holder, Report};
 use wuji_types::{gaps, ListedRecord};
 
 use super::{need_error_report, need_report, need_with_next, read_need_paths, run_checkout_need};
@@ -39,7 +39,7 @@ fn act(context: &ShellContext) -> Result<Report, Report> {
         return Err(failure_report("need", what));
     };
     let git = Git::new(&folder.toplevel);
-    let clean = read_need_paths(&git, &folder.toplevel, &args.rest)?;
+    let clean = read_need_paths(&git, &folder.toplevel, &args.rest, Holder::Request)?;
     let Some(request) = record.request.as_deref() else {
         return Err(failure_report("need", "this folder's record names no request"));
     };
@@ -58,7 +58,7 @@ fn act(context: &ShellContext) -> Result<Report, Report> {
             None,
             || {
                 need_waiting(&git, log, &System, &folder.toplevel, &clean, &context.actor, folder_wait(context.folders_wait))
-                    .map_err(|error| need_error_report(&error))
+                    .map_err(|error| need_error_report(&error, Holder::Request))
             },
         ))?;
         let report = need_report(&clean, &needed.added, &gaps(&needed.record), String::new());

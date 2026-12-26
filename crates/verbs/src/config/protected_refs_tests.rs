@@ -6,11 +6,11 @@ use wuji_types::ProtectedRef;
 use super::{protected_refs, Config};
 
 #[test]
-fn origin_precedes_guard_branches_in_file_order() {
+fn origin_when_set_precedes_guard_branches_in_file_order() {
     let config = Config {
-        origin_branch: "release/1".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
+        origin_branch: Some("release/1".to_string()),
+        integration_branch: Some("integration".to_string()),
+        remote: Some("origin".to_string()),
         zones: BTreeMap::new(),
         root_files: Vec::new(),
         build_dirs: Vec::new(),
@@ -26,10 +26,19 @@ fn origin_precedes_guard_branches_in_file_order() {
         checkpoint_remote: None,
         merge: Default::default(),
     };
+    let mut no_origin = config.clone();
+    no_origin.origin_branch = None;
     let origin = ProtectedRef { refname: "refs/heads/release/1".into(), by: "Wuji config origin_branch".into() };
-    for (names, expected) in [
-        (vec![], vec![origin.clone()]),
+    for (config, names, expected) in [
+        (&config, vec![], vec![origin.clone()]),
+        (&no_origin, vec![], vec![]),
         (
+            &no_origin,
+            vec!["stable".into()],
+            vec![ProtectedRef { refname: "refs/heads/stable".into(), by: "Wuji guard.json protected".into() }],
+        ),
+        (
+            &config,
             vec!["stable".into(), "release/2".into()],
             vec![
                 origin,
@@ -38,6 +47,6 @@ fn origin_precedes_guard_branches_in_file_order() {
             ],
         ),
     ] {
-        assert_eq!(protected_refs(&config, &names), expected, "guard names: {names:?}");
+        assert_eq!(protected_refs(config, &names), expected, "origin: {:?}, guard names: {names:?}", config.origin_branch);
     }
 }

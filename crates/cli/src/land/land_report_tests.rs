@@ -19,8 +19,7 @@ const OTHER: &str = "zzzzyyyyxxxxwwwwvvvvuuuuttttssss";
 const LANDED_LINE: &str = "landed change kkkkllllmmmmnnnnooooppppqqqqrrrr (commit \
                            1111111111111111111111111111111111111111): integration is at \
                            3333333333333333333333333333333333333333";
-const LANDED_NEXT: &str = "run the integration tests on integration, then ccwuji publish --actor <name> when they pass, \
-                           or ccwuji back-out --actor <name> when they fail";
+const LANDED_NEXT: &str = "ccwuji publish --actor <name>, or ccwuji back-out --actor <name>";
 const CONFLICT_LINE: &str = "change kkkkllllmmmmnnnnooooppppqqqqrrrr (commit \
                              1111111111111111111111111111111111111111) conflicts with integration in:";
 const CONFLICT_NEXT: &str = "fix the conflict in the change's zone through a request (ccwuji folder request <zone> \

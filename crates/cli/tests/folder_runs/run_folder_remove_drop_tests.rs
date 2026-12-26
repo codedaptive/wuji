@@ -105,7 +105,7 @@ fn remove_drop_set_aside_lock_held_ends_nothing_set_aside() {
     assert_eq!(f.git.read_ref(BRANCH).unwrap(), request_tip);
     assert_ne!(f.git.read_ref(&snap()).unwrap(), snapshot_before);
     assert!(f.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
-    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
+    crate::support::release_held_lock(&held).unwrap();
 }
 
 #[test]
@@ -169,7 +169,7 @@ fn remove_drop_folder_id_lock_held_ends_nothing_set_aside() {
     assert_eq!(f.git.read_ref(BRANCH).unwrap(), request_tip);
     assert_ne!(f.git.read_ref(&snap()).unwrap(), snapshot_before);
     assert!(f.git.list_refs("refs/wuji/dropped/").unwrap().is_empty());
-    oplog::release_lock_in(oplog_files::Files::of_lock(&held.path).store(), &held).unwrap();
+    crate::support::release_held_lock(&held).unwrap();
 }
 
 #[test]

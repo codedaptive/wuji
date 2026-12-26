@@ -18,6 +18,7 @@ mod refs_outcome_report;
 mod rename_error_report;
 mod run;
 mod run_in;
+mod runs_on_defaults;
 mod shell_context;
 mod shell_io;
 mod with_own_usage;
@@ -51,6 +52,8 @@ mod rename_error_report_tests;
 #[cfg(test)]
 mod run_in_tests;
 #[cfg(test)]
+mod runs_on_defaults_tests;
+#[cfg(test)]
 mod with_own_usage_tests;
 
 pub(crate) use checkout_with_refusal::checkout_with_refusal;
@@ -69,6 +72,7 @@ pub(crate) use refs_outcome_report::refs_outcome_report;
 pub(crate) use rename_error_report::rename_error_report;
 pub(crate) use run::run;
 pub(crate) use run_in::run_in;
+pub(crate) use runs_on_defaults::runs_on_defaults;
 pub(crate) use shell_context::ShellContext;
 pub(crate) use shell_io::ShellIo;
 pub(crate) use with_own_usage::with_own_usage;

@@ -1,15 +1,10 @@
-//! refused_paths_report: `ccwuji need`'s refusal of the paths it cannot add, each with why.
-
 use std::path::Path;
 
 use wuji_types::Oid;
 
-use verbs::report::{path_why_value, ExitCode, OutValue, Report};
+use verbs::report::{path_why_value, ExitCode, Holder, OutValue, Report};
 
-/// Exit 3 "refused", owned by this request: one line per refused path in the order given (its why), then
-/// `nothing changed`, since the check runs before any lock. next names paths the repository holds at the folder's
-/// commit `commit`. Fields refused_paths [{path, why}] and commit.
-pub fn refused_paths_report(refused: &[(String, String)], commit: &Oid) -> Report {
+pub fn refused_paths_report(refused: &[(String, String)], commit: &Oid, holder: Holder) -> Report {
     let mut lines: Vec<String> = refused.iter().map(|(_, why)| why.clone()).collect();
     lines.push("nothing changed".to_string());
     Report {
@@ -17,7 +12,7 @@ pub fn refused_paths_report(refused: &[(String, String)], commit: &Oid) -> Repor
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines,
-        owner: Some("this request".to_string()),
+        owner: Some(holder.owner().to_string()),
         next: "ccwuji need with paths the repository holds at this folder's commit".to_string(),
         fields: vec![
             (

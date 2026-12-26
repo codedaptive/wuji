@@ -6,13 +6,13 @@ use wuji_types::SnapshotError;
 use wuji_types::{LockError, LockRecord, OplogError};
 
 use super::snapshot_failure;
-use crate::report::{ExitCode, OutValue, Report};
+use crate::report::{ExitCode, Holder, OutValue, Report};
 
 #[test]
 fn a_bad_target_is_a_failure_naming_it() {
     let error = SnapshotError::BadTarget { reason: "attempt 0".to_string() };
     assert_eq!(
-        snapshot_failure("resolve", error),
+        snapshot_failure("resolve", error, Holder::Request),
         Report {
             verb: "resolve".to_string(),
             exit: ExitCode::Failure,
@@ -29,26 +29,33 @@ fn a_bad_target_is_a_failure_naming_it() {
 
 #[test]
 fn an_unborn_head_for_undo_is_refused_naming_the_head() {
-    let error = SnapshotError::UnbornHead { folder: PathBuf::from("/w/a") };
-    assert_eq!(
-        snapshot_failure("undo", error),
-        Report {
-            verb: "undo".to_string(),
-            exit: ExitCode::Refused,
-            outcome: "refused".to_string(),
-            lines: vec!["HEAD of the folder /w/a has no commit".to_string()],
-            owner: Some("the folder's HEAD".to_string()),
-            next: "check out the request's branch in the folder, then repeat the same command".to_string(),
-            fields: Vec::new(),
-        }
-    );
+    let rows = [
+        (Holder::Request, "check out the request's branch in the folder, then repeat the same command"),
+        (Holder::Checkout, "check out the checkout's branch in the folder, then repeat the same command"),
+    ];
+    for (holder, next) in rows {
+        let error = SnapshotError::UnbornHead { folder: PathBuf::from("/w/a") };
+        assert_eq!(
+            snapshot_failure("undo", error, holder),
+            Report {
+                verb: "undo".to_string(),
+                exit: ExitCode::Refused,
+                outcome: "refused".to_string(),
+                lines: vec!["HEAD of the folder /w/a has no commit".to_string()],
+                owner: Some("the folder's HEAD".to_string()),
+                next: next.to_string(),
+                fields: Vec::new(),
+            },
+            "{holder:?}"
+        );
+    }
 }
 
 #[test]
 fn a_detached_head_for_folder_keep_is_refused_naming_the_head() {
     let error = SnapshotError::DetachedHead { folder: PathBuf::from("/w/a") };
     assert_eq!(
-        snapshot_failure("folder keep", error),
+        snapshot_failure("folder keep", error, Holder::Request),
         Report {
             verb: "folder keep".to_string(),
             exit: ExitCode::Refused,
@@ -75,7 +82,7 @@ fn a_held_op_log_lock_for_undo_is_busy_and_the_snapshot_did_not_run() {
         removed_guards: Vec::new(),
     }));
     assert_eq!(
-        snapshot_failure("undo", error),
+        snapshot_failure("undo", error, Holder::Request),
         Report {
             verb: "undo".to_string(),
             exit: ExitCode::Busy,
@@ -100,7 +107,7 @@ fn a_held_op_log_lock_for_undo_is_busy_and_the_snapshot_did_not_run() {
 #[test]
 fn a_commit_that_could_not_be_signed_for_folder_keep_is_signing_failed() {
     let signing = wuji_types::GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
-    let report = snapshot_failure("folder", SnapshotError::Git(signing));
+    let report = snapshot_failure("folder", SnapshotError::Git(signing), Holder::Request);
     assert_eq!(report.verb, "folder");
     assert_eq!(report.outcome, "signing-failed");
     assert_eq!(

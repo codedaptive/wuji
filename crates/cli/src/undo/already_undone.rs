@@ -1,5 +1,5 @@
 use verbs::join::snapshot_failure;
-use verbs::report::{failure_report, Report};
+use verbs::report::{failure_report, Holder, Report};
 use verbs::undo_reason::done_record;
 use wuji_api::LogOps;
 use wuji_types::ValuedRecord;
@@ -19,7 +19,7 @@ pub(super) fn already_undone<L: LogOps>(
     reversed_op: &str,
     step: UndoStep,
 ) -> Result<Report, Report> {
-    finish_pending_move(run, log, VERB, &|error| snapshot_failure(VERB, error))?;
+    finish_pending_move(run, log, VERB, &|error| snapshot_failure(VERB, error, Holder::of(&run.target)))?;
     let restored = match step {
         UndoStep::SetIndex => set_index_to_branch(run).map(|()| None)?,
         UndoStep::MoveFolder => None,

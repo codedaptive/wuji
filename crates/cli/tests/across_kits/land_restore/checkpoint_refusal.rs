@@ -2,11 +2,11 @@
 use super::support::{commit, git_oid, git_out};
 use crate::support::{with_land_log, write_hook};
 use gitio::Git;
-use land::{push_checkpoint, Checkpoint};
+use land::push_branch;
 use wuji_api::LogOps;
 use testkit::TestRepo;
 use wuji_api::{GitRemote, GitRepo};
-use wuji_types::{OpPhase, OpResult};
+use wuji_types::{BranchPush, OpPhase, OpResult, PushPlan};
 
 const ACTOR: &str = "zit@checkpoint";
 const REFNAME: &str = "refs/heads/req/land/r1";
@@ -24,10 +24,16 @@ fn pre_receive_refusal_closes_the_intent_failed() {
     let common = git.common_dir().unwrap();
     crate::support::with_op_log(&git, &common, |log| log.recover()).unwrap();
     write_hook(&bare, "pre-receive", b"#!/bin/sh\nexit 1\n");
+    let plan = PushPlan {
+        kind: "save-push".to_string(),
+        refname: REFNAME.to_string(),
+        tip: tip.clone(),
+        kept: Some("refs/wuji/checkpoints/land/r1/".to_string()),
+    };
 
     assert_eq!(
-        with_land_log(&git, |log| push_checkpoint(&git, log, remote, REFNAME, &tip, ACTOR)),
-        Checkpoint::RemoteRefused { why: "a hook on the remote refused it".into() }
+        with_land_log(&git, |log| push_branch(&git, log, remote, plan, ACTOR)),
+        BranchPush::RemoteRefused { why: "a hook on the remote refused it".into() }
     );
 
     assert_eq!(git.ls_remote(remote, &[REFNAME.into()]).unwrap(), vec![]);

@@ -48,7 +48,8 @@ pub fn run_guard_status(context: &ShellContext, config: &Config, cwd: &Path) -> 
                 note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {
                     let state = guard_status(&git, &System).map_err(|error| guard_error_report(&error))?;
                     let chain_state = guard_chain_status(&git, &System).map_err(|error| guard_error_report(&error))?;
-                    Ok(with_chain(guard_state_report(&state, &guard_refs_for(config), &common), &chain_state))
+                    let refs = guard_refs_for(config, VERB).ok();
+                    Ok(with_chain(guard_state_report(&state, refs.as_ref(), &common), &chain_state))
                 }))
             })
             .unwrap_or_else(|report| report)

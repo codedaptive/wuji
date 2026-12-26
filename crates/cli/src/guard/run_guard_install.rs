@@ -40,7 +40,10 @@ pub fn run_guard_install(
     if let Err(error) = chain.map_or(Ok(()), |chain| check_chain(&git, &System, chain)) {
         return chain_report(&error);
     }
-    let refs = guard_refs_for(config);
+    let refs = match guard_refs_for(config, VERB) {
+        Ok(refs) => refs,
+        Err(report) => return report,
+    };
     let key = op_key(context.args.key.as_deref(), "guard-install", &common, &[]);
     let installed = with_op_log(&git, &common, |log| {
         note_recovered(locked_act(log, &LockName::Land, &key, FOLDERS_WAIT_DEFAULT, &wait_notice, VERB, || {

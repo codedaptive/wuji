@@ -29,6 +29,15 @@ pub(super) fn run_folder_restart(
     start: &str,
     paths: &[String],
 ) -> Report {
+    if let Ok(folder) = crate::folder_context_at(cwd) {
+        if let Err(report) = crate::record_for_verb(VERB, &folder) {
+            return report;
+        }
+    }
+    let origin_branch = match config.require_origin_branch(VERB) {
+        Ok(branch) => branch,
+        Err(refusal) => return refusal,
+    };
     let git = Git::new(cwd);
     let common = match git.common_dir() {
         Ok(common) => common,
@@ -45,7 +54,7 @@ pub(super) fn run_folder_restart(
                 let request = RestartZone {
                     zone,
                     start: &start,
-                    origin_branch: &config.origin_branch,
+                    origin_branch,
                     paths,
                     actor: &context.actor,
                     key,

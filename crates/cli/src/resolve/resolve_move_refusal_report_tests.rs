@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use wuji_types::{FolderError, Oid};
 
 use super::resolve_move_refusal_report;
-use verbs::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Holder, Report};
 
 const OLD: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";
@@ -31,7 +31,7 @@ fn edits_on_zone_changed_paths_are_named_with_the_snapshot_that_keeps_them() {
         paths: vec![PathBuf::from("src/a.rs"), PathBuf::from("b.txt")],
     };
     assert_eq!(
-        resolve_move_refusal_report(&error, SNAP_REF, &oid(SNAP), before(), None),
+        resolve_move_refusal_report(&error, SNAP_REF, &oid(SNAP), before(), None, Holder::Request),
         Report {
             verb: "resolve".to_string(),
             exit: ExitCode::Refused,
@@ -48,6 +48,10 @@ fn edits_on_zone_changed_paths_are_named_with_the_snapshot_that_keeps_them() {
             fields: Vec::new(),
         }
     );
+    assert_eq!(
+        resolve_move_refusal_report(&error, SNAP_REF, &oid(SNAP), before(), None, Holder::Checkout).owner.as_deref(),
+        Some("this checkout's folder")
+    );
 }
 
 #[test]
@@ -59,6 +63,7 @@ fn a_move_refusal_puts_the_preceding_snapshot_move_first() {
     assert_eq!(
         resolve_move_refusal_report(
             &error, SNAP_REF, &oid(SNAP), before(), Some("the snapshot ref moved as the work was saved first"),
+            Holder::Request,
         ),
         Report {
             verb: "resolve".to_string(),
@@ -87,7 +92,7 @@ fn a_branch_elsewhere_is_joins_move_refusal_under_resolve() {
         new: oid(NEW),
     };
     assert_eq!(
-        resolve_move_refusal_report(&error, SNAP_REF, &oid(SNAP), before(), None),
+        resolve_move_refusal_report(&error, SNAP_REF, &oid(SNAP), before(), None, Holder::Request),
         Report {
             verb: "resolve".to_string(),
             exit: ExitCode::Refused,
@@ -110,7 +115,7 @@ fn a_branch_elsewhere_is_joins_move_refusal_under_resolve() {
 fn anything_else_is_joins_move_refusal_under_resolve_after_the_lines_before() {
     let error = FolderError::NotSaved { path: PathBuf::from("/w/fix-1") };
     assert_eq!(
-        resolve_move_refusal_report(&error, SNAP_REF, &oid(SNAP), before(), None),
+        resolve_move_refusal_report(&error, SNAP_REF, &oid(SNAP), before(), None, Holder::Request),
         Report {
             verb: "resolve".to_string(),
             exit: ExitCode::Refused,

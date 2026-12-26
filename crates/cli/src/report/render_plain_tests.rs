@@ -42,6 +42,19 @@ fn no_lines_is_only_the_next_line() {
 }
 
 #[test]
+fn empty_next_is_omitted_only_for_checkout_status() {
+    for (verb, outcome, expected) in [
+        ("status", "checkout", "branch: work\nparent: main\n"),
+        ("init", "written", "branch: work\nparent: main\nnext: \n"),
+    ] {
+        let mut value = report(&["branch: work", "parent: main"], None, "");
+        value.verb = verb.into();
+        value.outcome = outcome.into();
+        assert_eq!(render_plain(&value), expected, "{verb} {outcome}");
+    }
+}
+
+#[test]
 fn the_last_line_is_always_next() {
     for owner in [None, Some("pid 7 on h")] {
         let text = render_plain(&report(&["a", "b"], owner, "do it"));

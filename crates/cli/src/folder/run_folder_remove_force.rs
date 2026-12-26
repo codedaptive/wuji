@@ -7,7 +7,7 @@ use verbs::config::{snapshot_settings_for, Config};
 use verbs::join::snapshot_failure;
 use verbs::lock::{locked_act_waiting, set_aside_lock_fault, NOTHING_SET_ASIDE};
 use verbs::opkey::op_key;
-use verbs::report::{failure_report, ExitCode, Report};
+use verbs::report::{failure_report, ExitCode, Holder, Report};
 use wuji_api::GitFolder;
 use wuji_system::System;
 use wuji_types::{
@@ -117,7 +117,7 @@ fn snapshot_if_unsaved<L: wuji_api::LogOps>(
     };
     if !saved {
         snapshot_folder(&in_folder, log, &System, target, &settings.excludes, settings.cap_bytes)
-            .map_err(|error| snapshot_failure(VERB, error))?;
+            .map_err(|error| snapshot_failure(VERB, error, Holder::of(target)))?;
     }
     Ok(())
 }

@@ -61,7 +61,7 @@ fn overlap_uses_unsaved_snapshot_tips_without_zone_folder_and_is_read_only_even_
     assert_eq!(r.strings("pairs"), &["peer task"]);
     assert_eq!(r.strings("lines"), &["requests peer and task both change: src/file"]);
     assert_eq!(r.text("next"), "nothing to do"); assert_eq!(observe(&w), before); assert!(lock.path.exists());
-    oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap();
+    crate::support::release_held_lock(&lock).unwrap();
 }
 
 #[test]

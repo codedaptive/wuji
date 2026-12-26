@@ -22,6 +22,7 @@ mod no_work_yet;
 mod open_requests_for;
 mod overlaps_with;
 mod partner_moved;
+mod prints_no_next;
 mod progress_branch;
 mod read_base_status;
 mod read_branch_reads;
@@ -79,6 +80,8 @@ mod overlaps_with_tests;
 #[cfg(test)]
 mod partner_moved_tests;
 #[cfg(test)]
+mod prints_no_next_tests;
+#[cfg(test)]
 mod progress_branch_tests;
 #[cfg(test)]
 mod recovered_records_tests;
@@ -124,6 +127,7 @@ pub(crate) use no_work_yet::no_work_yet;
 pub(crate) use open_requests_for::open_requests_for;
 pub(crate) use overlaps_with::overlaps_with;
 pub(crate) use partner_moved::partner_moved;
+pub(crate) use prints_no_next::prints_no_next;
 pub(crate) use progress_branch::progress_branch;
 pub(crate) use read_base_status::read_base_status;
 pub(crate) use read_branch_reads::read_branch_reads;

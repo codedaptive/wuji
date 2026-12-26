@@ -40,9 +40,9 @@ pub(super) fn with(key: &str, value: &str) -> String {
 
 fn configs() -> Vec<Config> {
     let base = Config {
-        origin_branch: "main".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
+        origin_branch: Some("main".to_string()),
+        integration_branch: Some("integration".to_string()),
+        remote: Some("origin".to_string()),
         zones: BTreeMap::new(),
         root_files: Vec::new(),
         build_dirs: Vec::new(),
@@ -59,7 +59,7 @@ fn configs() -> Vec<Config> {
         merge: Default::default(),
     };
     let mut full = base.clone();
-    full.origin_branch = "trunk/ü \"q\"".to_string();
+    full.origin_branch = Some("trunk/ü \"q\"".to_string());
     full.zones.insert("b".to_string(), ZoneConfig { paths: strings(&["b/1", "b/2"]) });
     full.zones.insert("a".to_string(), ZoneConfig { paths: Vec::new() });
     full.root_files = strings(&["Cargo.toml", "", "tab\there"]);
@@ -74,7 +74,7 @@ fn configs() -> Vec<Config> {
     full.moot = Some(true);
     full.join_wait_seconds = Some(17);
     let mut other = base.clone();
-    other.remote = "up\\stream".to_string();
+    other.remote = Some("up\\stream".to_string());
     other.formatter = Some(FormatterConfig { command: strings(&["a", "-b", "c d"]), timeout_seconds: 600 });
     other.evidence = Some(EvidenceRule { land: Vec::new(), publish: Vec::new() });
     other.hotfix = Some(HotfixRule { names: Vec::new() });
@@ -87,7 +87,12 @@ fn configs() -> Vec<Config> {
     patterns_only.save_refuse = Some(strings(&["*.key"]));
     let mut receipts_only = base.clone();
     receipts_only.receipts = Some(strings(&["*.r"]));
-    vec![base, full, other, rule_only, patterns_only, receipts_only]
+    let mut remote_only = base.clone();
+    remote_only.origin_branch = None;
+    remote_only.integration_branch = None;
+    let mut unnamed = remote_only.clone();
+    unnamed.remote = None;
+    vec![base, full, other, rule_only, patterns_only, receipts_only, remote_only, unnamed]
 }
 
 #[test]
@@ -108,9 +113,9 @@ fn keys_in_any_order_with_whitespace() {
     assert_eq!(
         config,
         Ok(Config {
-            origin_branch: "m".to_string(),
-            integration_branch: "i".to_string(),
-            remote: "o".to_string(),
+            origin_branch: Some("m".to_string()),
+            integration_branch: Some("i".to_string()),
+            remote: Some("o".to_string()),
             zones,
             root_files: strings(&["r"]),
             build_dirs: Vec::new(),
@@ -133,6 +138,24 @@ fn keys_in_any_order_with_whitespace() {
 fn a_config_without_evidence_or_save_refuse_has_neither() {
     let config = decode_config(&with("", "")).map_err(|e| e.reason);
     assert_eq!(config.as_ref().map(|c| (c.evidence.clone(), c.save_refuse.clone())), Ok((None, None)));
+}
+
+#[test]
+fn origin_integration_and_remote_are_optional() {
+    let rest = r#""zones":{},"root_files":[],"build_dirs":[],"cap_bytes":10,"floor_bytes":0,"formatter":null}"#;
+    let name = |value: &str| Some(value.to_string());
+    let rows = [
+        ("{", (None, None, None)),
+        (r#"{"origin_branch":"m","#, (name("m"), None, None)),
+        (r#"{"integration_branch":"i","#, (None, name("i"), None)),
+        (r#"{"remote":"o","#, (None, None, name("o"))),
+    ];
+    for (start, expected) in rows {
+        let decoded = decode_config(&format!("{start}{rest}"))
+            .map(|c| (c.origin_branch, c.integration_branch, c.remote))
+            .map_err(|e| e.reason);
+        assert_eq!(decoded, Ok(expected), "{start}");
+    }
 }
 
 #[test]
@@ -180,7 +203,7 @@ fn top_level_shape_refusals() {
     assert_eq!(reason("[]"), "the config is not an object");
     assert_eq!(reason(r#"{"remote":"o","remote":"p"}"#), "key \"remote\" appears twice in the config");
     assert_eq!(reason(&with("remote", r#""o","extra":1"#)), "unknown key \"extra\" in the config");
-    assert_eq!(reason(r#"{"origin_branch":"m"}"#), "missing key \"integration_branch\"");
+    assert_eq!(reason(r#"{"origin_branch":"m"}"#), "missing key \"zones\"");
     assert_eq!(reason(&with("formatter", "null}")), "unexpected '}' at byte 195 after the value");
     assert_eq!(reason(r#"{"origin_branch":"main","zones":{"a":{"paths":["x""#), "the text ends before the config is complete");
     assert_eq!(reason(&with("cap_bytes", "true")), "cap_bytes is not a number");

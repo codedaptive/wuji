@@ -1,24 +1,14 @@
-//! restore_check_report: the report of `ccwuji undo` when join's check_restore_join_state refused a restore of a paused
-//! join, before anything moved. The match lists every variant with no wildcard.
-//! restore_check_report_tests covers each refusal and failure, running restore_why, which is pure on those errors,
-//! inside, and the Git case, a_git_failure_is_a_failure_to_repeat, with gitio's GitError Display.
-
 use wuji_types::JoinRunError;
 
 use super::{ask_coordinator_next, restore_why};
-use verbs::report::{ExitCode, Report};
+use verbs::report::{ExitCode, Holder, Report};
 
-/// The why lines, then "nothing was changed". An op recording no paused join, a recorded value that cannot be read
-/// back, another paused join present and a state file Wuji did not write are exit 3 "refused", each with its own
-/// next step. A recorded value that cannot be read back is sent to the zone's coordinator, since neither a repeat
-/// nor new work clears it. Git or the disk failing, and every error the check never gives, are exit 5 "failed": a
-/// repeat is safe because nothing moved.
-pub fn restore_check_report(error: &JoinRunError) -> Report {
+pub fn restore_check_report(error: &JoinRunError, holder: Holder) -> Report {
     let refused = |next: &str| (ExitCode::Refused, "refused", next.to_string());
     let failed = (ExitCode::Failure, "failed", "repeat the same command".to_string());
     let (exit, outcome, next) = match error {
         JoinRunError::NotAResolveOp { .. } => refused("change the files, ccwuji save, then ccwuji join"),
-        JoinRunError::RecordedStateCorrupt { op_id, .. } => refused(&ask_coordinator_next(op_id)),
+        JoinRunError::RecordedStateCorrupt { op_id, .. } => refused(&ask_coordinator_next(op_id, holder)),
         JoinRunError::StatePresent { .. } => refused("ccwuji status"),
         JoinRunError::StateCorrupt { .. } => refused("mend or remove that file by hand, then ccwuji undo"),
         JoinRunError::StateRead { .. }

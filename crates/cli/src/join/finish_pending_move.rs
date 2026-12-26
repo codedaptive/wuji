@@ -4,13 +4,15 @@ use wuji_api::{GitFolder, GitObjects, LogOps};
 use wuji_system::System;
 use wuji_types::{FolderError, IndexTreeError, SnapshotError, SnapshotTarget};
 
+use super::follow_index::follow_index;
+use super::index_back_tree::index_back_tree;
 use super::{
-    checkout_move_refusal_report, finished_by_paused_join, follow_index, index_back_to_old_tip, index_back_tree,
-    move_refusal_report, moved_before, read_pending_move, rewrite_record_to, MoveCause, PendingMove, RequestRun,
+    checkout_move_refusal_report, finished_by_paused_join, index_back_to_old_tip, move_refusal_report, moved_before,
+    read_pending_move, rewrite_record_to, MoveCause, PendingMove, RequestRun,
 };
 use crate::folder::move_folder_with_config;
 use crate::save::finish_checkout_move;
-use verbs::report::{failure_report, Report};
+use verbs::report::{failure_report, Holder, Report};
 
 const UNDO: &str = "undo";
 
@@ -57,9 +59,10 @@ pub fn finish_pending_move<L: LogOps>(
     .map_err(|error| {
         let moved = moved_before(false, taken.written && verb != UNDO, &run.request_ref);
         let report = match &run.target {
-            SnapshotTarget::Request { .. } => {
-                Report { verb: verb.to_string(), ..move_refusal_report(&error, Vec::new(), moved.as_deref()) }
-            }
+            SnapshotTarget::Request { .. } => Report {
+                verb: verb.to_string(),
+                ..move_refusal_report(&error, Vec::new(), moved.as_deref(), Holder::Request)
+            },
             SnapshotTarget::Checkout { .. } => {
                 checkout_move_refusal_report(verb, &error, Vec::new(), moved.as_deref())
             }

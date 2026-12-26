@@ -1,8 +1,8 @@
 use super::{
     LockNeed, VerbKind, VerbSpec, ABSORB_SPEC, AFTER_PUBLISH_SPEC, BACKUP_SPEC, BACK_OUT_SPEC, BISECT_SPEC,
     COMMIT_FILES_SPEC, DISK_SPEC, EVIDENCE_SPEC, FOLDER_SPEC, HELP_SPEC, INSTALL_SPEC, JOIN_SPEC, OVERLAP_SPEC,
-    PROMOTE_SPEC, PUBLISH_HOTFIX_SPEC, RESTORE_BACKUP_SPEC, SAVE_PUSH_SPEC, SNAPSHOT_SPEC, SWEEP_SPEC, UNDO_SPEC,
-    UNINIT_SPEC, UNINSTALL_SPEC, WITHDRAW_SPEC, ZONE_SPEC,
+    PROMOTE_SPEC, PUBLISH_HOTFIX_SPEC, PUSH_SPEC, RESTORE_BACKUP_SPEC, SAVE_PUSH_SPEC, SNAPSHOT_SPEC, SWEEP_SPEC,
+    UNDO_SPEC, UNINIT_SPEC, UNINSTALL_SPEC, WITHDRAW_SPEC, ZONE_SPEC,
 };
 
 pub const VERBS: &[VerbSpec] = &[
@@ -36,7 +36,7 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::NoLock,
         needs_config: false,
-        usage: "ccwuji init --actor <name> --origin <branch> --integration <branch> --remote <name> \
+        usage: "ccwuji init --actor <name> [--origin <branch>] [--integration <branch>] [--remote <name>] \
                 [--zone <zone>=[<path>[,<path>...]]]... [--root-file <path>]... [--build-dir <path>]... \
                 [--cap-bytes <n>] [--floor-bytes <n>] [--formatter <word>]... [--formatter-timeout <seconds>] \
                 [--require-land <name>[|<name>...]]... [--require-publish <name>[|<name>...]]... \
@@ -78,6 +78,7 @@ pub const VERBS: &[VerbSpec] = &[
         usage: "ccwuji publish [--no-push] [--catch-up] --actor <name> [--key <operation key>] [--json]",
     },
     PUBLISH_HOTFIX_SPEC,
+    PUSH_SPEC,
     VerbSpec {
         name: "rereview",
         kind: VerbKind::Harness,

@@ -33,6 +33,7 @@ fn built_verbs_are_listed_alphabetically() {
             "promote",
             "publish",
             "publish-hotfix",
+            "push",
             "rereview",
             "resolve",
             "restore",
@@ -156,6 +157,18 @@ fn publish_hotfix_is_a_harness_verb_under_the_land_lock_that_needs_the_config() 
     assert_eq!(
         publish_hotfix.usage,
         "ccwuji publish-hotfix <commit> [--no-push] [--catch-up] --actor <name> [--key <operation key>] [--json]"
+    );
+}
+
+#[test]
+fn push_is_a_harness_verb_under_the_branch_lock_that_needs_the_config() {
+    let push = verb("push");
+    assert_eq!(push.kind, VerbKind::Harness);
+    assert_eq!(push.lock, LockNeed::Branch);
+    assert!(push.needs_config);
+    assert_eq!(
+        push.usage,
+        "ccwuji push <branch> [--remote <name>] --actor <name> [--key <operation key>] [--json]"
     );
 }
 
@@ -285,7 +298,7 @@ fn init_is_a_harness_verb_without_lock_or_config() {
     assert_eq!(init.kind, VerbKind::Harness);
     assert_eq!(init.lock, LockNeed::NoLock);
     assert!(!init.needs_config);
-    assert!(init.usage.starts_with("ccwuji init --actor <name> --origin <branch> "));
+    assert!(init.usage.starts_with("ccwuji init --actor <name> [--origin <branch>] [--integration <branch>] [--remote <name>] "));
     assert!(init.usage.ends_with(" [--replace] [--json]"));
     assert!(init.usage.contains(" [--require-land <name>[|<name>...]]... [--require-publish <name>[|<name>...]]... [--require-hotfix <name>[|<name>...]]... [--require-none] "));
 }

@@ -24,9 +24,9 @@ fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
         parent: Some("zone/core".to_string()),
     };
     let config = Config {
-        origin_branch: "main".to_string(),
-        integration_branch: "integration".to_string(),
-        remote: "origin".to_string(),
+        origin_branch: Some("main".to_string()),
+        integration_branch: Some("integration".to_string()),
+        remote: Some("origin".to_string()),
         zones: BTreeMap::new(),
         root_files: Vec::new(),
         build_dirs: Vec::new(),
@@ -92,7 +92,7 @@ fn an_argument_is_resolves_usage() {
             verb: "resolve".to_string(),
             exit: ExitCode::Usage,
             outcome: "usage".to_string(),
-            lines: vec!["resolve takes no arguments".to_string(), "verbs: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, rereview, resolve, restore, restore-backup, save, save-push, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone".to_string()],
+            lines: vec!["resolve takes no arguments".to_string(), "verbs: absorb, after-publish, back-out, backup, bisect, commit-files, disk, evidence, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, push, rereview, resolve, restore, restore-backup, save, save-push, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone".to_string()],
             owner: None,
             next: "ccwuji resolve ([--key <operation key>] [--json] | --actor <name> [--key <operation key>] [--json])".to_string(),
             fields: Vec::new(),

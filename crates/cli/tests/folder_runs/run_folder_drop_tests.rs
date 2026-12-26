@@ -217,7 +217,7 @@ fn drop_remake_busy_reports_remade_before_nothing_set_aside() {
     }).unwrap();
     let out = command(&fx.repo.path, &fx.tmp.0, &fx.request)
         .env("WUJI_FOLDERS_WAIT_SECS", "0").args(["--actor", ACTOR, "--json", "folder", "drop"]).output().unwrap();
-    oplog::release_lock_in(oplog_files::Files::of_lock(&lock.path).store(), &lock).unwrap();
+    crate::support::release_held_lock(&lock).unwrap();
     let report = crate::json::check(out, "folder", 4, "busy");
     let lines = report.strings("lines");
     assert_eq!(lines.first().unwrap(), &format!("re-made the orphan attempt folder {}", fx.dir.join("try-1").display()));

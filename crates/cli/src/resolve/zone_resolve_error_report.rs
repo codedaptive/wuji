@@ -1,15 +1,11 @@
-//! zone_resolve_error_report: the answer of a resolve in a zone folder that land's resolve_zone_replay refused
-//! (SPEC-cli 03, "In a zone folder").
-
 use std::path::{Path, PathBuf};
 
 use wuji_types::{tree_refusal, JoinError, JoinRunError, ZoneResolveError};
 
 use super::{resolve_refusal_report, with_fresh_replay};
-use verbs::report::{commit_signing_report, failure_report, next_word, ExitCode, Report};
+use verbs::report::{commit_signing_report, failure_report, next_word, ExitCode, Holder, Report};
 
 const VERB: &str = "resolve";
-/// The resolve command the reused request reports' nexts name: resolve in a zone folder requires --actor.
 const RESOLVE: &str = "ccwuji resolve --actor <name>";
 
 pub fn zone_resolve_error_report(
@@ -60,11 +56,11 @@ pub fn zone_resolve_error_report(
             failure_report(VERB, &text)
         }
         ZoneResolveError::StillMarked { files: marked } => {
-            resolve_refusal_report(&JoinRunError::StillMarked(marked), None, RESOLVE)
+            resolve_refusal_report(&JoinRunError::StillMarked(marked), None, RESOLVE, Holder::Request)
         }
         ZoneResolveError::Join(error) => {
             let error = JoinRunError::Replay(error);
-            let report = resolve_refusal_report(&error, None, RESOLVE);
+            let report = resolve_refusal_report(&error, None, RESOLVE, Holder::Request);
             match &error {
                 JoinRunError::Replay(JoinError::PausedOffLine { tip, .. }) => {
                     let then = format!("ccwuji after-publish --move {zone}");
@@ -73,10 +69,10 @@ pub fn zone_resolve_error_report(
                 _ => report,
             }
         }
-        ZoneResolveError::Files(error) => resolve_refusal_report(&error, None, RESOLVE),
-        ZoneResolveError::Tree(error) => resolve_refusal_report(&tree_refusal(error, files), None, RESOLVE),
-        ZoneResolveError::Git(error) => resolve_refusal_report(&JoinRunError::Git(error), None, RESOLVE),
-        ZoneResolveError::Op(record) => resolve_refusal_report(&JoinRunError::OpFailed(record), None, RESOLVE),
+        ZoneResolveError::Files(error) => resolve_refusal_report(&error, None, RESOLVE, Holder::Request),
+        ZoneResolveError::Tree(error) => resolve_refusal_report(&tree_refusal(error, files), None, RESOLVE, Holder::Request),
+        ZoneResolveError::Git(error) => resolve_refusal_report(&JoinRunError::Git(error), None, RESOLVE, Holder::Request),
+        ZoneResolveError::Op(record) => resolve_refusal_report(&JoinRunError::OpFailed(record), None, RESOLVE, Holder::Request),
     };
     Report { owner: Some("the zone's coordinator".to_string()), ..report }
 }

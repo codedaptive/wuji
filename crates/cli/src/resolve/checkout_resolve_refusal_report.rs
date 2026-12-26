@@ -1,8 +1,7 @@
-use verbs::report::{with_moved_first, Report};
+use verbs::report::{with_moved_first, Holder, Report};
 use wuji_types::JoinRunError;
 
 use super::resolve_refusal_report;
-use crate::checkout_words;
 use crate::join::checkout_join_refusal_report;
 
 pub(crate) fn checkout_resolve_refusal_report(
@@ -22,7 +21,7 @@ pub(crate) fn checkout_resolve_refusal_report(
                  state file was kept and join moved no ref",
                 state.display()
             );
-            let report = checkout_words(resolve_refusal_report(error, moved, "ccwuji resolve"));
+            let report = resolve_refusal_report(error, moved, "ccwuji resolve", Holder::Checkout);
             Report { lines: with_moved_first(moved, vec![line]), ..report }
         }
         JoinRunError::NothingToResolve { .. }
@@ -30,7 +29,7 @@ pub(crate) fn checkout_resolve_refusal_report(
         | JoinRunError::ConflictedPathIsFolder { .. }
         | JoinRunError::ConflictedPathRefused { .. }
         | JoinRunError::StateCorrupt { .. } => {
-            checkout_words(resolve_refusal_report(error, moved, "ccwuji resolve"))
+            resolve_refusal_report(error, moved, "ccwuji resolve", Holder::Checkout)
         }
         _ => checkout_join_refusal_report("resolve", error, branch, parent, moved),
     }
