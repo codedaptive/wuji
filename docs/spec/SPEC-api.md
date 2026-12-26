@@ -109,6 +109,10 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     (read_ref, and rev_parse for a name under `refs/`) and disk_usage_only, refusing with GitError::refusal and the
     text `not a full ref name: <name>` (disk_usage_only quotes the name), so the rule has one home (house rule 1). Both are exported at the crate root
     (Orc #28467).
+  - **A landing's name.** `landing_name(zone: &str, request: Option<&str>) -> String` is `<zone>/<request>` with a
+    request and `<zone>` without: how land names a landing's target and verbs names a partner in its lines.
+    land's own landing_name and verbs' partner_label each held a copy of this rule; both call this one and keep no
+    copy (house rule 1; gitio fix-forward on 889eec2b6, Orc #28595). Exported at the crate root.
   - **The emptied-commit rule (ADR 0129).** Every commit-by-commit replay drops a commit that a replay empties,
     and keeps one that was already empty at its source. join's private dropped_as_emptied and git-memory's replay
     each hold a copy of that rule today. It moves to wuji-types as `dropped_as_emptied<E>(merged_tree: &Oid,
