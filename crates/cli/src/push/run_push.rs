@@ -10,7 +10,7 @@ use wuji_api::{GitRefs, GitRepo};
 use super::{parse_push_args, push_lock, push_report};
 use crate::lock::wait_notice;
 use crate::moot::note_recovered;
-use crate::save_push::{push_answer_for, PushVerb};
+use crate::push_answer::{push_answer_for, PushVerb};
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
