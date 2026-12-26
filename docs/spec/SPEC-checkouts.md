@@ -78,8 +78,10 @@ replace them.
     branch tip is kept at <ref>`, with `<parent>` short, and JSON `kept` is {ref, on: `parent`}. Neither:
     `FolderError::NotOnParent { path, branch, parent }`, `branch` and `parent` the record's full ref names, a
     wuji-types arm only a checkout's removal answers, with nothing changed. cli words it `branch <branch> of <path>
-    is not contained in <parent>, and its changes are not on it`, both names short, with the exit, outcome and next
-    it gives a request folder's NotJoined (SPEC-cli 05). No zone appears in a checkout's construction or answer:
+    is not contained in <parent>, and its changes are not on it`, both names short, with the exit and outcome it
+    gives a request folder's NotJoined (SPEC-cli 05) and its own next, `repeat once the checkout has joined its
+    parent`, wherever cli answers it (removal, upkeep, sweep). NotJoined's next names a request and its zone, so a
+    checkout never borrows it. No zone appears in a checkout's construction or answer:
     ContentOn's `Zone` and `Origin` arms and NotJoined, whose `zone_branch` names a zone branch, are a request
     folder's, and leave with request folders (SPEC-separation, ADR 0175).
   - **uninit** reads a checkout as it reads a request folder (SPEC-cli 09 check 1). A present checkout with unsaved

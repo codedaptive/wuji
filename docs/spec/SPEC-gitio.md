@@ -194,9 +194,21 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
     a missing folder as NotAWorkingCopy (from v0.7.2; Unavailable before), which gitio words as "not a git
     repository", so a gone folder would read as a folder that is not a repository. (cli's floor check runs with no
     folder, SPEC-cli 01, so the refusal never reaches it: cli shows it as any other GitError.) A folder that goes
-    in the moment after this check answers as ccvcslib finds it: before ccvcslib's own folder check, NotAWorkingCopy
-    with `-C <folder>`; between that check and git's start, a start that fails (Failed with `os_error`, its section
-    29), which gitio makes the could-not-be-run error with its reason ("Why git could not be run", above).
+    in the moment after this check reaches ccvcslib, which finds it as NotAWorkingCopy with `-C <folder>` (before its
+    own folder check) or as a start that fails (Failed with `os_error`, its section 29, between that check and git's
+    start). For either answer gitio checks the folder once more (ADR 0179). When it is no longer an existing directory,
+    the answer is the no-folder refusal above, so `is_no_folder()` holds for a gone folder whichever moment it went.
+    When it still stands, the answer is as before: NotAWorkingCopy, or the could-not-be-run error with its reason
+    ("Why git could not be run", above).
+  - **`GitError::is_no_folder() -> Option<&Path>`** (ADR 0179): the folder, when the error is this refusal (no args,
+    no code, stderr `no folder at <folder>`), else None. It reads only those fields and runs no git. cli asks it, as
+    it asks `is_unavailable()`, and never reads the text.
+  - **`GitError::no_folder(folder: &Path) -> GitError`** builds this refusal, public in wuji-types beside the
+    predicate. Every implementation of the git traits that makes it (gitio, git-memory) builds it through this one
+    constructor and never by hand, so its shape cannot drift and `is_no_folder()` holds for each.
+  - The refusal is a Wuji folder's. Two conversions run against the repository with no folder in scope, a tree
+    entry's read (git_tree_entry_typed) and tree_with_paths' answer. When the repository itself goes, they keep
+    their own answers: the repository is gone, not a folder, and no verb's folder-gone answer is owed for it.
   - `worktree_remove` (q67) is not such a call for the worktree it removes. It runs in the repository folder, and
     git and gitio remove a linked worktree whose folder is gone, without force, by dropping its entry (the folder
     contract case worktree_remove_of_a_gone_folder_drops_its_entry; SPEC-folders' teardown relies on it).
