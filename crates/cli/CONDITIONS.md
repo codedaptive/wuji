@@ -165,6 +165,7 @@
 - zone_paths_line names the paths set, or that the zone folder already holds the zone's paths — src/folder/zone_paths_line_tests.rs::zone_paths_line_describes_the_paths_change
 - A harness verb given a deleted folder's path answers exit 3, outcome `folder-gone`, with JSON `folder` the path given — tests/across_kits/folder_gone.rs::folder_widen_reports_a_deleted_wuji_folder
 - When `folder refresh` reads a deleted folder by path, read_folder_at answers exit 3, outcome `folder-gone`, with JSON `folder` the path given and the line `no folder at <folder>; nothing changed` — tests/across_kits/folder_gone.rs::folder_refresh_reports_a_deleted_wuji_folder
+- When `folder restart` finds its zone folder deleted, it answers exit 3, outcome `folder-gone`, with JSON `folder` the zone folder's path and the line `no folder at <folder>; nothing changed` — tests/across_kits/folder_gone.rs::folder_restart_reports_a_deleted_wuji_folder
 - own_folder_error_report answers `folder-gone` for the folder verb's own missing folder, and folder_error_report's answer for another folder or any other error — src/folder/own_folder_error_report_tests.rs::own_folder_error_report_answers_folder_gone_for_its_own_folder_alone
 - own_folders_error_report answers `folder-gone` under the verb given for that verb's own missing folder, the earlier lines first and then `nothing else changed` when it is given any, and folders_error_report's answer for another folder — src/upkeep/own_folders_error_report_tests.rs::own_folders_error_report_answers_folder_gone_for_its_own_folder_alone
 
