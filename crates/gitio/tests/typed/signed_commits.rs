@@ -35,6 +35,17 @@ fn drain(mut pipe: impl Read + Send + 'static) -> (JoinHandle<io::Result<()>>, A
     (reader, bytes)
 }
 
+fn drained_within_grace(readers: [&JoinHandle<io::Result<()>>; 2]) -> bool {
+    let grace_end = Instant::now() + GRACE;
+    while !readers.iter().all(|reader| reader.is_finished()) {
+        if Instant::now() >= grace_end {
+            return false;
+        }
+        thread::sleep(POLL);
+    }
+    true
+}
+
 fn bounded_output(command: &mut Command, bound: Duration, overrun: &str) -> io::Result<Output> {
     let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
     let deadline = Instant::now() + bound;
@@ -47,20 +58,22 @@ fn bounded_output(command: &mut Command, bound: Duration, overrun: &str) -> io::
         if Instant::now() >= deadline {
             let _ = child.kill();
             let _ = child.wait();
-            panic!("{overrun} within {}ms", bound.as_millis());
+            drained_within_grace([&stdout_reader, &stderr_reader]);
+            panic!(
+                "{overrun} within {}ms\nstdout: {}\nstderr: {}",
+                bound.as_millis(),
+                String::from_utf8_lossy(&stdout.lock().unwrap()),
+                String::from_utf8_lossy(&stderr.lock().unwrap()),
+            );
         }
         thread::sleep(POLL);
     };
-    let grace_end = Instant::now() + GRACE;
-    while !(stdout_reader.is_finished() && stderr_reader.is_finished()) {
-        if Instant::now() >= grace_end {
-            return Err(io::Error::other(format!(
-                "pipe stayed open after the child exited ({status})\nstdout: {}\nstderr: {}",
-                String::from_utf8_lossy(&stdout.lock().unwrap()),
-                String::from_utf8_lossy(&stderr.lock().unwrap()),
-            )));
-        }
-        thread::sleep(POLL);
+    if !drained_within_grace([&stdout_reader, &stderr_reader]) {
+        return Err(io::Error::other(format!(
+            "pipe stayed open after the child exited ({status})\nstdout: {}\nstderr: {}",
+            String::from_utf8_lossy(&stdout.lock().unwrap()),
+            String::from_utf8_lossy(&stderr.lock().unwrap()),
+        )));
     }
     stdout_reader.join().unwrap()?;
     stderr_reader.join().unwrap()?;
@@ -70,7 +83,10 @@ fn bounded_output(command: &mut Command, bound: Duration, overrun: &str) -> io::
 }
 
 fn signing_cases(form: &str) {
-    match bounded_output(Command::new("ssh-keygen").arg("-?"), BOUND, "ssh-keygen did not answer") {
+    let environment = ["HOME", "USERPROFILE", "TMP", "TEMP", "PATH"].map(|name| format!("{name}={}",
+        std::env::var_os(name).map_or_else(|| "<unset>".to_owned(), |value| value.to_string_lossy().into_owned())));
+    let probe_overrun = format!("ssh-keygen did not answer ({})", environment.join(", "));
+    match bounded_output(Command::new("ssh-keygen").arg("-?"), BOUND, &probe_overrun) {
         Err(error) if error.kind() == ErrorKind::NotFound =>
             panic!("ssh-keygen is not installed: signed_commits needs it"),
         Err(error) => panic!("ssh-keygen could not start: {error}"),
@@ -114,8 +130,10 @@ fn bounded_output_cases() {
         ("overrun", || {
             let payload = catch_unwind(|| bounded_output(
                 &mut test_child("signed_commits::never_finishes").unwrap(),
-                Duration::from_millis(200), "never_finishes did not finish")).unwrap_err();
-            assert_eq!(*payload.downcast::<String>().unwrap(), "never_finishes did not finish within 200ms");
+                Duration::from_secs(5), "never_finishes did not finish")).unwrap_err();
+            let message = *payload.downcast::<String>().unwrap();
+            assert!(message.contains("never_finishes did not finish within 5000ms"), "{message}");
+            assert!(message.contains("worker parked"), "{message}");
         }),
         ("held pipe", || {
             let error = bounded_output(
@@ -137,6 +155,7 @@ fn bounded_output_cases() {
 #[test]
 #[ignore = "subprocess worker"]
 fn never_finishes() {
+    println!("worker parked");
     loop {
         thread::park();
     }
