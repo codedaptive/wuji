@@ -4,7 +4,7 @@ use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
 use std::{
     fs,
-    io::{self, ErrorKind, Read},
+    io::{self, ErrorKind, Read, Write},
     panic::{catch_unwind, resume_unwind, AssertUnwindSafe},
     path::Path,
     process::{Child, Command, Output, Stdio},
@@ -71,11 +71,18 @@ fn bounded_output(command: &mut Command, bound: Duration, overrun: &str) -> io::
             break status;
         }
         if Instant::now() >= deadline {
+            let exited = match child.try_wait() {
+                Ok(None) => "no".to_owned(),
+                Ok(Some(status)) => status.to_string(),
+                Err(error) => error.to_string(),
+            };
             let kill = child.kill().map_or_else(|error| error.to_string(), |()| "ok".to_owned());
             let reaped = reaped_within_grace(&mut child);
             drained_within_grace([&stdout_reader, &stderr_reader]);
+            let stdout_eof = if stdout_reader.is_finished() { "yes" } else { "no" };
+            let stderr_eof = if stderr_reader.is_finished() { "yes" } else { "no" };
             panic!(
-                "{overrun} within {}ms\nkill: {kill}\nreaped: {reaped}\nstdout: {}\nstderr: {}",
+                "{overrun} within {}ms\nexited before kill: {exited}\nkill: {kill}\nreaped: {reaped}\nstdout eof: {stdout_eof}\nstderr eof: {stderr_eof}\nstdout: {}\nstderr: {}",
                 bound.as_millis(),
                 String::from_utf8_lossy(&stdout.lock().unwrap()),
                 String::from_utf8_lossy(&stderr.lock().unwrap()),
@@ -136,13 +143,12 @@ fn probe(command: impl FnOnce(&Path) -> Command, bound: Duration, overrun: &str)
     }
 }
 
-fn signing_cases(form: &str) {
+fn signing_cases(test: &str, form: &str) {
     let environment = ["HOME", "USERPROFILE", "TMP", "TEMP", "PATH"].map(|name| format!("{name}={}",
         std::env::var_os(name).map_or_else(|| "<unset>".to_owned(), |value| value.to_string_lossy().into_owned())));
     let probe_overrun = format!("ssh-keygen did not answer ({})", environment.join(", "));
     if let Some(skip) = probe(keygen, BOUND, &probe_overrun) {
-        eprintln!("{skip}");
-        return;
+        panic!("NOT RUN signed_commits::{test}: ssh-keygen probe overran\n{skip}");
     }
     let mut failed = Vec::new();
     for name in ["signed", "unset", "missing-key"] {
@@ -168,13 +174,14 @@ fn signing_cases(form: &str) {
         if result.is_err() { failed.push(name); } else { eprintln!("PASS row: {name}"); }
     }
     assert!(failed.is_empty(), "failed rows: {}", failed.join(", "));
+    writeln!(io::stderr(), "RAN signed_commits::{test}: signed, unset, missing-key").unwrap();
 }
 
 #[test]
-fn commit_tree_signing() { signing_cases("tree"); }
+fn commit_tree_signing() { signing_cases("commit_tree_signing", "tree"); }
 
 #[test]
-fn commit_with_hooks_signing() { signing_cases("hooks"); }
+fn commit_with_hooks_signing() { signing_cases("commit_with_hooks_signing", "hooks"); }
 
 fn probe_failure(command: fn(&Path) -> Command) -> String {
     let payload = catch_unwind(|| probe(command, BOUND, "x")).unwrap_err();
@@ -191,6 +198,10 @@ fn writes_key_then_fails() {
     fs::write(Path::new(&key).with_extension("pub"), b"test key").unwrap();
     std::process::exit(1);
 }
+
+#[test]
+#[ignore = "subprocess worker"]
+fn exits_without_key() { std::process::exit(1); }
 
 #[test]
 fn probe_cases() {
@@ -214,9 +225,9 @@ fn probe_cases() {
             assert!(message.ends_with("\nclose: ok"), "{message}");
         }),
         ("failed generation", || {
-            let message = probe_failure(|key| keygen(&key.parent().unwrap().join("missing").join("probe")));
+            let message = probe_failure(|_| test_child("signed_commits::exits_without_key").unwrap());
             assert!(message.contains("ssh-keygen could not generate a key ("), "{message}");
-            assert!(!message.contains(": 0)"), "{message}");
+            assert!(message.contains(": 1)"), "{message}");
         }),
         ("failed with key", || {
             let message = probe_failure(|key| {
@@ -251,6 +262,9 @@ fn bounded_output_cases() {
             assert!(message.contains("never_finishes did not finish within 5000ms"), "{message}");
             assert!(message.contains("worker parked"), "{message}");
             assert!(message.contains("\nkill: ok\n"), "{message}");
+            assert!(message.contains("\nexited before kill: no\n"), "{message}");
+            assert!(message.contains("\nstdout eof: yes\n"), "{message}");
+            assert!(message.contains("\nstderr eof: yes\n"), "{message}");
             assert!(message.contains("\nreaped: "), "{message}");
             assert!(!message.contains("\nreaped: not exited"), "{message}");
         }),
