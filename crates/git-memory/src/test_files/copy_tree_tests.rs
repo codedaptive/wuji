@@ -60,7 +60,10 @@ fn copy_tree() {
         ),
         (
             "marked ancestor of the holder", vec!["dst/a"], vec!["dst", "dst/a", "dst/a/b"], "a/b/build",
-            format!("could not make dst/a/b: {DENIED}; nothing copied"),
+            format!(
+                "could not make {}: {DENIED}; nothing copied",
+                Path::new("dst").join("a/b/build").parent().unwrap().display()
+            ),
         ),
         (
             "existing target in a marked holder", vec!["dst/a"], vec!["dst", "dst/a", "dst/a/build"], "a/build",

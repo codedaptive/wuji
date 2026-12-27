@@ -17,12 +17,13 @@ fn fetch_ref_warning() {
     fs::create_dir(&shim).unwrap();
     let warning = "warning: fetch_ref_warning shim";
     let marker = shim.join("fetched");
-    let script = format!("if has_arg fetch \"$@\"; then echo '{warning}' >&2; : > '{}'; fi\nexec \"$real_git\" \"$@\"\n", marker.display());
+    let script = format!("if has_arg fetch \"$@\"; then echo '{warning}' >&2; : > \"$MARKER\"; fi\nexec \"$real_git\" \"$@\"\n");
     write_git_path_shim(&shim, script.as_bytes()).unwrap();
     let output = test_child("fetch_ref_warning::worker").unwrap()
         .env("PATH", path_with_first(&shim))
         .env("REPO", &local.path)
         .env("WARNING", warning)
+        .env("MARKER", &marker)
         .output().unwrap();
     assert!(output.status.success(), "{}{}", String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr));
