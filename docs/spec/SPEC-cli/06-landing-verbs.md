@@ -34,10 +34,14 @@
   form, backup, back-out, publish,
   would-merge, commit-files, after-publish), and in the reports of `ccwuji promote`, `snapshot`, `sweep` and
   `folders`, an OplogError::Git (exit 5), whether from a read, a check before the intent or the ref transaction,
-  prints one line `git failed inside the op log: <git's text>`, <git's text> being its GitError's Display
+  prints one report line `git failed inside the op log: <git's text>`, <git's text> being its GitError's Display
   (`git <args>: exit code <code>: <stderr>`, `no exit code` when there is none; a git stopped by a signal has
-  stderr ending `git <args> was stopped by signal <n>`, SPEC-gitio). It never says nothing moved, since the intent
-  may stay open for recover. The other arms of these reports print what they printed before.
+  stderr ending `git <args> was stopped by signal <n>`, SPEC-gitio), git's text as git wrote it: a stderr of
+  several lines keeps its line breaks inside that one report line. It never says nothing moved, since the intent
+  may stay open for recover. `ccwuji commit-files` in a zone folder, whose op runs after its commit is written and
+  the folder's index set, adds the line `the commit <commit> was written and the folder's index set for the named
+  paths` after it, as its other op-log failures do (cli #30033). The other arms of these reports print what they
+  printed before.
 - **A protected ref's refusal** (ADR 0059). In the same reports, an OplogError::Protected is exit 3, refused, one
   line `<ref> is protected by <by>: moving it from <current> to <new> is not a fast-forward, so nothing moved`
   (a delete: `deleting it is refused`; an absent ref: `from nothing`); owner whoever publishes this repository;

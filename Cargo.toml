@@ -6,7 +6,7 @@ resolver = "2"
 
 [workspace.dependencies]
 toml_edit = { version = "0.22.20", default-features = false, features = ["parse"] }
-ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag = "v1.0.7" }
+ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", rev = "affdbd88eed501f1aa4dde88fb64df9559a79272" }
 # Wuji step 3 (ADR 0025): oplog's change IDs draw OS randomness through getrandom on every platform (SPEC-oplog
 # WO-oplog-4); folders reads free disk on Windows through windows-sys's GetDiskFreeSpaceExW (SPEC-folders WO-folders-1).
 getrandom = { version = "0.4", features = ["std"] }
