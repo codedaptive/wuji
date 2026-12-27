@@ -1,18 +1,23 @@
 use std::ffi::OsString;
 
-const NAMES: [&str; 3] = ["WINDIR", "COMSPEC", "USERNAME"];
-
-#[allow(non_camel_case_types)]
 #[derive(Clone, Copy)]
-pub struct GUARD_HOST_ENV;
+pub struct GuardHostEnv;
 
-impl IntoIterator for GUARD_HOST_ENV {
+impl IntoIterator for GuardHostEnv {
     type Item = (OsString, OsString);
     type IntoIter = std::vec::IntoIter<(OsString, OsString)>;
     fn into_iter(self) -> Self::IntoIter {
-        NAMES.into_iter()
-            .filter(|_| cfg!(windows))
-            .filter_map(|name| std::env::var_os(name).map(|value| (OsString::from(name), value)))
+        if !cfg!(windows) {
+            return Vec::new().into_iter();
+        }
+        std::env::vars_os()
+            .filter(|(name, _)| {
+                let key = name.to_string_lossy().to_ascii_uppercase();
+                !key.starts_with('=') && !key.starts_with("GIT_") && !key.starts_with("WUJI_")
+                    && !matches!(key.as_str(),
+                        "HOME" | "USERPROFILE" | "TMP" | "TEMP" | "TMPDIR" | "PATH"
+                        | "CODETEAM_SESSION" | "SYSTEMROOT" | "PATHEXT")
+            })
             .collect::<Vec<_>>()
             .into_iter()
     }

@@ -1,8 +1,28 @@
 // codechi:test zit
 use crate::{json::{check, read_allowing_stderr}, need_fixture::Need, observe::before};
 use wuji_api::LogOps;
-use std::{fs, thread, time::Duration};
+use std::io::{BufRead, BufReader, Read};
+use std::process::ChildStderr;
+use std::{fs, sync::mpsc, thread, time::Duration};
 use wuji_types::LockName;
+
+const BOUND: Duration = Duration::from_secs(10);
+
+fn read_stderr(stderr: ChildStderr) -> (mpsc::Receiver<Vec<u8>>, thread::JoinHandle<Vec<u8>>) {
+    let (send, receive) = mpsc::channel();
+    let reader = thread::spawn(move || {
+        let mut stderr = BufReader::new(stderr);
+        let mut line = Vec::new();
+        if stderr.read_until(b'\n', &mut line).is_err() || !line.ends_with(b"\n") {
+            return line;
+        }
+        send.send(line).unwrap();
+        let mut rest = Vec::new();
+        stderr.read_to_end(&mut rest).unwrap();
+        rest
+    });
+    (receive, reader)
+}
 
 #[test]
 fn need_obeys_folders_wait_bound_on_child_binary() {
@@ -23,12 +43,21 @@ fn need_obeys_folders_wait_bound_on_child_binary() {
             crate::support::release_held_lock(&held).unwrap();
             output
         } else {
-            let release = thread::spawn(move || {
-                thread::sleep(Duration::from_secs(2));
+            let mut child = command.spawn().unwrap();
+            let (lines, reader) = read_stderr(child.stderr.take().unwrap());
+            let Ok(mut stderr) = lines.recv_timeout(BOUND) else {
+                let _ = child.kill();
+                child.wait().unwrap();
                 crate::support::release_held_lock(&held).unwrap();
-            });
-            let output = command.output().unwrap();
-            release.join().unwrap();
+                let rest = reader.join().unwrap();
+                let mut stderr = lines.try_recv().unwrap_or_default();
+                stderr.extend(rest);
+                panic!("missing folders wait line; stderr: {}", String::from_utf8_lossy(&stderr));
+            };
+            crate::support::release_held_lock(&held).unwrap();
+            let mut output = child.wait_with_output().unwrap();
+            stderr.extend(reader.join().unwrap());
+            output.stderr = stderr;
             output
         };
         let report = if bound == "0" {

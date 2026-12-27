@@ -1,10 +1,6 @@
 // codechi:test rit
-//! CLI run_guard_install -> Land check_hooks_path/guard_install_chained -> Gitio, then Git's installed
-//! reference-transaction hook -> CLI run_guard_hook -> Land guard_decide_with_packs from a different linked worktree.
-//! The actual Cargo binary folder is first on install's PATH, and a folder whose `ccwuji` is this build is first on
-//! git's; the fixture owns every repository, worktree and hook.
-
 use crate::child_env_report::child_env_report;
+use crate::guard_host_env::GuardHostEnv;
 use crate::json::check;
 use crate::hook_bin::hook_bin;
 use crate::support::{raw, Fixture, OwnDir, CHILD_ENV};
@@ -16,7 +12,7 @@ use wuji_api::GitRepo;
 fn git(fixture: &Fixture, bin: &Path, cwd: &Path, args: &[&str]) -> Command {
     let mut cmd = Command::new("git");
     cmd.arg("-C").arg(cwd).args(args)
-        .env_clear().envs(CHILD_ENV)
+        .env_clear().envs(GuardHostEnv).envs(CHILD_ENV)
         .env("LC_ALL", "C").env("PATH", path_with_first(bin))
         .env("HOME", &fixture.root).env("USERPROFILE", &fixture.root).env("TMPDIR", &fixture.tmp.0)
         .env("TMP", &fixture.tmp.0).env("TEMP", &fixture.tmp.0)
