@@ -16,9 +16,12 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
   - `push` and `range_diff` are deleted: nothing calls them. `system_version` stays private.
 
 ## Step 2: gitio asks ccvcslib (ADR 0003)
-- **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
-  "v1.0.6" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
-  each question below; this spec does not repeat it. v0.6.0 is the first tag whose atomic push (q69a) carries the
+- **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", rev =
+  "affdbd88eed501f1aa4dde88fb64df9559a79272" }`, ccvcslib 1.0.8 on its branch `hotfix/fetch-ref-1.0.8`, pinned by
+  exact rev because the tag v1.0.8 is not yet published (creator #30052, ADR 0190). When ccvcslib publishes v1.0.8,
+  the pin names the tag again, as every pin before it did. Only gitio uses it. ccvcslib's
+  `docs/spec/SPEC-wuji-questions.md` at the pinned commit is the contract for each question below; this spec does
+  not repeat it. v0.6.0 is the first tag whose atomic push (q69a) carries the
   operation label and whose `files_as_tree` (q57) takes a partial copy's files ("An atomic push" and
   "`snapshot_tree_excluding`" below, ADR 0036); v0.6.1 reapplies no sparse checkout (q61, q74); v0.6.2 stops a git
   call given up on for being stuck or past its total limit with its whole process group. v0.6.5 never stops a
@@ -51,7 +54,12 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
   v1.0.0 is v0.7.3 renumbered under rule 17, with no code change. v1.0.1 to v1.0.3 count git's output as work and
   never stop a replay as stuck, and run q57's add with no time limit; v1.0.4 never stops for-each-ref as stuck.
   v1.0.6 answers q62 Refused, not Failed, for git's `Untracked working tree file ... would be removed by merge`,
-  so a removal candidate can be taken out of the way (below, ADR 0104).
+  so a removal candidate can be taken out of the way (below, ADR 0104). v1.0.7 has q57, in a partial copy, keep
+  `base`'s mode and id for every entry outside the cone, whether or not a file is on disk there. v1.0.8 answers
+  q68 `MissingSource` when any line of git's exit-128 stderr is exactly `fatal: couldn't find remote ref
+  <remote_ref>`, so a warning printed first (as Git for Windows can) no longer makes a missing source an error. It
+  also answers `NotAWorkingCopy` on every OS when exit 128's stderr says `not a git repository` or `gitfile does
+  not point to a valid repository`, in any case (ccvcslib CHANGELOG 1.0.7, 1.0.8).
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list. It reads two texts of git's
@@ -574,7 +582,7 @@ contract suites take one case from each row (Coord-gitio #15726, Orc #15727).
   that "A git that could not be run", "Why git could not be run" and "A git that failed, or was killed" give. For a
   call given a folder, a failed git's args begin `-C <folder>` ("A failed git names the folder it ran in"). Each row
   names only the method's own errors.
-- An answer ccvcslib decides is its contract's at the pinned tag (Step 2); a row says it as Wuji's callers meet it.
+- An answer ccvcslib decides is its contract's at the pinned commit (Step 2); a row says it as Wuji's callers meet it.
 
 ### GitRepo
 
