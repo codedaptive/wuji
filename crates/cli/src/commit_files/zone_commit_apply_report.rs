@@ -26,7 +26,13 @@ pub(crate) fn zone_commit_apply_report(verb: &str, zone_ref: &str, commit: &Oid,
                  commit was written and the folder's index set for the named paths"
             ),
         ),
-        OplogError::Git(git) => failure_report(verb, &format!("git failed inside the op log: {git}")),
+        OplogError::Git(git) => {
+            let mut report = failure_report(verb, &format!("git failed inside the op log: {git}"));
+            report.lines.push(format!(
+                "the commit {commit} was written and the folder's index set for the named paths"
+            ));
+            report
+        }
         _ => failure_report(
             verb,
             &format!(

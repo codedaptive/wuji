@@ -118,9 +118,12 @@ fn an_apply_error_is_busy_refused_or_failed_in_the_clis_words() {
                 verb: "commit-files".to_string(),
                 exit: ExitCode::Failure,
                 outcome: "failed".to_string(),
-                lines: vec!["git failed inside the op log: git update-ref --stdin: exit code 128: fatal: cannot lock \
-                             ref 'refs/heads/zone/cli'\nmore"
-                    .to_string()],
+                lines: vec![
+                    "git failed inside the op log: git update-ref --stdin: exit code 128: fatal: cannot lock \
+                     ref 'refs/heads/zone/cli'\nmore"
+                        .to_string(),
+                    format!("the commit {COMMIT} was written and the folder's index set for the named paths"),
+                ],
                 owner: None,
                 next: "repeat the same command".to_string(),
                 fields: Vec::new(),
