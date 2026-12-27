@@ -8,7 +8,7 @@ use wuji_types::{LockName, LockRecord};
 use std::fs;
 // A signal: only the tests that SIGKILL ccwuji at testkit's #!/bin/sh git shim use these.
 #[cfg(unix)]
-use {crate::support::CHILD_ENV, std::{os::unix::process::ExitStatusExt, process::{Command, Stdio}}, testkit::KillPoint};
+use {crate::support::ChildEnv, std::{os::unix::process::ExitStatusExt, process::{Command, Stdio}}, testkit::KillPoint};
 
 #[test]
 fn zone_folder_follows_partner_zone_joined() {
@@ -171,7 +171,7 @@ fn partner_join_killed_before_folder_move_finishes_on_repeat() {
     testkit::write_git_path_first_call_kill_shim(&dir, &oplog_files::oplog_path(&common),
         r#""kind":"join-zone-request".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut ccwuji = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-    ccwuji.current_dir(&f.request).env_clear().envs(CHILD_ENV)
+    ccwuji.current_dir(&f.request).env_clear().envs(ChildEnv)
         .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("USERPROFILE", &f.repo.path).env("TMPDIR", &f.tmp.0)
         .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)
         .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(["--json", "join"]);
@@ -206,7 +206,7 @@ fn partner_join_killed_before_record_rewrite_finishes_on_repeat() {
     testkit::write_git_path_first_call_kill_shim(&dir, &oplog_files::oplog_path(&common),
         r#""kind":"join-zone-request".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut ccwuji = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-    ccwuji.current_dir(&f.request).env_clear().envs(CHILD_ENV)
+    ccwuji.current_dir(&f.request).env_clear().envs(ChildEnv)
         .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("USERPROFILE", &f.repo.path).env("TMPDIR", &f.tmp.0)
         .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)
         .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(["--json", "join"]);
@@ -234,7 +234,7 @@ fn partner_base_recovers_killed_rebase() {
     testkit::write_git_path_first_call_kill_shim(&dir, &oplog_files::oplog_path(&common),
         r#""kind":"join-rebase".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut ccwuji = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-    ccwuji.current_dir(&f.request).env_clear().envs(CHILD_ENV)
+    ccwuji.current_dir(&f.request).env_clear().envs(ChildEnv)
         .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("USERPROFILE", &f.repo.path).env("TMPDIR", &f.tmp.0)
         .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)
         .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(["--json", "join"]);

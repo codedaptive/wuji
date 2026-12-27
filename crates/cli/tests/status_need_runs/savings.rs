@@ -1,5 +1,5 @@
 // codechi:test rit
-use crate::{json::{self, Value}, observe::{peer, record_path}, support::{write, Fixture, CHILD_ENV}};
+use crate::{json::{self, Value}, observe::{peer, record_path}, support::{write, Fixture, ChildEnv}};
 use std::{fs, path::Path, process::Output};
 use wuji_api::GitRepo;
 // A Unix mode: only the read-only-folder test, which sets a mode Windows lacks, uses it.
@@ -11,7 +11,7 @@ const BASELINE: &str = "git status and git diff HEAD over this folder";
 pub(super) fn baseline(f: &Fixture) -> usize {
     let read = |args: &[&str]| {
         let out = std::process::Command::new("git").arg("-C").arg(&f.request).args(args)
-            .env_clear().envs(CHILD_ENV).env("PATH", std::env::var_os("PATH").unwrap())
+            .env_clear().envs(ChildEnv).env("PATH", std::env::var_os("PATH").unwrap())
             .env("HOME", &f.root).env("USERPROFILE", &f.root).env("TMPDIR", &f.tmp.0)
             .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0).env("CODETEAM_SESSION", "harness")
             .env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0").env("GIT_OPTIONAL_LOCKS", "0")

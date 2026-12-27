@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, with_land_log, CHILD_ENV};
+use crate::support::{Config, ZoneConfig, write_fixture_config, with_land_log, ChildEnv};
 use gitio::Git;
 use crate::json::check;
 use crate::require_none_rule::require_none_rule;
@@ -91,7 +91,7 @@ fn squash_and_land(root: &Path) -> Squash {
 /// `ccwuji <args>` run in `root`, git's config isolated.
 fn ccwuji(root: &Path, args: &[&str]) -> Output {
     let tmp = crate::support::OwnDir::new();
-    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(CHILD_ENV)
+    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
         .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("CODETEAM_SESSION", "back-out-test").stdin(Stdio::null()).args(args).output().unwrap()

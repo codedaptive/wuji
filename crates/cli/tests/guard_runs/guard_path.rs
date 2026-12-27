@@ -1,4 +1,5 @@
 // codechi:test rit
+use crate::guard_host_env::GuardHostEnv;
 use crate::support::{Fixture, FOLDER_USAGE};
 use std::{ffi::OsStr, path::Path};
 // A symlink and an exec bit: only the lookup cases, gated below, use these.
@@ -61,6 +62,7 @@ fn foreign(dir: &Path, executable: bool) -> PathBuf {
 
 fn run_install(f: &Fixture, child_path: Option<&OsStr>, sentinel: &Path) -> std::process::Output {
     let mut command = f.command(&f.request, &["--actor", "guard-path-harness", "guard", "install"]);
+    command.envs(GuardHostEnv);
     command.env("GUARD_PATH_CANDIDATE_RAN", sentinel);
     match child_path {
         Some(value) => { command.env("PATH", value); }
@@ -317,6 +319,7 @@ fn a_missing_or_unknown_sub_verb_is_usage_before_the_floor_with_no_git_on_path()
     ] {
         let before = f.observe();
         let mut command = f.command(&f.request, &["--json", "--actor", "guard-path-harness"]);
+        command.envs(GuardHostEnv);
         command.args(words).env_remove("PATH");
         let report = crate::json::check(command.output().unwrap(), verb, 2, "usage");
         assert_eq!(report.strings("lines")[0], reason, "{words:?}");
@@ -335,6 +338,7 @@ fn an_unknown_sub_verb_is_answered_before_a_missing_actor_with_git_working() {
     let f = Fixture::plain(); let a = bin(&f, "a");
     let before = f.observe();
     let mut command = f.command(&f.request, &["--json", "guard", "bogus"]);
+    command.envs(GuardHostEnv);
     command.env("PATH", a.as_os_str());
     let report = crate::json::check(command.output().unwrap(), "guard", 2, "usage");
     assert_eq!(report.strings("lines")[0], "unknown guard sub-verb \"bogus\"");

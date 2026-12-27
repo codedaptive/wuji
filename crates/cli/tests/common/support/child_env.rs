@@ -3,11 +3,10 @@ use std::ffi::OsString;
 const GIT: [(&str, &str); 2] = [("GIT_CONFIG_GLOBAL", "/dev/null"), ("GIT_CONFIG_NOSYSTEM", "1")];
 const HOST: [&str; 2] = ["SystemRoot", "PATHEXT"];
 
-#[allow(non_camel_case_types)]
 #[derive(Clone, Copy)]
-pub struct CHILD_ENV;
+pub struct ChildEnv;
 
-impl IntoIterator for CHILD_ENV {
+impl IntoIterator for ChildEnv {
     type Item = (OsString, OsString);
     type IntoIter = std::vec::IntoIter<(OsString, OsString)>;
     fn into_iter(self) -> Self::IntoIter {

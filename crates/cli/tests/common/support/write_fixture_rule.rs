@@ -1,6 +1,6 @@
 //! Config setup through Cargo's actual ccwuji binary, shared by the test fixtures. No private cli API or codec.
 use std::{path::Path, process::{Command, Stdio}};
-use super::{Config, OwnDir, CHILD_ENV};
+use super::{Config, OwnDir, ChildEnv};
 use crate::json::check;
 
 /// Supplies every fixture option through `init --replace`, then `rule`, init's evidence rule flags as given
@@ -27,7 +27,7 @@ pub fn write_fixture_rule(root: &Path, config: &Config, rule: &[&str]) -> Result
     }
     words.extend(rule.iter().map(|word| word.to_string()));
     let tmp = OwnDir::new();
-    let output = Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(CHILD_ENV)
+    let output = Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
         .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(&words).output()

@@ -1,6 +1,6 @@
 // codechi:test rit
 //! A zone moved during the real join is protected and reported through the CLI as refused.
-use crate::{json, support::{fixture_partners::Partners, oid, stdin, with_store, CHILD_ENV, REQUEST, ZONE}};
+use crate::{json, support::{fixture_partners::Partners, oid, stdin, with_store, ChildEnv, REQUEST, ZONE}};
 use std::{fs, process::{Command, Stdio}};
 use wuji_api::{GitObjects, GitRepo};
 
@@ -36,7 +36,7 @@ fi
 exec "$real_git" "$@"
 "##).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_ccwuji"))
-        .current_dir(&f.request).env_clear().envs(CHILD_ENV)
+        .current_dir(&f.request).env_clear().envs(ChildEnv)
         .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("USERPROFILE", &f.repo.path).env("TMPDIR", &f.tmp.0)
         .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)
         .env("CODETEAM_SESSION", "harness")

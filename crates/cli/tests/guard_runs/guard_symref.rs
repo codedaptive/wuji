@@ -4,7 +4,8 @@
 //! A folder whose `ccwuji` is this build is first on PATH. No intent, prebuilt executable, fake hook or synthetic
 //! hook input.
 
-use crate::{hook_bin::hook_bin, support::CHILD_ENV};
+use crate::guard_host_env::GuardHostEnv;
+use crate::{hook_bin::hook_bin, support::ChildEnv};
 use gitio::Git;
 use std::{path::Path, process::{Command, Output, Stdio}};
 use testkit::{path_with_first, TestRepo};
@@ -14,8 +15,7 @@ use wuji_types::LandRefs;
 fn output(root: &Path, args: &[&str]) -> Output {
     let tmp = crate::support::OwnDir::new();
     let bin = hook_bin(&tmp.0);
-    // Clear WUJI_OP and all inherited Git overrides on every command, including commands made after install.
-    Command::new("git").arg("-C").arg(root).args(args).env_clear().envs(CHILD_ENV).env("LC_ALL", "C")
+    Command::new("git").arg("-C").arg(root).args(args).env_clear().envs(GuardHostEnv).envs(ChildEnv).env("LC_ALL", "C")
         .env("PATH", path_with_first(&bin)).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
         .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .stdin(Stdio::null()).output().unwrap()

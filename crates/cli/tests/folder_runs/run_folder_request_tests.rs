@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, OwnDir, ZoneConfig, with_store, write_fixture_config, CHILD_ENV, FOLDER_USAGE};
+use crate::support::{Config, OwnDir, ZoneConfig, with_store, write_fixture_config, ChildEnv, FOLDER_USAGE};
 use folders::make::read_folder_record;
 use gitio::Git;
 use wuji_api::{GitFolder, GitRefs, GitRepo};
@@ -88,7 +88,7 @@ impl Fixture {
 
 fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
+    command.current_dir(cwd).env_clear().envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
         .env("TMP", tmp).env("TEMP", tmp)
         .env("CODETEAM_SESSION", "folder-request-test").stdin(Stdio::null());

@@ -3,7 +3,7 @@ use crate::child_env_report::child_env_report;
 use crate::guard_host_env::GuardHostEnv;
 use crate::json::check;
 use crate::hook_bin::hook_bin;
-use crate::support::{raw, Fixture, OwnDir, CHILD_ENV};
+use crate::support::{raw, Fixture, OwnDir, ChildEnv};
 use std::path::Path;
 use std::process::{Command, Stdio};
 use testkit::path_with_first;
@@ -12,7 +12,7 @@ use wuji_api::GitRepo;
 fn git(fixture: &Fixture, bin: &Path, cwd: &Path, args: &[&str]) -> Command {
     let mut cmd = Command::new("git");
     cmd.arg("-C").arg(cwd).args(args)
-        .env_clear().envs(GuardHostEnv).envs(CHILD_ENV)
+        .env_clear().envs(GuardHostEnv).envs(ChildEnv)
         .env("LC_ALL", "C").env("PATH", path_with_first(bin))
         .env("HOME", &fixture.root).env("USERPROFILE", &fixture.root).env("TMPDIR", &fixture.tmp.0)
         .env("TMP", &fixture.tmp.0).env("TEMP", &fixture.tmp.0)
@@ -44,6 +44,7 @@ fn absolute_hooks_installed_from_one_linked_worktree_guard_a_second_linked_workt
 
     let binary = Path::new(env!("CARGO_BIN_EXE_ccwuji")).canonicalize().unwrap();
     let mut install = fixture.command(&fixture.zone, &["--actor", "harness", "--json", "guard", "install"]);
+    install.envs(GuardHostEnv);
     install.env("PATH", path_with_first(binary.parent().unwrap()));
     let installed = install.output().unwrap();
     let install_env = child_env_report(&install);

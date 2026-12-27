@@ -6,7 +6,7 @@ use wuji_api::GitRepo;
 use wuji_api::{GitObjects, GitRefs};
 use wuji_types::Oid;
 use testkit::{raw_git, RawGitOpts, TestRepo};
-use crate::{json::{self, Value}, support::{Config, OwnDir, ZoneConfig, CHILD_ENV, write_fixture_config}};
+use crate::{json::{self, Value}, support::{Config, OwnDir, ZoneConfig, ChildEnv, write_fixture_config}};
 
 const REQUEST: &str = "refs/heads/req/core/task";
 
@@ -46,7 +46,7 @@ impl AbsorbFixture {
     }
     fn command(&self, cwd: &Path, args: &[&str]) -> Command {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-        cmd.current_dir(cwd).env_clear().envs(CHILD_ENV)
+        cmd.current_dir(cwd).env_clear().envs(ChildEnv)
             .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.repo.path)
             .env("USERPROFILE", &self.repo.path).env("TMPDIR", &self.tmp.0)
             .env("TMP", &self.tmp.0).env("TEMP", &self.tmp.0).env("CODETEAM_SESSION", "harness")

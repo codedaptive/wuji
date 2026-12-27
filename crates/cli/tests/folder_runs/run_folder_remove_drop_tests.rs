@@ -1,7 +1,7 @@
 // codechi:test rit
 use std::fs;
 use std::process::{Command, Stdio};
-use crate::support::{with_store, CHILD_ENV};
+use crate::support::{with_store, ChildEnv};
 use super::set_aside_support::{git, stdout, Fixture};
 use crate::json::{self, Value};
 use wuji_api::{GitFolder, GitRefs, GitRepo};
@@ -77,7 +77,7 @@ fn remove_drop_set_aside_lock_held_ends_nothing_set_aside() {
     command
         .current_dir(&f.repo.path)
         .env_clear()
-        .envs(CHILD_ENV)
+        .envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap())
         .env("HOME", &f.repo.path)
         .env("USERPROFILE", &f.repo.path)
@@ -141,7 +141,7 @@ fn remove_drop_folder_id_lock_held_ends_nothing_set_aside() {
     command
         .current_dir(&f.repo.path)
         .env_clear()
-        .envs(CHILD_ENV)
+        .envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap())
         .env("HOME", &f.repo.path)
         .env("USERPROFILE", &f.repo.path)

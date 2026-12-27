@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use wuji_system::System;
-use crate::support::{Config, OwnDir, ZoneConfig, with_op_log, with_store, write_fixture_config, CHILD_ENV};
+use crate::support::{Config, OwnDir, ZoneConfig, with_op_log, with_store, write_fixture_config, ChildEnv};
 use folders::FolderSetup;
 use gitio::Git;
 use wuji_api::{GitObjects, GitRefs, GitRepo, LogOps};
@@ -122,7 +122,7 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a, Git> {
 
 fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
+    command.current_dir(cwd).env_clear().envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
         .env("TMP", tmp).env("TEMP", tmp)
         .env("CODETEAM_SESSION", "folder-drop-test").stdin(Stdio::null());

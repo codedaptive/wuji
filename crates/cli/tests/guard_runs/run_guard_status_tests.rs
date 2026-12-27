@@ -5,7 +5,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
+use crate::guard_host_env::GuardHostEnv;
+use crate::support::{Config, ZoneConfig, write_fixture_config, ChildEnv};
 use crate::json::check;
 use testkit::TestRepo;
 
@@ -34,7 +35,7 @@ fn repo() -> (TestRepo, PathBuf) {
 /// `ccwuji --actor harness --json guard <sub>` run in `root`, git's config isolated.
 fn guard(root: &Path, sub: &str) -> Output {
     let tmp = crate::support::OwnDir::new();
-    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(CHILD_ENV)
+    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(GuardHostEnv).envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
         .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("CODETEAM_SESSION", "guard-status-test").stdin(Stdio::null())
@@ -117,7 +118,7 @@ fn guard_status_of_a_bad_guard_config_is_usage_naming_the_file() {
     fs::write(&config, "{").unwrap();
     let report = check(guard(&root, "status"), "guard", 2, "bad-config");
     let tmp = crate::support::OwnDir::new();
-    let plain = Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(&root).env_clear().envs(CHILD_ENV)
+    let plain = Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(&root).env_clear().envs(GuardHostEnv).envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &root).env("USERPROFILE", &root).env("TMPDIR", &tmp.0)
         .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("CODETEAM_SESSION", "guard-status-test").stdin(Stdio::null())

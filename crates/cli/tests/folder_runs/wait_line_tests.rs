@@ -1,7 +1,7 @@
 // codechi:test zit
 use std::{fs, process::{Command, Stdio}};
 
-use crate::{json, support::{with_store, CHILD_ENV}};
+use crate::{json, support::{with_store, ChildEnv}};
 use super::set_aside_support::Fixture;
 use wuji_api::GitFolder;
 
@@ -29,7 +29,7 @@ fn remove_drop_reports_folder_lock_wait() {
                 oplog::acquire_lock_in(store, &wuji_types::LockName::Folder(id.to_owned()), &holder)
             }).unwrap();
             let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-            command.current_dir(&f.repo.path).env_clear().envs(CHILD_ENV)
+            command.current_dir(&f.repo.path).env_clear().envs(ChildEnv)
                 .env("PATH", std::env::var_os("PATH").unwrap())
                 .env("HOME", &f.repo.path).env("USERPROFILE", &f.repo.path)
                 .env("TMPDIR", &f.tmp.0).env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)

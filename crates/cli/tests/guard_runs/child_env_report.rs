@@ -1,4 +1,4 @@
-// codechi:test rit
+// codechi:test zit
 use std::{ffi::OsStr, path::Path, process::Command};
 
 pub fn child_env_report(cmd: &Command) -> String {

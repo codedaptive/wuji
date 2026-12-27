@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, with_land_log, CHILD_ENV};
+use crate::support::{Config, ZoneConfig, write_fixture_config, with_land_log, ChildEnv};
 use gitio::Git;
 use crate::json::check;
 use wuji_types::{LandRefs, LockName, Squash, SquashAnswer, DEFAULT_SIZE_CAP};
@@ -82,7 +82,7 @@ pub(super) fn squash_in_setup(root: &Path, zone: &str) -> Squash {
 /// `ccwuji <args>` run in `root`, git's config isolated.
 pub(super) fn ccwuji(root: &Path, args: &[&str]) -> Output {
     let home = crate::support::OwnDir::new();
-    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(CHILD_ENV)
+    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &home.0).env("USERPROFILE", &home.0).env("TMPDIR", &home.0)
         .env("TMP", &home.0).env("TEMP", &home.0)
         .env("CODETEAM_SESSION", "rereview-test").stdin(Stdio::null()).args(args).output().unwrap()

@@ -1,4 +1,4 @@
-use super::{configure_main, fixture_template, main_repo, oid, raw, setup, stdin, with_op_log, with_store, write, write_fixture_config, zone_paths, Config, MainShape, OwnDir, CHILD_ENV, REQUEST, ZONE};
+use super::{configure_main, fixture_template, main_repo, oid, raw, setup, stdin, with_op_log, with_store, write, write_fixture_config, zone_paths, Config, MainShape, OwnDir, ChildEnv, REQUEST, ZONE};
 use crate::json::{check, Report};
 use gitio::Git;
 use std::{fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, time::Duration};
@@ -30,7 +30,7 @@ impl Fixture {
     }
     pub fn command(&self, cwd: &Path, args: &[&str]) -> Command {
         let mut c = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-        c.current_dir(cwd).env_clear().envs(CHILD_ENV)
+        c.current_dir(cwd).env_clear().envs(ChildEnv)
             .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.root).env("USERPROFILE", &self.root).env("TMPDIR", &self.tmp.0)
             .env("TMP", &self.tmp.0).env("TEMP", &self.tmp.0)
             .env("CODETEAM_SESSION", "harness").args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());

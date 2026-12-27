@@ -2,7 +2,7 @@
 //! CLI run_backup/run_restore_backup and reports joined to land::backup/restore_backup, real Git transport and Oplog.
 //! Independent ref/OID inventories prove a round trip, repeat safety, local divergence preservation and hook refusal.
 use super::fixture::Harness;
-use crate::{json::Report, support::{raw, with_store, write_hook, CHILD_ENV, REQUEST, SNAP, ZONE}};
+use crate::{json::Report, support::{raw, with_store, write_hook, ChildEnv, REQUEST, SNAP, ZONE}};
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::Oid;
 use std::{fs, path::Path, process::Command};
@@ -106,7 +106,7 @@ fn a_real_remote_hook_refuses_backup_with_cli_words_and_no_remote_or_local_ref_m
 /// as Fixture::command. A git launch failure is included rather than masking the original assertion.
 fn restore_diagnostics(s: &Harness, clone: &Path, report: &Report) -> String {
     let output = Command::new(testkit::real_git()).current_dir(clone).args(["ls-remote", "origin"])
-        .env_clear().envs(CHILD_ENV).env("PATH", std::env::var_os("PATH").unwrap_or_default())
+        .env_clear().envs(ChildEnv).env("PATH", std::env::var_os("PATH").unwrap_or_default())
         .env("HOME", &s.f.root).env("USERPROFILE", &s.f.root).env("TMPDIR", &s.f.tmp.0)
         .env("TMP", &s.f.tmp.0).env("TEMP", &s.f.tmp.0).env("CODETEAM_SESSION", "harness")
         .output();

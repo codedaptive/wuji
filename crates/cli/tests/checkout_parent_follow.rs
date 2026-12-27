@@ -23,7 +23,7 @@ fn run(program: &str, cwd: &Path, home: &Path, args: &[&str]) -> Output {
         .env("PATH", std::env::var_os("PATH").unwrap())
         .env("HOME", home)
         .env("USERPROFILE", home)
-        .envs(child_env::CHILD_ENV)
+        .envs(child_env::ChildEnv)
         .args(args)
         .output()
         .unwrap()

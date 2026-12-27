@@ -1,4 +1,4 @@
-use crate::support::{script, OwnDir, CHILD_ENV};
+use crate::support::{script, OwnDir, ChildEnv};
 use std::{ffi::OsString, fs, os::unix::fs::symlink, path::PathBuf, process::{Command, Output, Stdio}};
 use testkit::real_git;
 
@@ -61,7 +61,7 @@ impl OldLayout {
     }
 
     fn command(&self, program: &str, args: &[&str]) -> Output {
-        Command::new(program).args(args).current_dir(&self.repo).env_clear().envs(CHILD_ENV)
+        Command::new(program).args(args).current_dir(&self.repo).env_clear().envs(ChildEnv)
             .env("PATH", &self.path).env("HOME", &self.root.0).env("USERPROFILE", &self.root.0)
             .env("TMPDIR", &self.tmp.0)
             .env("TMP", &self.tmp.0).env("TEMP", &self.tmp.0).env("GIT_CEILING_DIRECTORIES", &self.root.0)

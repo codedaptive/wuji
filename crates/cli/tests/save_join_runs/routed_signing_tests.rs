@@ -1,7 +1,7 @@
 // codechi:test rit
 use std::{collections::BTreeMap, process::{Command, Output, Stdio}};
 
-use crate::{json, support::{fixture_partners::Partners, raw, signing_config, write, write_fixture_rule, Config, Fixture, ZoneConfig, CHILD_ENV}};
+use crate::{json, support::{fixture_partners::Partners, raw, signing_config, write, write_fixture_rule, Config, Fixture, ZoneConfig, ChildEnv}};
 use gitio::Git;
 use wuji_api::GitRepo;
 
@@ -21,7 +21,7 @@ fn refs(git: &Git) -> Vec<u8> {
 
 fn partner_command(f: &Partners, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_ccwuji"))
-        .current_dir(&f.repo.path).env_clear().envs(CHILD_ENV)
+        .current_dir(&f.repo.path).env_clear().envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap())
         .env("HOME", &f.repo.path).env("USERPROFILE", &f.repo.path)
         .env("TMPDIR", &f.tmp.0).env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)

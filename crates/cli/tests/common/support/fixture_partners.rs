@@ -1,4 +1,4 @@
-use super::{fixture_template, oid, raw, stdin, write, write_fixture_config, Config, OwnDir, PartnersShape, RepoDir, ZoneConfig, CHILD_ENV, REQUEST, ZONE};
+use super::{fixture_template, oid, raw, stdin, write, write_fixture_config, Config, OwnDir, PartnersShape, RepoDir, ZoneConfig, ChildEnv, REQUEST, ZONE};
 use gitio::Git;
 use std::{collections::BTreeMap, path::Path, process::{Command, Output, Stdio}};
 use testkit::{raw_git, RawGitOpts};
@@ -42,7 +42,7 @@ impl Partners {
         f
     }
     pub fn command(&self, cwd: &Path, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(cwd).env_clear().envs(CHILD_ENV)
+        Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(cwd).env_clear().envs(ChildEnv)
             .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.repo.path).env("USERPROFILE", &self.repo.path).env("TMPDIR", &self.tmp.0)
             .env("TMP", &self.tmp.0).env("TEMP", &self.tmp.0)
             .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(args).output().unwrap()

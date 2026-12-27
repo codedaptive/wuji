@@ -100,7 +100,7 @@ fn ccwuji_log_floor_refusal_precedes_the_rename_move() {
     write_git_path_shim(&bin, b"case \"$*\" in *version*) printf 'git version 2.45.2\\n'; exit 0;; esac\nexec \"$real_git\" \"$@\"\n").unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_ccwuji"))
         .args(["--json", "log"]).current_dir(&f.repo).env_clear()
-        .envs(crate::support::CHILD_ENV).env("PATH", path_with_first(&bin))
+        .envs(crate::support::ChildEnv).env("PATH", path_with_first(&bin))
         .env("HOME", &f.root.0).env("USERPROFILE", &f.root.0).env("TMPDIR", &f.tmp.0)
         .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)
         .env("GIT_CEILING_DIRECTORIES", &f.root.0).output().unwrap();

@@ -1,7 +1,8 @@
 // codechi:test rit
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}};
 
-use crate::{json::{check, Value}, support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV}};
+use crate::guard_host_env::GuardHostEnv;
+use crate::{json::{check, Value}, support::{Config, OwnDir, ZoneConfig, write_fixture_config, ChildEnv}};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 fn repo() -> (TestRepo, PathBuf, PathBuf, PathBuf) {
@@ -25,7 +26,7 @@ fn repo() -> (TestRepo, PathBuf, PathBuf, PathBuf) {
 fn guard(root: &Path, global: Option<&Path>, sub: &str) -> Output {
     let tmp = OwnDir::new();
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-    cmd.current_dir(root).env_clear().envs(CHILD_ENV)
+    cmd.current_dir(root).env_clear().envs(GuardHostEnv).envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root)
         .env("TMPDIR", &tmp.0).env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("CODETEAM_SESSION", "guard-shared-test").stdin(Stdio::null())

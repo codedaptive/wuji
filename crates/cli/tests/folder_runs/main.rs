@@ -4,6 +4,12 @@ mod json;
 #[allow(dead_code)]
 #[path = "../common/support/mod.rs"]
 mod support;
+#[allow(dead_code)]
+#[path = "../status_need_runs/observe.rs"]
+mod observe;
+#[allow(dead_code)]
+#[path = "../status_need_runs/need_fixture.rs"]
+mod need_fixture;
 mod run_folder_zone_tests;
 mod run_folder_request_tests;
 mod run_folder_new_tests;
@@ -15,6 +21,7 @@ mod run_folder_remove_tests;
 mod remove_gone_held_tests;
 mod run_folder_remove_drop_tests;
 mod wait_line_tests;
+mod need_folders_wait;
 mod drop_partner_of_tests;
 mod set_aside_support;
 mod set_aside_shape;

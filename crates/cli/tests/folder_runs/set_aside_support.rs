@@ -1,6 +1,6 @@
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, time::Duration};
 use wuji_system::System;
-use crate::{set_aside_shape::SetAsideShape, support::{fixture_template, Config, OwnDir, RepoDir, ZoneConfig, with_op_log, write_fixture_rule, CHILD_ENV}};
+use crate::{set_aside_shape::SetAsideShape, support::{fixture_template, Config, OwnDir, RepoDir, ZoneConfig, with_op_log, write_fixture_rule, ChildEnv}};
 use folders::FolderSetup;
 use gitio::Git;
 use testkit::{raw_git, RawGitOpts};
@@ -72,7 +72,7 @@ impl Fixture {
 
     pub fn run(&self, cwd: &Path, args: &[&str]) -> Output {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-        cmd.current_dir(cwd).env_clear().envs(CHILD_ENV)
+        cmd.current_dir(cwd).env_clear().envs(ChildEnv)
             .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.repo.path)
             .env("USERPROFILE", &self.repo.path).env("TMPDIR", &self.tmp.0).env("TMP", &self.tmp.0)
             .env("TEMP", &self.tmp.0).env("CODETEAM_SESSION", "set-aside-test").stdin(Stdio::null())
@@ -90,7 +90,7 @@ impl Fixture {
         fs::create_dir_all(&bin).unwrap();
         write_git_path_shim(&bin, b"rm -f \"$WUJI_TEST_LOCK\"\nexec \"$real_git\" \"$@\"\n").unwrap();
         let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-        command.current_dir(cwd).env_clear().envs(CHILD_ENV)
+        command.current_dir(cwd).env_clear().envs(ChildEnv)
             .env("PATH", path_with_first(&bin)).env("WUJI_TEST_LOCK", lock)
             .env("HOME", &self.repo.path).env("USERPROFILE", &self.repo.path)
             .env("TMPDIR", &self.tmp.0).env("TMP", &self.tmp.0).env("TEMP", &self.tmp.0)

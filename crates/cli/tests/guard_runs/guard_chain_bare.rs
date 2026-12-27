@@ -1,6 +1,6 @@
 // codechi:test rit
 //! Chained guard hooks in a bare repository through the built binary and real Git.
-use crate::{hook_bin::hook_bin, refs::refs, support::{raw, script, Fixture, CHILD_ENV}};
+use crate::{hook_bin::hook_bin, refs::refs, support::{raw, script, Fixture, ChildEnv}};
 use gitio::Git;
 use std::{fs, path::{Path, PathBuf}, process::Command};
 use testkit::{path_with_first, real_git};
@@ -30,7 +30,7 @@ fn set_chain(bare: &Path, chain: &str) {
 fn update(f: &Fixture, git: &Git, bin: &Path) -> std::process::Output {
     Command::new(real_git()).current_dir(git.repo())
         .args(["update-ref", "refs/heads/free", f.base.as_str()])
-        .env_clear().envs(CHILD_ENV).env("PATH", path_with_first(bin))
+        .env_clear().envs(ChildEnv).env("PATH", path_with_first(bin))
         .env("HOME", &f.root).env("USERPROFILE", &f.root).env("TMPDIR", &f.tmp.0)
         .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0).output().unwrap()
 }
@@ -71,7 +71,7 @@ fn relative_chain_in_bare_linked_admin_reports_toplevel_failure() {
     }
     set_chain(git.repo(), "own-hooks");
     let output = Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(&admin)
-        .args(["guard-hook", "post-commit"]).env_clear().envs(CHILD_ENV).env("PATH", path_with_first(&bin))
+        .args(["guard-hook", "post-commit"]).env_clear().envs(ChildEnv).env("PATH", path_with_first(&bin))
         .env("HOME", &f.root).env("USERPROFILE", &f.root).env("TMPDIR", &f.tmp.0)
         .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0).output().unwrap();
     assert_eq!(output.status.code(), Some(5), "{output:?}");

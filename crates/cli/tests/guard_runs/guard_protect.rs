@@ -4,12 +4,13 @@ use std::fs;
 use wuji_api::GitRepo;
 use wuji_types::{parse_json, JsonValue};
 
+use crate::guard_host_env::GuardHostEnv;
 use crate::{json, support::Fixture};
 
 #[test]
 fn wo_cli_promote_guard_protected_branches() {
     let f = Fixture::plain();
-    let run = |args: &[&str]| f.command(f.git.repo(), args).output().unwrap();
+    let run = |args: &[&str]| f.command(f.git.repo(), args).envs(GuardHostEnv).output().unwrap();
     let install = run(&["guard", "install", "--protect", "candidate", "--protect", "release", "--actor", "a", "--json"]);
     json::read(install, "guard", 0);
 

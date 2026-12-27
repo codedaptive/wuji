@@ -2,6 +2,7 @@
 //! CLI run_guard_install/path_warning_for -> real Land guard_install_chained and Gitio,
 //! with actual Cargo binaries, PATH lookup and marker-file reads. Each Fixture owns/removes its whole repository
 //! and scratch executables. The expected full plain reports and hook bytes are independent protocol literals.
+use crate::guard_host_env::GuardHostEnv;
 use crate::support::Fixture;
 use std::{env::consts::EXE_SUFFIX, fs, path::{Path, PathBuf}, process::{Command, Stdio}};
 use testkit::path_with_first;
@@ -28,10 +29,10 @@ fn copied_ccwuji(dir: &Path, name: &str) -> PathBuf {
 fn install(f: &Fixture, program: &Path, first: &Path, warns: bool) {
     let program = program.canonicalize().unwrap();
     let before = f.observe();
-    // Reuse the shared fixture's isolated environment/arguments even when running a relocated ccwuji binary.
     let template = f.command(&f.request, &["--actor", "guard-install-path-lookup-harness", "guard", "install"]);
     let output = Command::new(&program).current_dir(template.get_current_dir().unwrap())
         .args(template.get_args()).env_clear()
+        .envs(GuardHostEnv)
         .envs(template.get_envs().filter_map(|(key, value)| value.map(|value| (key, value))))
         .env("PATH", path_with_first(first)).env("WUJI_VALIDATION_FOREIGN_RAN", f.root.join("foreign-ran"))
         .stdin(Stdio::null()).output().unwrap();

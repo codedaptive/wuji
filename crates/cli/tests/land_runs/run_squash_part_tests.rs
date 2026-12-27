@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use crate::json::{check, Value};
-use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
+use crate::support::{Config, ZoneConfig, write_fixture_config, ChildEnv};
 use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
 
 const ZONE: &str = "refs/heads/zone/a";
@@ -55,7 +55,7 @@ fn commit(root: &Path, request: &str, path: &str, text: &str) -> String {
 
 fn ccwuji(root: &Path, args: &[&str]) -> Output {
     let tmp = crate::support::OwnDir::new();
-    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(CHILD_ENV)
+    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root)
         .env("TMPDIR", &tmp.0).env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("CODETEAM_SESSION", "squash-part-test").stdin(Stdio::null()).args(args).output().unwrap()

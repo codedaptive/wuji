@@ -46,7 +46,10 @@ fn need_obeys_folders_wait_bound_on_child_binary() {
             let mut child = command.spawn().unwrap();
             let (lines, reader) = read_stderr(child.stderr.take().unwrap());
             let Ok(mut stderr) = lines.recv_timeout(BOUND) else {
-                let _ = child.kill();
+                if let Err(error) = child.kill() {
+                    crate::support::release_held_lock(&held).unwrap();
+                    panic!("missing folders wait line; kill failed: {error}");
+                }
                 child.wait().unwrap();
                 crate::support::release_held_lock(&held).unwrap();
                 let rest = reader.join().unwrap();

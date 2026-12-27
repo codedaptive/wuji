@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::json::{check, Report};
-use crate::support::{raw, write_hook, Fixture, CHILD_ENV};
+use crate::support::{raw, write_hook, Fixture, ChildEnv};
 use gitio::Git;
 use std::{ffi::OsString, fs, path::Path, process::Command};
 use testkit::{path_with_first, real_git};
@@ -101,7 +101,7 @@ fn push_open_intent_authorizes_the_installed_guard() {
     let hooks = PushHooks::new(false);
     let heads = hooks.heads();
     let output = Command::new(real_git()).current_dir(hooks.fixture.git.repo())
-        .env_clear().envs(CHILD_ENV).env("PATH", &hooks.path)
+        .env_clear().envs(ChildEnv).env("PATH", &hooks.path)
         .env("HOME", &hooks.fixture.root).env("USERPROFILE", &hooks.fixture.root)
         .env("TMPDIR", &hooks.fixture.tmp.0).env("TMP", &hooks.fixture.tmp.0).env("TEMP", &hooks.fixture.tmp.0)
         .args(["push", "origin", &format!("{}:{BRANCH}", hooks.tip)]).output().unwrap();

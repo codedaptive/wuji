@@ -30,7 +30,7 @@ mod repo_dir;
 pub use repo_dir::RepoDir;
 mod fixture_zone;
 mod child_env;
-pub use child_env::CHILD_ENV;
+pub use child_env::ChildEnv;
 mod folder_usage;
 #[allow(unused_imports)]
 pub use folder_usage::FOLDER_USAGE;

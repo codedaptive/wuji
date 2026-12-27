@@ -2,7 +2,7 @@
 use wuji_api::{GitObjects, GitRepo};
 use wuji_system::System;
 use super::fixture::*;
-use crate::{json::check, support::{oid, raw, stdin, with_store, write, CHILD_ENV, REQUEST, SNAP, ZONE}};
+use crate::{json::check, support::{oid, raw, stdin, with_store, write, ChildEnv, REQUEST, SNAP, ZONE}};
 use std::fs;
 use testkit::raw_git;
 
@@ -23,7 +23,7 @@ fn overlap_savings_counts_each_open_request_range() {
         let range = format!("{}..{tip}", std::str::from_utf8(&base).unwrap().trim());
         let out = std::process::Command::new("git").arg("-C").arg(w.s.f.git.repo())
             .args(["--no-pager", "-c", "color.ui=never", "log", "-p", "--no-color", "--no-ext-diff", &range, "--"])
-            .env_clear().envs(CHILD_ENV).env("PATH", std::env::var_os("PATH").unwrap())
+            .env_clear().envs(ChildEnv).env("PATH", std::env::var_os("PATH").unwrap())
             .env("HOME", &w.s.f.root).env("USERPROFILE", &w.s.f.root).env("TMPDIR", &w.s.f.tmp.0)
             .env("TMP", &w.s.f.tmp.0).env("TEMP", &w.s.f.tmp.0).env("LC_ALL", "C")
             .env("GIT_TERMINAL_PROMPT", "0").env("GIT_OPTIONAL_LOCKS", "0").output().unwrap();

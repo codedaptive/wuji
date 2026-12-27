@@ -1,5 +1,5 @@
 // codechi:test rit
-use crate::{json::{check, Report}, support::{oid, raw, set_identity, write, OwnDir, CHILD_ENV}};
+use crate::{json::{check, Report}, support::{oid, raw, set_identity, write, OwnDir, ChildEnv}};
 use gitio::Git;
 use std::{fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}};
 use testkit::{path_with_first, real_git};
@@ -165,7 +165,7 @@ impl Legacy {
 
     fn process(&self, program: &Path, cwd: &Path, words: &[&str]) -> Command {
         let mut c = Command::new(program);
-        c.current_dir(cwd).env_clear().envs(CHILD_ENV)
+        c.current_dir(cwd).env_clear().envs(ChildEnv)
             .env("PATH", path_with_first(Path::new(env!("CARGO_BIN_EXE_ccwuji")).parent().unwrap()))
             .env("HOME", &self._owned.0).env("USERPROFILE", &self._owned.0)
             .env("TMPDIR", &self.tmp.0)

@@ -17,7 +17,7 @@ use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
 use crate::json::{check, Report};
-use crate::support::{raw, with_land_log, Fixture, ZONE, CHILD_ENV};
+use crate::support::{raw, with_land_log, Fixture, ZONE, ChildEnv};
 use gitio::Git;
 use crate::require_none_rule::require_none_rule;
 use wuji_api::{GitRefs, GitRepo, LogOps};
@@ -84,7 +84,7 @@ fn landed() -> (Fixture, Squash) {
 
 /// `ccwuji <args>` run in the main repository, git's config isolated.
 fn ccwuji(f: &Fixture, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(f.git.repo()).env_clear().envs(CHILD_ENV)
+    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(f.git.repo()).env_clear().envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &f.root).env("USERPROFILE", &f.root).env("TMPDIR", &f.tmp.0)
         .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)
         .env("CODETEAM_SESSION", "publish-no-push-test").stdin(Stdio::null()).args(args).output().unwrap()

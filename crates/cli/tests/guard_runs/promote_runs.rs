@@ -3,6 +3,7 @@ use gitio::Git;
 use testkit::path_with_first;
 use wuji_api::{GitRefs, GitRepo};
 
+use crate::guard_host_env::GuardHostEnv;
 use crate::{hook_bin::hook_bin, json, support::{raw, Fixture}};
 
 fn promote_case(case: &str) {
@@ -26,7 +27,7 @@ fn promote_case(case: &str) {
         raw(&f.git, &["push", "origin", "candidate:refs/heads/candidate"]);
     }
     let path = path_with_first(&hook_bin(&f.root));
-    let run = |args: &[&str]| f.command(f.git.repo(), args).env("PATH", &path).output().unwrap();
+    let run = |args: &[&str]| f.command(f.git.repo(), args).envs(GuardHostEnv).env("PATH", &path).output().unwrap();
     let init = run(&["--json", "--actor", "a", "init", "--", "--origin", "main", "--integration", "integration",
         "--remote", "origin", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/",
         "--floor-bytes", "0", "--require-none", "--replace"]);

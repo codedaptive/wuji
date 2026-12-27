@@ -26,7 +26,7 @@ use testkit::{raw_git, RawGitOpts, TestRepo};
 #[cfg(unix)]
 use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
 use wuji_system::System;
-use crate::support::{with_op_log, with_store, OwnDir, CHILD_ENV};
+use crate::support::{with_op_log, with_store, OwnDir, ChildEnv};
 // Exec: only the worker, which execs ccwuji, uses it.
 #[cfg(unix)]
 use crate::support::pass_testkit_real_git;
@@ -114,7 +114,7 @@ impl Fixture {
 
 fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
+    command.current_dir(cwd).env_clear().envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
         .env("TMP", tmp).env("TEMP", tmp)
         .env("CODETEAM_SESSION", "restore-test").stdin(Stdio::null());

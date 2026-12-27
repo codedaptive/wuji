@@ -8,7 +8,7 @@ use std::time::Duration;
 mod keep_shape;
 use keep_shape::KeepShape;
 use wuji_system::System;
-use crate::support::{fixture_template, Config, OwnDir, RepoDir, ZoneConfig, with_op_log, with_store, write_fixture_config, CHILD_ENV};
+use crate::support::{fixture_template, Config, OwnDir, RepoDir, ZoneConfig, with_op_log, with_store, write_fixture_config, ChildEnv};
 use folders::FolderSetup;
 use gitio::Git;
 use wuji_api::{GitRefs, GitRepo, LogOps};
@@ -139,7 +139,7 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a, Git> {
 
 pub(crate) fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
-    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
+    command.current_dir(cwd).env_clear().envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
         .env("TMP", tmp).env("TEMP", tmp)
         .env("CODETEAM_SESSION", "folder-keep-test").stdin(Stdio::null());

@@ -23,7 +23,7 @@ exec "$real_git" "$@"
 fn uninit_worker() {
     let mut ccwuji = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     ccwuji.current_dir(std::env::var_os("WUJI_TEST_REPO").unwrap())
-        .env_clear().envs(crate::support::CHILD_ENV)
+        .env_clear().envs(crate::support::ChildEnv)
         .env("PATH", std::env::var_os("WUJI_TEST_PATH").unwrap())
         .env("HOME", std::env::var_os("WUJI_TEST_ROOT").unwrap())
         .env("USERPROFILE", std::env::var_os("WUJI_TEST_ROOT").unwrap())

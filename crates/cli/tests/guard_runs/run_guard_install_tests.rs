@@ -5,7 +5,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
+use crate::guard_host_env::GuardHostEnv;
+use crate::support::{Config, ZoneConfig, write_fixture_config, ChildEnv};
 use crate::json::check;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
@@ -38,7 +39,7 @@ fn ccwuji(root: &Path, cwd: &Path, args: &[&str]) -> Output {
     let tmp = crate::support::OwnDir::new();
     let entries = std::iter::once(crate::hook_bin::hook_bin(&tmp.0));
     let path = std::env::join_paths(entries.chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()))).unwrap();
-    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(cwd).env_clear().envs(CHILD_ENV)
+    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(cwd).env_clear().envs(GuardHostEnv).envs(ChildEnv)
         .env("PATH", path).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
         .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("CODETEAM_SESSION", "guard-install-test").stdin(Stdio::null()).args(args).output().unwrap()
