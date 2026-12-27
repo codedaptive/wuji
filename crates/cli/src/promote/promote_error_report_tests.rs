@@ -102,7 +102,7 @@ fn promote_error_report_cases() {
         ),
         (
             Oplog(OplogError::Git(GitError::refusal(vec!["update-ref".into()], "failed\nmore"))), Failure, "failed",
-            vec!["git failed inside the op log", "git update-ref exited with no exit code: failed"],
+            vec!["git failed inside the op log: git update-ref: no exit code: failed\nmore"],
             None, "repeat the same command", vec![],
         ),
         (

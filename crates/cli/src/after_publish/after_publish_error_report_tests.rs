@@ -43,12 +43,12 @@ fn refused(lines: &[&str], owner: &str, next: &str) -> Report {
 
 const HALF_DONE: &str = "nothing half-done is left";
 
-fn failed(line: &str) -> Report {
+fn failed(lines: &[&str]) -> Report {
     Report {
         verb: "after-publish".to_string(),
         exit: ExitCode::Failure,
         outcome: "failed".to_string(),
-        lines: vec![line.to_string(), SECOND.to_string()],
+        lines: lines.iter().chain(std::iter::once(&SECOND)).map(ToString::to_string).collect(),
         owner: None,
         next: "repeat the same command".to_string(),
         fields: Vec::new(),
@@ -57,10 +57,16 @@ fn failed(line: &str) -> Report {
 
 #[test]
 fn git_is_a_failure_in_the_clis_words() {
-    let report = report(&AfterPublishError::Git(git_error()));
+    let report = report(&AfterPublishError::Git(GitError {
+        args: vec!["replay".into(), "--onto".into(), "abc".into()],
+        code: Some(128),
+        stderr: "fatal: replay text 5521\nsecond line\n".into(),
+    }));
     assert_eq!(
         report,
-        failed("git failed while reading or replaying a zone")
+        failed(&[
+            "git failed while reading or replaying a zone: git replay --onto abc: exit code 128: fatal: replay text 5521\nsecond line",
+        ])
     );
 }
 
@@ -128,10 +134,16 @@ fn a_held_op_log_lock_is_busy_saying_this_zones_move_did_not_run_then_second() {
 
 #[test]
 fn a_join_git_error_is_a_failure_in_the_clis_words() {
-    let report = report(&AfterPublishError::Join(JoinError::Git(git_error())));
+    let report = report(&AfterPublishError::Join(JoinError::Git(GitError {
+        args: vec!["replay".into(), "--onto".into(), "abc".into()],
+        code: Some(128),
+        stderr: "fatal: replay text 5521\nsecond line\n".into(),
+    })));
     assert_eq!(
         report,
-        failed("git failed while replaying a zone onto origin")
+        failed(&[
+            "git failed while replaying a zone onto origin: git replay --onto abc: exit code 128: fatal: replay text 5521\nsecond line",
+        ])
     );
     let signing = GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
     let signing = after_publish_error_report(&AfterPublishError::Join(JoinError::Git(signing)), "stage");
@@ -225,7 +237,7 @@ fn a_tip_not_replayed_is_a_failure_naming_the_ref() {
     let error = AfterPublishError::Join(JoinError::TipNotReplayed("refs/heads/zone/join".to_string()));
     assert_eq!(
         report(&error),
-        failed("git's replay gave no update for refs/heads/zone/join")
+        failed(&["git's replay gave no update for refs/heads/zone/join"])
     );
 }
 
@@ -317,12 +329,9 @@ fn a_squash_source_the_zone_does_not_hold_is_refused_naming_the_zone_and_the_sou
 }
 
 #[test]
-fn no_arm_prints_gitios_text() {
+fn the_squash_git_arm_prints_no_gitios_text() {
     for error in [
-        AfterPublishError::Git(git_error()),
-        AfterPublishError::Join(JoinError::Git(git_error())),
         AfterPublishError::Squash(SquashError::Git(git_error())),
-        AfterPublishError::Land(LandError::Git(git_error())),
     ] {
         let printed = format!("{:?}", report(&error));
         assert!(!printed.contains("5521"), "{printed}");

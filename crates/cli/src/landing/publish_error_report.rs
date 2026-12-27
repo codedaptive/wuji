@@ -1,8 +1,8 @@
 use wuji_types::{LandError, LandRefs, OpPhase, OplogError, PublishError};
 
 use super::{
-    checked_out_report, git_failure_line, hotfix_refusal_words, land_error_report, landing_refusal,
-    landing_state_error_report, oplog_failure_report, squash_error_report, PUBLISH_AGAIN,
+    checked_out_report, hotfix_refusal_words, land_error_report, landing_refusal, landing_state_error_report,
+    oplog_failure_report, squash_error_report, PUBLISH_AGAIN,
 };
 use verbs::lock::busy_lock_report;
 use verbs::report::{failure_report, OutValue, Report};
@@ -17,9 +17,7 @@ pub fn publish_error_report(error: &PublishError, refs: &LandRefs) -> Report {
         PublishError::Land(error) => land_error_report(VERB, error, &refs.integration_branch),
         PublishError::State(error) => landing_state_error_report(VERB, error),
         PublishError::Git(git) => {
-            let mut report = failure_report(VERB, "git failed while reading or pushing to the remote, or reading a ref");
-            report.lines.push(git_failure_line(git));
-            report
+            failure_report(VERB, &format!("git failed while reading or pushing to the remote, or reading a ref: {git}"))
         }
         PublishError::Oplog(OplogError::Lock(lock)) => busy_lock_report(VERB, lock, EARLIER_STEP),
         PublishError::Oplog(error @ OplogError::Git(_)) => oplog_failure_report(VERB, error),

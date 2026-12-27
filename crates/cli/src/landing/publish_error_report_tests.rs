@@ -116,8 +116,7 @@ fn git_and_oplog_failures_name_git_command_details() {
             exit: ExitCode::Failure,
             outcome: "failed".to_string(),
             lines: vec![
-                "git failed while reading or pushing to the remote, or reading a ref".to_string(),
-                "git ls-remote upstream refs/heads/main exited 128: fatal: 'upstream' does not appear to be a git repository".to_string(),
+                "git failed while reading or pushing to the remote, or reading a ref: git ls-remote upstream refs/heads/main: exit code 128: fatal: 'upstream' does not appear to be a git repository\nfatal: Could not read".to_string(),
             ],
             owner: None,
             next: "repeat the same command".to_string(),
@@ -138,8 +137,7 @@ fn git_and_oplog_failures_name_git_command_details() {
             exit: ExitCode::Failure,
             outcome: "failed".to_string(),
             lines: vec![
-                "git failed inside the op log".to_string(),
-                "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/main'".to_string(),
+                "git failed inside the op log: git update-ref --stdin: exit code 128: fatal: cannot lock ref 'refs/heads/main'\nmore".to_string(),
             ],
             owner: None,
             next: "repeat the same command".to_string(),

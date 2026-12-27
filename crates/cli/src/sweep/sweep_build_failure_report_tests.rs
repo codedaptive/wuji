@@ -87,6 +87,15 @@ fn a_git_failure_is_in_the_clis_words_without_gitios_text() {
 fn an_oplog_failure_is_in_the_clis_words() {
     let error = FolderError::Oplog(OplogError::Malformed { line: None, reason: "no op_id".to_string() });
     assert_eq!(sweep_build_failure_report(&deleted(), &error), expected("the op log could not be read or written"));
+    let error = FolderError::Oplog(OplogError::Git(GitError {
+        args: vec!["update-ref".into(), "--stdin".into()],
+        code: Some(128),
+        stderr: "fatal: lock failed\nmore details\n".into(),
+    }));
+    assert_eq!(
+        sweep_build_failure_report(&deleted(), &error),
+        expected("git failed inside the op log: git update-ref --stdin: exit code 128: fatal: lock failed\nmore details")
+    );
 }
 
 #[test]

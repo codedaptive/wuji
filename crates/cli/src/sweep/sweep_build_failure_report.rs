@@ -23,6 +23,7 @@ pub fn sweep_build_failure_report(deleted: &[String], error: &FolderError) -> Re
             return with_deleted(lines, deleted, partly_removed_report("sweep", error, path));
         }
         FolderError::Git(_) => lines.push("a git run failed".to_string()),
+        FolderError::Oplog(OplogError::Git(git)) => lines.push(format!("git failed inside the op log: {git}")),
         FolderError::Oplog(_) => lines.push("the op log could not be read or written".to_string()),
         FolderError::DiskProbe { path, reason } => {
             lines.push(format!("the free disk at {} could not be read: {reason}", path.display()))

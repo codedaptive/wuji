@@ -15,7 +15,7 @@ pub(crate) fn join_error_report(verb: &str, error: &JoinError) -> Report {
     let history = |line: String| refused(line, "the zone's history", ONE_PARENT_NEXT.to_string());
     match error {
         JoinError::Git(error) => commit_signing_report(verb, error, None)
-            .unwrap_or_else(|| failed(verb, "git failed while replaying a zone commit")),
+            .unwrap_or_else(|| failed(verb, &format!("git failed while replaying a zone commit: {error}"))),
         JoinError::OntoMissing(commit) => refused(
             format!("commit {commit} does not exist here, so no zone commit can be replayed onto it"),
             "the repository's objects",

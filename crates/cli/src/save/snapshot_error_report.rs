@@ -64,6 +64,9 @@ pub fn snapshot_error_report(error: &SnapshotError, holder: Holder, own: Option<
         SnapshotError::Git(git) => commit_signing_report(VERB, git, None)
             .unwrap_or_else(|| failure_report(VERB, &git.to_string())),
         SnapshotError::Oplog(OplogError::Lock(lock)) => lock_report(VERB, lock),
+        SnapshotError::Oplog(OplogError::Git(git)) => {
+            failure_report(VERB, &format!("git failed inside the op log: {git}"))
+        }
         SnapshotError::Oplog(_) => failure_report(VERB, "the op log could not be read or written"),
         SnapshotError::FileSize { path, .. } => {
             failure_report(VERB, &format!("the size of {} could not be read", path.display()))

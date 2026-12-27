@@ -25,12 +25,12 @@ fn refused(line: &str, owner: &str, next: &str) -> Report {
     }
 }
 
-fn failed(line: &str) -> Report {
+fn failed(lines: &[&str]) -> Report {
     Report {
         verb: "bisect".to_string(),
         exit: ExitCode::Failure,
         outcome: "failed".to_string(),
-        lines: vec![line.to_string()],
+        lines: lines.iter().map(ToString::to_string).collect(),
         owner: None,
         next: "repeat the same command".to_string(),
         fields: Vec::new(),
@@ -108,8 +108,17 @@ fn a_probe_that_could_not_run_never_prints_its_error_text() {
 
 #[test]
 fn git_is_a_failure_in_the_clis_words() {
-    let error = BisectError::Git(GitError::refusal(vec!["rev-list".to_string()], "fatal: gitio text"));
-    assert_eq!(bisect_error_report(&error), failed("git failed while reading origin's line or probing a commit"));
+    let error = BisectError::Git(GitError {
+        args: vec!["rev-list".into(), "--first-parent".into(), "abc".into()],
+        code: Some(128),
+        stderr: "fatal: rev-list text 5521\nsecond line\n".into(),
+    });
+    assert_eq!(
+        bisect_error_report(&error),
+        failed(&[
+            "git failed while reading origin's line or probing a commit: git rev-list --first-parent abc: exit code 128: fatal: rev-list text 5521\nsecond line",
+        ])
+    );
 }
 
 #[test]
@@ -142,5 +151,5 @@ fn unreadable_culprit_trailers_are_a_failure_in_the_clis_words() {
         Vec::new(),
         "trailer text",
     ))));
-    assert_eq!(bisect_error_report(&error), failed("the first failing landing's squash trailers could not be read"));
+    assert_eq!(bisect_error_report(&error), failed(&["the first failing landing's squash trailers could not be read"]));
 }

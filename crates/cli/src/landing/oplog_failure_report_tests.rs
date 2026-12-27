@@ -1,7 +1,4 @@
 // codechi:test rit
-//! oplog_failure_report: a git failure in the op log names git's args, exit code and first stderr line; a held op
-//! log lock is busy naming its holder; a protected ref is protected_refusal's refusal (one move proves the
-//! routing; protected_refusal_tests has every form); any other op log error is one line.
 
 use std::path::PathBuf;
 
@@ -37,8 +34,7 @@ fn oplog_failure_report_names_a_git_failure_and_nothing_else() {
             "git with an exit code",
             git(Some(128), "fatal: cannot lock ref 'refs/heads/x'\nmore\n"),
             failed(&[
-                "git failed inside the op log",
-                "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'",
+                "git failed inside the op log: git update-ref --stdin: exit code 128: fatal: cannot lock ref 'refs/heads/x'\nmore",
             ]),
         ),
         (
@@ -49,16 +45,14 @@ fn oplog_failure_report_names_a_git_failure_and_nothing_else() {
                 stderr: "fatal: cannot lock ref 'refs/heads/x'\n".to_string(),
             }),
             failed(&[
-                "git failed inside the op log",
-                "git -C /f update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'",
+                "git failed inside the op log: git -C /f update-ref --stdin: exit code 128: fatal: cannot lock ref 'refs/heads/x'",
             ]),
         ),
         (
             "git with no exit code",
-            git(None, "  killed  \n"),
+            git(None, "killed\ngit update-ref was stopped by signal 9\n"),
             failed(&[
-                "git failed inside the op log",
-                "git update-ref --stdin exited with no exit code: killed",
+                "git failed inside the op log: git update-ref --stdin: no exit code: killed\ngit update-ref was stopped by signal 9",
             ]),
         ),
         (

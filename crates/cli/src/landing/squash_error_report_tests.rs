@@ -1,7 +1,4 @@
 // codechi:test rit
-//! squash_error_report: every SquashError variant in the cli's own words, none of land's, gitio's or oplog's
-//! Display texts; an op log git failure names git's args, exit code and first stderr line. A held op log lock is busy
-//! naming its holder and that the new squash commit was written but no ref moved.
 
 use std::path::PathBuf;
 
@@ -88,8 +85,7 @@ fn oplog_is_a_failure_in_the_clis_words() {
         stderr: "fatal: cannot lock ref 'refs/heads/x'\n".to_string(),
     }));
     let lines = vec![
-        "git failed inside the op log".to_string(),
-        "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
+        "git failed inside the op log: git update-ref --stdin: exit code 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
     ];
     assert_eq!(squash_error_report("squash", &error), Report { lines, ..failed("") });
 }

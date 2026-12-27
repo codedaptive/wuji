@@ -12,17 +12,9 @@ const SECOND: &str = "earlier zones and their folders may already have moved";
 const ONE_PARENT_NEXT: &str =
     "rewrite the zone's commits as one-parent commits with author dates, then repeat the same command";
 
-/// Join's Git for a replayed commit git could not sign is commit_signing_report with SECOND as its moved line, first.
-/// Git, every other Join Git and TipNotReplayed are failures (exit 5) naming what failed, then SECOND; Squash and
-/// Land are worded as the landing verbs word them, Land with `integration_branch`, with SECOND added after their
-/// lines; every other arm is a refusal (exit 3) naming what stopped the zone, SECOND, its owner and a next step. A held, taken-over or contended op log lock in Land is busy_lock_report's, its line ending
-/// "this zone's move did not run" in place of "nothing ran", then SECOND: the lock is met only at the zone's one op, before
-/// which it moved no ref, while the zones before it already moved. Every other lock error in Land keeps
-/// lock_report's line, then SECOND. SquashOfNotInZone's next puts refs/heads/zone/<zone> into its ccwuji log and
-/// ccwuji restore as a fill-in word (report::next_word): one shell word printed, raw in --json.
 pub fn after_publish_error_report(error: &AfterPublishError, integration_branch: &str) -> Report {
     match error {
-        AfterPublishError::Git(_) => failed("git failed while reading or replaying a zone"),
+        AfterPublishError::Git(git) => failed(&format!("git failed while reading or replaying a zone: {git}")),
         AfterPublishError::Squash(error) => with_second(squash_error_report(VERB, error)),
         AfterPublishError::Land(LandError::Oplog(OplogError::Lock(lock))) => {
             with_second(busy_lock_report(VERB, lock, "this zone's move did not run"))
@@ -62,7 +54,7 @@ fn join_error_report(error: &JoinError) -> Report {
     let history = |line: String| refused(line, "the zone's history", ONE_PARENT_NEXT.to_string());
     match error {
         JoinError::Git(error) => commit_signing_report(VERB, error, Some(SECOND))
-            .unwrap_or_else(|| failed("git failed while replaying a zone onto origin")),
+            .unwrap_or_else(|| failed(&format!("git failed while replaying a zone onto origin: {error}"))),
         JoinError::OntoMissing(commit) => refused(
             format!("origin's commit {commit} does not exist here, so no zone can be replayed onto it"),
             "the repository's objects",

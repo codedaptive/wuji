@@ -12,6 +12,9 @@ pub fn folders_error_report(verb: &str, error: &FolderError) -> Report {
     match error {
         FolderError::Lock(lock) | FolderError::Oplog(OplogError::Lock(lock)) => lock_report(verb, lock),
         FolderError::Git(_) => failed("a git run failed".to_string()),
+        FolderError::Oplog(OplogError::Git(git)) => {
+            failure_report(verb, &format!("git failed inside the op log: {git}"))
+        }
         FolderError::Oplog(_) => failed("the op log could not be read or written".to_string()),
         FolderError::DiskProbe { path, reason } => {
             failed(format!("the free disk at {} could not be read: {reason}", path.display()))

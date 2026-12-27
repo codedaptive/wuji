@@ -1,8 +1,4 @@
 // codechi:test rit
-//! backup_error_report: every BackupError arm for both verbs, each PushRefusal arm with its own reason and next
-//! step, in the cli's own words; never gitio's or oplog's Display texts, though an op log git failure names git's
-//! args, exit code and first stderr line. A held op log lock is busy naming its holder; on backup it says the push
-//! may have run, and on restore-backup that the backups were fetched but no ref was created.
 
 use std::path::PathBuf;
 
@@ -198,8 +194,7 @@ fn oplog_is_a_failure_in_the_clis_words() {
         stderr: "fatal: cannot lock ref 'refs/heads/x'\n".to_string(),
     }));
     let lines = vec![
-        "git failed inside the op log".to_string(),
-        "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
+        "git failed inside the op log: git update-ref --stdin: exit code 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
     ];
     assert_eq!(
         backup_error_report("restore-backup", &error, "origin"),

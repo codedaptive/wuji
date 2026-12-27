@@ -1,7 +1,4 @@
 // codechi:test rit
-//! land_error_report: every LandError variant in the cli's own words, none of land's, gitio's or oplog's Display
-//! texts; an op log git failure names git's args, exit code and first stderr line. A held op log lock is busy naming
-//! its holder; on land it says the landing state may already be written and integration did not move.
 
 use std::path::PathBuf;
 
@@ -87,8 +84,20 @@ fn a_state_error_is_the_landing_states_report() {
 
 #[test]
 fn git_oplog_and_trailers_are_failures_in_the_clis_words() {
-    let git = LandError::Git(GitError::refusal(Vec::new(), "gitio text"));
-    assert_eq!(report(&git), failed("git failed while reading or moving integration"));
+    let git = LandError::Git(GitError {
+        args: vec!["update-ref".into(), "refs/heads/integ".into(), "abc".into()],
+        code: Some(128),
+        stderr: "fatal: update text 5521\nsecond line\n".into(),
+    });
+    assert_eq!(
+        report(&git),
+        Report {
+            lines: vec![
+                "git failed while reading or moving integration: git update-ref refs/heads/integ abc: exit code 128: fatal: update text 5521\nsecond line".to_string(),
+            ],
+            ..failed("")
+        }
+    );
     let signing = LandError::Git(GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key"));
     let signing = report(&signing);
     assert_eq!(signing.verb, "back-out");
@@ -108,8 +117,7 @@ fn git_oplog_and_trailers_are_failures_in_the_clis_words() {
         stderr: "fatal: cannot lock ref 'refs/heads/x'\n".to_string(),
     }));
     let lines = vec![
-        "git failed inside the op log".to_string(),
-        "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
+        "git failed inside the op log: git update-ref --stdin: exit code 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
     ];
     assert_eq!(report(&oplog_git), Report { lines, ..failed("") });
     let malformed = ChangeIdError::Malformed { text: "x".to_string(), reason: "r".to_string() };

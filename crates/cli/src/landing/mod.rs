@@ -3,7 +3,6 @@ mod checked_out_report;
 mod evidence_names_text;
 mod evidence_refusal;
 mod evidence_refusal_report;
-mod git_failure_line;
 mod hooked_squash_error_report;
 mod hotfix_refusal_words;
 mod join_error_report;
@@ -43,8 +42,6 @@ mod checked_out_report_tests;
 mod evidence_names_text_tests;
 #[cfg(test)]
 mod evidence_refusal_report_tests;
-#[cfg(test)]
-mod git_failure_line_tests;
 #[cfg(test)]
 mod hooked_squash_error_report_tests;
 #[cfg(test)]
@@ -95,7 +92,6 @@ pub(crate) use checked_out_report::checked_out_report;
 pub(crate) use evidence_names_text::evidence_names_text;
 pub(crate) use evidence_refusal::EvidenceRefusal;
 pub(crate) use evidence_refusal_report::evidence_refusal_report;
-pub(crate) use git_failure_line::git_failure_line;
 pub(crate) use hooked_squash_error_report::hooked_squash_error_report;
 pub(crate) use hotfix_refusal_words::hotfix_refusal_words;
 pub(crate) use join_error_report::join_error_report;

@@ -172,6 +172,15 @@ fn git_is_a_failure_naming_gits_text() {
 fn oplog_is_a_failure_in_the_clis_words() {
     let error = SnapshotError::Oplog(OplogError::Malformed { line: None, reason: "no op_id".to_string() });
     assert_eq!(snapshot_error_report(&error, Holder::Request, None), failed("the op log could not be read or written"));
+    let error = SnapshotError::Oplog(OplogError::Git(GitError {
+        args: vec!["update-ref".into(), "--stdin".into()],
+        code: Some(128),
+        stderr: "fatal: lock failed\nmore details\n".into(),
+    }));
+    assert_eq!(
+        snapshot_error_report(&error, Holder::Request, None),
+        failed("git failed inside the op log: git update-ref --stdin: exit code 128: fatal: lock failed\nmore details")
+    );
 }
 
 #[test]

@@ -27,8 +27,15 @@ fn each_join_error_is_its_report() {
     let rows = [
         (
             "Git",
-            JoinError::Git(GitError::refusal(vec!["replay".to_string()], "fatal: gitio text")),
-            failed(&["git failed while replaying a zone commit", "nothing moved"]),
+            JoinError::Git(GitError {
+                args: vec!["replay".into(), "--onto".into(), "abc".into()],
+                code: Some(128),
+                stderr: "fatal: replay text 5521\nsecond line\n".into(),
+            }),
+            failed(&[
+                "git failed while replaying a zone commit: git replay --onto abc: exit code 128: fatal: replay text 5521\nsecond line",
+                "nothing moved",
+            ]),
         ),
         (
             "Git signing",

@@ -90,11 +90,17 @@ fn each_error_is_reported_in_the_clis_words() {
         ),
         (
             "integ",
-            CommitFilesError::Land(LandError::Git(GitError::refusal(Vec::new(), "gitio text"))),
+            CommitFilesError::Land(LandError::Git(GitError {
+                args: vec!["update-ref".into(), "refs/heads/integ".into(), "abc".into()],
+                code: Some(128),
+                stderr: "fatal: update text 5521\nsecond line\n".into(),
+            })),
             report(
                 ExitCode::Failure,
                 "failed",
-                &["git failed while reading or moving integration"],
+                &[
+                    "git failed while reading or moving integration: git update-ref refs/heads/integ abc: exit code 128: fatal: update text 5521\nsecond line",
+                ],
                 None,
                 "repeat the same command",
             ),

@@ -229,6 +229,15 @@ fn oplog_is_a_failure_in_the_clis_words() {
     let report = folders_error_report("disk", &error);
     assert_eq!(report, failed("disk", "ccwuji disk: the op log could not be read or written"));
     assert!(!format!("{report:?}").contains("malformed op data"), "{report:?}");
+    let error = FolderError::Oplog(OplogError::Git(GitError {
+        args: vec!["update-ref".into(), "--stdin".into()],
+        code: Some(128),
+        stderr: "fatal: lock failed\nmore details\n".into(),
+    }));
+    assert_eq!(
+        folders_error_report("disk", &error),
+        failed("disk", "git failed inside the op log: git update-ref --stdin: exit code 128: fatal: lock failed\nmore details")
+    );
 }
 
 #[test]

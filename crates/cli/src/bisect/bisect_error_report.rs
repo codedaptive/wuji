@@ -44,7 +44,9 @@ pub fn bisect_error_report(error: &BisectError) -> Report {
             "the given command",
             "check that the given command's program exists and can be run, then repeat the same command".to_string(),
         ),
-        BisectError::Git(_) => failure_report(VERB, "git failed while reading origin's line or probing a commit"),
+        BisectError::Git(git) => {
+            failure_report(VERB, &format!("git failed while reading origin's line or probing a commit: {git}"))
+        }
         BisectError::Culprit(CulpritError::NotALanding { commit, parents }) => landing_refusal(
             VERB,
             vec![format!(

@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use wuji_types::{LockError, LockRecord, Oid, OplogError};
+use wuji_types::{GitError, LockError, LockRecord, Oid, OplogError};
 
 use super::zone_commit_apply_report;
 use verbs::report::{ExitCode, OutValue, Report};
@@ -101,6 +101,25 @@ fn an_apply_error_is_busy_refused_or_failed_in_the_clis_words() {
                 outcome: "failed".to_string(),
                 lines: vec!["the op log's lock could not be taken or released, so refs/heads/zone/cli may or may not \
                              have moved; the commit was written and the folder's index set for the named paths"
+                    .to_string()],
+                owner: None,
+                next: "repeat the same command".to_string(),
+                fields: Vec::new(),
+            },
+        ),
+        (
+            "git inside the op log",
+            OplogError::Git(GitError {
+                args: vec!["update-ref".to_string(), "--stdin".to_string()],
+                code: Some(128),
+                stderr: "fatal: cannot lock ref 'refs/heads/zone/cli'\nmore\n".to_string(),
+            }),
+            Report {
+                verb: "commit-files".to_string(),
+                exit: ExitCode::Failure,
+                outcome: "failed".to_string(),
+                lines: vec!["git failed inside the op log: git update-ref --stdin: exit code 128: fatal: cannot lock \
+                             ref 'refs/heads/zone/cli'\nmore"
                     .to_string()],
                 owner: None,
                 next: "repeat the same command".to_string(),

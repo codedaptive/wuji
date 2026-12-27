@@ -90,8 +90,7 @@ fn each_error_is_its_report() {
             })),
             Report {
                 lines: vec![
-                    "git failed inside the op log".to_string(),
-                    "git update-ref --stdin exited 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
+                    "git failed inside the op log: git update-ref --stdin: exit code 128: fatal: cannot lock ref 'refs/heads/x'".to_string(),
                 ],
                 ..failed("")
             },
