@@ -1,6 +1,8 @@
 use gitio::Git;
 use land::guard_install_chained;
-use std::path::{Path, PathBuf};
+#[cfg(unix)]
+use std::path::Path;
+use std::path::PathBuf;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 use wuji_system::System;
 use wuji_types::{GuardError, LandRefs};
@@ -45,6 +47,7 @@ pub fn refs() -> LandRefs {
     LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
 }
 
+#[cfg(unix)]
 pub fn no_signing(repo: &Path) {
     raw_git(repo, &["config", "commit.gpgsign", "false"], &RawGitOpts::default());
 }
