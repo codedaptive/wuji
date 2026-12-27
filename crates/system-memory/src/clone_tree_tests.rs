@@ -67,7 +67,7 @@ fn clone_tree_names_a_marked_ancestor_of_its_holder() {
         m.clone_tree(Path::new("/p"), Path::new("/f"), "a/b/out"),
         BuildDirClone::Refused {
             dir: "a/b/out".into(),
-            why: format!("could not make /f/a/b: {DENIED}; nothing copied"),
+            why: format!("could not make {}: {DENIED}; nothing copied", Path::new("/f").join("a/b").display()),
         }
     );
     assert_eq!(m.tree(), before);
