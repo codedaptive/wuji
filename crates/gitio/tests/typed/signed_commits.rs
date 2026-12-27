@@ -5,7 +5,8 @@ use crate::support::raw_opts;
 use std::{
     fs,
     io::{self, ErrorKind, Read},
-    panic::catch_unwind,
+    panic::{catch_unwind, resume_unwind, AssertUnwindSafe},
+    path::Path,
     process::{Child, Command, Output, Stdio},
     sync::{Arc, Mutex},
     thread::{self, JoinHandle},
@@ -96,15 +97,52 @@ fn bounded_output(command: &mut Command, bound: Duration, overrun: &str) -> io::
     Ok(Output { status, stdout, stderr })
 }
 
+fn keygen(key: &Path) -> Command {
+    let mut command = Command::new("ssh-keygen");
+    command.args(["-t", "ed25519", "-N", "", "-q", "-f"]).arg(key);
+    command
+}
+
+fn probe(command: impl FnOnce(&Path) -> Command, bound: Duration, overrun: &str) -> Option<String> {
+    let folder = testkit::TestRepo::new().unwrap();
+    let key = folder.path.join("probe");
+    let mut command = command(&key);
+    let answer = catch_unwind(AssertUnwindSafe(|| bounded_output(&mut command, bound, overrun)));
+    let generated = key.with_extension("pub").exists();
+    let cleanup = folder.close();
+    let close = cleanup.as_ref().map_or_else(|error| error.to_string(), |_| "ok".to_owned());
+    match answer {
+        Err(payload) => {
+            let message = payload.downcast::<String>().unwrap_or_else(|other| resume_unwind(other));
+            if !message.starts_with(overrun) {
+                resume_unwind(message);
+            }
+            Some(format!("signed_commits skipped: {message}\nclose: {close}"))
+        }
+        Ok(Err(error)) if error.kind() == ErrorKind::NotFound =>
+            panic!("ssh-keygen is not installed: signed_commits needs it\nclose: {close}"),
+        Ok(Err(error)) => panic!("ssh-keygen could not start: {error}\nclose: {close}"),
+        Ok(Ok(output)) => {
+            assert!(
+                output.status.success() && generated,
+                "ssh-keygen could not generate a key ({})\nstdout: {}\nstderr: {}\nclose: {close}",
+                output.status,
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr),
+            );
+            cleanup.unwrap();
+            None
+        }
+    }
+}
+
 fn signing_cases(form: &str) {
     let environment = ["HOME", "USERPROFILE", "TMP", "TEMP", "PATH"].map(|name| format!("{name}={}",
         std::env::var_os(name).map_or_else(|| "<unset>".to_owned(), |value| value.to_string_lossy().into_owned())));
     let probe_overrun = format!("ssh-keygen did not answer ({})", environment.join(", "));
-    match bounded_output(Command::new("ssh-keygen").arg("-?"), BOUND, &probe_overrun) {
-        Err(error) if error.kind() == ErrorKind::NotFound =>
-            panic!("ssh-keygen is not installed: signed_commits needs it"),
-        Err(error) => panic!("ssh-keygen could not start: {error}"),
-        Ok(_) => {}
+    if let Some(skip) = probe(keygen, BOUND, &probe_overrun) {
+        eprintln!("{skip}");
+        return;
     }
     let mut failed = Vec::new();
     for name in ["signed", "unset", "missing-key"] {
@@ -137,6 +175,70 @@ fn commit_tree_signing() { signing_cases("tree"); }
 
 #[test]
 fn commit_with_hooks_signing() { signing_cases("hooks"); }
+
+fn probe_failure(command: fn(&Path) -> Command) -> String {
+    let payload = catch_unwind(|| probe(command, BOUND, "x")).unwrap_err();
+    match payload.downcast::<String>() {
+        Ok(message) => *message,
+        Err(other) => (*other.downcast::<&str>().unwrap()).to_owned(),
+    }
+}
+
+#[test]
+#[ignore = "subprocess worker"]
+fn writes_key_then_fails() {
+    let key = std::env::var_os("PROBE_KEY").unwrap();
+    fs::write(Path::new(&key).with_extension("pub"), b"test key").unwrap();
+    std::process::exit(1);
+}
+
+#[test]
+fn probe_cases() {
+    let rows: [(&str, fn()); 5] = [
+        ("overrun", || {
+            let line = probe(
+                |_| test_child("signed_commits::never_finishes").unwrap(),
+                Duration::from_secs(5),
+                "probe did not answer",
+            ).unwrap();
+            assert!(line.starts_with("signed_commits skipped: probe did not answer within 5000ms\n"), "{line}");
+            assert!(line.contains("worker parked"), "{line}");
+            assert!(line.contains("\nkill: ok\n"), "{line}");
+            assert!(line.contains("\nreaped: "), "{line}");
+            assert!(!line.contains("\nreaped: not exited"), "{line}");
+            assert!(line.ends_with("\nclose: ok"), "{line}");
+        }),
+        ("not found", || {
+            let message = probe_failure(|_| Command::new("wuji-no-such-program"));
+            assert!(message.starts_with("ssh-keygen is not installed: signed_commits needs it\n"), "{message}");
+            assert!(message.ends_with("\nclose: ok"), "{message}");
+        }),
+        ("failed generation", || {
+            let message = probe_failure(|key| keygen(&key.parent().unwrap().join("missing").join("probe")));
+            assert!(message.contains("ssh-keygen could not generate a key ("), "{message}");
+            assert!(!message.contains(": 0)"), "{message}");
+        }),
+        ("failed with key", || {
+            let message = probe_failure(|key| {
+                let mut command = test_child("signed_commits::writes_key_then_fails").unwrap();
+                command.env("PROBE_KEY", key);
+                command
+            });
+            assert!(message.contains("ssh-keygen could not generate a key ("), "{message}");
+            assert!(message.contains(": 1)"), "{message}");
+        }),
+        ("no key", || {
+            let message = probe_failure(|_| test_child("signed_commits::holds_pipe").unwrap());
+            assert!(message.contains("ssh-keygen could not generate a key ("), "{message}");
+            assert!(message.contains(": 0)"), "{message}");
+        }),
+    ];
+    let mut failed = Vec::new();
+    for (name, row) in rows {
+        if catch_unwind(row).is_err() { failed.push(name); } else { eprintln!("PASS row: {name}"); }
+    }
+    assert!(failed.is_empty(), "failed rows: {}", failed.join(", "));
+}
 
 #[test]
 fn bounded_output_cases() {
