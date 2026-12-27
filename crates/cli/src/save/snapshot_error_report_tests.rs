@@ -1,8 +1,4 @@
 // codechi:test rit
-//! snapshot_error_report: every SnapshotError arm under the verb "snapshot", in the cli's own words. An unborn or
-//! detached HEAD and a path that is not UTF-8 are refusals (exit 3) with a next in words; a moved snapshot ref is busy
-//! (exit 4), as is a held op log lock, naming its holder; a repeated op is already done (exit 0); every other arm is
-//! a failure (exit 5) naming what happened. No arm here prints an inner error's Display (gitio's, oplog's, io's).
 
 use std::path::PathBuf;
 
@@ -156,10 +152,10 @@ fn a_bad_target_is_a_failure_with_its_reason() {
 }
 
 #[test]
-fn git_is_a_failure_in_the_clis_words() {
+fn git_is_a_failure_naming_gits_text() {
     assert_eq!(
         snapshot_error_report(&SnapshotError::Git(git_error()), Holder::Request, None),
-        failed("git failed while snapshotting the folder")
+        failed("git write-tree: exit code 128: fatal: gitio text 5521")
     );
     let signing = GitError::refusal(Vec::new(), "could not sign the commit: fake signer: no key");
     let unsigned = snapshot_error_report(&SnapshotError::Git(signing), Holder::Request, None);
@@ -204,14 +200,20 @@ fn an_index_not_set_is_a_failure_naming_the_commit() {
     let error = SnapshotError::IndexNotSet { commit: oid(), error: git_error() };
     assert_eq!(
         snapshot_error_report(&error, Holder::Request, None),
-        failed("commit 0123456789abcdef0123456789abcdef01234567 was written but the folder's index was not set")
+        failed(
+            "commit 0123456789abcdef0123456789abcdef01234567 was written but the folder's index was not set: git \
+             write-tree: exit code 128: fatal: gitio text 5521"
+        )
     );
 }
 
 #[test]
-fn a_trailers_error_is_a_failure_in_the_clis_words() {
+fn a_trailers_git_error_is_a_failure_naming_gits_text() {
     let error = SnapshotError::Trailers(WujiTrailerError::Git(git_error()));
-    assert_eq!(snapshot_error_report(&error, Holder::Request, None), failed("HEAD's Wuji trailers could not be read"));
+    assert_eq!(
+        snapshot_error_report(&error, Holder::Request, None),
+        failed("HEAD's Wuji trailers could not be read: git write-tree: exit code 128: fatal: gitio text 5521")
+    );
 }
 
 #[test]
@@ -245,18 +247,15 @@ fn a_moved_branch_is_a_failure_naming_what_happened() {
 }
 
 #[test]
-fn no_arm_prints_an_inner_errors_display() {
+fn no_arm_but_a_git_failure_prints_an_inner_errors_display() {
     let errors = [
-        SnapshotError::Git(git_error()),
-        SnapshotError::IndexNotSet { commit: oid(), error: git_error() },
-        SnapshotError::Trailers(WujiTrailerError::Git(git_error())),
         SnapshotError::Oplog(OplogError::Malformed { line: None, reason: "no op_id".to_string() }),
         SnapshotError::ChangeId(ChangeIdError::Malformed { text: "abc".to_string(), reason: "too short".to_string() }),
         SnapshotError::FileSize { path: PathBuf::from("data/loop"), error: std::io::Error::other("io text 7731") },
     ];
     for error in errors {
         let printed = format!("{:?}", snapshot_error_report(&error, Holder::Request, None));
-        for inner in ["5521", "write-tree", "malformed op data", "too short", "7731"] {
+        for inner in ["malformed op data", "too short", "7731"] {
             assert!(!printed.contains(inner), "{inner} in {printed}");
         }
     }

@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use wuji_types::{OpResult, OplogError, SnapshotError, WUJI_CHANGE_ID_KEY};
+use wuji_types::{OpResult, OplogError, SnapshotError, WujiTrailerError, WUJI_CHANGE_ID_KEY};
 
 use verbs::lock::lock_report;
 use verbs::report::{
@@ -62,7 +62,7 @@ pub fn snapshot_error_report(error: &SnapshotError, holder: Holder, own: Option<
             failure_report(VERB, &format!("the snapshot ref cannot be named: {reason}"))
         }
         SnapshotError::Git(git) => commit_signing_report(VERB, git, None)
-            .unwrap_or_else(|| failure_report(VERB, "git failed while snapshotting the folder")),
+            .unwrap_or_else(|| failure_report(VERB, &git.to_string())),
         SnapshotError::Oplog(OplogError::Lock(lock)) => lock_report(VERB, lock),
         SnapshotError::Oplog(_) => failure_report(VERB, "the op log could not be read or written"),
         SnapshotError::FileSize { path, .. } => {
@@ -73,8 +73,11 @@ pub fn snapshot_error_report(error: &SnapshotError, holder: Holder, own: Option<
              differently than intended, or the folder changed while snapshot ran",
             paths.iter().map(|path| path.display().to_string()).collect::<Vec<_>>().join(", ")
         )),
-        SnapshotError::IndexNotSet { commit, .. } => {
-            failure_report(VERB, &format!("commit {commit} was written but the folder's index was not set"))
+        SnapshotError::IndexNotSet { commit, error } => {
+            failure_report(VERB, &format!("commit {commit} was written but the folder's index was not set: {error}"))
+        }
+        SnapshotError::Trailers(WujiTrailerError::Git(git)) => {
+            failure_report(VERB, &format!("HEAD's Wuji trailers could not be read: {git}"))
         }
         SnapshotError::Trailers(_) => failure_report(VERB, "HEAD's Wuji trailers could not be read"),
         SnapshotError::ChangeId(_) => failure_report(VERB, "a new change ID could not be drawn"),

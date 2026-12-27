@@ -71,20 +71,20 @@ fn snapshot_error_report_distinguishes_missing_folders() {
         assert_eq!(snapshot_error_report(&error, Holder::Request, Some(Path::new("/w/cli"))), expected, "{case}");
     }
     let rows = [
-        ("other", Some(Path::new("/w/cli")), "/w/other"),
-        ("no own", None, "/w/cli"),
+        ("other", Some(Path::new("/w/cli")), "/w/other", "git: no exit code: no folder at /w/other"),
+        ("no own", None, "/w/cli", "git: no exit code: no folder at /w/cli"),
     ];
-    for (case, own, folder) in rows {
+    for (case, own, folder, line) in rows {
         let error = SnapshotError::Git(GitError::no_folder(Path::new(folder)));
         assert_eq!(snapshot_error_report(&error, Holder::Request, own), Report {
             verb: "snapshot".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(),
-            lines: vec!["git failed while snapshotting the folder".to_string()], owner: None,
+            lines: vec![line.to_string()], owner: None,
             next: "repeat the same command".to_string(), fields: vec![],
         }, "{case}");
     }
     let rows = [
-        ("trailers other", SnapshotError::Trailers(WujiTrailerError::Git(GitError::no_folder(Path::new("/w/other")))), "HEAD's Wuji trailers could not be read"),
-        ("index other", SnapshotError::IndexNotSet { commit: Oid::parse("0123456789abcdef0123456789abcdef01234567").unwrap(), error: GitError::no_folder(Path::new("/w/other")) }, "commit 0123456789abcdef0123456789abcdef01234567 was written but the folder's index was not set"),
+        ("trailers other", SnapshotError::Trailers(WujiTrailerError::Git(GitError::no_folder(Path::new("/w/other")))), "HEAD's Wuji trailers could not be read: git: no exit code: no folder at /w/other"),
+        ("index other", SnapshotError::IndexNotSet { commit: Oid::parse("0123456789abcdef0123456789abcdef01234567").unwrap(), error: GitError::no_folder(Path::new("/w/other")) }, "commit 0123456789abcdef0123456789abcdef01234567 was written but the folder's index was not set: git: no exit code: no folder at /w/other"),
     ];
     for (case, error, line) in rows {
         assert_eq!(snapshot_error_report(&error, Holder::Request, Some(Path::new("/w/cli"))), Report {
