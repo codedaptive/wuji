@@ -143,11 +143,11 @@ fn probe(command: impl FnOnce(&Path) -> Command, bound: Duration, overrun: &str)
     }
 }
 
-fn signing_cases(test: &str, form: &str) {
+fn signing_cases(test: &str, form: &str, command: impl FnOnce(&Path) -> Command, bound: Duration) {
     let environment = ["HOME", "USERPROFILE", "TMP", "TEMP", "PATH"].map(|name| format!("{name}={}",
         std::env::var_os(name).map_or_else(|| "<unset>".to_owned(), |value| value.to_string_lossy().into_owned())));
     let probe_overrun = format!("ssh-keygen did not answer ({})", environment.join(", "));
-    if let Some(skip) = probe(keygen, BOUND, &probe_overrun) {
+    if let Some(skip) = probe(command, bound, &probe_overrun) {
         panic!("NOT RUN signed_commits::{test}: ssh-keygen probe overran\n{skip}");
     }
     let mut failed = Vec::new();
@@ -178,10 +178,32 @@ fn signing_cases(test: &str, form: &str) {
 }
 
 #[test]
-fn commit_tree_signing() { signing_cases("commit_tree_signing", "tree"); }
+fn commit_tree_signing() { signing_cases("commit_tree_signing", "tree", keygen, BOUND); }
 
 #[test]
-fn commit_with_hooks_signing() { signing_cases("commit_with_hooks_signing", "hooks"); }
+fn commit_with_hooks_signing() { signing_cases("commit_with_hooks_signing", "hooks", keygen, BOUND); }
+
+#[test]
+fn signing_cases_overrun() {
+    let payload = catch_unwind(|| signing_cases(
+        "signing_cases_overrun",
+        "tree",
+        |_| test_child("signed_commits::never_finishes").unwrap(),
+        Duration::from_secs(5),
+    )).expect_err("signing_cases returned after a probe overrun, so the case loop and the RAN write were reached");
+    let message = *payload.downcast::<String>().unwrap();
+    assert!(message.starts_with("NOT RUN signed_commits::signing_cases_overrun: ssh-keygen probe overran\nsigned_commits skipped: ssh-keygen did not answer ("), "{message}");
+    assert!(message.contains(") within 5000ms\n"), "{message}");
+    assert!(message.contains("worker parked"), "{message}");
+    assert!(message.contains("\nkill: ok\n"), "{message}");
+    assert!(message.contains("\nexited before kill: no\n"), "{message}");
+    assert!(message.contains("\nreaped: "), "{message}");
+    assert!(!message.contains("\nreaped: not exited"), "{message}");
+    assert!(!message.contains("\nreaped: try_wait failed"), "{message}");
+    let reaped = message.split("\nreaped: ").nth(1).unwrap_or_default();
+    assert!(["signal: ", "exit status: ", "exit code: "].iter().any(|form| reaped.starts_with(form)), "{message}");
+    assert!(message.ends_with("\nclose: ok"), "{message}");
+}
 
 fn probe_failure(command: fn(&Path) -> Command) -> String {
     let payload = catch_unwind(|| probe(command, BOUND, "x")).unwrap_err();
