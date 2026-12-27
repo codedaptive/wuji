@@ -66,11 +66,24 @@ files, take no lock, and refuse in a repository where Wuji is not set up, as eve
 - **`line_whole_at_read` false** reads `a guarded branch on <remote> may have changed after the push began: read
   the line with ccwuji releases before treating it as whole`.
 
+## releases
+- **Text:** the same facts as its JSON, in the same order: the policy commit, then each line newest version first,
+  with its version and whether it is whole, each role's branch name, and under it each store with the branch's id or
+  `absent`. The layout is cli's.
+- **Exits:** 0 with the list, an empty one included; 2 `no-release-policy` and `bad-release-policy`, with
+  add-release's lines and nexts; 3 the missing origin branch, with the line and next in the outcome table above; 5 a
+  git failure, a remote that cannot be read among them, as any git failure is (01 "Exit codes"). releases writes
+  nothing, so a repeat is always safe.
+
 ## JSON
 - add-release: {verb, ok, outcome, next, version, policy_commit, roles: [{role, name, start}], stores: [{store,
   reachable, branches: [{name, state, id}]}], created: [{store, name, id}], line_whole_at_read, reason}. `state` is
   as in Text, `unknown` only in a dry run. `reason` holds git's text for `push-failed` and `push-refused`, and is
-  null otherwise.
+  null otherwise. `reachable` is false only for the remote a `remote-unreachable` answer names (land's
+  RemoteUnreachable {remote}), whether its first read failed or the read after a failed push did; it is true for
+  every other store. It is not read from the store's write: a store not reached is one the run stopped before writing
+  to, never one it could not read (SPEC-land 15 "Several remotes"), and a refusal before the reads leaves every store
+  not reached.
 - releases: {verb, ok, policy_commit, lines: [{version, whole, roles: [{role, name, stores: [{store, id}]}]}]},
   newest version first; `id` null where the branch is absent. `whole` is true only when the line record's one read
   holds every role's branch.
