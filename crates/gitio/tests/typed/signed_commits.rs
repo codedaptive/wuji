@@ -56,7 +56,7 @@ fn reaped_within_grace(child: &mut Child) -> String {
                 return format!("not exited within {}ms", GRACE.as_millis());
             }
             Ok(None) => thread::sleep(POLL),
-            Err(error) => return error.to_string(),
+            Err(error) => return format!("try_wait failed: {error}"),
         }
     }
 }
@@ -74,7 +74,7 @@ fn bounded_output(command: &mut Command, bound: Duration, overrun: &str) -> io::
             let exited = match child.try_wait() {
                 Ok(None) => "no".to_owned(),
                 Ok(Some(status)) => status.to_string(),
-                Err(error) => error.to_string(),
+                Err(error) => format!("try_wait failed: {error}"),
             };
             let kill = child.kill().map_or_else(|error| error.to_string(), |()| "ok".to_owned());
             let reaped = reaped_within_grace(&mut child);
@@ -215,8 +215,12 @@ fn probe_cases() {
             assert!(line.starts_with("signed_commits skipped: probe did not answer within 5000ms\n"), "{line}");
             assert!(line.contains("worker parked"), "{line}");
             assert!(line.contains("\nkill: ok\n"), "{line}");
+            assert!(line.contains("\nexited before kill: no\n"), "{line}");
             assert!(line.contains("\nreaped: "), "{line}");
             assert!(!line.contains("\nreaped: not exited"), "{line}");
+            assert!(!line.contains("\nreaped: try_wait failed"), "{line}");
+            let reaped = line.split("\nreaped: ").nth(1).unwrap_or_default();
+            assert!(["signal: ", "exit status: ", "exit code: "].iter().any(|form| reaped.starts_with(form)), "{line}");
             assert!(line.ends_with("\nclose: ok"), "{line}");
         }),
         ("not found", || {
@@ -267,6 +271,9 @@ fn bounded_output_cases() {
             assert!(message.contains("\nstderr eof: yes\n"), "{message}");
             assert!(message.contains("\nreaped: "), "{message}");
             assert!(!message.contains("\nreaped: not exited"), "{message}");
+            assert!(!message.contains("\nreaped: try_wait failed"), "{message}");
+            let reaped = message.split("\nreaped: ").nth(1).unwrap_or_default();
+            assert!(["signal: ", "exit status: ", "exit code: "].iter().any(|form| reaped.starts_with(form)), "{message}");
         }),
         ("held pipe", || {
             let error = bounded_output(
