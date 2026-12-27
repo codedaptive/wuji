@@ -6,7 +6,7 @@ use std::{
     fs,
     io::{self, ErrorKind, Read},
     panic::catch_unwind,
-    process::{Command, Output, Stdio},
+    process::{Child, Command, Output, Stdio},
     sync::{Arc, Mutex},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
@@ -46,6 +46,20 @@ fn drained_within_grace(readers: [&JoinHandle<io::Result<()>>; 2]) -> bool {
     true
 }
 
+fn reaped_within_grace(child: &mut Child) -> String {
+    let grace_end = Instant::now() + GRACE;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return status.to_string(),
+            Ok(None) if Instant::now() >= grace_end => {
+                return format!("not exited within {}ms", GRACE.as_millis());
+            }
+            Ok(None) => thread::sleep(POLL),
+            Err(error) => return error.to_string(),
+        }
+    }
+}
+
 fn bounded_output(command: &mut Command, bound: Duration, overrun: &str) -> io::Result<Output> {
     let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
     let deadline = Instant::now() + bound;
@@ -56,11 +70,11 @@ fn bounded_output(command: &mut Command, bound: Duration, overrun: &str) -> io::
             break status;
         }
         if Instant::now() >= deadline {
-            let _ = child.kill();
-            let _ = child.wait();
+            let kill = child.kill().map_or_else(|error| error.to_string(), |()| "ok".to_owned());
+            let reaped = reaped_within_grace(&mut child);
             drained_within_grace([&stdout_reader, &stderr_reader]);
             panic!(
-                "{overrun} within {}ms\nstdout: {}\nstderr: {}",
+                "{overrun} within {}ms\nkill: {kill}\nreaped: {reaped}\nstdout: {}\nstderr: {}",
                 bound.as_millis(),
                 String::from_utf8_lossy(&stdout.lock().unwrap()),
                 String::from_utf8_lossy(&stderr.lock().unwrap()),
@@ -134,6 +148,9 @@ fn bounded_output_cases() {
             let message = *payload.downcast::<String>().unwrap();
             assert!(message.contains("never_finishes did not finish within 5000ms"), "{message}");
             assert!(message.contains("worker parked"), "{message}");
+            assert!(message.contains("\nkill: ok\n"), "{message}");
+            assert!(message.contains("\nreaped: "), "{message}");
+            assert!(!message.contains("\nreaped: not exited"), "{message}");
         }),
         ("held pipe", || {
             let error = bounded_output(
