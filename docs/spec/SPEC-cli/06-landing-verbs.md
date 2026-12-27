@@ -29,13 +29,15 @@
 | `ccwuji bisect <last pass> <failed> --timeout <s> -- <command>...` | land bisect | 0 with the culprit; a culprit landed on a resolution (land culprit_resolution for the culprit's commit, asked after bisect answers, SPEC-land 07) adds the line `it was landed on the resolution <commit>`, JSON `resolution` (null when none); culprit_resolution's error is answered as bisect's own BisectError::Git; 3 not found |
 | `ccwuji backup` / `restore-backup <host>` | land backup / restore_backup | 0; backup's IntentOpen (an open land-backup intent with this run's key, so nothing was pushed): 3 refused, naming the op id, owner this repository's backup, next `ccwuji backup`, whose fresh run settles leftover intents first (SPEC-land 08) |
 
-- **git failing inside the op log.** In every report built by land_error_report or
+- **git failing inside the op log** (ADR 0189). In every report built by land_error_report or
   squash_error_report (land, squash with its `--fix`, `--without` and `--only` forms, withdraw with its `--only`
   form, backup, back-out, publish,
-  would-merge, commit-files, after-publish), an OplogError::Git (exit 5), whether from a read, a check before the
-  intent or the ref transaction, prints `git failed inside the op log`, then one line
-  `git <args> exited <code>: <first stderr line>` from its GitError. It never says nothing moved, since the intent
-  may stay open for recover. Every other report and arm prints no land, gitio or oplog Display text, as before.
+  would-merge, commit-files, after-publish), and in the reports of `ccwuji promote`, `snapshot`, `sweep` and
+  `folders`, an OplogError::Git (exit 5), whether from a read, a check before the intent or the ref transaction,
+  prints one line `git failed inside the op log: <git's text>`, <git's text> being its GitError's Display
+  (`git <args>: exit code <code>: <stderr>`, `no exit code` when there is none; a git stopped by a signal has
+  stderr ending `git <args> was stopped by signal <n>`, SPEC-gitio). It never says nothing moved, since the intent
+  may stay open for recover. The other arms of these reports print what they printed before.
 - **A protected ref's refusal** (ADR 0059). In the same reports, an OplogError::Protected is exit 3, refused, one
   line `<ref> is protected by <by>: moving it from <current> to <new> is not a fast-forward, so nothing moved`
   (a delete: `deleting it is refused`; an absent ref: `from nothing`); owner whoever publishes this repository;

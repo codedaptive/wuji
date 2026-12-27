@@ -11,7 +11,9 @@ checkout, the store counted once, and the time of a snapshot. The numbers go in 
 - Sizes are apparent bytes, the measure `ccwuji disk` reports (files_bytes), so the three compare; the report line
   says "apparent bytes".
 - The registered-repository refusal reads the team manifests in `ACCEPT_TEAMS` (a folder; defaults to codeteam-jj's
-  teams folder). The copy needs HEAD on a branch. Each run makes its own zone with `ccwuji init --replace` and per-run
+  teams folder). The copy needs HEAD on a branch, and `user.name` and `user.email` in its own config: no
+  global or system config reaches git here (00-index), and Wuji commits as git would, so without them git refuses
+  with `Author identity unknown` and Wuji refuses with it (ADR 0108). Each run makes its own zone with `ccwuji init --replace` and per-run
   names, since no verb removes a zone folder; a run leaves its zone and request branches, a snapshot ref and
   prunable worktree entries in the copy, which is thrown away after.
 - These are measurements for Bob's report, not pass/fail checks: the step passes when every number was taken.
