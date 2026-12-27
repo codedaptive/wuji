@@ -384,3 +384,73 @@
 
 - With a config that names no branches, both hooks Wuji's and guard.json present is `installed`, whatever branches guard.json names — src/guard/guard_state_report_tests.rs::a_config_naming_no_branches_is_judged_by_the_hooks_and_guard_json_alone[both hooks and guard.json]
 - With a config that names no branches, a missing hook or guard.json is `not-installed`, with no line comparing guard.json to the config — src/guard/guard_state_report_tests.rs::a_config_naming_no_branches_is_judged_by_the_hooks_and_guard_json_alone[a hook missing,no guard.json]
+
+## add-release and releases
+
+- A plan-less remote-unreachable run prints no plan and its next is the command as given, --json kept — tests/release_runs/opening.rs::unreadable_second_remote_before_any_start_id_retries_the_command_as_given
+- add-release reads each word and refuses each usage case naming the word — src/add_release/parse_add_release_args_tests.rs::parse_add_release_args_reads_or_refuses_each_word
+- add-release hands land the ask and the --from, --from <role>=, --policy-at and --dry-run words as given — src/add_release/request_from_words_tests.rs::request_from_words_carries_each_ask_and_word
+- releases takes no word beyond the shell's and refuses any other as usage — src/releases/parse_releases_args_tests.rs::parse_releases_args_cases
+- add-release and releases are harness verbs with no lock that need the config, with the spec's usage lines — ../verbs/src/args/verbs_tests.rs::add_release_is_a_harness_verb_without_lock_that_needs_the_config, ../verbs/src/args/verbs_tests.rs::releases_is_a_harness_verb_without_lock_that_needs_the_config
+- Each add-release outcome has the exit of the outcome table — src/add_release/outcome_exit_tests.rs::outcome_exit_follows_the_outcome_table
+- Each add-release outcome has its outcome word — src/add_release/outcome_word_tests.rs::outcome_word_names_each_outcome
+- Each of land's outcomes answers its add-release outcome: an unknown role is usage, a revision naming no commit is refused — src/add_release/release_outcome_from_tests.rs::release_outcome_from_maps_each_land_outcome_to_its_cli_outcome
+- Several remotes answer the worst result, ordered 5, then 3, then 0 — src/add_release/worst_outcome_tests.rs::worst_outcome_takes_the_highest_exit_and_the_first_on_a_tie
+- The text gives the plan first, then each store's branches, then what was created or would be — src/add_release/release_plan_lines_tests.rs::release_plan_lines_give_the_plan_each_store_and_what_was_made
+- The report carries the worst result, the plan, what land said, the policy note and the guarded-remote line — src/add_release/add_release_report_tests.rs::add_release_report_answers_the_worst_result_with_the_plan_and_what_land_said
+- The next follows the outcome: ccwuji releases after opened and already-open, the pinned form after a refusal — src/add_release/add_release_next_tests.rs::add_release_next_follows_the_outcome
+- The pinned form names the version, each role's start, the policy commit and the actor — src/add_release/pinned_form_tests.rs::pinned_form_names_the_version_each_role_the_policy_and_the_actor
+- A revision naming no commit is said with the word in double quotes as written — src/add_release/names_no_commit_line_tests.rs::names_no_commit_line_quotes_the_word_as_written
+- no-release-policy names the branch and its id, and its next names the sample and the branch — src/add_release/no_release_policy_line_tests.rs::no_release_policy_line_names_the_branch_and_its_id, src/add_release/no_release_policy_next_tests.rs::no_release_policy_next_names_the_sample_and_the_branch
+- bad-release-policy names the key and the rule, and its next names the key — src/add_release/bad_release_policy_line_tests.rs::bad_release_policy_line_names_the_key_and_the_rule, src/add_release/bad_release_policy_next_tests.rs::bad_release_policy_next_names_the_key
+- remote-unreachable names the store that could not be read — src/add_release/remote_unreachable_line_tests.rs::remote_unreachable_line_names_the_store
+- Every refusal and failure says what land named; push-failed names the remote and no cause, push-refused the remote and the ref, and git's text is left to the reason line — src/add_release/release_said_tests.rs::release_said_names_what_land_named_for_each_outcome
+- add-release's view carries land's plan, each store's branches and result, what was created, the guarded remotes and the policy note; what land said comes before where each id came from, and a refusal's next is the pinned form or, with no policy, the sample — src/add_release/release_view_from_tests.rs::release_view_from_carries_the_answer
+- A releases refusal carries its outcome's exit and word, its lines and its next — src/add_release/release_refusal_report_tests.rs::release_refusal_report_carries_the_outcome_lines_and_next
+- Each land error answers its report: no policy and a bad policy as add-release's refusals, a git or op-log failure as failed with the error's text — src/add_release/release_error_report_tests.rs::release_error_report_answers_each_land_error
+- Each store lists its own branches and its own result, the stores in the order land first names them; the remote land's failure names takes that failure, a store with a created branch is opened, any other already-open — src/add_release/store_views_from_tests.rs::store_views_from_groups_land_branches_by_store_with_each_result
+- add-release's JSON has the spec's members, reason null except for push-failed and push-refused — src/add_release/add_release_fields_tests.rs::add_release_fields_give_the_json_shape, src/add_release/release_view_from_tests.rs::release_view_from_carries_the_answer
+- releases lists each line newest first, whole or not, with each role's id per store or absent — src/releases/releases_report_tests.rs::releases_report_cases
+- releases keeps land's order of lines, roles and stores, each id as its full hex and an absent id as absent — src/releases/releases_view_from_tests.rs::releases_view_from_keeps_the_order_and_full_ids
+- A report field named lines takes the place of the text lines in JSON — src/report/render_json_tests.rs::a_field_named_lines_takes_the_place_of_the_text_lines
+- --sample answers only add-release, names a known sample, and refuses any other word beside it — src/add_release/sample_asked_tests.rs::sample_asked_answers_only_add_release_with_sample
+- --sample prints the sample outside a repository, and an unknown sample is usage — tests/release_runs/policy.rs::sample_runs_outside_a_repository, tests/release_runs/policy.rs::unknown_sample_is_usage_outside_a_repository
+- Help has add-release's and releases' spec lines — src/help/help_groups_tests.rs::add_release_and_releases_have_the_spec_lines_with_the_citation
+- No policy file is no-release-policy, exit 2, with no branch read or written — tests/release_runs/policy.rs::missing_policy_refuses_without_changing_branches
+- A bad policy is bad-release-policy naming the key, with no branch made — tests/release_runs/policy.rs::bad_policy_names_the_invalid_key_without_creating_branches
+- A new line is opened, and the same command again is already-open writing nothing, main and develop unmoved — tests/release_runs/opening.rs::opens_a_line_then_repeats_without_moving_refs
+- The first-ever line is opened, never line-partly-open — tests/release_runs/opening.rs::first_ever_release_line_is_opened
+- A branch present on the line record is only guarded while its absent sibling is made — tests/release_runs/states.rs::record_with_one_branch_creates_its_absent_sibling
+- A stale local copy is reported and kept while an absent sibling is made — tests/release_runs/states.rs::record_holds_line_while_local_stale_copy_is_kept_and_absent_sibling_is_filled
+- A divergent local copy is reported and never moved — tests/release_runs/states.rs::record_holds_line_while_divergent_local_copy_is_not_moved
+- A line record branch not containing the pin is pin-conflict, nothing written — tests/release_runs/states.rs::record_branch_not_containing_pin_refuses_without_writes
+- With no line record, a copy diverged from the pin is copy-conflict, nothing written — tests/release_runs/states.rs::no_record_divergent_copy_refuses_without_writes
+- With no line record, a copy behind the pin is stale while the remote is made at the pin — tests/release_runs/states.rs::no_record_stale_copy_stays_while_remote_is_created_at_pin
+- A line moved on since, containing the pin, is already-open with no ref written — tests/release_runs/states.rs::moved_on_line_containing_pin_is_already_open_without_ref_writes
+- A dry run reports a branch this store lacks as unknown, with no fetch and no ref or object written — tests/release_runs/states.rs::dry_run_does_not_fetch_a_missing_remote_object_or_write_refs
+- Two runs at once both answer zero and leave the line at the start — tests/release_runs/opening.rs::simultaneous_new_line_runs_both_succeed_and_leave_the_expected_refs
+- A missing origin or base is refused, exit 3, with the spec words — src/add_release/release_said_tests.rs::release_said_names_what_land_named_for_each_outcome, src/add_release/release_view_from_tests.rs::release_view_from_carries_the_answer
+- releases answers a missing origin exit 3, a policy refusal exit 2 and a git error exit 5 — src/add_release/release_error_report_tests.rs::release_error_report_answers_each_land_error
+- A store is unreachable only when it is the remote RemoteUnreachable names — src/add_release/release_view_from_tests.rs::release_view_from_carries_the_answer
+- Each store's result follows its write, and every failing store's words are said once — src/add_release/release_view_from_tests.rs::release_view_from_carries_the_answer
+- Each next that is a ccwuji command carries --actor — src/add_release/release_view_from_tests.rs::release_view_from_carries_the_answer
+- releases with no policy is no-release-policy, exit 2, writing nothing — tests/release_runs/policy.rs::releases_without_policy_refuses_without_writes
+- releases with a missing origin is refused before reading — tests/release_runs/policy.rs::releases_without_origin_refuses_before_reading
+- --feature with a missing base is refused without creating a line — tests/release_runs/policy.rs::feature_without_base_refuses_without_creating_a_line
+- A remote without atomic push is left unchanged — tests/release_runs/opening.rs::remote_without_atomic_push_is_left_unchanged
+- A second remote failing, then a rerun, writes only to the second — tests/release_runs/opening.rs::second_remote_failure_then_retry_writes_only_the_second_remote
+- releases reports the line whole from the line record, then not whole — tests/release_runs/opening.rs::releases_reports_record_whole_then_not_whole
+- uninit removes a killed run's scratch refs with Wuji's other refs — tests/release_runs/opening.rs::uninit_removes_killed_release_scratch_refs_with_other_wuji_refs
+- A pinned retry after a failed push makes each role at its pin after base moved, a bare --version and a bare --feature each line-partly-open naming the plan's ids — tests/release_runs/states.rs::unfinished_plan_bare_version_keeps_distinct_pins_after_base_moves, tests/release_runs/states.rs::unfinished_plan_bare_feature_keeps_distinct_pins_after_base_moves
+- A changed policy is policy-changed on every bare rerun, and the pinned rerun publishes under the first policy — tests/release_runs/states.rs::unfinished_plan_changed_policy_is_repeatedly_refused_then_old_policy_can_be_pinned
+- A changed remote order is policy-changed, and the pinned rerun finishes under the first policy — tests/release_runs/states.rs::unfinished_plan_refuses_reordered_remotes_then_pinned_policy_finishes
+- --policy-at the new commit goes on under it — tests/release_runs/states.rs::explicit_new_policy_commit_consents_to_changed_policy
+- A local copy moved ahead after a failed push keeps the plan's id and is left — tests/release_runs/states.rs::unfinished_plan_keeps_pin_when_local_copy_moves_ahead
+- A line record moved to a descendant of the pin is copied to the unfinished remote — tests/release_runs/states.rs::descendant_on_line_record_is_copied_to_the_unfinished_remote
+- A rewritten line record is pin-conflict before the next remote is written — tests/release_runs/states.rs::rewritten_line_record_conflicts_before_the_next_remote_is_written
+- A copy behind the plan's id is stale, never copy-conflict — tests/release_runs/states.rs::unfinished_plan_accepts_behind_copy_but_does_not_move_it
+- A copy diverged from the plan's id is copy-conflict before any remote write — tests/release_runs/states.rs::unfinished_plan_refuses_divergent_copy_before_any_remote_write
+- already-open finishes an unfinished plan, so a later policy change is not refused against it — tests/release_runs/states.rs::already_open_finishes_plan_before_a_later_policy_change
+- With no plan logged, the pinned next adopts the line record's and the local copy's ids — tests/release_runs/states.rs::no_plan_adopts_the_record_and_local_copy_in_pinned_next
+- With no plan logged, a --feature role with no copy takes base's id, named from <base> — tests/release_runs/states.rs::no_plan_names_a_feature_role_with_no_copy_as_taken_from_base
+- A complete line record fills absent local copies, opened, then already-open — tests/release_runs/states.rs::complete_record_fills_absent_local_copies_then_is_already_open

@@ -12,16 +12,19 @@ pub fn render_json(report: &Report) -> String {
     out.push_str(&format!(",\"exit\":{},\"next\":", report.exit as i32));
     write_json_string(&mut out, &plain_next_words(&report.next));
     out.push_str(",\"lines\":");
-    write_json_strings(
-        &mut out,
-        &report.lines.iter().map(|line| plain_next_words(line)).collect::<Vec<_>>(),
-    );
+    match report.fields.iter().find(|(key, _)| key == "lines") {
+        Some((_, value)) => write_value(&mut out, value, report),
+        None => write_json_strings(
+            &mut out,
+            &report.lines.iter().map(|line| plain_next_words(line)).collect::<Vec<_>>(),
+        ),
+    }
     out.push_str(",\"owner\":");
     match &report.owner {
         Some(owner) => write_json_string(&mut out, owner),
         None => out.push_str("null"),
     }
-    for (key, value) in &report.fields {
+    for (key, value) in report.fields.iter().filter(|(key, _)| key != "lines") {
         out.push(',');
         write_json_string(&mut out, key);
         out.push(':');

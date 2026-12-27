@@ -2,6 +2,7 @@ use std::path::Path;
 
 use super::ShellContext;
 use crate::absorb::run_absorb;
+use crate::add_release::run_add_release;
 use crate::after_publish::run_after_publish;
 use crate::back_out::run_back_out;
 use crate::backup::{run_backup, run_restore_backup};
@@ -23,6 +24,7 @@ use crate::promote::run_promote;
 use crate::publish::run_publish;
 use crate::publish_hotfix::run_publish_hotfix;
 use crate::push::run_push;
+use crate::releases::run_releases;
 use verbs::report::{failure_report, Report};
 use crate::rereview::run_rereview;
 use crate::resolve::run_resolve;
@@ -42,6 +44,7 @@ use crate::zone::run_zone_set;
 pub(crate) fn dispatch(context: &ShellContext, cwd: &Path) -> Report {
     match context.args.verb.name {
         "absorb" => run_absorb(context),
+        "add-release" => run_add_release(context, cwd),
         "after-publish" => run_after_publish(context, cwd),
         "back-out" => run_back_out(context, cwd),
         "backup" => run_backup(context, cwd),
@@ -63,6 +66,7 @@ pub(crate) fn dispatch(context: &ShellContext, cwd: &Path) -> Report {
         "publish" => run_publish(context, cwd),
         "publish-hotfix" => run_publish_hotfix(context, cwd),
         "push" => run_push(context, cwd),
+        "releases" => run_releases(context, cwd),
         "rereview" => run_rereview(context, cwd),
         "resolve" => run_resolve(context),
         "restore" => run_restore(context, cwd),

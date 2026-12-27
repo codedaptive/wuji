@@ -1,3 +1,4 @@
+use crate::guard_host_env::GUARD_HOST_ENV;
 use crate::{cid::CID, hook_bin::hook_bin, refs::refs, support::{raw, Fixture, CHILD_ENV}};
 use gitio::Git;
 use std::{ffi::OsString, io::Write, path::PathBuf, process::{Command, Output, Stdio}};
@@ -6,8 +7,6 @@ use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
 use wuji_types::{Oid, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY};
 
-/// `env` is what the guard's git and ccwuji children get beside CHILD_ENV: a PATH with hook_bin's `ccwuji` (this build)
-/// first, so the installed hooks' `exec ccwuji` runs it, and any variable a test adds (WUJI_OP).
 pub struct Guard { pub f: Fixture, pub new: Oid, pub origin: PathBuf, pub other: PathBuf, pub env: Vec<(OsString, OsString)> }
 impl Guard {
     pub fn new() -> Self {
@@ -32,6 +31,7 @@ impl Guard {
     pub fn command(&self, args: &[&str]) -> Command {
         let mut cmd = Command::new(real_git());
         cmd.arg("-C").arg(self.f.git.repo()).args(args).env_clear().envs(CHILD_ENV).envs(self.env.iter().cloned())
+            .envs(GUARD_HOST_ENV)
             .env("HOME", &self.f.root).env("USERPROFILE", &self.f.root).env("TMPDIR", &self.f.tmp.0)
             .env("TMP", &self.f.tmp.0).env("TEMP", &self.f.tmp.0).stdin(Stdio::null())
             .stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -45,15 +45,16 @@ impl Guard {
     pub fn hook(&self, words: &[&str], input: &[u8]) -> Output {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
         cmd.current_dir(self.f.git.repo()).args(words).env_clear().envs(CHILD_ENV).envs(self.env.iter().cloned())
+            .envs(GUARD_HOST_ENV)
             .env("HOME", &self.f.root).env("USERPROFILE", &self.f.root).env("TMPDIR", &self.f.tmp.0)
             .env("TMP", &self.f.tmp.0).env("TEMP", &self.f.tmp.0).stdin(Stdio::piped())
             .stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = cmd.spawn().unwrap(); child.stdin.take().unwrap().write_all(input).unwrap();
         child.wait_with_output().unwrap()
     }
-    /// `ccwuji <words>` in the main repository: the fixture's ccwuji child with this guard's env.
     pub fn ccwuji(&self, words: &[&str]) -> Output {
-        self.f.command(self.f.git.repo(), words).envs(self.env.iter().cloned()).output().unwrap()
+        self.f.command(self.f.git.repo(), words).envs(self.env.iter().cloned())
+            .envs(GUARD_HOST_ENV).output().unwrap()
     }
     pub fn no_move(&self, before: &[u8], output: Output, reason: &str) {
         assert!(!output.status.success(), "guard must refuse: {output:?}");

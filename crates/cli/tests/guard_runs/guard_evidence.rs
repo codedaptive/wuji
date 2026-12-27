@@ -1,4 +1,5 @@
 // codechi:test rit
+use crate::child_env_report::child_env_report;
 use crate::{guard_fixture::Guard, json::check, support::write_fixture_rule};
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{Oid, Op, RefMove, WUJI_OP_ENV};
@@ -30,11 +31,13 @@ fn guard_allows_an_origin_move_under_an_open_intent_whatever_config_or_evidence(
             write_fixture_rule(g.f.git.repo(), &g.f.init_args, &["--require-publish", "approval"]).unwrap();
         }
         open_intent(&g, "guard-zit-forward", &g.new);
-        let output = g.command(&["update-ref", MAIN, g.new.as_str(), g.f.base.as_str()])
-            .env(WUJI_OP_ENV, "guard-zit-forward").output().unwrap();
-        assert_eq!(output.status.code(), Some(0), "{case}: {output:?}");
-        assert!(output.stdout.is_empty(), "{case}: {output:?}");
-        assert!(output.stderr.is_empty(), "{case}: {output:?}");
+        let mut cmd = g.command(&["update-ref", MAIN, g.new.as_str(), g.f.base.as_str()]);
+        cmd.env(WUJI_OP_ENV, "guard-zit-forward");
+        let output = cmd.output().unwrap();
+        let env = child_env_report(&cmd);
+        assert_eq!(output.status.code(), Some(0), "{case}: {output:?}\n{env}");
+        assert!(output.stdout.is_empty(), "{case}: {output:?}\n{env}");
+        assert!(output.stderr.is_empty(), "{case}: {output:?}\n{env}");
         assert_eq!(g.f.git.read_ref(MAIN).unwrap(), Some(g.new.clone()), "{case}");
     }
 }

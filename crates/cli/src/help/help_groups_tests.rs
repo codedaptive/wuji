@@ -57,6 +57,8 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
                 "guard-hook",
                 "backup",
                 "restore-backup",
+                "add-release",
+                "releases",
                 "stats",
             ],
             vec![
@@ -218,4 +220,24 @@ fn shared_rows_share_term_and_line() {
             assert_eq!((entry(name).term, entry(name).line), (term, line), "{name}");
         }
     }
+}
+
+#[test]
+fn add_release_and_releases_have_the_spec_lines_with_the_citation() {
+    assert_eq!(
+        entry("add-release"),
+        &HelpEntry {
+            name: "add-release",
+            term: "add-release (--feature|--major|--version <X.Y>) [--from ...]... [--policy-at <commit>] [--dry-run]",
+            line: "open a release line's branches from .wuji/release.toml, locally and on its remotes; it never moves an existing branch (ADR 0131)",
+        }
+    );
+    assert_eq!(
+        entry("releases"),
+        &HelpEntry {
+            name: "releases",
+            term: "releases",
+            line: "list the release lines found, locally and on the policy's remotes (ADR 0131)",
+        }
+    );
 }

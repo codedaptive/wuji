@@ -3,6 +3,7 @@
 //! The crate exports `main_entry` only; everything else is crate-private.
 
 mod absorb;
+mod add_release;
 mod after_publish;
 mod args;
 mod back_out;
@@ -45,6 +46,7 @@ mod read_local_valued_log;
 mod record_for_verb;
 #[cfg(test)]
 mod record_for_verb_tests;
+mod releases;
 mod report;
 mod request_base;
 mod rereview;

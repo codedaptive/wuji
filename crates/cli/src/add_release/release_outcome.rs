@@ -1,0 +1,20 @@
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ReleaseOutcome {
+    Opened,
+    AlreadyOpen,
+    DryRun,
+    NoReleasePolicy,
+    BadReleasePolicy,
+    NoVersion,
+    NoTagForVersion,
+    Usage,
+    Refused,
+    PinConflict,
+    CopyConflict,
+    LinePartlyOpen,
+    KeptChanging,
+    PolicyChanged,
+    PushRefused,
+    RemoteUnreachable,
+    PushFailed,
+}

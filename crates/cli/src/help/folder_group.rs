@@ -46,6 +46,17 @@ pub const FOLDER_GROUP: HelpGroup = HelpGroup {
         HelpEntry { name: "backup", term: BACKUP_TERM, line: BACKUP_LINE },
         HelpEntry { name: "restore-backup", term: BACKUP_TERM, line: BACKUP_LINE },
         HelpEntry {
+            name: "add-release",
+            term: "add-release (--feature|--major|--version <X.Y>) [--from ...]... [--policy-at <commit>] [--dry-run]",
+            line: "open a release line's branches from .wuji/release.toml, locally and on its remotes; it never moves \
+                   an existing branch (ADR 0131)",
+        },
+        HelpEntry {
+            name: "releases",
+            term: "releases",
+            line: "list the release lines found, locally and on the policy's remotes (ADR 0131)",
+        },
+        HelpEntry {
             name: "stats",
             term: "stats",
             line: "how often requests needed paths outside their own, and the tokens saved",

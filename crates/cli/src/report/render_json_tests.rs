@@ -122,6 +122,23 @@ fn a_list_field_writes_each_value_as_a_field_s_is() {
 }
 
 #[test]
+fn a_field_named_lines_takes_the_place_of_the_text_lines() {
+    let mut listed = report(ExitCode::Done, "listed");
+    listed.fields = vec![
+        ("remotes".to_string(), OutValue::Texts(vec!["origin".to_string()])),
+        (
+            "lines".to_string(),
+            OutValue::List(vec![OutValue::Object(vec![("version".to_string(), OutValue::Text("1.2".to_string()))])]),
+        ),
+    ];
+    assert_eq!(
+        render_json(&listed),
+        "{\"verb\":\"init\",\"ok\":true,\"outcome\":\"listed\",\"exit\":0,\"next\":\"ccwuji init\",\
+         \"lines\":[{\"version\":\"1.2\"}],\"owner\":null,\"remotes\":[\"origin\"]}\n"
+    );
+}
+
+#[test]
 fn a_saved_field_is_the_savings_object_with_the_body_chars() {
     // Plain body "one\n" + "two \"q\"\n" + "next: ccwuji init\n" is 4 + 8 + 18 = 30 chars.
     let mut done = report(ExitCode::Done, "clean");

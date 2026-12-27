@@ -31,4 +31,6 @@ mod cid;
 mod refs;
 #[allow(dead_code)]
 mod guard_fixture;
+mod guard_host_env;
+mod child_env_report;
 mod hook_bin;

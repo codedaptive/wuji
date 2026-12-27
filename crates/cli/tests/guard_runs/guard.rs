@@ -1,16 +1,19 @@
 // codechi:test rit
 // The not-UTF-8 hook input case is in run_guard_hook_tests.rs.
-use crate::{guard_fixture::Guard, json::check};
+use crate::{child_env_report::child_env_report, guard_fixture::Guard, json::check};
 use std::fs;
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{OpPhase, RefMove};
 
 #[test]
 fn guard_installed_hook_allows_unguarded_ref_without_stdout_or_stderr() {
-    // actual Git transaction -> installed guard hook -> Land guard/Oplog -> binary silent allow.
     let g = Guard::new();
-    let output = g.output(&["update-ref", "refs/heads/free", g.new.as_str()]);
-    assert!(output.status.success(), "{output:?}"); assert!(output.stdout.is_empty()); assert!(output.stderr.is_empty());
+    let mut cmd = g.command(&["update-ref", "refs/heads/free", g.new.as_str()]);
+    let output = cmd.output().unwrap();
+    let env = child_env_report(&cmd);
+    assert!(output.status.success(), "{output:?}\n{env}");
+    assert!(output.stdout.is_empty(), "{output:?}\n{env}");
+    assert!(output.stderr.is_empty(), "{output:?}\n{env}");
     assert_eq!(g.f.git.read_ref("refs/heads/free").unwrap(), Some(g.new.clone()));
 }
 

@@ -1,5 +1,5 @@
 // codechi:test zit
-use super::{LockNeed, VerbKind, VerbSpec, VERBS};
+use super::{split_usage_forms, LockNeed, VerbKind, VerbSpec, VERBS};
 
 fn verb(name: &str) -> &'static VerbSpec {
     VERBS.iter().find(|spec| spec.name == name).expect("the verb is in the table")
@@ -12,6 +12,7 @@ fn built_verbs_are_listed_alphabetically() {
         names,
         vec![
             "absorb",
+            "add-release",
             "after-publish",
             "back-out",
             "backup",
@@ -34,6 +35,7 @@ fn built_verbs_are_listed_alphabetically() {
             "publish",
             "publish-hotfix",
             "push",
+            "releases",
             "rereview",
             "resolve",
             "restore",
@@ -440,4 +442,34 @@ fn uninit_is_a_harness_verb_that_reads_its_own_config_and_takes_its_own_locks() 
     assert_eq!(uninit.lock, LockNeed::NoLock);
     assert!(!uninit.needs_config);
     assert_eq!(uninit.usage, "ccwuji uninit --actor <name> [--key <operation key>] [--json]");
+}
+
+#[test]
+fn add_release_is_a_harness_verb_without_lock_that_needs_the_config() {
+    let add_release = verb("add-release");
+    assert_eq!(add_release.kind, VerbKind::Harness);
+    assert_eq!(add_release.lock, LockNeed::NoLock);
+    assert!(add_release.needs_config);
+    assert_eq!(
+        add_release.usage,
+        "ccwuji add-release ((--feature | --major | --version <X.Y>) [--from <rev> | --from <role>=<rev>]... \
+         [--policy-at <commit>] [--dry-run] [--json] --actor <name> | --sample <name>)"
+    );
+    assert_eq!(
+        split_usage_forms(add_release.usage),
+        vec![
+            "ccwuji add-release (--feature | --major | --version <X.Y>) [--from <rev> | --from <role>=<rev>]... \
+             [--policy-at <commit>] [--dry-run] [--json] --actor <name>",
+            "ccwuji add-release --sample <name>",
+        ]
+    );
+}
+
+#[test]
+fn releases_is_a_harness_verb_without_lock_that_needs_the_config() {
+    let releases = verb("releases");
+    assert_eq!(releases.kind, VerbKind::Harness);
+    assert_eq!(releases.lock, LockNeed::NoLock);
+    assert!(releases.needs_config);
+    assert_eq!(releases.usage, "ccwuji releases [--json] --actor <name>");
 }
