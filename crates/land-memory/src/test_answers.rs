@@ -1,11 +1,10 @@
 use crate::test_values::{change_id, oid, pause, refs, settled, squash};
 use crate::LandMemoryAnswer::{self, *};
 use wuji_types::{
-    self as types, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectAnswer, BisectNotFound, BisectReport, BranchPush,
-    CommitFilesAnswer, GuardChainState, GuardFile, GuardRemoved,
-    GuardState, HookState, HotfixJudged, Promoted, PublishJudged, RefFacts,
-    RereviewAnswer, ResolvedLandAnswer, Restored, SquashAnswer, SquashPartAnswer, SquashRequestAnswer,
-    WithdrawAnswer, ZoneMove, ZoneResolved,
+    self as types, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectAnswer, BisectNotFound, BisectReport,
+    BranchPush, CommitFilesAnswer, GuardChainState, GuardFile, GuardRemoved, GuardState, HookState, HotfixJudged,
+    Promoted, PublishJudged, RefFacts, RereviewAnswer, ResolvedLandAnswer, Restored, SquashAnswer, SquashPartAnswer,
+    SquashRequestAnswer, WithdrawAnswer, ZoneMove, ZoneResolved,
 };
 
 pub(crate) fn every_answer() -> Vec<LandMemoryAnswer> {

@@ -1,8 +1,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 use wuji_types::{
-    GuardHook, LandRefs, Oid, OpenRequest, PushPlan, Squash, SquashPart,
-    TestCommand, ZoneReplayPause, ZoneRequests,
+    GuardHook, LandRefs, Oid, OpenRequest, PushPlan, Squash, SquashPart, TestCommand, ZoneReplayPause, ZoneRequests,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]

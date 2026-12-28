@@ -7,8 +7,8 @@ use std::path::Path;
 use std::sync::Arc;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRemote, LogOps};
 use wuji_types::{
-    HotfixJudged, LandRefs, LockError,
-    LockName, LockRecord, Op, OplogError, PublishError, PublishRecordedError, PushLease, PushRef, RefMove, RefUpdate,
+    HotfixJudged, LandRefs, LockError, LockName, LockRecord, Op, OplogError, PublishError, PublishRecordedError,
+    PushLease, PushRef, RefMove, RefUpdate,
 };
 
 fn guarded(case: &str) {

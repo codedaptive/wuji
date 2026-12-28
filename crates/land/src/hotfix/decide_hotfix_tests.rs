@@ -9,6 +9,7 @@ fn decide_hotfix_rows() {
     let other = Oid::parse("3333333333333333333333333333333333333333").unwrap();
     for (case, tip, parents, expected) in [
         ("repeat", &hotfix, vec![origin.clone()], HotfixStep::Repeat),
+        ("other parent", &origin, vec![other.clone()], HotfixStep::NotOnOrigin),
         ("merge onto origin", &origin, vec![origin.clone(), other], HotfixStep::NotOnOrigin),
         ("single origin parent", &origin, vec![origin.clone()], HotfixStep::Publish),
     ] {

@@ -17,8 +17,8 @@ fn wrong_parent() {
     let fs = Memory::new();
     let tree = git.tree_of_files(&[]).unwrap();
     let base = git.commit_tree(&tree, &[], "base", None, None).unwrap();
-    let parent = git.commit_tree(&tree, &[base.clone()], "hotfix", None, None).unwrap();
-    let hotfix = git.commit_tree(&tree, &[parent.clone()], "other", None, None).unwrap();
+    let parent = git.commit_tree(&tree, std::slice::from_ref(&base), "hotfix", None, None).unwrap();
+    let hotfix = git.commit_tree(&tree, std::slice::from_ref(&parent), "other", None, None).unwrap();
     git.update_refs(&[
         RefUpdate { refname: "refs/heads/main".into(), old: None, new: base.clone() },
         RefUpdate { refname: "refs/heads/integration".into(), old: None, new: base.clone() },

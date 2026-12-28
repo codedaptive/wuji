@@ -40,34 +40,35 @@ pub(crate) fn publish_judging<
     if step != PublishStep::Nothing {
         crate::checkout::refuse_checked_out(git, &refs.origin_branch)?;
     }
-    let origin_moved = || {
-        let found = fetch_origin(git, log, refs, &local, &state.newest.change_id, actor)?;
-        backed_out_onto(git, log, fs, refs, actor, found)
-    };
-    let stood = |stand| match stand {
-        RemoteStand::Behind { found } => PublishJudged::RemoteBehind { found, expected: expected.clone() },
-        RemoteStand::Diverged { found } => PublishJudged::RemoteDiverged { found, expected: expected.clone() },
-    };
-    let advance = || {
-        advance_origin(log, refs, &state, actor)?;
+    let back_out = |found| backed_out_onto(git, log, fs, refs, actor, found);
+    let origin_moved = || back_out(fetch_origin(git, log, refs, &local, &state.newest.change_id, actor)?);
+    let finish = |advance| {
+        if advance {
+            advance_origin(log, refs, &state, actor)?;
+        }
         advanced(git, log, fs, &common, refs, &state, actor)
     };
-    let push_at = |lease: Option<&Oid>| -> Result<PublishJudged, PushStepError> {
-        Ok(match push_landing(git, log, origin, refs, &state, actor, lease)? {
-            PushResult::Pushed => advance()?,
-            PushResult::Moved => origin_moved()?,
-            PushResult::Stood(stand) => stood(stand),
-        })
-    };
-    Ok(match step {
-        PublishStep::Nothing => PublishJudged::NothingToPublish,
+    let push_at = |lease: Option<&Oid>| push_landing(git, log, origin, refs, &state, actor, lease);
+    publish_decided(step, refs, expected, push_at, finish, origin_moved, back_out)
+}
+
+fn publish_decided(
+    step: PublishStep,
+    refs: &LandRefs,
+    expected: &Oid,
+    push_at: impl FnOnce(Option<&Oid>) -> Result<PushResult, PushStepError>,
+    finish: impl FnOnce(bool) -> Result<PublishJudged, PublishError>,
+    origin_moved: impl FnOnce() -> Result<PublishJudged, PublishError>,
+    back_out: impl FnOnce(Oid) -> Result<PublishJudged, PublishError>,
+) -> Result<PublishJudged, PushStepError> {
+    let result = match step {
+        PublishStep::Nothing => return Ok(PublishJudged::NothingToPublish),
         PublishStep::Push => push_at(Some(expected))?,
         PublishStep::CatchUp { found } => push_at(found.as_ref())?,
-        PublishStep::Advance => advance()?,
-        PublishStep::Cleanup => advanced(git, log, fs, &common, refs, &state, actor)?,
-        PublishStep::FetchOrigin => origin_moved()?,
-        PublishStep::Stood(stand) => stood(stand),
-        PublishStep::BackOut { onto } => backed_out_onto(git, log, fs, refs, actor, onto)?,
+        PublishStep::Advance | PublishStep::Cleanup => return Ok(finish(step == PublishStep::Advance)?),
+        PublishStep::FetchOrigin => PushResult::Moved,
+        PublishStep::Stood(stand) => PushResult::Stood(stand),
+        PublishStep::BackOut { onto } => return Ok(back_out(onto)?),
         PublishStep::RemoteMissing => {
             let refname = format!("refs/heads/{}", refs.origin_branch);
             return Err(PublishError::RemoteMissing { remote: refs.remote.clone(), refname }.into());
@@ -75,7 +76,26 @@ pub(crate) fn publish_judging<
         PublishStep::PushOpen { op_id } => {
             return Err(PublishError::PushIntent { op_id, phase: OpPhase::Intent }.into())
         }
-    })
+    };
+    Ok(pushed_judged(result, expected, || finish(true), origin_moved)?)
+}
+
+fn pushed_judged(
+    result: PushResult,
+    expected: &Oid,
+    advance: impl FnOnce() -> Result<PublishJudged, PublishError>,
+    origin_moved: impl FnOnce() -> Result<PublishJudged, PublishError>,
+) -> Result<PublishJudged, PublishError> {
+    match result {
+        PushResult::Pushed => advance(),
+        PushResult::Moved => origin_moved(),
+        PushResult::Stood(RemoteStand::Behind { found }) => {
+            Ok(PublishJudged::RemoteBehind { found, expected: expected.clone() })
+        }
+        PushResult::Stood(RemoteStand::Diverged { found }) => {
+            Ok(PublishJudged::RemoteDiverged { found, expected: expected.clone() })
+        }
+    }
 }
 
 fn advanced<G: ?Sized + GitRefs, L: ?Sized + LogOps>(
