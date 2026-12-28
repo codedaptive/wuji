@@ -59,24 +59,24 @@ fn backup_and_restore_backup_share_one_row() {
 }
 
 #[test]
-fn there_are_fifty_one_rows_and_no_trailing_spaces() {
+fn there_are_fifty_rows_and_no_trailing_spaces() {
     let lines = program_help_lines();
-    assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 51);
-    assert_eq!(lines.len(), 81);
+    assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 50);
+    assert_eq!(lines.len(), 80);
     assert!(lines.iter().all(|line| !line.ends_with(' ')), "{lines:#?}");
 }
 
 #[test]
 fn the_tokens_saved_lines_follow_the_exit_codes() {
-    assert_eq!(program_help_lines()[68..77], savings_help_lines());
+    assert_eq!(program_help_lines()[67..76], savings_help_lines());
 }
 
 #[test]
 fn the_moot_paragraph_follows_the_tokens_saved_lines() {
     let lines = program_help_lines();
-    assert_eq!(lines[77], "");
-    assert!(lines[78].starts_with("MOOT-aware mode: "), "{}", lines[78]);
-    let paragraph = lines[78..].join(" ");
+    assert_eq!(lines[76], "");
+    assert!(lines[77].starts_with("MOOT-aware mode: "), "{}", lines[77]);
+    let paragraph = lines[77..].join(" ");
     let tokens = ["\"moot\": true", "ccwuji init --moot", "CCWUJI_MOOT=1", "mootx01 query write_journal", "CCWUJI_MOOT=0"];
     let at = tokens.map(|token| paragraph.find(token));
     assert!(at.iter().all(Option::is_some) && at.windows(2).all(|pair| pair[0] < pair[1]), "{paragraph}");
