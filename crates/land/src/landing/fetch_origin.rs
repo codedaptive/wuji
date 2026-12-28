@@ -1,18 +1,16 @@
-use crate::landing::{fetch_evidence, integration_op, landing_applied, PublishGate};
+use crate::landing::{integration_op, landing_applied};
 use crate::squash::read_tip;
-use std::ops::ControlFlow;
 use wuji_api::{GitRefs, GitRemote, LogOps};
 use wuji_types::{ChangeId, FetchRefOutcome, LandRefs, Oid, ProtectedRef, PublishError};
 
-pub(crate) fn fetch_origin<G: ?Sized + GitRefs + GitRemote, L: ?Sized + LogOps, R>(
+pub(crate) fn fetch_origin<G: ?Sized + GitRefs + GitRemote, L: ?Sized + LogOps>(
     git: &G,
     log: &L,
     refs: &LandRefs,
     local: &Oid,
     change_id: &ChangeId,
     actor: &str,
-    gate: &impl Fn(PublishGate<'_>) -> Result<ControlFlow<R>, PublishError>,
-) -> Result<Result<Oid, R>, PublishError> {
+) -> Result<Oid, PublishError> {
     let origin_ref = format!("refs/heads/{}", refs.origin_branch);
     let fetched_ref = format!("refs/wuji/fetched/{}", refs.origin_branch);
     let outcome = git.fetch_ref(&refs.remote, &origin_ref, &fetched_ref).map_err(PublishError::Git)?;
@@ -20,10 +18,6 @@ pub(crate) fn fetch_origin<G: ?Sized + GitRefs + GitRemote, L: ?Sized + LogOps, 
         return Err(PublishError::RemoteMissing { remote: refs.remote.clone(), refname: origin_ref });
     }
     let found = read_tip(git, &fetched_ref).map_err(PublishError::Squash)?;
-    fetch_evidence(git, log, refs, &found, change_id, actor)?;
-    if let ControlFlow::Break(refusal) = gate(PublishGate::Fetched { found: &found })? {
-        return Ok(Err(refusal));
-    }
     let op = integration_op(
         "publish-fetched",
         &origin_ref,
@@ -36,5 +30,5 @@ pub(crate) fn fetch_origin<G: ?Sized + GitRefs + GitRemote, L: ?Sized + LogOps, 
     );
     let protected = [ProtectedRef { refname: origin_ref, by: "publish".to_string() }];
     landing_applied(log.apply_protected(&op, &protected)).map_err(PublishError::Land)?;
-    Ok(Ok(found))
+    Ok(found)
 }

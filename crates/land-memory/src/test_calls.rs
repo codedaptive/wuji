@@ -1,11 +1,11 @@
-use crate::test_values::{none, oid, open_request, pause, refs, rule, squash, zone_requests};
+use crate::test_values::{none, oid, open_request, pause, refs, squash, zone_requests};
 use crate::LandMemory;
 use std::path::Path;
 use std::time::Duration;
 use wuji_api::LandOps;
-use wuji_types::{EvidenceFile, EvidenceStage, GuardHook, HotfixRule, PushPlan, Receipts, SquashPart, TestCommand};
+use wuji_types::{GuardHook, PushPlan, Receipts, SquashPart, TestCommand};
 
-pub(crate) fn every_call() -> [fn(&LandMemory); 42] {
+pub(crate) fn every_call() -> [fn(&LandMemory); 39] {
     [
         |land| drop(land.read_squash(&oid("1"))),
         |land| drop(land.squash_with_commit_hooks(&refs(), "land", "ann", Some("why"), &Receipts(&none))),
@@ -20,10 +20,10 @@ pub(crate) fn every_call() -> [fn(&LandMemory); 42] {
         },
         |land| drop(land.would_merge(&refs(), &squash("3"), &Receipts(&none))),
         |land| drop(land.would_merge_with(&refs(), &squash("4"), &[squash("5"), squash("6")], &Receipts(&none))),
-        |land| drop(land.land_batch_checked(&refs(), &squash("7"), "ann", Some(&rule("unit")), &Receipts(&none))),
+        |land| drop(land.land_batch_checked(&refs(), &squash("7"), "ann", &Receipts(&none))),
         |land| {
             drop(land.land_batch_checked_with_resolution(
-                &refs(), &squash("8"), &oid("9"), "ann", None, &Receipts(&none),
+                &refs(), &squash("8"), &oid("9"), "ann", &Receipts(&none),
             ))
         },
         |land| drop(land.back_out_batch(&refs(), "ann")),
@@ -31,11 +31,8 @@ pub(crate) fn every_call() -> [fn(&LandMemory); 42] {
         |land| drop(land.read_landing_batch()),
         |land| drop(land.read_landing_requests()),
         |land| drop(land.read_landing_resolutions()),
-        |land| drop(land.publish_with_push_judged_recorded(&refs(), "ann", true, false, Some(&rule("review")))),
-        |land| {
-            let hotfix_rule = HotfixRule { names: vec!["bob".into()] };
-            drop(land.publish_hotfix_recorded(&refs(), "ann", false, true, None, Some(&hotfix_rule), &oid("a")))
-        },
+        |land| drop(land.publish_with_push_judged_recorded(&refs(), "ann", true, false)),
+        |land| drop(land.publish_hotfix_recorded(&refs(), "ann", false, true, &oid("a"))),
         |land| {
             let others = [zone_requests("join"), zone_requests("cli")];
             drop(land.after_publish_pausing(&refs(), &zone_requests("land"), &others, "ann", &Receipts(&none)))
@@ -60,12 +57,6 @@ pub(crate) fn every_call() -> [fn(&LandMemory); 42] {
             drop(land.read_guard_packs(&hook, "packs input", &refs(), &["stable".into()]))
         },
         |land| drop(land.rewrite_old_guard_hooks()),
-        |land| {
-            let file = EvidenceFile { name: "log.txt".into(), bytes: vec![1, 2] };
-            drop(land.record_evidence("unit", &oid("c"), "ann", "passed", Some(&file)))
-        },
-        |land| drop(land.evidence_for(&oid("d"))),
-        |land| drop(land.missing_evidence(&rule("unit"), EvidenceStage::Publish, &[oid("e"), oid("f")])),
         |land| {
             let command = TestCommand { program: "make".into(), args: vec!["check".into()] };
             let timeout = Duration::from_secs(60);

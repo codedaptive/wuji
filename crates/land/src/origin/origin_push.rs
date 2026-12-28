@@ -1,4 +1,3 @@
-use super::IncomingLayout;
 use wuji_types::{ChangeId, LandRefs, Oid};
 
 pub(crate) struct OriginPush<'a> {
@@ -8,5 +7,4 @@ pub(crate) struct OriginPush<'a> {
     pub expected: &'a Oid,
     pub new: &'a Oid,
     pub verb: &'a str,
-    pub layout: IncomingLayout,
 }

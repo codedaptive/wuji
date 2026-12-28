@@ -21,8 +21,8 @@ fn incoming_cleared_op_rows() {
         let proof = Oid::parse(record).unwrap();
         let delete = Oid::parse(zero).unwrap();
         let commit = format!("refs/wuji/incoming/{hotfix}/commit");
-        let evidence = format!("refs/wuji/incoming/{hotfix}/evidence/proof");
-        let listed = vec![(h.clone(), commit.clone()), (proof.clone(), evidence.clone())];
+        let extra = format!("refs/wuji/incoming/{hotfix}/extra/proof");
+        let listed = vec![(h.clone(), commit.clone()), (proof.clone(), extra.clone())];
         let actual = incoming_cleared_op(&h, listed, &change, "me", "op-7".into(), 42);
         let expected = Op {
             key: format!("incoming-cleared:refs/wuji/incoming/{hotfix}/:op-7"),
@@ -33,7 +33,7 @@ fn incoming_cleared_op_rows() {
             at: 42,
             moves: vec![
                 RefMove { refname: commit, old: Some(h), new: delete.clone() },
-                RefMove { refname: evidence, old: Some(proof), new: delete },
+                RefMove { refname: extra, old: Some(proof), new: delete },
             ],
         };
         assert_eq!(actual, expected, "{hotfix}");

@@ -6,7 +6,7 @@ use oplog_memory::LogMemory;
 use snapshot_memory::SnapshotMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitObjects, LogOps};
-use wuji_types::{BatchLandAnswer, ChangeId, CommitFilesAnswer, CommitPathsOutcome, EvidenceChecked, EvidenceRule, OpPhase, Receipts, RefMove, Squash};
+use wuji_types::{BatchLandAnswer, ChangeId, CommitFilesAnswer, CommitPathsOutcome, OpPhase, Receipts, RefMove, Squash};
 
 #[test]
 fn commit_files_records_the_returned_commit() {
@@ -70,9 +70,8 @@ fn append_after_commit_files_uses_the_named_commit_as_parent() {
         commit: fx.git.commit_tree(&fx.tree, std::slice::from_ref(&fx.base), &message, None, None).unwrap(),
         change_id: ChangeId::parse(id).unwrap(), source: fx.base.clone(), requests: vec!["r1".into()],
     };
-    let rule = EvidenceRule { land: vec![], publish: vec![] };
-    let result = land_batch_checked_settling(&fx.git, &log, &join, &fx.fs, &refs(), &second, ACTOR, Some(&rule), &Receipts(&|_: &Path| false)).unwrap();
-    let EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = result.answer else { panic!("expected appended landing") };
+    let result = land_batch_checked_settling(&fx.git, &log, &join, &fx.fs, &refs(), &second, ACTOR, &Receipts(&|_: &Path| false)).unwrap();
+    let BatchLandAnswer::Landed { integration } = result.answer else { panic!("expected appended landing") };
     assert_eq!(fx.git.commit_info(&integration).unwrap().parents, vec![commit.clone(), second.commit.clone()]);
     assert_eq!(fx.branch("integration"), integration);
     assert_eq!(fx.state(), Some(format!("{{\"origin_at_start\":\"{}\",\"landings\":[{{\"change_id\":\"{ID}\",\"zone\":\"land\",\"squash\":\"{}\",\"integration\":\"{commit}\"}},{{\"change_id\":\"{id}\",\"zone\":\"other\",\"squash\":\"{}\",\"integration\":\"{integration}\"}}]}}\n", fx.base, fx.squash, second.commit)));

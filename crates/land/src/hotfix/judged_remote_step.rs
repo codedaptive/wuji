@@ -1,19 +1,18 @@
 use crate::hotfix::{catch_up_origin, decide_hotfix_remote, judge_push_answer, HotfixRemote, HotfixRun};
-use crate::landing::{evidence_pushes, PushResult, PushStepError, RemoteStand};
-use crate::origin::{push_guarded_origin, read_origin_judged, IncomingLayout, OriginPush};
-use wuji_api::{GitFolder, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
-use wuji_types::{EvidenceRule, HotfixJudged, Oid, PublishError};
+use crate::landing::{PushResult, PushStepError, RemoteStand};
+use crate::origin::{push_guarded_origin, read_origin_judged, OriginPush};
+use wuji_api::{GitFolder, GitHistory, GitRefs, GitRemote, LogOps};
+use wuji_types::{HotfixJudged, Oid};
 
 fn push<
-    G: ?Sized + GitRefs + GitObjects + GitHistory + GitRemote,
+    G: ?Sized + GitRefs + GitHistory + GitRemote,
     L: ?Sized + LogOps,
-    G2: ?Sized + GitRepo + GitRefs + GitObjects + GitFolder,
+    G2: ?Sized + GitRefs + GitFolder,
     L2: LogOps,
 >(
     run: &HotfixRun<'_, G, L, G2, L2>,
     lease: Option<&Oid>,
 ) -> Result<PushResult, PushStepError> {
-    let evidence = evidence_pushes(run.git, [run.hotfix]).map_err(PublishError::Git)?;
     let push = OriginPush {
         refs: run.refs,
         actor: run.actor,
@@ -21,20 +20,17 @@ fn push<
         expected: run.origin_tip,
         new: run.hotfix,
         verb: "publish-hotfix",
-        layout: IncomingLayout::Named,
     };
-    push_guarded_origin(run.git, run.log, run.origin, run.fs, &push, lease, evidence)
+    push_guarded_origin(run.git, run.log, run.origin, &push, lease)
 }
 
 pub(crate) fn judged_remote_step<
-    G: ?Sized + GitRefs + GitObjects + GitHistory + GitRemote,
+    G: ?Sized + GitRefs + GitHistory + GitRemote,
     L: ?Sized + LogOps,
-    G2: ?Sized + GitRepo + GitRefs + GitObjects + GitFolder,
+    G2: ?Sized + GitRefs + GitFolder,
     L2: LogOps,
 >(
     run: &HotfixRun<'_, G, L, G2, L2>,
-    rule: &EvidenceRule,
-    hotfix_names: &[String],
     catch_up: bool,
 ) -> Result<Option<HotfixJudged>, PushStepError> {
     let (remote, landed, stand) =
@@ -51,7 +47,7 @@ pub(crate) fn judged_remote_step<
     let expected = run.origin_tip.clone();
     Ok(match result {
         PushResult::Pushed => None,
-        PushResult::Moved => Some(HotfixJudged::Checked(catch_up_origin(run, rule, hotfix_names)?)),
+        PushResult::Moved => Some(catch_up_origin(run)?),
         PushResult::Stood(RemoteStand::Behind { found }) => Some(HotfixJudged::RemoteBehind { found, expected }),
         PushResult::Stood(RemoteStand::Diverged { found }) => Some(HotfixJudged::RemoteDiverged { found, expected }),
     })

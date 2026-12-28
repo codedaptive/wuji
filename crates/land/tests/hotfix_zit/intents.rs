@@ -1,10 +1,10 @@
 // codechi:test zit
-use crate::fixture::{hotfix_rule, record, refs, rule, Fixture, ACTOR, NOT_GUARDED};
+use crate::fixture::{refs, Fixture, ACTOR, NOT_GUARDED};
 use land::publish_hotfix_recorded;
 use oplog_memory::LogMemory;
 use wuji_api::LogOps;
 use wuji_types::{
-    CheckedPublish, HotfixJudged, HotfixOutcome, Op, OpPhase, OpResult, PublishError, PublishRecordedError, RefMove,
+    HotfixJudged, Op, OpPhase, OpResult, PublishError, PublishRecordedError, RefMove,
     RemoteIntentOutcome,
 };
 
@@ -12,7 +12,6 @@ fn open_intent(case: u8) {
     let fx = Fixture::new();
     let log = LogMemory::new(&fx.git);
     let h = fx.hotfix();
-    record(&fx.git, &log, "hotfix-proof", &h);
     let op = Op {
         op_id: "opened-hotfix-intent".into(),
         key: format!("publish-push:origin:refs/heads/main:{}:{h}", fx.base),
@@ -21,14 +20,14 @@ fn open_intent(case: u8) {
     };
     assert!(matches!(log.open_remote_intent(&op, "origin").unwrap(), RemoteIntentOutcome::Opened(_)));
     if case == 1 { fx.push_remote_main(&h); }
-    let result = publish_hotfix_recorded(&fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, case != 2, false, Some(&rule()), Some(&hotfix_rule()), &h);
+    let result = publish_hotfix_recorded(&fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, case != 2, false, &h);
     if case == 2 {
         assert!(matches!(result, Err(PublishRecordedError::Publish(PublishError::PushIntent { op_id, phase: OpPhase::Intent })) if op_id == op.op_id));
         assert_eq!(fx.branch("main"), fx.base);
         assert_eq!(fx.branch("integration"), fx.base);
         assert_eq!(fx.remote_main(), fx.base);
     } else {
-        assert_eq!(result.unwrap(), HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published { origin: h.clone(), integration_followed: true, pushed: true })));
+        assert_eq!(result.unwrap(), HotfixJudged::Published { origin: h.clone(), integration_followed: true, pushed: true });
         assert_eq!(fx.branch("main"), h);
         assert_eq!(fx.branch("integration"), h);
         assert_eq!(fx.remote_main(), h);

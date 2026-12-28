@@ -4,7 +4,7 @@ use crate::landing::{
 };
 use wuji_api::{GitHistory, GitRefs, GitRemote, LogOps};
 use wuji_types::{
-    op_label, ChangeId, HotfixRefusal, LandRefs, Oid, PublishError, PushLease, PushRef, RefMove, RemoteIntentOutcome,
+    op_label, ChangeId, HotfixRefusal, LandRefs, Oid, PublishError, PushLease, PushRef, RemoteIntentOutcome,
 };
 
 #[allow(clippy::too_many_arguments)]
@@ -16,13 +16,10 @@ pub(crate) fn push_moving<G: ?Sized + GitRefs + GitRemote + GitHistory, L: ?Size
     lease: Option<&Oid>,
     new: &Oid,
     change_id: &ChangeId,
-    evidence: Vec<(String, Oid)>,
     actor: &str,
 ) -> Result<PushResult, PushStepError> {
     let refname = format!("refs/heads/{}", refs.origin_branch);
-    let mut op = publish_push_op(refs, lease, new, change_id, log.new_op_id(), actor, log.unix_now());
-    let creations = evidence.iter().map(|(refname, oid)| RefMove { refname: refname.clone(), old: None, new: oid.clone() });
-    op.moves.extend(creations);
+    let op = publish_push_op(refs, lease, new, change_id, log.new_op_id(), actor, log.unix_now());
     match log.open_remote_intent(&op, &refs.remote).map_err(PublishError::Oplog)? {
         RemoteIntentOutcome::Opened(_) => {}
         RemoteIntentOutcome::AlreadyOpen(found) | RemoteIntentOutcome::Repeated(found) => {
@@ -30,10 +27,7 @@ pub(crate) fn push_moving<G: ?Sized + GitRefs + GitRemote + GitHistory, L: ?Size
         }
     }
     let branch_lease = lease.map_or(PushLease::Absent, |at| PushLease::At(at.clone()));
-    let branch = PushRef { refname: refname.clone(), new: Some(new.clone()), lease: branch_lease };
-    let pushes: Vec<PushRef> = std::iter::once(branch)
-        .chain(evidence.into_iter().map(|(refname, oid)| PushRef { refname, new: Some(oid), lease: PushLease::Absent }))
-        .collect();
+    let pushes = [PushRef { refname: refname.clone(), new: Some(new.clone()), lease: branch_lease }];
     let (remote, landed, decided) = match git.push_labelled(&refs.remote, &pushes, Some(&op_label(&op.op_id)), true) {
         Ok(outcomes) => match push_refusal(&pushes, outcomes) {
             None => (Some(new.clone()), true, Ok(PushResult::Pushed)),
