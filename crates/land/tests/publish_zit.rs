@@ -6,20 +6,14 @@ mod checked_out;
 mod batch;
 #[path = "publish_zit/catch_up.rs"]
 mod catch_up;
-#[path = "publish_zit/evidence.rs"]
-mod evidence;
+#[path = "publish_zit/evidence_key.rs"]
+mod evidence_key;
 #[path = "publish_zit/fixture.rs"]
 mod fixture;
 #[path = "publish_zit/guarded_origin.rs"]
 mod guarded_origin;
 #[path = "publish_zit/no_push.rs"]
 mod no_push;
-#[path = "support/require_evidence_done.rs"]
-mod require_evidence_done;
-#[path = "support/require_none.rs"]
-mod require_none;
-#[path = "support/require_publish_done.rs"]
-mod require_publish_done;
 #[path = "publish_zit/publishing.rs"]
 mod publishing;
 #[path = "publish_zit/recorded.rs"]

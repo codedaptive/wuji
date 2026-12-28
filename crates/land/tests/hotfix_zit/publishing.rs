@@ -1,9 +1,9 @@
 // codechi:test zit
-use crate::fixture::{hotfix_rule, record, refs, rule, Fixture, ACTOR, NOT_GUARDED};
+use crate::fixture::{refs, Fixture, ACTOR, NOT_GUARDED};
 use land::publish_hotfix_recorded;
 use oplog_memory::LogMemory;
-use wuji_api::{GitRefs, LogOps};
-use wuji_types::{ChangeId, CheckedPublish, HotfixJudged, HotfixOutcome, OpPhase, RefMove};
+use wuji_api::LogOps;
+use wuji_types::{ChangeId, HotfixJudged, OpPhase, RefMove};
 
 fn publish_hotfix(case: &str) {
     let fx = Fixture::new();
@@ -11,14 +11,11 @@ fn publish_hotfix(case: &str) {
     let h = if case == "trailer" {
         fx.hotfix_with_message("hotfix\n\nWuji-Change-Id: klmnopqrstuvwxyzklmnopqrstuvwxyz\n")
     } else { fx.hotfix() };
-    let evidence = record(&fx.git, &log, "hotfix-proof", &h);
-    let evidence_ref = format!("refs/wuji/evidence/{h}/hotfix-proof");
-    assert_eq!(publish_hotfix_recorded(&fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, Some(&rule()), Some(&hotfix_rule()), &h).unwrap(),
-        HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published { origin: h.clone(), integration_followed: true, pushed: true })));
+    assert_eq!(publish_hotfix_recorded(&fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, &h).unwrap(),
+        HotfixJudged::Published { origin: h.clone(), integration_followed: true, pushed: true });
     assert_eq!(fx.branch("main"), h);
     assert_eq!(fx.branch("integration"), h);
     assert_eq!(fx.remote_main(), h);
-    assert_eq!(fx.remote.read_ref(&evidence_ref).unwrap(), Some(evidence.clone()));
     assert_eq!(fx.landing(), None);
     let records = log.read_op_log().unwrap().records;
     let op = records.iter().find(|r| r.kind == "publish-hotfix" && r.phase == OpPhase::Done).unwrap();
@@ -30,7 +27,6 @@ fn publish_hotfix(case: &str) {
     assert_eq!(push.key, format!("publish-push:origin:refs/heads/main:{}:{h}", fx.base));
     assert_eq!(push.moves, vec![
         RefMove { refname: "refs/heads/main".into(), old: Some(fx.base.clone()), new: h.clone() },
-        RefMove { refname: evidence_ref, old: None, new: evidence },
     ]);
     if case == "trailer" {
         for op in [push, op] {
@@ -40,6 +36,6 @@ fn publish_hotfix(case: &str) {
 }
 
 #[test]
-fn hotfix_pushes_evidence_and_moves_branches() { publish_hotfix("normal"); }
+fn hotfix_pushes_and_moves_branches() { publish_hotfix("normal"); }
 #[test]
 fn hotfix_trailer_change_id_is_used_for_push_and_publish() { publish_hotfix("trailer"); }

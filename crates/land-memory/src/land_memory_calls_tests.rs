@@ -1,12 +1,11 @@
 // codechi:test zut
 use crate::test_answers::every_answer;
 use crate::test_calls::every_call;
-use crate::test_values::{oid, open_request, pause, refs, rule, squash, zone_requests};
+use crate::test_values::{oid, open_request, pause, refs, squash, zone_requests};
 use crate::LandCall::{self, *};
 use crate::LandMemory;
 use std::time::Duration;
-use wuji_api::LandOps;
-use wuji_types::{EvidenceFile, EvidenceStage, GuardHook, HotfixRule, PushPlan, SquashPart, TestCommand};
+use wuji_types::{GuardHook, PushPlan, SquashPart, TestCommand};
 
 fn squash_rows() -> Vec<(&'static str, LandCall)> {
     vec![
@@ -27,10 +26,10 @@ fn squash_rows() -> Vec<(&'static str, LandCall)> {
             refs: refs(), squash: squash("4"), with: vec![squash("5"), squash("6")],
         }),
         ("land_batch_checked", LandBatchChecked {
-            refs: refs(), squash: squash("7"), actor: "ann".into(), rule: Some(rule("unit")),
+            refs: refs(), squash: squash("7"), actor: "ann".into(),
         }),
         ("land_batch_checked_with_resolution", LandBatchCheckedWithResolution {
-            refs: refs(), squash: squash("8"), resolution: oid("9"), actor: "ann".into(), rule: None,
+            refs: refs(), squash: squash("8"), resolution: oid("9"), actor: "ann".into(),
         }),
         ("back_out_batch", BackOutBatch { refs: refs(), actor: "ann".into() }),
         ("commit_files_with_commit_hooks", CommitFilesWithCommitHooks {
@@ -45,11 +44,10 @@ fn squash_rows() -> Vec<(&'static str, LandCall)> {
 fn publish_rows() -> Vec<(&'static str, LandCall)> {
     vec![
         ("publish_with_push_judged_recorded", PublishWithPushJudgedRecorded {
-            refs: refs(), actor: "ann".into(), push: true, catch_up: false, rule: Some(rule("review")),
+            refs: refs(), actor: "ann".into(), push: true, catch_up: false,
         }),
         ("publish_hotfix_recorded", PublishHotfixRecorded {
-            refs: refs(), actor: "ann".into(), push: false, catch_up: true, rule: None,
-            hotfix_rule: Some(HotfixRule { names: vec!["bob".into()] }), hotfix: oid("a"),
+            refs: refs(), actor: "ann".into(), push: false, catch_up: true, hotfix: oid("a"),
         }),
         ("after_publish_pausing", AfterPublishPausing {
             refs: refs(), published: zone_requests("land"), others: vec![zone_requests("join"), zone_requests("cli")],
@@ -86,16 +84,8 @@ fn guard_rows() -> Vec<(&'static str, LandCall)> {
     ]
 }
 
-fn evidence_rows() -> Vec<(&'static str, LandCall)> {
+fn recovery_rows() -> Vec<(&'static str, LandCall)> {
     vec![
-        ("record_evidence", RecordEvidence {
-            name: "unit".into(), commit: oid("c"), actor: "ann".into(), detail: "passed".into(),
-            file: Some(EvidenceFile { name: "log.txt".into(), bytes: vec![1, 2] }),
-        }),
-        ("evidence_for", EvidenceFor { commit: oid("d") }),
-        ("missing_evidence", MissingEvidence {
-            rule: rule("unit"), stage: EvidenceStage::Publish, commits: vec![oid("e"), oid("f")],
-        }),
         ("bisect", Bisect {
             probe_root: "probes".into(), refs: refs(), last_pass: oid("1"), failed: oid("2"),
             test_command: TestCommand { program: "make".into(), args: vec!["check".into()] },
@@ -118,9 +108,6 @@ fn evidence_rows() -> Vec<(&'static str, LandCall)> {
         ("withdraw_request", WithdrawRequest {
             refs: refs(), zone: "land".into(), request: "wo-5".into(), actor: "ann".into(),
         }),
-        ("record_evidence with a bad name", RecordEvidence {
-            name: "Bad Name".into(), commit: oid("6"), actor: "ann".into(), detail: "passed".into(), file: None,
-        }),
     ]
 }
 
@@ -129,11 +116,10 @@ fn calls() {
     let land = LandMemory::new();
     every_answer().into_iter().for_each(|answer| land.set_answer(answer));
     every_call().into_iter().for_each(|call| call(&land));
-    let _ = land.record_evidence("Bad Name", &oid("6"), "ann", "passed", None);
-    let rows = [squash_rows(), publish_rows(), guard_rows(), evidence_rows()].concat();
+    let rows = [squash_rows(), publish_rows(), guard_rows(), recovery_rows()].concat();
     let calls = land.calls();
-    assert_eq!(rows.len(), 43);
-    assert_eq!(calls.len(), 43);
+    assert_eq!(rows.len(), 39);
+    assert_eq!(calls.len(), 39);
     for ((label, expected), call) in rows.into_iter().zip(calls) {
         assert_eq!(call, expected, "{label}");
     }

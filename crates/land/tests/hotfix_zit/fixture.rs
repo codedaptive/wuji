@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRemote, GitRepo};
 use wuji_types::{
-    ChangeId, EvidenceRule, HotfixRule, LandRefs, Oid, PushLease, PushOutcome, PushRef, RecordEvidenceAnswer,
+    ChangeId, LandRefs, Oid, PushLease, PushOutcome, PushRef,
     RefUpdate, Squash,
 };
 
@@ -17,18 +17,10 @@ pub fn refs() -> LandRefs {
     LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
 }
 
-pub fn rule() -> EvidenceRule { EvidenceRule { land: vec![], publish: vec![] } }
-pub fn hotfix_rule() -> HotfixRule { HotfixRule { names: vec!["hotfix-proof".into()] } }
-
 pub fn commit(git: &GitMemory, files: &[(&str, &str)], parents: &[Oid], message: &str) -> Oid {
     let entries: Vec<_> = files.iter().map(|(path, text)| ((*path).to_string(), git.write_blob(text.as_bytes()).unwrap())).collect();
     let tree = git.tree_of_files(&entries).unwrap();
     git.commit_tree(&tree, parents, message, None, None).unwrap()
-}
-
-pub fn record(git: &GitMemory, log: &LogMemory<'_, GitMemory>, name: &str, commit: &Oid) -> Oid {
-    assert!(matches!(land::record_evidence(git, log, name, commit, ACTOR, "", None).unwrap(), RecordEvidenceAnswer::Recorded { .. }));
-    git.read_ref(&format!("refs/wuji/evidence/{commit}/{name}")).unwrap().unwrap()
 }
 
 pub struct Fixture {

@@ -1,8 +1,6 @@
-use crate::landing::{land_batch_with_target, land_evidence_gate, resolved_target};
+use crate::landing::{land_batch_with_target, resolved_target};
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, GitRepo, JoinOps, LogOps};
-use wuji_types::{
-    EvidenceChecked, EvidenceRule, LandError, LandRefs, Oid, Receipts, ResolvedLandAnswer, Settled, Squash,
-};
+use wuji_types::{LandError, LandRefs, Oid, Receipts, ResolvedLandAnswer, Settled, Squash};
 
 #[allow(clippy::too_many_arguments)]
 pub fn land_batch_checked_with_resolution<
@@ -18,16 +16,8 @@ pub fn land_batch_checked_with_resolution<
     squash: &Squash,
     resolution: &Oid,
     actor: &str,
-    rule: Option<&EvidenceRule>,
     receipts: &Receipts,
-) -> Result<Settled<EvidenceChecked<ResolvedLandAnswer>>, LandError> {
-    let Some(rule) = rule else {
-        return Ok(Settled { answer: EvidenceChecked::NoRule, settled: Vec::new() });
-    };
-    let gate = |commit: &Oid| land_evidence_gate(git, rule, commit);
+) -> Result<Settled<ResolvedLandAnswer>, LandError> {
     let target = |onto: &Oid, name: &str, target| resolved_target(git, onto, squash, name, resolution, target);
-    Ok(match land_batch_with_target(git, log, join, fs, refs, squash, actor, receipts, gate, target)? {
-        Ok(Settled { answer, settled }) => Settled { answer: EvidenceChecked::Done(answer), settled },
-        Err(refused) => Settled { answer: refused, settled: Vec::new() },
-    })
+    land_batch_with_target(git, log, join, fs, refs, squash, actor, receipts, target)
 }

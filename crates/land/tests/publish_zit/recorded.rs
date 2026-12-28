@@ -1,6 +1,5 @@
 // codechi:test zit
 use crate::fixture::{refs, Fixture, ACTOR, NOT_GUARDED};
-use crate::require_none::REQUIRE_NONE;
 use land::publish_with_push_judged_recorded;
 use oplog_memory::LogMemory;
 use wuji_api::LogOps;
@@ -14,7 +13,7 @@ fn push_not_recorded(refuse: bool) {
         fx.git.fail_once("push_labelled", GitError::refusal(vec![], "push unavailable"));
     }
     let answer = publish_with_push_judged_recorded(
-        &fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE),
+        &fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false,
     );
     let records = log.read_op_log().unwrap().records;
     let open: Vec<_> = open_intents(&records).into_iter().filter(|record| record.kind == "publish-push").collect();

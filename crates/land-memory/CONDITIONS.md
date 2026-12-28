@@ -16,7 +16,8 @@ Setter and reader names: set_answer, calls.
 
 ## LandMemory::calls
 
-- Record every call with its arguments, receipts excepted, in call order, including a call that is refused — src/land_memory_calls_tests.rs::calls
+- Record every call with its arguments, receipts excepted, in call order — src/land_memory_calls_tests.rs::calls
+- Record a refused call with its arguments — src/impl_land_ops_tests.rs::restore_backup_with_a_bad_host_keeps_the_set_answer
 
 ## LandMemory::take
 
@@ -172,26 +173,6 @@ Setter and reader names: set_answer, calls.
 
 - Answer the next answer set for rewrite_old_guard_hooks — src/impl_land_ops_tests.rs::answered_from_what_the_test_set
 - Panic naming rewrite_old_guard_hooks when none is left — src/impl_land_ops_tests.rs::no_answer_left_panics_naming_the_method [rewrite_old_guard_hooks]
-
-## LandOps::record_evidence (LandMemory)
-
-- Answer BadName naming the name is_evidence_name refuses — wuji-api contract::land_ops::record_evidence_refuses_a_bad_name
-- Answer BadName before the detail is looked at — wuji-api contract::land_ops::record_evidence_checks_the_name_before_the_detail
-- Answer BadDetail naming a detail is_evidence_detail refuses, after the name check — wuji-api contract::land_ops::record_evidence_refuses_a_bad_detail
-- Keep the answer set when the detail is refused — src/impl_land_ops_tests.rs::record_evidence_with_a_bad_detail_keeps_the_set_answer
-- Keep the answer set when the name is refused — src/impl_land_ops_tests.rs::record_evidence_with_a_bad_name_keeps_the_set_answer
-- Otherwise answer the next answer set for record_evidence — src/impl_land_ops_tests.rs::answered_from_what_the_test_set
-- Panic naming record_evidence when none is left — src/impl_land_ops_tests.rs::no_answer_left_panics_naming_the_method [record_evidence]
-
-## LandOps::evidence_for (LandMemory)
-
-- Answer the next answer set for evidence_for — src/impl_land_ops_tests.rs::answered_from_what_the_test_set
-- Panic naming evidence_for when none is left — src/impl_land_ops_tests.rs::no_answer_left_panics_naming_the_method [evidence_for]
-
-## LandOps::missing_evidence (LandMemory)
-
-- Answer the next answer set for missing_evidence — src/impl_land_ops_tests.rs::answered_from_what_the_test_set
-- Panic naming missing_evidence when none is left — src/impl_land_ops_tests.rs::no_answer_left_panics_naming_the_method [missing_evidence]
 
 ## LandOps::bisect (LandMemory)
 

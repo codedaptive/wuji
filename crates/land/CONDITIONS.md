@@ -3,9 +3,6 @@
 ## Land
 
 - Land::new keeps every handle it was given, with an origin and without one — src/land/land_new_tests.rs::keeps_every_handle_it_was_given
-- record_evidence on Land refuses a bad name — tests/land_ops/main.rs, wuji-api contract::land_ops::record_evidence_refuses_a_bad_name
-- record_evidence on Land checks the name before the detail — tests/land_ops/main.rs, wuji-api contract::land_ops::record_evidence_checks_the_name_before_the_detail
-- record_evidence on Land refuses a bad detail — tests/land_ops/main.rs, wuji-api contract::land_ops::record_evidence_refuses_a_bad_detail
 - restore_backup on Land refuses a bad host — tests/land_ops/main.rs, wuji-api contract::land_ops::restore_backup_refuses_a_bad_host
 - promote on Land refuses an unprotected branch — tests/land_ops/main.rs, wuji-api contract::land_ops::promote_refuses_an_unprotected_branch
 - Every other LandOps method is one call of the land function its row in SPEC-api's LandOps table names, whose own tests prove it
@@ -43,10 +40,6 @@
 - With no kept prefix, a remote past the tip is RemoteAhead and the remote and log are unchanged — tests/push_branch_zit/push_cases.rs::push_remote_past_tip_is_remote_ahead
 - A remote past the tip is RemoteAhead only with no kept prefix; with one, it is Diverged unless it is the last verified push — src/backup/decide_checkpoint_tests.rs::leases_every_update_and_keeps_only_a_rewritten_verified_tip
 - With no kept prefix the last verified push never counts: a remote at it is Diverged with missing_here false, whether or not it is here — src/backup/decide_checkpoint_tests.rs::leases_every_update_and_keeps_only_a_rewritten_verified_tip
-
-## record_evidence
-
-- A detail holding a line feed or carriage return answers BadDetail naming the detail, with nothing written — tests/evidence_zit/recording.rs::record_evidence_refuses_a_detail_with_a_line_break
 
 ## restore_backup
 

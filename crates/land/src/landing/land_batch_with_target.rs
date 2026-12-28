@@ -13,7 +13,6 @@ pub(crate) fn land_batch_with_target<
     L: ?Sized + LogOps,
     J: ?Sized + JoinOps,
     A: From<BatchLandAnswer>,
-    R,
 >(
     git: &G,
     log: &L,
@@ -23,9 +22,8 @@ pub(crate) fn land_batch_with_target<
     squash: &Squash,
     actor: &str,
     receipts: &Receipts,
-    gate: impl Fn(&Oid) -> Result<ControlFlow<R>, LandError>,
     target: impl FnOnce(&Oid, &str, LandingTarget) -> Result<ControlFlow<A, (Oid, Option<Resolution>)>, LandError>,
-) -> Result<Result<Settled<A>, R>, LandError> {
+) -> Result<Settled<A>, LandError> {
     let origin = read_tip(git, &format!("refs/heads/{}", refs.origin_branch)).map_err(LandError::Squash)?;
     let integration_ref = format!("refs/heads/{}", refs.integration_branch);
     let integration = read_tip(git, &integration_ref).map_err(LandError::Squash)?;
@@ -39,12 +37,7 @@ pub(crate) fn land_batch_with_target<
         })
         && git.is_ancestor(&integration, &origin).map_err(LandError::Git)?;
     let step = decide_landing(&origin, &integration, state.as_ref(), &squash.commit, integration_behind_origin);
-    if matches!((&step, &state), (LandingStep::Fresh, _) | (LandingStep::Append { .. }, Some(_))) {
-        if let ControlFlow::Break(refusal) = gate(&squash.commit)? {
-            return Ok(Err(refusal));
-        }
-    }
-    let unsettled = |answer| Ok(Ok(Settled { answer: A::from(answer), settled: Vec::new() }));
+    let unsettled = |answer| Ok(Settled { answer: A::from(answer), settled: Vec::new() });
     let (from, Settled { answer: joined, settled }) = match (step, state) {
         (LandingStep::Landed(integration), _) => return unsettled(BatchLandAnswer::Landed { integration }),
         (LandingStep::Busy(change_id), _) => return unsettled(BatchLandAnswer::Busy { change_id }),
@@ -67,12 +60,12 @@ pub(crate) fn land_batch_with_target<
     };
     let state = match joined {
         ControlFlow::Continue(state) => state,
-        ControlFlow::Break(answer) => return Ok(Ok(Settled { answer, settled })),
+        ControlFlow::Break(answer) => return Ok(Settled { answer, settled }),
     };
     write_landing_state(fs, &common, &state).map_err(LandError::State)?;
     let LandingMember { integration: to, resolution, .. } = state.newest;
     apply_land_op(git, log, &integration_ref, &from, &to, &squash.change_id, actor, resolution.as_ref())?;
-    Ok(Ok(Settled { answer: A::from(BatchLandAnswer::Landed { integration: to }), settled }))
+    Ok(Settled { answer: A::from(BatchLandAnswer::Landed { integration: to }), settled })
 }
 
 fn append<A: From<BatchLandAnswer>, G: ?Sized + GitRefs + GitObjects + GitHistory, J: ?Sized + JoinOps>(

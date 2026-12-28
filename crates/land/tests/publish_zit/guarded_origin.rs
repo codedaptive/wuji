@@ -1,14 +1,14 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use land::{publish_with_push_judged_recorded, record_evidence};
+use land::publish_with_push_judged_recorded;
 use oplog_memory::LogMemory;
 use system_memory::Memory;
 use std::path::Path;
 use std::sync::Arc;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
-use wuji_types::{CheckedPublish, EvidenceRule, HotfixRefusal, LandRefs, LockError, LockName, LockRecord, Op, OplogError, PublishAnswer, PublishError, PublishJudged, PublishOutcome, PublishRecordedError, PushLease, PushRef, RecordEvidenceAnswer, RefMove, RefUpdate};
+use wuji_types::{LandRefs, LockError, LockName, LockRecord, Op, OplogError, PublishError, PublishJudged, PublishRecordedError, PushLease, PushRef, RefMove, RefUpdate};
 
-fn publish_to_guarded_origin_obeys_its_rule_and_lock(case: &str) {
+fn publish_to_guarded_origin_obeys_its_lock(case: &str) {
         let files = Arc::new(Memory::new());
         files.create_dir_all(Path::new("/repo")).unwrap();
         files.create_dir_all(Path::new("/origin")).unwrap();
@@ -32,12 +32,6 @@ fn publish_to_guarded_origin_obeys_its_rule_and_lock(case: &str) {
         let path = git.common_dir().unwrap().join("wuji/landing.json");
         let state = format!("{{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"{new}\",\"origin_at_start\":\"{base}\",\"integration\":\"{new}\"}}\n");
         fs.write_whole(&path, state.as_bytes()).unwrap();
-        let common = origin.common_dir().unwrap();
-        let config = if case == "missing-rule" { "{}" } else { r#"{"evidence":{"land":[],"publish":["publish-proof"]}}"# };
-        fs.write_whole(&common.join("wuji/config.json"), config.as_bytes()).unwrap();
-        if case == "published" || case == "checked-out" {
-            assert!(matches!(record_evidence(&git, &log, "publish-proof", &new, "zit@host", "", None).unwrap(), RecordEvidenceAnswer::Recorded { .. }));
-        }
         if case == "held-repeat" {
             let op = Op { op_id: "open-push".into(), key: format!("publish-push:origin:refs/heads/main:{base}:{new}"), kind: "publish-push".into(), actor: "zit@host".into(), reason: "publish".into(), at: 1, moves: vec![RefMove { refname: "refs/heads/main".into(), old: Some(base.clone()), new: new.clone() }] };
             log.open_remote_intent(&op, "origin").unwrap();
@@ -45,7 +39,6 @@ fn publish_to_guarded_origin_obeys_its_rule_and_lock(case: &str) {
         let holder = LockRecord { pid: 7, host: "other".into(), key: "held".into(), since: 1, start: None };
         if case.starts_with("held") { origin_log.hold_lock(&LockName::Land, holder.clone()); }
         let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-        let rule = EvidenceRule { land: vec![], publish: vec![] };
         let checkout = Path::new("/origin/linked");
         if case == "checked-out" {
             origin.worktree_add(checkout, &base, None).unwrap();
@@ -55,7 +48,7 @@ fn publish_to_guarded_origin_obeys_its_rule_and_lock(case: &str) {
         let branches = ["refs/heads/main", "refs/heads/integration"];
         let local_before = branches.map(|name| git.read_ref(name).unwrap());
         let origin_before = branches.map(|name| origin.read_ref(name).unwrap());
-        let answer = publish_with_push_judged_recorded(&git, &log, Some((&origin, &origin_log)), &fs, &refs, "zit@host", true, false, Some(&rule));
+        let answer = publish_with_push_judged_recorded(&git, &log, Some((&origin, &origin_log)), &fs, &refs, "zit@host", true, false);
         if case == "checked-out" {
             assert!(matches!(answer, Err(PublishRecordedError::Publish(PublishError::CheckedOut { branch, paths })) if branch == "main" && paths == vec![checkout.to_path_buf()]));
             assert_eq!(log.read_op_log().unwrap().records, before);
@@ -73,14 +66,8 @@ fn publish_to_guarded_origin_obeys_its_rule_and_lock(case: &str) {
                 assert!(log.open_intent("open-push").unwrap().is_some());
             }
             assert!(origin.list_refs("refs/wuji/incoming/").unwrap().is_empty());
-        } else if case != "published" {
-            let why = if case == "missing-rule" { "the origin has no evidence rule" } else { "the origin's rule lacks publish-proof" };
-            assert!(matches!(answer, Err(PublishRecordedError::Publish(PublishError::PushRefused { refname, refusal: HotfixRefusal::Guard(text) })) if refname == "refs/heads/main" && text == why));
         } else {
-            assert_eq!(answer.unwrap(), PublishJudged::Checked(CheckedPublish::Done(PublishOutcome { answer: PublishAnswer::Published { origin: new.clone() }, pushed: true })));
-            let name = format!("refs/wuji/evidence/{new}/publish-proof");
-            assert_eq!(origin.read_ref(&name).unwrap(), git.read_ref(&name).unwrap());
-            assert!(origin.read_ref(&name).unwrap().is_some());
+            assert_eq!(answer.unwrap(), PublishJudged::Published { origin: new.clone(), pushed: true });
             assert!(origin.list_refs("refs/wuji/incoming/").unwrap().is_empty());
         }
         if case != "published" {
@@ -96,14 +83,12 @@ fn publish_to_guarded_origin_obeys_its_rule_and_lock(case: &str) {
 macro_rules! cases {
     ($($name:ident: $case:expr),+ $(,)?) => {$(
         #[test]
-        fn $name() { publish_to_guarded_origin_obeys_its_rule_and_lock($case); }
+        fn $name() { publish_to_guarded_origin_obeys_its_lock($case); }
     )+};
 }
 cases!(
     checked_out_guarded_publish: "checked-out",
     guarded_publish: "published",
-    guarded_missing_proof: "missing-proof",
-    guarded_missing_rule: "missing-rule",
     guarded_lock_held: "held",
     guarded_lock_held_with_open_intent: "held-repeat",
 );

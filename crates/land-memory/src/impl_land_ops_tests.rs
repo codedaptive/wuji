@@ -1,7 +1,7 @@
 // codechi:test zut
 use crate::test_answers::every_answer;
 use crate::test_calls::every_call;
-use crate::test_values::{change_id, none, oid, pause, refs, rule, settled, squash, zone_requests};
+use crate::test_values::{change_id, none, oid, pause, refs, settled, squash, zone_requests};
 use crate::{LandCall, LandMemory, LandMemoryAnswer};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
@@ -9,9 +9,9 @@ use std::time::Duration;
 use wuji_api::LandOps;
 use wuji_types::{
     Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectAnswer, BisectNotFound,
-    BisectReport, BranchPush, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceGap,
-    EvidenceStage, GuardChainState, GuardFile, GuardHook, GuardRemoved, GuardState, HookState, HotfixJudged,
-    PromoteError, Promoted, PublishJudged, PushPlan, Receipts, RecordEvidenceAnswer, RefFacts, RereviewAnswer,
+    BisectReport, BranchPush, CommitFilesAnswer,
+    GuardChainState, GuardFile, GuardHook, GuardRemoved, GuardState, HookState, HotfixJudged,
+    PromoteError, Promoted, PublishJudged, PushPlan, Receipts, RefFacts, RereviewAnswer,
     ResolvedLandAnswer, Restored, SquashAnswer, SquashPart, SquashPartAnswer, SquashRequestAnswer, TestCommand,
     WithdrawAnswer, WouldMerge, WouldMergeWith, ZoneMove, ZoneResolved,
 };
@@ -36,10 +36,10 @@ fn squashes_and_batches(land: &LandMemory) {
     assert_eq!(land.would_merge(&refs, &squash("a"), &r).unwrap(), settled(WouldMerge::Yes), "would_merge");
     let clean = settled(WouldMergeWith::Clean);
     assert_eq!(land.would_merge_with(&refs, &squash("a"), &[], &r).unwrap(), clean, "would_merge_with");
-    let landed = settled(EvidenceChecked::Done(BatchLandAnswer::Landed { integration: oid("7") }));
-    assert_eq!(land.land_batch_checked(&refs, &squash("a"), "a", None, &r).unwrap(), landed, "land_batch_checked");
-    let not_conflicted = settled(EvidenceChecked::Done(ResolvedLandAnswer::NotConflicted));
-    let resolved = land.land_batch_checked_with_resolution(&refs, &squash("a"), &one, "a", None, &r);
+    let landed = settled(BatchLandAnswer::Landed { integration: oid("7") });
+    assert_eq!(land.land_batch_checked(&refs, &squash("a"), "a", &r).unwrap(), landed, "land_batch_checked");
+    let not_conflicted = settled(ResolvedLandAnswer::NotConflicted);
+    let resolved = land.land_batch_checked_with_resolution(&refs, &squash("a"), &one, "a", &r);
     assert_eq!(resolved.unwrap(), not_conflicted, "land_batch_checked_with_resolution");
     assert_eq!(land.back_out_batch(&refs, "a").unwrap(), BatchBackOutAnswer::NothingToBackOut, "back_out_batch");
     let committed = CommitFilesAnswer::Committed { commit: oid("a") };
@@ -55,9 +55,9 @@ fn squashes_and_batches(land: &LandMemory) {
 fn publishing_and_replays(land: &LandMemory) {
     let (refs, r, one, folder) = (refs(), Receipts(&none), oid("1"), Path::new("f"));
     let behind = PublishJudged::RemoteBehind { found: None, expected: oid("e") };
-    assert_eq!(land.publish_with_push_judged_recorded(&refs, "a", true, true, None).unwrap(), behind, "publish");
+    assert_eq!(land.publish_with_push_judged_recorded(&refs, "a", true, true).unwrap(), behind, "publish");
     let diverged = HotfixJudged::RemoteDiverged { found: oid("f"), expected: oid("1") };
-    assert_eq!(land.publish_hotfix_recorded(&refs, "a", true, true, None, None, &one).unwrap(), diverged, "hotfix");
+    assert_eq!(land.publish_hotfix_recorded(&refs, "a", true, true, &one).unwrap(), diverged, "hotfix");
     let moves = (vec![settled(ZoneMove::Current { zone: "join".into(), tip: oid("2") })], vec![]);
     let published = land.after_publish_pausing(&refs, &zone_requests("z"), &[], "a", &r);
     assert_eq!(published.unwrap(), moves, "after_publish_pausing");
@@ -94,17 +94,8 @@ fn guard(land: &LandMemory) {
     assert_eq!(land.rewrite_old_guard_hooks().unwrap(), rewritten, "rewrite_old_guard_hooks");
 }
 
-fn evidence_and_recovery(land: &LandMemory) {
+fn recovery(land: &LandMemory) {
     let (refs, one) = (refs(), oid("1"));
-    let recorded = RecordEvidenceAnswer::Recorded { refname: "refs/evidence/unit".into() };
-    assert_eq!(land.record_evidence("unit", &one, "a", "d", None).unwrap(), recorded, "record_evidence");
-    let entry = EvidenceEntry::Unreadable {
-        name: "unit".into(), refname: "refs/evidence/unit".into(), why: "not a blob".into(),
-    };
-    assert_eq!(land.evidence_for(&one).unwrap(), vec![entry], "evidence_for");
-    let gap = EvidenceGap { commit: oid("6"), name: "review".into() };
-    let missing = land.missing_evidence(&rule("unit"), EvidenceStage::Land, &[]);
-    assert_eq!(missing.unwrap(), vec![gap], "missing_evidence");
     let report = BisectReport { answer: BisectAnswer::NotFound(BisectNotFound::FailedPasses), probes: vec![] };
     let command = TestCommand { program: "make".into(), args: vec![] };
     let bisected = land.bisect(Path::new("p"), &refs, &one, &one, &command, Duration::from_secs(1));
@@ -131,32 +122,8 @@ fn answered_from_what_the_test_set() {
     squashes_and_batches(&land);
     publishing_and_replays(&land);
     guard(&land);
-    evidence_and_recovery(&land);
+    recovery(&land);
     assert!(land.lock().answers.is_empty(), "every answer taken once");
-}
-
-#[test]
-fn record_evidence_with_a_bad_name_keeps_the_set_answer() {
-    let land = LandMemory::new();
-    let recorded = || RecordEvidenceAnswer::Recorded { refname: "refs/evidence/unit".into() };
-    land.set_answer(LandMemoryAnswer::RecordEvidence(Ok(recorded())));
-    let refused = land.record_evidence("Bad Name", &oid("1"), "ann", "passed", None);
-    assert!(matches!(refused, Err(EvidenceError::BadName { name }) if name == "Bad Name"), "bad name");
-    assert_eq!(land.record_evidence("unit", &oid("1"), "ann", "passed", None).unwrap(), recorded(), "good name");
-}
-
-#[test]
-fn record_evidence_with_a_bad_detail_keeps_the_set_answer() {
-    let land = LandMemory::new();
-    let recorded = || RecordEvidenceAnswer::Recorded { refname: "refs/evidence/unit".into() };
-    land.set_answer(LandMemoryAnswer::RecordEvidence(Ok(recorded())));
-    let refused = land.record_evidence("unit", &oid("1"), "ann", "two\nlines", None);
-    assert!(matches!(refused, Err(EvidenceError::BadDetail { detail }) if detail == "two\nlines"), "bad detail");
-    let call = LandCall::RecordEvidence {
-        name: "unit".into(), commit: oid("1"), actor: "ann".into(), detail: "two\nlines".into(), file: None,
-    };
-    assert_eq!(land.calls(), vec![call], "refused call recorded");
-    assert_eq!(land.record_evidence("unit", &oid("1"), "ann", "passed", None).unwrap(), recorded(), "good detail");
 }
 
 #[test]
@@ -233,9 +200,6 @@ fn no_answer_left_panics_naming_the_method() {
         "LandMemory: no answer set for guard_uninstall",
         "LandMemory: no answer set for read_guard_packs",
         "LandMemory: no answer set for rewrite_old_guard_hooks",
-        "LandMemory: no answer set for record_evidence",
-        "LandMemory: no answer set for evidence_for",
-        "LandMemory: no answer set for missing_evidence",
         "LandMemory: no answer set for bisect",
         "LandMemory: no answer set for culprit_resolution",
         "LandMemory: no answer set for backup",

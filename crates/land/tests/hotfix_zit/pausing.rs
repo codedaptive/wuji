@@ -1,12 +1,12 @@
 // codechi:test zit
-use crate::fixture::{commit, hotfix_rule, record, refs, rule, Fixture, ACTOR, NOT_GUARDED};
+use crate::fixture::{commit, refs, Fixture, ACTOR, NOT_GUARDED};
 use join_memory::{JoinCall, JoinMemory, JoinMemoryAnswer};
 use land::{after_hotfix_pausing, publish_hotfix_recorded};
 use oplog_memory::LogMemory;
 use std::path::{Path, PathBuf};
 use wuji_api::{GitObjects, GitRefs};
 use wuji_types::{
-    CheckedPublish, HotfixJudged, HotfixOutcome, MappedCommit, MappedReplay, Receipts, ReplayResult, Settled, ZoneMove,
+    HotfixJudged, MappedCommit, MappedReplay, Receipts, ReplayResult, Settled, ZoneMove,
     ZoneRequests,
 };
 
@@ -20,9 +20,8 @@ fn conflicting_zone_pauses_while_clean_zone_moves() {
     fx.set_ref("refs/heads/zone/conflict", &conflict);
     fx.set_ref("refs/heads/zone/clean", &clean);
     let hotfix = commit(&fx.git, &[("a.txt", "hotfix\n")], std::slice::from_ref(&fx.base), "hotfix\n");
-    record(&fx.git, &log, "hotfix-proof", &hotfix);
-    assert_eq!(publish_hotfix_recorded(&fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, Some(&rule()), Some(&hotfix_rule()), &hotfix).unwrap(),
-        HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published { origin: hotfix.clone(), integration_followed: true, pushed: true })));
+    assert_eq!(publish_hotfix_recorded(&fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, &hotfix).unwrap(),
+        HotfixJudged::Published { origin: hotfix.clone(), integration_followed: true, pushed: true });
     let replayed = commit(&fx.git, &[("a.txt", "hotfix\n"), ("clean.txt", "clean\n")], std::slice::from_ref(&hotfix), "clean\n");
     let tree = fx.git.commit_info(&hotfix).unwrap().tree;
     join.set_answer(JoinMemoryAnswer::ReplayMapped(Ok(Settled { answer: MappedReplay { result: ReplayResult::Conflicted {
