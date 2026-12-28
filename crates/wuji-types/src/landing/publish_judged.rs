@@ -1,8 +1,10 @@
-use crate::{CheckedPublish, Oid, PublishOutcome};
+use crate::Oid;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PublishJudged {
-    Checked(CheckedPublish<PublishOutcome>),
+    Published { origin: Oid, pushed: bool },
+    OriginMoved { found: Oid },
+    NothingToPublish,
     RemoteBehind { found: Option<Oid>, expected: Oid },
     RemoteDiverged { found: Oid, expected: Oid },
 }

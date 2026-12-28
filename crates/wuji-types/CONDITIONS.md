@@ -620,6 +620,10 @@
 - Append a bracketed array of quoted items, comma-separated with no spaces, in order — src/json/write_json_strings_tests.rs::write_json_strings_rows
 - Append `[]` for an empty list — src/json/write_json_strings_tests.rs::write_json_strings_rows[[]]
 
+## write_json_value
+
+- Give back the same compact text parse_json read, keeping object member order, duplicate keys and string escapes, through nested objects and arrays — src/json/write_json_value_tests.rs::write_json_value_round_trips
+
 ## check_full_ref_name
 
 - Accept a name starting refs/ — src/op/check_full_ref_name_tests.rs::check_full_ref_name
@@ -1544,33 +1548,6 @@
 - Report an integral timeout in whole seconds — src/land/bisect/probe_display_tests.rs::a_timeout_says_timed_out_with_whole_seconds
 - Report a fractional-second timeout in milliseconds — src/land/bisect/probe_display_tests.rs::a_timeout_of_part_seconds_reads_in_milliseconds
 
-## EvidenceError
-
-- Name the evidence name or detail refused — src/land/evidence/evidence_error_display_tests.rs::evidence_error_names_what_was_refused
-- Expose the inner Git error as the source — src/land/evidence/evidence_error_source_tests.rs::git_source_is_the_inner_git_error
-- Expose the inner oplog error as the source — src/land/evidence/evidence_error_source_tests.rs::oplog_source_is_the_inner_oplog_error
-- Report no source for refusals made by record-evidence itself — src/land/evidence/evidence_error_source_tests.rs::refusals_record_evidence_makes_itself_have_no_source
-
-## evidence_items_text
-
-- Render alternative names as one of a comma-separated list, and use semicolons between items when any item has alternatives — src/land/evidence/evidence_items_text_tests.rs::evidence_items_text_reads_each_list
-
-## is_evidence_name
-
-- Accept exactly 1 to 40 lowercase ASCII letters, digits or dashes — src/land/evidence/is_evidence_name_tests.rs::is_evidence_name_takes_lowercase_letters_digits_and_dashes_from_1_to_40_characters
-
-## is_evidence_detail
-
-- Accept a detail with no line feed and no carriage return anywhere — src/land/evidence/is_evidence_detail_tests.rs::is_evidence_detail_refuses_any_line_break
-
-## item_alternatives
-
-- Split a bar-separated item into its nonempty names in their original order — src/land/evidence/item_alternatives_tests.rs::item_alternatives_splits_each_item
-
-## missing_items
-
-- Return items in order when no nonempty alternative is a readable name — src/land/evidence/missing_items_tests.rs::missing_items_lists_each_item_no_readable_name_holds
-
 ## ChainError
 
 - Name a Git failure or both paths when the chain resolves to the hooks directory — src/land/guard/chain_error_display_tests.rs::each_variant_reads_as_the_contract_says
@@ -1601,7 +1578,7 @@
 
 - Guard prepared transactions and pre-push input for the guarded remote; refuse unreadable input and require exact intended moves for guarded refs unless the transaction is a no-op — src/land/guard/guard_decide_tests.rs::guard_decide_cases
 - Apply the intended-move check and pack exceptions to protected branches and name promote as the next step for a refusal — src/land/guard/guard_decide_tests.rs::guard_decide_protected_branch
-- Allow a line on an evidence record only as a creation under an intent listing it, or as a transaction pack's line; refuse its move, delete or symbolic value even under an intent, in either hook — src/land/guard/guard_decide_tests.rs::guard_decide_cases, src/land/guard/guard_decide_with_packs_tests.rs::guard_decide_with_packs_cases
+- Allow a line on an evidence record only as a transaction pack's line; refuse its creation, move, delete or symbolic value, even under an intent listing it, in either hook — src/land/guard/guard_decide_tests.rs::guard_decide_cases, src/land/guard/guard_decide_with_packs_tests.rs::guard_decide_with_packs_cases
 
 ## guard_decide_with_packs
 
