@@ -1,14 +1,8 @@
-//! Config setup through Cargo's actual ccwuji binary, shared by the test fixtures. No private cli API or codec.
 use std::{path::Path, process::{Command, Stdio}};
 use super::{Config, OwnDir, ChildEnv};
 use crate::json::check;
 
-/// Supplies every fixture option through `init --replace`, then `rule`, init's evidence rule flags as given
-/// (`--require-none`, `--require-land <name>`, `--require-publish <name>`; none at all writes a config with no rule);
-/// accepts its three successful write/repeat outcomes.
-/// An empty build-dir list uses init's documented default: these fixtures create no build output to exclude.
-pub fn write_fixture_rule(root: &Path, config: &Config, rule: &[&str]) -> Result<(), String> {
-    // End global parsing first: a formatter argument such as "--" or "--json" belongs to init's value words.
+pub fn write_fixture_flags(root: &Path, config: &Config, flags: &[&str]) -> Result<(), String> {
     let mut words = vec!["--json".to_string(), "--actor".into(), "validation-config".into(), "init".into(), "--".into(), "--replace".into()];
     for (flag, value) in [
         ("--origin", config.origin_branch.clone()), ("--integration", config.integration_branch.clone()),
@@ -25,7 +19,7 @@ pub fn write_fixture_rule(root: &Path, config: &Config, rule: &[&str]) -> Result
         for word in &formatter.command { words.extend(["--formatter".into(), word.clone()]); }
         words.extend(["--formatter-timeout".into(), formatter.timeout_seconds.to_string()]);
     }
-    words.extend(rule.iter().map(|word| word.to_string()));
+    words.extend(flags.iter().map(|word| word.to_string()));
     let tmp = OwnDir::new();
     let output = Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(ChildEnv)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)

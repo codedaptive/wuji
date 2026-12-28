@@ -1,5 +1,5 @@
 // codechi:test rit
-use crate::{json, support::{fixture_partners::Partners, raw, write_fixture_rule, Config, ZoneConfig}};
+use crate::{json, support::{fixture_partners::Partners, raw, write_fixture_flags, Config, ZoneConfig}};
 use std::{collections::BTreeMap, fs};
 use wuji_api::GitRepo;
 
@@ -15,7 +15,7 @@ fn fixture() -> Partners {
         root_files: vec!["Cargo.toml".into(), "check.receipt".into()], build_dirs: vec![],
         cap_bytes: wuji_types::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None,
     };
-    write_fixture_rule(f.git.repo(), &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
+    write_fixture_flags(f.git.repo(), &config, &["--receipts", "check.receipt"]).unwrap();
     let base = f.advance("refs/heads/zone/core", &[("check.receipt", b"zone\n")]);
     for branch in ["refs/heads/zone/web", "refs/heads/zone/api"] {
         raw(&f.git, &["update-ref", branch, base.as_str()]);

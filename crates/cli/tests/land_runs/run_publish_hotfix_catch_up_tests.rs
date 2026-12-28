@@ -1,6 +1,4 @@
 // codechi:test rit
-use std::fs;
-
 use gitio::Git;
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::Oid;
@@ -31,12 +29,6 @@ impl Hotfix {
         raw(&f.git, &["update-ref", MAIN, origin.as_str()]);
         raw(&f.git, &["update-ref", INTEGRATION, origin.as_str()]);
         let tip = f.commit(&origin, &[("src/hotfix", b"fix\n")], "hotfix\n");
-        let config = f.common.join("wuji/config.json");
-        let mut text = fs::read_to_string(&config).unwrap();
-        let start = text.find("\"evidence\":{").unwrap();
-        let end = start + text[start..].find('}').unwrap() + 1;
-        text.replace_range(start..end, "\"evidence\":{\"land\":[],\"publish\":[],\"hotfix\":[]}");
-        fs::write(config, text).unwrap();
         Self { f, bare, first, origin, tip }
     }
 

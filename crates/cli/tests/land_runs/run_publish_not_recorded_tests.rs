@@ -1,6 +1,4 @@
 // codechi:test rit
-use std::fs;
-
 use gitio::Git;
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::Oid;
@@ -19,12 +17,6 @@ fn push_not_recorded(hotfix: bool, refuse: bool) {
     raw(&f.git, &["checkout", "-q", "--detach"]);
     raw(&f.git, &["update-ref", INTEGRATION, f.base.as_str()]);
     let tip = if hotfix {
-        let config = f.common.join("wuji/config.json");
-        let mut text = fs::read_to_string(&config).unwrap();
-        let start = text.find("\"evidence\":{").unwrap();
-        let end = start + text[start..].find('}').unwrap() + 1;
-        text.replace_range(start..end, "\"evidence\":{\"land\":[],\"publish\":[],\"hotfix\":[]}");
-        fs::write(config, text).unwrap();
         f.commit(&f.base, &[("src/hotfix", b"fix\n")], "hotfix\n")
     } else {
         let zone = f.commit(&f.base, &[("src/file", b"zone\n")], "zone\n");

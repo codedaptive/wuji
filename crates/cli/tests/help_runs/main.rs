@@ -145,7 +145,6 @@ fn help_precedes_every_other_check() {
         vec!["folder", "attempts"], vec!["folder", "keep"], vec!["folder", "drop"],
         vec!["folder", "refresh"], vec!["folder", "release"], vec!["folder", "widen"],
         vec!["folder", "narrow"], vec!["guard", "install"], vec!["guard", "status"],
-        vec!["evidence", "add"], vec!["evidence", "list"],
     ]);
     let mut rows = Vec::new();
     for form in &forms {

@@ -79,9 +79,7 @@ fn assert_status(root: &Path, folder: &Path, global: &Path, installed: bool) {
     let [first, second, guidance] = lines(folder, global);
     let last = if installed { "the guard's hooks are in that shared folder now" }
         else { "ccwuji guard install will refuse it until this repository has a hooks folder of its own" };
-    // The fixture config's evidence rule has both lists empty, so status ends with that line (SPEC-cli 06).
-    assert_eq!(report.strings("lines"), [first, second, guidance, last.into(),
-        "no evidence required by this repository's rule".into()]);
+    assert_eq!(report.strings("lines"), [first, second, guidance, last.into()]);
     let mut expected_next = next(folder, &own);
     if installed { expected_next.push_str(&format!(", then delete the hooks whose last line is exec ccwuji guard-hook from {} once no other guarded repository uses it", folder.display())); }
     assert_eq!(report.text("next"), expected_next);

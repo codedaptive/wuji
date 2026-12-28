@@ -1,4 +1,4 @@
-use crate::{json::check, support::{raw, setup, write_fixture_rule, write_vanish_shim, Fixture, ZoneConfig, ZONE}};
+use crate::{json::check, support::{raw, setup, write_fixture_flags, write_vanish_shim, Fixture, ZoneConfig, ZONE}};
 use std::{panic, time::Duration};
 use wuji_api::{GitRefs, GitRepo, LogOps};
 
@@ -15,7 +15,7 @@ fn after_publish_skips_a_listed_folder_gone_at_its_read() {
             let f = Fixture::new();
             let mut config = f.init_args.clone();
             config.root_files.push("check.receipt".into());
-            write_fixture_rule(f.git.repo(), &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
+            write_fixture_flags(f.git.repo(), &config, &["--receipts", "check.receipt"]).unwrap();
             raw(&f.git, &["checkout", "-q", "--detach"]);
             let base = f.commit(&f.base, &[("check.receipt", b"base\n")], "receipt base\n");
             raw(&f.git, &["update-ref", "refs/heads/main", base.as_str()]);
@@ -26,7 +26,7 @@ fn after_publish_skips_a_listed_folder_gone_at_its_read() {
                 raw(&f.git, &["worktree", "remove", folder.to_str().unwrap()]);
             }
             config.zones.insert("peer".into(), ZoneConfig { paths: vec!["src".into(), "sub".into()] });
-            write_fixture_rule(f.git.repo(), &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
+            write_fixture_flags(f.git.repo(), &config, &["--receipts", "check.receipt"]).unwrap();
             let core = f.commit(&base, &[("check.receipt", b"origin\n")], "published receipt\n");
             let peer = f.commit(&base, &[("check.receipt", b"peer\n")], "peer receipt\n");
             raw(&f.git, &["update-ref", ZONE, core.as_str()]);

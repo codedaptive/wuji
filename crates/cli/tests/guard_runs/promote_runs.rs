@@ -30,7 +30,7 @@ fn promote_case(case: &str) {
     let run = |args: &[&str]| f.command(f.git.repo(), args).envs(GuardHostEnv).env("PATH", &path).output().unwrap();
     let init = run(&["--json", "--actor", "a", "init", "--", "--origin", "main", "--integration", "integration",
         "--remote", "origin", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/",
-        "--floor-bytes", "0", "--require-none", "--replace"]);
+        "--floor-bytes", "0", "--replace"]);
     json::read(init, "init", 0);
     let install = run(&["guard", "install", "--protect", "candidate", "--actor", "a", "--json"]);
     json::read(install, "guard", 0);
