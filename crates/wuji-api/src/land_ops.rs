@@ -1,16 +1,14 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use wuji_types::{
-    AfterPublishError, Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectError,
-    BisectReport, BranchPush, ChainError, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceFile,
-    EvidenceGap, EvidenceRule, EvidenceStage, GitError, GuardChainState, GuardError, GuardFile, GuardHook,
+    AfterPublishError, Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectError, BisectReport,
+    BranchPush, ChainError, CommitFilesAnswer, GitError, GuardChainState, GuardError, GuardFile, GuardHook,
     GuardRemoved, GuardState, HookedCommitFilesCommitError, HookedCommitSquashError, HooksPathError, HotfixJudged,
-    HotfixRule, LandError, LandRefs, LandingRequest, LandingStateError, Oid, OpenRequest, PromoteError, Promoted,
-    PublishJudged, PublishRecordedError, PushPlan, Receipts, RecordEvidenceAnswer, RefFacts, RereviewAnswer,
-    RereviewError, ResolvedLandAnswer, Restored, Settled, Squash, SquashAnswer, SquashError, SquashPart,
-    SquashPartAnswer, SquashPartError, SquashRequestAnswer, SquashRequestError, TestCommand, WithdrawAnswer,
-    WithdrawError, WouldMerge, WouldMergeWith, ZoneMove, ZonePauseError, ZoneReplayPause, ZoneRequests,
-    ZoneResolveError, ZoneResolved,
+    LandError, LandRefs, LandingRequest, LandingStateError, Oid, OpenRequest, PromoteError, Promoted, PublishJudged,
+    PublishRecordedError, PushPlan, Receipts, RefFacts, RereviewAnswer, RereviewError, ResolvedLandAnswer, Restored,
+    Settled, Squash, SquashAnswer, SquashError, SquashPart, SquashPartAnswer, SquashPartError, SquashRequestAnswer,
+    SquashRequestError, TestCommand, WithdrawAnswer, WithdrawError, WouldMerge, WouldMergeWith, ZoneMove,
+    ZonePauseError, ZoneReplayPause, ZoneRequests, ZoneResolveError, ZoneResolved,
 };
 
 pub trait LandOps {
@@ -34,12 +32,11 @@ pub trait LandOps {
         &self, refs: &LandRefs, squash: &Squash, with: &[Squash], receipts: &Receipts,
     ) -> Result<Settled<WouldMergeWith>, LandError>;
     fn land_batch_checked(
-        &self, refs: &LandRefs, squash: &Squash, actor: &str, rule: Option<&EvidenceRule>, receipts: &Receipts,
-    ) -> Result<Settled<EvidenceChecked<BatchLandAnswer>>, LandError>;
+        &self, refs: &LandRefs, squash: &Squash, actor: &str, receipts: &Receipts,
+    ) -> Result<Settled<BatchLandAnswer>, LandError>;
     fn land_batch_checked_with_resolution(
-        &self, refs: &LandRefs, squash: &Squash, resolution: &Oid, actor: &str, rule: Option<&EvidenceRule>,
-        receipts: &Receipts,
-    ) -> Result<Settled<EvidenceChecked<ResolvedLandAnswer>>, LandError>;
+        &self, refs: &LandRefs, squash: &Squash, resolution: &Oid, actor: &str, receipts: &Receipts,
+    ) -> Result<Settled<ResolvedLandAnswer>, LandError>;
     fn back_out_batch(&self, refs: &LandRefs, actor: &str) -> Result<BatchBackOutAnswer, LandError>;
     fn commit_files_with_commit_hooks(
         &self, refs: &LandRefs, paths: &[PathBuf], message: &str, actor: &str,
@@ -48,12 +45,10 @@ pub trait LandOps {
     fn read_landing_requests(&self) -> Result<Option<Vec<LandingRequest>>, LandingStateError>;
     fn read_landing_resolutions(&self) -> Result<Option<Vec<(String, Oid)>>, LandingStateError>;
     fn publish_with_push_judged_recorded(
-        &self, refs: &LandRefs, actor: &str, push: bool, catch_up: bool, rule: Option<&EvidenceRule>,
+        &self, refs: &LandRefs, actor: &str, push: bool, catch_up: bool,
     ) -> Result<PublishJudged, PublishRecordedError>;
-    #[allow(clippy::too_many_arguments)]
     fn publish_hotfix_recorded(
-        &self, refs: &LandRefs, actor: &str, push: bool, catch_up: bool, rule: Option<&EvidenceRule>,
-        hotfix_rule: Option<&HotfixRule>, hotfix: &Oid,
+        &self, refs: &LandRefs, actor: &str, push: bool, catch_up: bool, hotfix: &Oid,
     ) -> Result<HotfixJudged, PublishRecordedError>;
     fn after_publish_pausing(
         &self, refs: &LandRefs, published: &ZoneRequests, others: &[ZoneRequests], actor: &str,
@@ -81,13 +76,6 @@ pub trait LandOps {
         &self, hook: &GuardHook, input: &str, refs: &LandRefs, protected: &[String],
     ) -> Result<Vec<RefFacts>, GitError>;
     fn rewrite_old_guard_hooks(&self) -> Result<Vec<PathBuf>, GuardError>;
-    fn record_evidence(
-        &self, name: &str, commit: &Oid, actor: &str, detail: &str, file: Option<&EvidenceFile>,
-    ) -> Result<RecordEvidenceAnswer, EvidenceError>;
-    fn evidence_for(&self, commit: &Oid) -> Result<Vec<EvidenceEntry>, GitError>;
-    fn missing_evidence(
-        &self, rule: &EvidenceRule, stage: EvidenceStage, commits: &[Oid],
-    ) -> Result<Vec<EvidenceGap>, GitError>;
     fn bisect(
         &self, probe_root: &Path, refs: &LandRefs, last_pass: &Oid, failed: &Oid, test_command: &TestCommand,
         timeout: Duration,

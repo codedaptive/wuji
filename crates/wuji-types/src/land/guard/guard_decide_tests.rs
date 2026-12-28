@@ -14,8 +14,8 @@ const B64: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 const Z64: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 
 const EV: &str = "refs/wuji/evidence/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/approval";
-const EV_REFUSED: &str = "only Wuji creates refs/wuji/evidence/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/approval; \
-    an evidence record is never moved or deleted";
+const EV_REFUSED: &str = "refs/wuji/evidence/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/approval is an evidence record; \
+    it is never created, moved or deleted";
 
 const ORIGIN_SSH: &str = "git@example.com:team/app.git";
 const ORIGIN_HTTPS: &str = "https://example.com/team/app.git";
@@ -165,12 +165,10 @@ fn transaction_cases() -> Vec<Case> {
             &format!("{A} {A} refs/heads/integration"), Some(vec![mv("refs/heads/zone/other", Some(A), B)]),
             GuardVerdict::Allow),
         case("evidence creation listed", tx("prepared"), &ev_create, Some(vec![mv(EV, None, C)]),
-            GuardVerdict::Allow),
+            refuse(EV_REFUSED)),
         case("evidence creation not listed", tx("prepared"), &ev_create,
             Some(vec![mv("refs/heads/main", Some(A), B)]), refuse(EV_REFUSED)),
         case("evidence creation no intent", tx("prepared"), &ev_create, None, refuse(EV_REFUSED)),
-        case("evidence creation listed with another new", tx("prepared"), &ev_create,
-            Some(vec![mv(EV, None, B)]), refuse(EV_REFUSED)),
         case("evidence moved under listing intent", tx("prepared"), &ev_move, Some(vec![mv(EV, Some(C), B)]),
             refuse(EV_REFUSED)),
         case("evidence deleted under listing intent", tx("prepared"), &format!("{C} {Z} {EV}"),
@@ -206,7 +204,7 @@ fn push_cases() -> Vec<Case> {
         case("push unreadable", origin(), &format!("refs/heads/main {B} refs/heads/main"), None,
             refuse(&format!("cannot read the pre-push hook's input line \"refs/heads/main {B} refs/heads/main\""))),
         case("push evidence creation listed", origin(), &ev_create, Some(vec![mv(EV, None, C)]),
-            GuardVerdict::Allow),
+            refuse(EV_REFUSED)),
         case("push evidence creation not listed", origin(), &ev_create, Some(vec![]), refuse(EV_REFUSED)),
         case("push evidence moved under listing intent", origin(), &ev_move, Some(vec![mv(EV, Some(C), B)]),
             refuse(EV_REFUSED)),

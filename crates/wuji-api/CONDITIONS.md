@@ -1003,12 +1003,6 @@
 
 - Give one LandOps bound to a fresh repository — wuji-api contract::land_ops (every case)
 
-## LandOps::record_evidence
-
-- Refuse a name that is empty, over 40 characters, or holds a character other than a lowercase ASCII letter, a digit or `-`, with BadName naming it, before reading the commit — wuji-api contract::land_ops::record_evidence_refuses_a_bad_name
-- Refuse a detail holding a line feed or carriage return with BadDetail naming it, before reading the commit — wuji-api contract::land_ops::record_evidence_refuses_a_bad_detail
-- Check the name before the detail — wuji-api contract::land_ops::record_evidence_checks_the_name_before_the_detail
-
 ## LandOps::push_branch
 
 - No case: one call of land's push_branch, proved by land tests/push_branch_zit/push_cases.rs and tests/push_branch_zit/checkpoint_cases.rs; land-memory's answer is proved by src/impl_land_ops_tests.rs::answered_from_what_the_test_set
