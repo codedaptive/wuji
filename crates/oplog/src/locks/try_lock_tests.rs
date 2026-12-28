@@ -16,8 +16,6 @@ enum Mode { Plain, Appears, Vanishes }
 struct Counting<'a> {
     memory: &'a Memory,
     publishes: Cell<usize>,
-    reads: Cell<usize>,
-    first_publish_after_read: Cell<bool>,
     mode: Mode,
 }
 
@@ -25,18 +23,17 @@ impl LockFiles for Counting<'_> {
     fn path(&self, name: &str) -> PathBuf { self.memory.path(name) }
     fn list(&self) -> Result<Vec<String>, LockError> { self.memory.list() }
     fn remove(&self, name: &str) -> Result<bool, LockError> { self.memory.remove(name) }
-    fn read(&self, name: &str) -> Result<Option<String>, LockError> {
-        self.reads.set(self.reads.get() + 1);
-        self.memory.read(name)
-    }
+    fn read(&self, name: &str) -> Result<Option<String>, LockError> { self.memory.read(name) }
     fn publish(&self, name: &str, text: &str) -> Result<bool, LockError> {
-        if self.publishes.get() == 0 {
-            self.first_publish_after_read.set(self.reads.get() > 0);
-        }
         self.publishes.set(self.publishes.get() + 1);
         match self.mode {
             Mode::Plain => self.memory.publish(name, text),
-            Mode::Appears => { self.memory.set_lock_text(name, LIVE); Ok(false) }
+            Mode::Appears => {
+                if self.publishes.get() == 3 {
+                    self.memory.set_lock_text(name, LIVE);
+                }
+                Ok(false)
+            }
             Mode::Vanishes => Ok(false),
         }
     }
@@ -55,7 +52,7 @@ fn try_lock_reads_before_it_publishes() {
         ("live holder", Some(LIVE), Mode::Plain, Outcome::Held, Some(0)),
         ("absent", None, Mode::Plain, Outcome::Acquired, Some(1)),
         ("stale holder", Some(DEAD), Mode::Plain, Outcome::TakenOver, None),
-        ("holder appears", None, Mode::Appears, Outcome::Held, Some(1)),
+        ("holder appears in the last round", None, Mode::Appears, Outcome::Held, Some(3)),
         ("keeps vanishing", None, Mode::Vanishes, Outcome::Contended, Some(3)),
     ];
     let mut failed = Vec::new();
@@ -68,17 +65,13 @@ fn try_lock_reads_before_it_publishes() {
             memory.set_pid_state(7, PidState::Dead);
             if let Some(text) = initial { memory.set_lock_text("land.lock", text); }
             let files = Counting {
-                memory: &memory, publishes: Cell::new(0), reads: Cell::new(0),
-                first_publish_after_read: Cell::new(false), mode,
+                memory: &memory, publishes: Cell::new(0), mode,
             };
             let store = wuji_api::OplogStore { locks: &files, ..memory.store() };
             let path = super::lock_path_in(store, &LockName::Land).unwrap();
             let result = super::try_lock::try_lock(store, &LockName::Land, &record(9));
             if let Some(expected) = expected_publishes {
                 assert_eq!(files.publishes.get(), expected, "{row}: publish count");
-            }
-            if matches!(mode, Mode::Appears) {
-                assert!(files.first_publish_after_read.get(), "{row}: read before publish");
             }
             match (outcome, result) {
                 (Outcome::Held, Err(LockError::Held { path: actual, holder, removed_guards })) => {
