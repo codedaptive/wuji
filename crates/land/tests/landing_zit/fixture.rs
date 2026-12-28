@@ -5,7 +5,7 @@ use oplog_memory::LogMemory;
 use std::path::Path;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitObjects, GitRefs};
-use wuji_types::{BatchLandAnswer, ChangeId, EvidenceChecked, LandError, LandRefs, Oid, Receipts, RefUpdate, Squash, UpdateRefsOutcome};
+use wuji_types::{BatchLandAnswer, ChangeId, LandError, LandRefs, Oid, Receipts, RefUpdate, Squash, UpdateRefsOutcome};
 
 pub const ID_A: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
 pub const ID_B: &str = "zyxwvutsrqponmlkzyxwvutsrqponmlk";
@@ -79,8 +79,8 @@ impl Fixture {
     }
 
     pub fn land(&self, log: &LogMemory<'_, GitMemory>, join: &JoinMemory<'_, GitMemory>, squash: &Squash) -> Result<BatchLandAnswer, LandError> {
-        let answer = land_batch_checked_settling(&self.git, log, join, &self.fs, &refs(), squash, ACTOR, Some(&crate::require_none::REQUIRE_NONE), &Receipts(&|_: &Path| false))?;
-        match answer.answer { EvidenceChecked::Done(answer) => Ok(answer), other => panic!("unexpected evidence answer: {other:?}") }
+        let answer = land_batch_checked_settling(&self.git, log, join, &self.fs, &refs(), squash, ACTOR, &Receipts(&|_: &Path| false))?;
+        Ok(answer.answer)
     }
 }
 

@@ -6,7 +6,7 @@ use oplog_memory::LogMemory;
 use std::path::Path;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitHistory, GitObjects, GitRefs, LogOps};
-use wuji_types::{BatchBackOutAnswer, BatchLandAnswer, ChangeId, EvidenceChecked, EvidenceRule, LandRefs, Oid, OpPhase, Receipts, RefUpdate, ResolvedLandAnswer, Settled, Squash, UpdateRefsOutcome};
+use wuji_types::{BatchBackOutAnswer, BatchLandAnswer, ChangeId, LandRefs, Oid, OpPhase, Receipts, RefUpdate, ResolvedLandAnswer, Settled, Squash, UpdateRefsOutcome};
 
 const ID: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
 
@@ -32,19 +32,17 @@ fn land_batch_checked_with_resolution_cases(case: &str) {
         assert_eq!(git.update_refs(&updates).unwrap(), UpdateRefsOutcome::Updated);
         let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
         let squash = Squash { commit: squash_commit.clone(), change_id: ChangeId::parse(ID).unwrap(), source: base, requests: vec![] };
-        let rule = EvidenceRule { land: if case == "missing_evidence" { vec!["approval".into()] } else { vec![] }, publish: vec![] };
         let receipts = Receipts(&|_: &Path| false);
-        if case != "fast_forward" && case != "missing_evidence" && case != "clean_merge" {
+        if case != "fast_forward" && case != "clean_merge" {
             let outcome = git.merge_tree(&origin, None, &origin, &squash_commit).unwrap();
             join.set_answer(JoinMemoryAnswer::SettleReceipts(Ok(Settled { answer: outcome, settled: vec![] })));
         }
-        let result = land_batch_checked_with_resolution(&git, &log, &join, &fs, &refs, &squash, &resolution, "zit@host", Some(&rule), &receipts).unwrap().answer;
-        if case == "missing_evidence" || case == "fast_forward" || case == "clean_merge" || case == "outside" || case == "directory" {
+        let result = land_batch_checked_with_resolution(&git, &log, &join, &fs, &refs, &squash, &resolution, "zit@host", &receipts).unwrap().answer;
+        if case == "fast_forward" || case == "clean_merge" || case == "outside" || case == "directory" {
             let expected = match case {
-                "missing_evidence" => EvidenceChecked::EvidenceMissing { commit: squash_commit, names: vec!["approval".into()] },
-                "outside" => EvidenceChecked::Done(ResolvedLandAnswer::OutsideConflicts { paths: vec!["x.txt".into()] }),
-                "directory" => EvidenceChecked::Done(ResolvedLandAnswer::OutsideConflicts { paths: vec!["a.txt/x.txt".into()] }),
-                _ => EvidenceChecked::Done(ResolvedLandAnswer::NotConflicted),
+                "outside" => ResolvedLandAnswer::OutsideConflicts { paths: vec!["x.txt".into()] },
+                "directory" => ResolvedLandAnswer::OutsideConflicts { paths: vec!["a.txt/x.txt".into()] },
+                _ => ResolvedLandAnswer::NotConflicted,
             };
             assert_eq!(result, expected, "{case}");
             assert_eq!(git.read_ref("refs/heads/integration").unwrap(), Some(origin), "{case}");
@@ -52,7 +50,7 @@ fn land_batch_checked_with_resolution_cases(case: &str) {
             assert!(log.read_op_log().unwrap().records.is_empty(), "{case}");
             return;
         }
-        let EvidenceChecked::Done(ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { integration })) = result else { panic!("{case}: expected a resolved landing"); };
+        let ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { integration }) = result else { panic!("{case}: expected a resolved landing"); };
         let info = git.commit_info(&integration).unwrap();
         assert_eq!(info.tree, git.commit_info(&resolution).unwrap().tree, "{case}");
         assert_eq!(info.parents, vec![origin.clone(), squash_commit.clone()], "{case}");
@@ -69,8 +67,8 @@ fn land_batch_checked_with_resolution_cases(case: &str) {
         assert_eq!(fs.read(Path::new("/resolution/.git/wuji/landing.json")).unwrap(), Some(state.into_bytes()), "{case}");
         if case == "repeat" {
             let other = commit(&git, Some(&origin), &[("a.txt", "different\n")], "other\n");
-            let again = land_batch_checked_with_resolution(&git, &log, &join, &fs, &refs, &squash, &other, "zit@host", Some(&rule), &receipts).unwrap().answer;
-            assert_eq!(again, EvidenceChecked::Done(ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { integration: integration.clone() })));
+            let again = land_batch_checked_with_resolution(&git, &log, &join, &fs, &refs, &squash, &other, "zit@host", &receipts).unwrap().answer;
+            assert_eq!(again, ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { integration: integration.clone() }));
             assert_eq!(log.read_valued_log().unwrap().records, records);
         }
         if case == "back_out" {
@@ -94,7 +92,6 @@ resolution_cases! {
     clean_merge => "clean_merge",
     outside => "outside",
     directory => "directory",
-    missing_evidence => "missing_evidence",
     repeat => "repeat",
     back_out => "back_out",
 }
@@ -112,9 +109,8 @@ fn plain_landing_has_no_resolution() {
     assert_eq!(git.update_refs(&updates).unwrap(), UpdateRefsOutcome::Updated);
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     let squash = Squash { commit: tip.clone(), change_id: ChangeId::parse(ID).unwrap(), source: base, requests: vec![] };
-    let rule = EvidenceRule { land: vec![], publish: vec![] };
-    let answer = land_batch_checked_settling(&git, &log, &join, &fs, &refs, &squash, "zit@host", Some(&rule), &Receipts(&|_: &Path| false)).unwrap().answer;
-    let EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = answer else { panic!("expected a clean merge landing"); };
+    let answer = land_batch_checked_settling(&git, &log, &join, &fs, &refs, &squash, "zit@host", &Receipts(&|_: &Path| false)).unwrap().answer;
+    let BatchLandAnswer::Landed { integration } = answer else { panic!("expected a clean merge landing"); };
     assert_eq!(git.commit_info(&integration).unwrap().parents, vec![origin, tip]);
     assert_eq!(culprit_resolution(&log, &integration).unwrap(), None);
     assert_eq!(read_landing_resolutions(&git, &fs).unwrap(), Some(vec![]));

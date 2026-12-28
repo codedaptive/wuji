@@ -1,11 +1,11 @@
 // codechi:test zit
 use git_memory::GitMemory;
-use land::{publish_hotfix_recorded, record_evidence};
+use land::publish_hotfix_recorded;
 use oplog_memory::LogMemory;
 use system_memory::Memory;
 use wuji_api::{GitFolder, GitObjects, GitRefs, GitRemote, LogOps};
 use wuji_types::{
-    CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome, HotfixRule, LandRefs, OplogError, PublishRecordedError,
+    HotfixJudged, LandRefs, OplogError, PublishRecordedError,
     PushLease, PushRef, RefUpdate,
 };
 
@@ -30,12 +30,9 @@ fn judged(case: &str) {
         git.push_labelled("origin", &[PushRef { refname: "refs/heads/main".into(), new: Some(other.clone()), lease: PushLease::Unleased }], None, true).unwrap();
         Some(other)
     } else if case == "absent" { None } else { Some(base.clone()) };
-    record_evidence(&git, &log, "hotfix-proof", &hotfix, "zit@host", "", None).unwrap();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-    let rule = EvidenceRule { land: vec![], publish: vec![] };
-    let hotfix_rule = HotfixRule { names: vec!["hotfix-proof".into()] };
     let origin: Option<(&GitMemory, &LogMemory<'_, GitMemory>)> = None;
-    let answer = publish_hotfix_recorded(&git, &log, origin, &fs, &refs, "zit@host", true, case == "diverged-catch-up", Some(&rule), Some(&hotfix_rule), &hotfix).unwrap();
+    let answer = publish_hotfix_recorded(&git, &log, origin, &fs, &refs, "zit@host", true, case == "diverged-catch-up", &hotfix).unwrap();
     if case.starts_with("diverged") {
         assert_eq!(answer, HotfixJudged::RemoteDiverged { found: found.clone().unwrap(), expected: local.clone() });
     } else {
@@ -46,7 +43,7 @@ fn judged(case: &str) {
     assert_eq!(remote.read_ref("refs/heads/main").unwrap(), found);
     assert!(wuji_types::open_intents(&log.read_op_log().unwrap().records).iter().all(|r| r.kind != "publish-push"));
     if !case.starts_with("diverged") {
-        assert_eq!(publish_hotfix_recorded(&git, &log, origin, &fs, &refs, "zit@host", true, true, Some(&rule), Some(&hotfix_rule), &hotfix).unwrap(), HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published { origin: hotfix.clone(), integration_followed: true, pushed: true })));
+        assert_eq!(publish_hotfix_recorded(&git, &log, origin, &fs, &refs, "zit@host", true, true, &hotfix).unwrap(), HotfixJudged::Published { origin: hotfix.clone(), integration_followed: true, pushed: true });
         assert_eq!(remote.read_ref("refs/heads/main").unwrap(), Some(hotfix.clone()));
         assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(hotfix.clone()));
         assert_eq!(git.read_ref("refs/heads/integration").unwrap(), Some(hotfix.clone()));
@@ -69,13 +66,10 @@ fn hotfix_push_landed_close_failed() {
     let hotfix = git.commit_tree(&tree, &[base.clone()], "hotfix", None, None).unwrap();
     git.update_refs(&["refs/heads/main", "refs/heads/integration"].map(|name| RefUpdate { refname: name.into(), old: None, new: base.clone() })).unwrap();
     git.push_labelled("origin", &[PushRef { refname: "refs/heads/main".into(), new: Some(base.clone()), lease: PushLease::Absent }], None, true).unwrap();
-    record_evidence(&git, &log, "hotfix-proof", &hotfix, "zit@host", "", None).unwrap();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-    let rule = EvidenceRule { land: vec![], publish: vec![] };
-    let hotfix_rule = HotfixRule { names: vec!["hotfix-proof".into()] };
     let origin: Option<(&GitMemory, &LogMemory<'_, GitMemory>)> = None;
     log.fail_once("close_intent", OplogError::StepRefused { why: "close failed".into() });
-    let answer = publish_hotfix_recorded(&git, &log, origin, &fs, &refs, "zit@host", true, false, Some(&rule), Some(&hotfix_rule), &hotfix);
+    let answer = publish_hotfix_recorded(&git, &log, origin, &fs, &refs, "zit@host", true, false, &hotfix);
     let records = log.read_op_log().unwrap().records;
     let open: Vec<_> = wuji_types::open_intents(&records).into_iter().filter(|r| r.kind == "publish-push").collect();
     assert_eq!(open.len(), 1);
@@ -92,7 +86,7 @@ fn hotfix_push_landed_close_failed() {
 }
 
 #[test]
-fn evidenced_remote_ahead_is_origin_moved() {
+fn remote_ahead_is_origin_moved() {
     let git = GitMemory::new("/repo");
     let remote = GitMemory::new("/remote");
     git.add_remote("origin", &remote);
@@ -109,29 +103,21 @@ fn evidenced_remote_ahead_is_origin_moved() {
         RefUpdate { refname: "refs/heads/main".into(), old: None, new: base.clone() },
         RefUpdate { refname: "refs/heads/integration".into(), old: None, new: squash.clone() },
     ]).unwrap();
-    record_evidence(&git, &log, "hotfix-proof", &hotfix, "zit@host", "", None).unwrap();
     git.push_labelled("origin", &[PushRef { refname: "refs/heads/main".into(), new: Some(found.clone()), lease: PushLease::Absent }], None, true).unwrap();
-    let remote_log = LogMemory::new(&remote);
-    record_evidence(&remote, &remote_log, "hotfix-proof", &found, "other@host", "", None).unwrap();
-    let evidence_ref = format!("refs/wuji/evidence/{found}/hotfix-proof");
-    let evidence = remote.read_ref(&evidence_ref).unwrap().unwrap();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-    let rule = EvidenceRule { land: vec![], publish: vec!["publish-proof".into()] };
-    let hotfix_rule = HotfixRule { names: vec!["hotfix-proof".into()] };
     let origin: Option<(&GitMemory, &LogMemory<'_, GitMemory>)> = None;
-    assert_eq!(publish_hotfix_recorded(&git, &log, origin, &fs, &refs, "zit@host", true, false, Some(&rule), Some(&hotfix_rule), &hotfix).unwrap(), HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::OriginMoved { found: found.clone() })));
+    assert_eq!(publish_hotfix_recorded(&git, &log, origin, &fs, &refs, "zit@host", true, false, &hotfix).unwrap(), HotfixJudged::OriginMoved { found: found.clone() });
     assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(found.clone()));
     assert_eq!(remote.read_ref("refs/heads/main").unwrap(), Some(found));
     assert_eq!(git.read_ref("refs/heads/integration").unwrap(), Some(squash));
-    assert_eq!(git.read_ref(&evidence_ref).unwrap(), Some(evidence));
     assert!(wuji_types::open_intents(&log.read_op_log().unwrap().records).iter().all(|r| r.kind != "publish-push"));
 }
 
-macro_rules! cases {
-    ($($name:ident: $case:expr),+ $(,)?) => {$ (
-        #[test]
-        fn $name() { judged($case); }
-    )+};
-}
-cases!(behind_then_catch_up: "behind", absent_then_catch_up: "absent",
-    diverged_without_catch_up: "diverged", diverged_with_catch_up: "diverged-catch-up");
+#[test]
+fn behind_then_catch_up() { judged("behind"); }
+#[test]
+fn absent_then_catch_up() { judged("absent"); }
+#[test]
+fn diverged_without_catch_up() { judged("diverged"); }
+#[test]
+fn diverged_with_catch_up() { judged("diverged-catch-up"); }

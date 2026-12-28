@@ -5,7 +5,7 @@ use land::publish_with_push_judged_recorded;
 use oplog_memory::LogMemory;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRemote, GitRepo};
-use wuji_types::{CheckedPublish, EvidenceRule, LandRefs, PublishAnswer, PublishJudged, PublishOutcome, PushLease, PushRef, RefUpdate};
+use wuji_types::{LandRefs, PublishJudged, PushLease, PushRef, RefUpdate};
 
 fn publish_judges_and_catches_up_remote(count: usize, remote_kind: &str) {
         let git = GitMemory::new("/repo");
@@ -33,20 +33,19 @@ fn publish_judges_and_catches_up_remote(count: usize, remote_kind: &str) {
         let state = format!("{{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"{new}\",\"origin_at_start\":\"{expected}\",\"integration\":\"{new}\"}}\n");
         fs.write_whole(&path, state.as_bytes()).unwrap();
         let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-        let rule = EvidenceRule { land: vec![], publish: vec![] };
-        let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fs, &refs, "zit@host", true, false, Some(&rule)).unwrap();
+        let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fs, &refs, "zit@host", true, false).unwrap();
         let stood = if remote_kind == "diverged" { PublishJudged::RemoteDiverged { found: remote.clone().unwrap(), expected: expected.clone() } } else { PublishJudged::RemoteBehind { found: remote.clone(), expected: expected.clone() } };
         assert_eq!(answer, stood);
         assert_eq!(origin.read_ref("refs/heads/main").unwrap(), remote);
         assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(expected.clone()));
         assert_eq!(fs.read(&path).unwrap(), Some(state.clone().into_bytes()));
-        let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fs, &refs, "zit@host", true, true, Some(&rule)).unwrap();
+        let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fs, &refs, "zit@host", true, true).unwrap();
         if remote_kind == "diverged" {
             assert_eq!(answer, stood);
             assert_eq!(origin.read_ref("refs/heads/main").unwrap(), remote);
             assert_eq!(fs.read(&path).unwrap(), Some(state.into_bytes()));
         } else {
-            assert_eq!(answer, PublishJudged::Checked(CheckedPublish::Done(PublishOutcome { answer: PublishAnswer::Published { origin: new.clone() }, pushed: true })));
+            assert_eq!(answer, PublishJudged::Published { origin: new.clone(), pushed: true });
             assert_eq!(origin.read_ref("refs/heads/main").unwrap(), Some(new.clone()));
             assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(new));
             assert_eq!(fs.read(&path).unwrap(), None);

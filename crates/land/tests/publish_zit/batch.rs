@@ -1,14 +1,11 @@
 // codechi:test zit
 use crate::fixture::{commit, refs, Fixture, ACTOR, ID_A, NOT_GUARDED, SQUASH_FILES, SQUASH_REF};
-use crate::require_evidence_done::require_evidence_done;
-use crate::require_none::REQUIRE_NONE;
-use crate::require_publish_done::require_publish_done;
 use join_memory::JoinMemory;
 use land::{land_batch_checked_settling, publish_with_push_judged_recorded};
 use oplog_memory::LogMemory;
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs, LogOps};
-use wuji_types::{BatchLandAnswer, ChangeId, Oid, Op, OpPhase, PublishAnswer, Receipts, RefMove, Squash};
+use wuji_types::{BatchLandAnswer, ChangeId, Oid, Op, OpPhase, PublishJudged, Receipts, RefMove, Squash};
 
 const ID_B: &str = "zyxwvutsrqponmlkzyxwvutsrqponmlk";
 const REF_B: &str = "refs/wuji/squash/other";
@@ -26,8 +23,8 @@ fn batch() -> (Fixture, Oid, Oid, Oid) {
     let log = LogMemory::new(&fx.git);
     let join = JoinMemory::new(&fx.git);
     let receipts = Receipts(&|_: &Path| false);
-    assert_eq!(land_batch_checked_settling(&fx.git, &log, &join, &fx.fs, &refs(), &first, ACTOR, Some(&REQUIRE_NONE), &receipts).map(require_evidence_done).unwrap(), BatchLandAnswer::Landed { integration: first.commit.clone() });
-    let BatchLandAnswer::Landed { integration: merge } = land_batch_checked_settling(&fx.git, &log, &join, &fx.fs, &refs(), &second, ACTOR, Some(&REQUIRE_NONE), &receipts).map(require_evidence_done).unwrap() else { panic!("the second member must land") };
+    assert_eq!(land_batch_checked_settling(&fx.git, &log, &join, &fx.fs, &refs(), &first, ACTOR, &receipts).unwrap().answer, BatchLandAnswer::Landed { integration: first.commit.clone() });
+    let BatchLandAnswer::Landed { integration: merge } = land_batch_checked_settling(&fx.git, &log, &join, &fx.fs, &refs(), &second, ACTOR, &receipts).unwrap().answer else { panic!("the second member must land") };
     let (made, wanted) = (fx.git.commit_info(&merge).unwrap(), fx.git.commit_info(&tip).unwrap());
     assert_eq!((made.tree, made.parents, made.message), (wanted.tree, wanted.parents, wanted.message));
     drop(join);
@@ -40,7 +37,7 @@ fn resquashed_member_is_kept_and_other_member_is_deleted() {
     let (fx, _, _, tip) = batch();
     let log = LogMemory::new(&fx.git);
     fx.set_ref(REF_B, &fx.base);
-    assert_eq!(publish_with_push_judged_recorded(&fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: tip });
+    assert!(matches!(publish_with_push_judged_recorded(&fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false).unwrap(), PublishJudged::Published { origin, .. } if origin == tip));
     assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), None);
     assert_eq!(fx.git.read_ref(REF_B).unwrap(), Some(fx.base.clone()));
 }
@@ -55,7 +52,7 @@ fn repeat_after_first_squash_cleanup_deletes_the_second_once() {
     let op = Op { op_id: "batch-cleanup-first".into(), key: "batch-cleanup-first".into(), kind: "publish-squash".into(), actor: ACTOR.into(), reason: format!("publish-squash {ID_A} first member"), at: 946_684_800, moves: vec![RefMove { refname: SQUASH_REF.into(), old: Some(first), new: zero }] };
     log.apply(&op).unwrap();
     assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), None);
-    assert_eq!(publish_with_push_judged_recorded(&fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)).map(require_publish_done).unwrap().answer, PublishAnswer::Published { origin: tip });
+    assert!(matches!(publish_with_push_judged_recorded(&fx.git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false).unwrap(), PublishJudged::Published { origin, .. } if origin == tip));
     assert_eq!(fx.git.read_ref(REF_B).unwrap(), None);
     assert_eq!(fx.landing_json(), None);
     let records = log.read_op_log().unwrap().records;

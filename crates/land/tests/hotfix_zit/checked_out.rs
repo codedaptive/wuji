@@ -1,11 +1,11 @@
-use crate::fixture::{hotfix_rule, record, refs, rule, Fixture, ACTOR, NOT_GUARDED};
+use crate::fixture::{refs, Fixture, ACTOR, NOT_GUARDED};
 use land::publish_hotfix_recorded;
 use oplog_memory::LogMemory;
 use std::path::PathBuf;
 use std::sync::Arc;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitFolder, LogOps};
-use wuji_types::{CheckedPublish, HotfixJudged, HotfixOutcome, PublishError, PublishRecordedError};
+use wuji_types::{HotfixJudged, PublishError, PublishRecordedError};
 
 fn hotfix(attached: bool) {
     let fx = Fixture::new();
@@ -23,9 +23,8 @@ fn hotfix(attached: bool) {
     }
     let log = LogMemory::new(&git);
     let h = fx.hotfix();
-    record(&git, &log, "hotfix-proof", &h);
     let before = log.read_op_log().unwrap().records;
-    let answer = publish_hotfix_recorded(&git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, Some(&rule()), Some(&hotfix_rule()), &h);
+    let answer = publish_hotfix_recorded(&git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, &h);
     if attached {
         assert!(matches!(answer, Err(PublishRecordedError::Publish(PublishError::CheckedOut { branch, paths })) if branch == "main" && paths == vec![path]));
         assert_eq!(fx.remote_main(), fx.base);
@@ -33,7 +32,7 @@ fn hotfix(attached: bool) {
         assert_eq!(fx.branch("integration"), fx.base);
         assert_eq!(log.read_op_log().unwrap().records, before);
     } else {
-        assert_eq!(answer.unwrap(), HotfixJudged::Checked(CheckedPublish::Done(HotfixOutcome::Published { origin: h.clone(), integration_followed: true, pushed: true })));
+        assert_eq!(answer.unwrap(), HotfixJudged::Published { origin: h.clone(), integration_followed: true, pushed: true });
         assert_eq!(fx.remote_main(), h);
         assert_eq!(fx.branch("main"), h);
         assert_eq!(fx.branch("integration"), h);
@@ -62,9 +61,8 @@ fn checked_out_hotfix_repeat() {
     git.worktree_add(&path, &h, None).unwrap();
     git.put_on_branch(&path, "refs/heads/main", None).unwrap();
     let log = LogMemory::new(&git);
-    record(&git, &log, "hotfix-proof", &h);
     let before = log.read_op_log().unwrap().records;
-    let answer = publish_hotfix_recorded(&git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, Some(&rule()), Some(&hotfix_rule()), &h);
+    let answer = publish_hotfix_recorded(&git, &log, NOT_GUARDED, &fx.fs, &refs(), ACTOR, true, false, &h);
     assert!(matches!(answer, Err(PublishRecordedError::Publish(PublishError::CheckedOut { branch, paths })) if branch == "main" && paths == vec![path]));
     assert_eq!(log.read_op_log().unwrap().records, before);
 }

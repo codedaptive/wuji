@@ -5,7 +5,7 @@ use land::publish_with_push_judged_recorded;
 use oplog_memory::LogMemory;
 use system_memory::Memory;
 use wuji_api::{FileSystem, GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
-use wuji_types::{CheckedPublish, EvidenceRule, LandRefs, PublishAnswer, PublishJudged, PublishOutcome, RefUpdate};
+use wuji_types::{LandRefs, PublishJudged, RefUpdate};
 
 fn publish_without_push_advances_or_cleans_up(already_advanced: bool) {
         let git = GitMemory::new("/repo");
@@ -23,15 +23,14 @@ fn publish_without_push_advances_or_cleans_up(already_advanced: bool) {
         let state = format!("{{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"{new}\",\"origin_at_start\":\"{base}\",\"integration\":\"{new}\"}}\n");
         fs.write_whole(&path, state.as_bytes()).unwrap();
         let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-        let rule = EvidenceRule { land: vec![], publish: vec![] };
-        let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fs, &refs, "zit@host", false, false, Some(&rule)).unwrap();
-        assert_eq!(answer, PublishJudged::Checked(CheckedPublish::Done(PublishOutcome { answer: PublishAnswer::Published { origin: new.clone() }, pushed: false })));
+        let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fs, &refs, "zit@host", false, false).unwrap();
+        assert_eq!(answer, PublishJudged::Published { origin: new.clone(), pushed: false });
         assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(new));
         assert_eq!(git.read_ref("refs/wuji/squash/land").unwrap(), None);
         assert_eq!(fs.read(&path).unwrap(), None);
         assert!(log.read_op_log().unwrap().records.iter().all(|record| record.kind != "publish-push"));
-        let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fs, &refs, "zit@host", false, false, Some(&rule)).unwrap();
-        assert_eq!(answer, PublishJudged::Checked(CheckedPublish::Done(PublishOutcome { answer: PublishAnswer::NothingToPublish, pushed: false })));
+        let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fs, &refs, "zit@host", false, false).unwrap();
+        assert_eq!(answer, PublishJudged::NothingToPublish);
 }
 
 macro_rules! cases {
@@ -59,9 +58,8 @@ fn push_off_backs_out_onto_moved_local_origin() {
     let state = format!("{{\"change_id\":\"klmnopqrstuvwxyzklmnopqrstuvwxyz\",\"zone\":\"land\",\"squash\":\"{new}\",\"origin_at_start\":\"{base}\",\"integration\":\"{new}\"}}\n");
     fs.write_whole(&path, state.as_bytes()).unwrap();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-    let rule = EvidenceRule { land: vec![], publish: vec![] };
-    let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fs, &refs, "zit@host", false, false, Some(&rule)).unwrap();
-    assert_eq!(answer, PublishJudged::Checked(CheckedPublish::Done(PublishOutcome { answer: PublishAnswer::OriginMoved { found: moved.clone() }, pushed: false })));
+    let answer = publish_with_push_judged_recorded(&git, &log, NOT_GUARDED, &fs, &refs, "zit@host", false, false).unwrap();
+    assert_eq!(answer, PublishJudged::OriginMoved { found: moved.clone() });
     assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(moved.clone()));
     assert_eq!(git.read_ref("refs/heads/integration").unwrap(), Some(moved));
     assert_eq!(git.read_ref("refs/wuji/squash/land").unwrap(), Some(new));
