@@ -205,13 +205,12 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
       SweepBuildOutcome, SweepEstimate, SweptRefs, UnsavedCounts and UnsavedOrSkipped; DEFAULT_BUILD_DIR,
       DEFAULT_FLOOR_BYTES and TRYSNAP_REF_PREFIX. FolderSetup stays in folders: the make methods build it (below);
     - from land: AfterPublishError, Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember,
-      BisectAnswer, BisectError, BisectNotFound, BisectReport, ChainError, CheckedPublish, CommitFilesAnswer,
-      CommitFilesError, Culprit, CulpritError, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceFile,
-      EvidenceGap, EvidenceRecord, EvidenceRule, EvidenceStage, GuardChainState, GuardError, GuardFile, GuardHook,
+      BisectAnswer, BisectError, BisectNotFound, BisectReport, ChainError, CommitFilesAnswer,
+      CommitFilesError, Culprit, CulpritError, GuardChainState, GuardError, GuardFile, GuardHook,
       GuardRemoved, GuardState, GuardVerdict, HookState, HookedCommitFilesCommitError, HookedCommitSquashError,
-      HooksPathError, HotfixJudged, HotfixOutcome, HotfixRefusal, HotfixRule, LandError, LandRefs,
+      HooksPathError, HotfixJudged, HotfixOutcome, HotfixRefusal, LandError, LandRefs,
       LandingRequest, LandingStateError, Probe, ProbeOutcome, PromoteError, Promoted,
-      PublishAnswer, PublishError, PublishJudged, PublishOutcome, PublishRecordedError, RecordEvidenceAnswer,
+      PublishAnswer, PublishError, PublishJudged, PublishOutcome, PublishRecordedError,
       RefFacts, RereviewAnswer, RereviewError, Restored, ResolvedLandAnswer, SharedHooksPath, Squash, SquashAnswer,
       SquashError, SquashPart, SquashPartAnswer, SquashPartError, SquashRequestAnswer, SquashRequestError,
       TestCommand, WithdrawAnswer, WithdrawError, WouldMerge, WouldMergeWith, ZoneMove, ZonePauseError,
@@ -227,10 +226,9 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
     - from folders: attempt_branch, attempt_path, attempts_of, check_need_paths, gaps, request_branch,
       requests_made, snap_ref, sparse_paths and zone_branch;
     - from land: guard_decide_with_packs, with guard_decide, which it calls and which holds the evidence-record rule
-      (SPEC-land 06; guard_decide_with_evidence and guard_decide_with_hotfix go, ADR 0160); decide_chained_hook, decode_zone_replay_state, evidence_items_text,
-      is_evidence_name and squash_part_refs_joined; and the checks land, land-memory and cli all make, one copy each
-      (house rule 1, Orc #28889): is_evidence_detail (true when the detail holds no `\n` and no `\r`),
-      check_backup_host (an empty host or one holding `/` is BackupError::BadHost) and check_protected_branch (a
+      (SPEC-land 06; guard_decide_with_evidence and guard_decide_with_hotfix go, ADR 0160); decide_chained_hook, decode_zone_replay_state
+      and squash_part_refs_joined (the evidence items and names go, ADR 0191); and the checks land, land-memory and
+      cli all make, one copy each (house rule 1, Orc #28889): check_backup_host (an empty host or one holding `/` is BackupError::BadHost) and check_protected_branch (a
       branch not in the protected list is PromoteError::NotProtected);
     - from oplog: encode_marked_record, history_matches, find_undo_target, plan_restore and
       recovery_close_valued. encode_marked_record is the op log's line format, so that format moves whole with it:
@@ -426,8 +424,8 @@ folders, snapshot and join reach the disk and other programs only through these 
   the join state's JSON, a resolution's name, the presence walk's verdicts, the formatter's verdict on its answer.
   So folders, snapshot and join hold no `std::fs`, `std::process`, clock, `libc` or `windows-sys` call after wave 3.
   land follows in wave 4 by the same rule: the guard's config and hooks (written whole, a hook through
-  write_whole_executable, a chain hook judged by runnable), the landing state, the zone replay state and the
-  evidence rule go through FileSystem, and the bisect probe through Runner.
+  write_whole_executable, a chain hook judged by runnable), the landing state and the zone replay state go
+  through FileSystem, and the bisect probe through Runner.
 
 ## oplog-memory: the op log's stand-in (wave 3)
 
@@ -802,15 +800,15 @@ takes `FolderRecords`, never FoldersOps, so its stand-in has those four methods 
 | `squash_request_with_commit_hooks(refs, zone, request, request_ref, base, actor, message, receipts) -> Result<Settled<SquashRequestAnswer>, SquashRequestError>` | squash_request_with_commit_hooks |
 | `would_merge(refs, squash, receipts) -> Result<Settled<WouldMerge>, SquashError>` | would_merge_settling |
 | `would_merge_with(refs, squash, with, receipts) -> Result<Settled<WouldMergeWith>, LandError>` | would_merge_with_settling |
-| `land_batch_checked(refs, squash, actor, rule, receipts) -> Result<Settled<EvidenceChecked<BatchLandAnswer>>, LandError>` | land_batch_checked_settling |
-| `land_batch_checked_with_resolution(refs, squash, resolution, actor, rule, receipts) -> Result<Settled<EvidenceChecked<ResolvedLandAnswer>>, LandError>` | land_batch_checked_with_resolution |
+| `land_batch_checked(refs, squash, actor, receipts) -> Result<Settled<BatchLandAnswer>, LandError>` | land_batch_checked_settling |
+| `land_batch_checked_with_resolution(refs, squash, resolution, actor, receipts) -> Result<Settled<ResolvedLandAnswer>, LandError>` | land_batch_checked_with_resolution |
 | `back_out_batch(refs, actor) -> Result<BatchBackOutAnswer, LandError>` | back_out_batch |
 | `commit_files_with_commit_hooks(refs, paths, message, actor) -> Result<CommitFilesAnswer, HookedCommitFilesCommitError>` | commit_files_with_commit_hooks |
 | `read_landing_batch() -> Result<Option<Vec<BatchMember>>, LandingStateError>` | read_landing_batch |
 | `read_landing_requests() -> Result<Option<Vec<LandingRequest>>, LandingStateError>` | read_landing_requests |
 | `read_landing_resolutions() -> Result<Option<Vec<(String, Oid)>>, LandingStateError>` | read_landing_resolutions |
-| `publish_with_push_judged_recorded(refs, actor, push, catch_up, rule) -> Result<PublishJudged, PublishRecordedError>` | publish_with_push_judged_recorded |
-| `publish_hotfix_recorded(refs, actor, push, catch_up, rule, hotfix_rule, hotfix) -> Result<HotfixJudged, PublishRecordedError>` | publish_hotfix_recorded |
+| `publish_with_push_judged_recorded(refs, actor, push, catch_up) -> Result<PublishJudged, PublishRecordedError>` | publish_with_push_judged_recorded |
+| `publish_hotfix_recorded(refs, actor, push, catch_up, hotfix) -> Result<HotfixJudged, PublishRecordedError>` | publish_hotfix_recorded |
 | `after_publish_pausing(refs, published, others, actor, receipts) -> Result<(Vec<Settled<ZoneMove>>, Vec<ZoneReplayPause>), AfterPublishError>` | after_publish_pausing |
 | `after_hotfix_pausing(refs, zones, actor, receipts) -> Result<(Vec<Settled<ZoneMove>>, Vec<ZoneReplayPause>), AfterPublishError>` | after_hotfix_pausing |
 | `pause_zone_replay(folder, pause) -> Result<PathBuf, ZonePauseError>` | pause_zone_replay |
@@ -826,9 +824,6 @@ takes `FolderRecords`, never FoldersOps, so its stand-in has those four methods 
 | `guard_uninstall() -> Result<GuardRemoved, GuardError>` | guard_uninstall |
 | `read_guard_packs(hook, input, refs, protected) -> Result<Vec<RefFacts>, GitError>` | read_guard_packs |
 | `rewrite_old_guard_hooks() -> Result<Vec<PathBuf>, GuardError>` | rewrite_old_guard_hooks |
-| `record_evidence(name, commit, actor, detail, file) -> Result<RecordEvidenceAnswer, EvidenceError>` | record_evidence |
-| `evidence_for(commit) -> Result<Vec<EvidenceEntry>, GitError>` | evidence_for |
-| `missing_evidence(rule, stage, commits) -> Result<Vec<EvidenceGap>, GitError>` | missing_evidence |
 | `bisect(probe_root, refs, last_pass, failed, test_command, timeout) -> Result<BisectReport, BisectError>` | bisect |
 | `culprit_resolution(commit) -> Result<Option<Oid>, BisectError>` | culprit_resolution |
 | `backup(refs, actor) -> Result<Backup, BackupError>` | backup |
@@ -1275,7 +1270,7 @@ land's after_publish_settling and back_out are called only by cli's tests, so th
     and log_ops' and file_system's new cases pass where wave 3's do;
   - land's own tests reach git only through git-memory, the op log only through LogMemory, join only through
     JoinMemory, snapshot only through SnapshotMemory, and the disk and programs only through system-memory
-    (SPEC-land "Wave 4"), and land's pure parts (the guard's decisions, the evidence items, the verdicts) are
+    (SPEC-land "Wave 4"), and land's pure parts (the guard's decisions, the verdicts) are
     tested alone;
   - land, join-memory and snapshot-memory have their CONDITIONS.md, and wuji-api's, wuji-types', join's,
     snapshot's, oplog's, oplog-memory's, wuji-system's, system-memory's and git-memory's gain the wave's items;

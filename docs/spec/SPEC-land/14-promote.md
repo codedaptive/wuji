@@ -14,8 +14,8 @@ push for a reason other than its lease, and did not move), OpFailed(OpRecord) (s
 Repeated: nothing moved here), CheckedOut {branch, paths} (below, ADR 0157), and the op log's and git's errors. `actor` is the ops' actor, as restore_backup takes
 it (08). The caller (cli) holds
 lock `land`, has run oplog recover, and reads `protected` from guard.json (06): guard.json's names alone, never the
-origin or integration branch, which guard install refuses to list. land checks no evidence here: the
-evidence rule is the origin branch's (10); the caller proves the commit before it asks.
+origin or integration branch, which guard install refuses to list. land checks no evidence (10, ADR
+0191); the caller proves the commit before it asks.
 - **Before anything is written.** `branch` not in `protected`: NotProtected. `commit` resolving to no commit: NoCommit.
   Then the local value `old` of `refs/heads/<branch>` (absent when the branch does not exist) and the remote's value
   `found` of `refs/heads/<branch>` on `refs.remote` (absent when it has none), read into the private

@@ -28,25 +28,13 @@
   set`, which rewrites one zone's paths and, when asked, the root files, keeping every other key (05, ADR 0115):
   {origin_branch, integration_branch, remote, zones: {<zone>: {paths: [...]}}, root_files: [...],
    build_dirs: [...], cap_bytes, floor_bytes, formatter: {command: [...], timeout_seconds} | null,
-   evidence: {land: [...], publish: [...]}, save_refuse: [<pattern>...], receipts: [<pattern>...], merge: {union_tables: {<file>: <table>}}, join_wait_seconds,
-   checkpoint_remote} (evidence and save_refuse: ADR 0031; receipts: ADR 0057; checkpoint_remote: ADR 0128).
+   evidence (kept as read, ignored), save_refuse: [<pattern>...], receipts: [<pattern>...], merge: {union_tables: {<file>: <table>}}, join_wait_seconds,
+   checkpoint_remote} (save_refuse: ADR 0031; evidence: ADR 0191; receipts: ADR 0057; checkpoint_remote: ADR 0128).
 - `join_wait_seconds` is optional. A nonnegative integer sets the wait for each zone's join lock in seconds.
   The default is 600. Zero gives one attempt. `init` preserves the setting, including with `--replace`.
-- `evidence` is the rule of SPEC-land 10. It has no default: without it land and publish refuse. `ccwuji init`
-  writes it from repeatable `--require-land <name>` and `--require-publish <name>`, or every list empty from
-  `--require-none`. Its optional `hotfix` list (SPEC-land 10 and 11, ADR 0048) comes from repeatable
-  `--require-hotfix <name>`; with no `hotfix` key, `ccwuji publish-hotfix` is refused (NoRule). Two mixes are
-  refused (exit 2, naming the flags), each before anything is written:
-  - `--require-none` with any of `--require-land`, `--require-publish` and `--require-hotfix`: it writes the
-    `land`, `publish` and `hotfix` lists all empty, so a name given beside it would be dropped.
-  - `--require-hotfix` with neither `--require-land` nor `--require-publish`: the `hotfix` list sits inside the
-    rule (SPEC-land 11), and with neither there is no rule to hold it.
-  A config written before ADR 0031 has no rule; `ccwuji init ... --require-... --replace` adds one.
-- Each value of `--require-land`, `--require-publish` and `--require-hotfix` is one item of SPEC-land 10's rule: a
-  name, or two or more names joined by `|`, any one of which meets it (ADR 0051). For example `--require-publish
-  'ccjin-proven|g7-passed|comments-only'`. Every name in it is checked by the name rule, and an empty name (a
-  leading, trailing or doubled `|`) is refused like a bad name (exit 2, naming the flag and the item). The item is
-  written to the config as given. init's usage line shows each of the three as `<name>[|<name>...]`.
+- `evidence` is no longer Wuji's (SPEC-land 10, ADR 0191). The reader accepts the key with any value and ignores it,
+  and a rewrite keeps it exactly as read. init writes none, and its `--require-land`, `--require-publish`,
+  `--require-hotfix` and `--require-none` options are gone: each is an unknown option, exit 2.
 - `save_refuse` is the save rule of 02 (`ccwuji save`): path patterns, each matched against the whole path from the
   folder's top (ADR 0034). Each is git's wildmatch with WM_PATHNAME: `*` and `?` never
   cross `/`; a leading `**/` matches zero or more folders, so `**/.env` matches a root `.env`; a trailing `/**`
@@ -56,7 +44,7 @@
   list is read in order and the last pattern that matches decides: a path is refused when that pattern is not
   negated.
   Unset, it is the default list in 02; `--save-refuse <pattern>` (repeatable, in order) replaces that list, and
-  `--save-refuse-none` empties it (refused with `--save-refuse`, exit 2, naming both, as `--require-none` is).
+  `--save-refuse-none` empties it (refused with `--save-refuse`, exit 2, naming both).
 - `receipts` (ADR 0057) names files a tool rewrites and proves again after every move, such as check receipts:
   path patterns read as `save_refuse`'s are. A conflict on a path they match settles to the onto side in every
   merge Wuji makes (SPEC-join WO-join-1 "Receipts"). Every folder move a verb makes passes the same matcher, so an
@@ -416,7 +404,7 @@ As built in 0.9.4 (ADR 0092 records the change from the earlier text):
 - Two verbs also record it as the op's key, where `ccwuji log --key` finds it: `ccwuji restore`, and
   `ccwuji commit-files` in a zone folder (its zone commit op). For restore, the key is also its repeat safety: a
   done record with the key gives the moves of a repeat.
-- Every other verb's ops carry keys built by the crate that writes them (folders, join, snapshot, land, evidence),
+- Every other verb's ops carry keys built by the crate that writes them (folders, join, snapshot, land),
   and one verb may write several ops. undo's op key is `undo:<op id>`, its repeat safety. need writes no op.
 - Repeat safety is never `--key`'s, except restore's: save is repeat-safe because a folder equal to HEAD writes
   nothing; squash answers Same, land Landed, back-out NothingToBackOut, publish by its push intent, after-publish

@@ -220,8 +220,7 @@ anything moves, never a move followed by a warning.
   is refused until the folder is detached or moved to another branch. Wuji does not detach it.
 - **The guard.** When the guard is installed and holds the parent (the origin, integration or a protected branch),
   join's move goes through the guard as every Wuji op does. The guard holds VCS protections only (SPEC-land 06, ADR
-  0160): join's op lists the parent's move, so it passes, and no evidence rule is asked of it. Evidence stays a check
-  of land, publish and publish-hotfix alone.
+  0160): join's op lists the parent's move, so it passes. No verb judges evidence (ADR 0191).
 
 ## Publishing a branch (contract C3, ADR 0162)
 A branch reaches a remote by one leased push and a read-back, land's push_branch (SPEC-land 08). Publication carries

@@ -70,7 +70,7 @@ caller needs no status call after a release to learn the base (ADR 0138). Confli
     was given.
   - **Tests.** ZUT: the parse (init's `--zone` forms; the root-file flags and their mix); the decision (set,
     already-set, unknown, added); the lines. RIT (cli_rit, the binary in a throwaway repository): a zone set keeps
-    `floor_bytes`, `receipts`, the evidence rule and every other zone; a repeat is already-set; an unknown zone is
+    `floor_bytes`, `receipts`, an `evidence` key as read (ADR 0191) and every other zone; a repeat is already-set; an unknown zone is
     exit 3 with nothing written, and `--add` adds it; `ccwuji folder refresh` then sets the zone folder to the new
     paths.
 

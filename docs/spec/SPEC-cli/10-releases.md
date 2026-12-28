@@ -28,7 +28,7 @@ files, take no lock, and refuse in a repository where Wuji is not set up, as eve
 | 2 | `no-version` | `--feature` or `--major` with no current version |
 | 2 | `no-tag-for-version` | a bare `--version X.Y` found no `vX.Y.*` tag and no branch of the line in any store |
 | 2 | usage | the words above, or an unknown role |
-| 3 | refused | a `--from` or `--policy-at` that names no commit: `"<word>" names no commit in this repository; nothing was read or written`, as `ccwuji promote` and `evidence` say it (06) |
+| 3 | refused | a `--from` or `--policy-at` that names no commit: `"<word>" names no commit in this repository; nothing was read or written`, as `ccwuji promote` says it (06) |
 | 3 | refused | no `--policy-at` and no origin branch (SPEC-land 15 "No origin branch"): `refs/heads/<origin> does not exist; nothing was read or written`, next `create refs/heads/<origin> or give --policy-at <commit>, then repeat`; for `releases` the same line, next `create refs/heads/<origin>, then repeat` |
 | 3 | refused | `--feature` or `--major` and no `base` branch (SPEC-land 15 "No base branch"): `refs/heads/<base> does not exist; no line branch was read and nothing was written`, next `create refs/heads/<base>, or use --version <X.Y> --from <rev>, then repeat` |
 | 3 | `pin-conflict` | the line record's branch does not contain the pinned id |

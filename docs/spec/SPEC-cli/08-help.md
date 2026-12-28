@@ -116,15 +116,14 @@ The last line is `next: ccwuji init`.
 The flow `help operator` printed before ADR 0166, unchanged, printed by `ccwuji help landing` with `topic`
 "landing", for the callers still on it. It leaves with the zone and landing verbs. The text, in this order:
 1. Set up once: `ccwuji init --origin main --integration integration --remote origin --zone <zone>=<path>...
-   --require-land approval --require-publish <label> --actor <you>`, then `ccwuji guard install --actor <you>`.
+   --actor <you>`, then `ccwuji guard install --actor <you>`.
 2. One folder per zone: `ccwuji folder zone <zone> <path> --actor <you>`.
 3. One folder per piece of work, handed to an agent: `ccwuji folder request <zone> <request> <path> --paths
    <path>... --actor <you>`. The agent then runs only its agent verbs.
-4. Review a zone's work as one change: `ccwuji squash <zone> --actor <you>`; read it; `ccwuji evidence add approval
-   <change ID> --actor <you>`.
+4. Review a zone's work as one change: `ccwuji squash <zone> --actor <you>`; read it, and record your review in
+   your own records.
 5. Land it: `ccwuji would-merge <change ID> --actor <you>`, then `ccwuji land <commit> --actor <you>`.
-6. Record the evidence, publish: for each label your publish rule names, `ccwuji evidence add <label> <commit>
-   --actor <you>`; `ccwuji publish --actor <you>`; `ccwuji after-publish <zone> --actor <you>`.
+6. Publish, once your own checks allow it: `ccwuji publish --actor <you>`; `ccwuji after-publish <zone> --actor <you>`.
 7. When something goes wrong: a landing to take out, `ccwuji back-out --actor <you>`; a ref in the wrong place, `ccwuji log`
    then `ccwuji restore <op id> <ref> --actor <you>`; a command killed part way, run it again; another machine's
    work, `ccwuji backup` and `ccwuji restore-backup <host>`.
@@ -132,9 +131,7 @@ The last line is `next: ccwuji init`.
 
 The program help's last group lists `help operator` with the line "the operator's flow: checkouts, joins, publishing
 and recovery", and `help landing` with "the zone and landing flow, until it leaves"; in `--json` each entry's `usage`
-is empty (`[]`), since each is a topic of `help`, whose own usage line covers it. The tables above gain one row `evidence add|list` (landing
-group, after `publish-hotfix`: "record that a piece of evidence holds for a commit; list a commit's evidence and
-what the rule still needs") and `stats` (upkeep group, last in it: "how often requests needed paths outside their own, and the tokens saved").
+is empty (`[]`), since each is a topic of `help`, whose own usage line covers it. The tables above gain one row `stats` (upkeep group, last in it: "how often requests needed paths outside their own, and the tokens saved").
 The program help's lines about tokens saved say the line is off unless switched on, and name the three switches in
 the order SPEC-cli 01 reads them (`CCWUJI_TOKENS_SAVED`, `savings_line` in the user config file, `CODETEAM_SESSION`),
 that every answer is recorded whatever they say, and that `ccwuji stats --since <when>` sums the record (ADR 0090).

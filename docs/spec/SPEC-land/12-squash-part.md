@@ -68,9 +68,8 @@ published (05).
   HookedCommitSquashError (SPEC-cli 06 "Hooks"; 01 "Output"), so a refusing hook reads the same in both verbs.
 - Repeat-safe: after a new order, the same call finds no commit left out below a taken one, squashes from the same
   P and answers Same.
-- **Approval does not carry over.** An evidence record holds for one commit and its tree (10), and whether a review
-  still holds is the caller's to decide (00). The caller reads answer_rereview(reviewed, new) (02), and records the
-  evidence for the new commit when the difference is only what it approved.
+- **Approval does not carry over.** Whether a review still holds for the new commit is the caller's to decide (00,
+  ADR 0191). The caller reads answer_rereview(reviewed, new) (02) and keeps its own record.
 - Request folders are not moved: each is replayed at its next join, as after any zone move. The zone's folder needs
   no move either: the new tip has the old tip's tree, so a move would change none of its files or its index
   (SPEC-cli 06).

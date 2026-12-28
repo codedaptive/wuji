@@ -4,7 +4,7 @@ From wave 4 crate `land` depends on wuji-types and wuji-api only (below). One fi
 
 ## Wave 4: land over the traits (ADR 0132)
 - **What land is.** The logic: squash, would-it-merge, re-review, land, publish, after a publish, the guard, bisect,
-  backup, evidence, hotfix, squash part, squash request, promote. It reaches git through the git traits, the op log
+  backup, hotfix, squash part, squash request, promote. It reaches git through the git traits, the op log
   through LogOps, join through JoinOps, snapshot through SnapshotOps, and the disk and other programs through
   FileSystem and Runner (SPEC-api). It holds no `std::fs`, `std::process`, clock, `libc` or `windows-sys` call, and
   depends on no gitio, oplog, join or snapshot.
@@ -38,7 +38,7 @@ From wave 4 crate `land` depends on wuji-types and wuji-api only (below). One fi
   wuji-types' decide_group_run_end. A commit's trailers are GitObjects' `trailers` and wuji-types'
   pick_wuji_trailers.
 - **The disk.** The guard's guard.json and hooks (a hook through write_whole_executable), its chain hooks (list,
-  entry and runnable), the landing state, the zone replay state and the evidence rule go through FileSystem. land
+  entry and runnable), the landing state and the zone replay state go through FileSystem. land
   keeps the text, the names and the decisions. write_replacing and its own temp names go, since write_whole makes
   its own. An io error names the file land asked for. Three uses take these routes:
   - **A hook that exists but cannot run** is made runnable by writing it whole again with write_whole_executable:
@@ -56,7 +56,7 @@ From wave 4 crate `land` depends on wuji-types and wuji-api only (below). One fi
   passes them in (SPEC-layers "A crate not yet converted").
 - **Tests.** land's own tests reach git only through git-memory, the op log only through LogMemory, join only
   through JoinMemory, snapshot only through SnapshotMemory, and the disk and other programs only through
-  system-memory. Its pure parts (guard_decide and its forms, the hooks-path verdicts, the evidence items, the
+  system-memory. Its pure parts (guard_decide and its forms, the hooks-path verdicts, the
   probe outcome) are tested alone as zuts. What the stand-ins cannot hold goes to its owner:
   - a push, fetch or ls-remote to a real remote, a hook git runs (the guard refusing a push), signing, and a run
     killed mid-push with its worker: Nagatha's RIT (`tests/land_rit`, moved as it is) or the program's end-to-end
@@ -76,7 +76,7 @@ From wave 4 crate `land` depends on wuji-types and wuji-api only (below). One fi
   build the handles Land is made with ("The guarded origin", above). The pure parts verbs calls move to wuji-types
   (SPEC-api, wuji-types "wave 5"): guard_decide_with_packs with guard_decide, which it calls (the evidence
   forms go, ADR 0160), decide_chained_hook, decode_zone_replay_state,
-  evidence_items_text, is_evidence_name and squash_part_refs_joined, with the types verbs names. land's own code
+  and squash_part_refs_joined, with the types verbs names. land's own code
   calls them there.
 - **land-memory** is LandMemory (SPEC-api), in the land zone. The pure refusals it answers itself come from
   wuji-types, as land's do.
@@ -93,9 +93,8 @@ Rules for every order:
   lines (15) are the exception: they take no lock.
   land moves refs only, every move through oplog apply or apply_protected, with its expected old value.
 - Who may land and in what order are the caller's. Whether a squash is approved and the
-  integration commit proven is the caller's to decide and to record; land and publish refuse a commit that lacks
-  the evidence the repository's rule names (10-evidence.md, ADR 0031). land checks only what git can show: the
-  evidence records are git refs.
+  integration commit proven is the caller's to decide and to record, and to judge before it asks (ccwkolib); land
+  judges no evidence (10-evidence.md, ADR 0191).
 - Tests: ZUT for decisions and parsers on data; RIT (Nagatha) on throwaway repositories, with a throwaway
   bare repository as the remote.
 
@@ -111,8 +110,8 @@ Rules for every order:
 | WO-land-8 backup to the remote | 08-backup.md | WO-gitio-13 |
 | WO-land-8c push_checkpoint, for ccwuji save-push (ADR 0128); WO-land-push-branch makes it push_branch (ADR 0162, SPEC-checkouts) | 08-backup.md | WO-gitio-push-unreachable (GitError is_unreachable, is_pre_push_refusal); gitio ls_remote, push_labelled, is_ancestor and oplog's remote intents and history are built |
 | WO-gitio-13, WO-oplog-9 | 09-below.md | - |
-| WO-land-10 evidence: the record, the rule, the checks in land, publish and the guard (ADR 0031) | 10-evidence.md | WO-land-3, WO-land-4, WO-land-6 |
-| WO-land-11 a hotfix publish, and the zones after it (ADR 0048) | 11-hotfix.md | WO-land-4, WO-land-5, WO-land-6, WO-land-10 |
+| WO-land-10 evidence leaves Wuji: what is gone and what stays (ADR 0191) | 10-evidence.md | WO-land-3, WO-land-4, WO-land-6 |
+| WO-land-11 a hotfix publish, and the zones after it (ADR 0048) | 11-hotfix.md | WO-land-4, WO-land-5, WO-land-6 |
 | WO-land-12 a squash of part of a zone: a fix folded in, or a request held back (ADR 0050) | 12-squash-part.md | WO-land-1, WO-land-5; join's replay_mapped_by_id (SPEC-join WO-join-8) |
 | WO-land-13 a squash of one request on its own ref, landed without its zone's squash (ADR 0101) | 13-squash-request.md | WO-land-1, WO-land-3, WO-land-4, WO-land-5, WO-land-12 |
 | WO-land-14 protected branches: the guard's list, and promote, their one move (ADR 0103) | 14-promote.md | WO-land-4, WO-land-6 |

@@ -8,13 +8,13 @@ calling the binary; the decision is a pure function in land.
   - A guarded branch moves only under a Wuji op whose open intent lists that exact move, old and new, in either
     hook. A direct `git update-ref`, a commit on the branch or a push to it is refused.
   - A symbolic value on a guarded branch is refused.
-  - An evidence record (`refs/wuji/evidence/`) is created only by Wuji's own op and never moved or deleted, so a
-    record, once written, says what it said.
+  - An evidence record already written (`refs/wuji/evidence/`) is never created, moved or deleted, so a record says
+    what it said. Wuji writes no new record (ADR 0191).
   - A pack of the refs is let through, since it moves nothing.
   - Underneath the guard, the op log refuses a backward move of the origin or a protected branch and checks every
     old value (SPEC-oplog). The guard installs only beside a hooks folder it may use, never over a foreign hook.
-- **Policy: never the guard's.** Evidence rules (10), review, batches and landing order, the integration branch's
-  part in a landing, hotfix lists and the promote ladder belong to the verbs that ask for them, and to whoever runs
+- **Policy: never the guard's.** Evidence (now the caller's and ccwkolib's, ADR 0191), review, batches and landing order, the integration branch's
+  part in a landing, and the promote ladder belong to the callers and the verbs that ask for them, and to whoever runs
   those verbs. The guard reads no evidence rule and no config.json: a Wuji op moving a guarded branch is judged by
   its intent alone, whichever verb opened it (a checkout's join into its parent included, SPEC-checkouts).
 
@@ -168,16 +168,13 @@ calling the binary; the decision is a pure function in land.
   WUJI_OP rule (publish's op). The push is to `remote` when the hook's first argument is its name or its second
   (the URL) equals one of its push URLs (`git remote get-url --push --all`), exact text. Other remotes and
   refs: allowed.
-- Evidence records (10-evidence.md, ADR 0031, ADR 0160): a line on a ref under `refs/wuji/evidence/` is allowed
-  only as a creation (old all-zero) under WUJI_OP, or as a pack's line ("A pack of the refs" above); every other
-  move of one is refused, under an intent too. guard_decide holds this record rule, so guard_decide_with_packs
+- Evidence records (ADR 0031, ADR 0160, ADR 0191): a line on a ref under `refs/wuji/evidence/` is allowed only as
+  a pack's line ("A pack of the refs" above); every other line on one, a creation included, is refused, under an
+  intent too, since no Wuji op writes a record now. guard_decide holds this record rule, so guard_decide_with_packs
   applies it as well; it holds on both hooks: in reference-transaction for the local ref, and in pre-push for a
-  remote ref under `refs/wuji/evidence/` on `remote` (a publish's push lists each record as a creation, 04). It is
-  the record rule that decide_with_evidence held, kept when that form goes (Coord-land #26586). The guard judges no
-  evidence rule: whether a commit may be published is the publishing
-  verb's policy (10 "Where it is checked"), checked before its op is opened. guard_decide_with_evidence,
-  guard_decide_with_hotfix, read_guard_evidence and OriginEvidence go, with their tests; the guard-hook reads no
-  config.json.
+  remote ref under `refs/wuji/evidence/` on `remote`. The guard judges no evidence rule and reads no config.json.
+  The prefix is wuji-types' EVIDENCE_PREFIX, which stays with this rule and undo's (SPEC-oplog); nothing else of the
+  evidence record's format stays.
 - Refusal text: why (only Wuji moves <ref>), who owns it (the landing surface), what to do (`ccwuji join`, or
   ask for a landing). On a protected branch the next is `ccwuji promote <branch> <commit>` and the owner whoever
   publishes this repository. Exit non-zero, so git aborts the transaction or the push.
@@ -194,8 +191,8 @@ holding loose origin, integration and evidence refs, the reference-transaction i
 --all` is recorded and fed, with the facts land's readers give, to the decision the cli's guard-hook calls, and
 every line is allowed; a create of a ref that does not resolve to X and a delete of a ref
 packed-refs does not hold are still refused. ZUT (ADR 0160): a forward move of the origin branch under an intent
-listing it is allowed whatever evidence its commit has; a move or a delete of an evidence record is refused even
-under an intent listing it, on both hooks, and its creation under one is allowed. RIT (Nagatha): with the guard installed, update-ref, commit and push
+listing it is allowed whatever evidence its commit has; a creation, a move or a delete of an evidence record is
+refused even under an intent listing it, on both hooks (ADR 0191). RIT (Nagatha): with the guard installed, update-ref, commit and push
 against integration and origin are refused with nothing moved; land and publish pass; a foreign hook is not
 overwritten; a relative core.hooksPath is refused with nothing written; with an absolute core.hooksPath installed
 from one worktree, a direct update-ref on integration from another linked worktree is refused; `git pack-refs

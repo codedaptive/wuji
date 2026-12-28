@@ -1,5 +1,5 @@
 ---
-version: v0.1
+version: v0.2
 ---
 # SPEC separation: standalone Wuji, its callers' cutover, and what leaves (ADR 0161)
 
@@ -30,7 +30,40 @@ C3; the C4 and C5 contracts to come) carries its own spec text.
    waits on none of them.
 3. **Removal.** One later contract (C5) takes out every row of "What leaves" in one set, with no alias, bridge or
    fallback kept for a caller (ADR 0141). It is cut only after every caller above has cut over, and its date is
-   Bob's.
+   Bob's. The exception is the evidence row: it leaves develop now, ahead of the cutovers (below, ADR 0191).
+
+## Evidence and promotion policy leave develop now (ADR 0191)
+Bob, 2026-12-27 (moot bf2263f5, creator #30695): remove workflow policy on the development line, while the
+installed binary keeps serving the callers that still use it. Wuji judges no evidence and no promotion rule; that
+policy moves to ccwkolib and its callers, and Wuji never interprets a result.
+
+- **What leaves develop, in one set** with no alias, bridge or fallback (ADR 0141):
+  - the evidence verbs `ccwuji evidence add` and `ccwuji evidence list`, and land's record_evidence, evidence_for,
+    missing_evidence and their types (SPEC-land 10);
+  - the evidence rule: config keys `evidence` and `hotfix`, init's options that write them, and the line
+    `ccwuji guard status` prints about them;
+  - every check of the rule: land's NoRule and EvidenceMissing; publish's NoRule, EvidenceMissing and
+    OriginUnevidenced; publish-hotfix's rule and its refusals. land, publish and publish-hotfix then answer their
+    moves as if every rule had been met;
+  - evidence moving between repositories: publish's and publish-hotfix's pushes carry no evidence ref, a catch-up
+    fetches none, nothing writes `refs/wuji/fetched/evidence/` or an evidence ref under `refs/wuji/incoming/`, and
+    no `evidence-fetched` op is made. The incoming commit ref that carries the commit itself into a guarded origin on
+    this machine (SPEC-land 04, 11) stays with those verbs until removal.
+- **"Promotion policy" means that rule.** It is the only rule Wuji judges before a branch advances; promote already
+  checks none (SPEC-land 14). The verbs land, publish, publish-hotfix and promote stay on develop as moves of
+  branches until removal (event 3), as every other row of "What leaves" does.
+- **What stays:** everything under "What stays" below, and the guard's refusal of any move of a ref under
+  `refs/wuji/evidence/`. Records already written stay exactly as written and stay readable with git ("Data at
+  removal"). No verb writes a new record.
+- **The installed path.** Each caller keeps its pinned binary (1.3.1 today) until its own cutover (event 2). No
+  build from develop after this change is installed for, or released to, a caller that still calls a verb, key or
+  answer listed above.
+- **No branch-specific evidence.** The paused branch-specific evidence and receiver work is abandoned and never
+  merged: none of its text enters this spec. Rule matching and tests from it, or from SPEC-land 10, that ccwkolib can
+  use are handed to ccwkolib as reference before the paused folders are retired. Wuji keeps no copy.
+- **Standalone with no evidence.** Every verb runs with no `evidence` key and no evidence ref, and ACCEPT 06 passes
+  that way. Sparse checkouts, ancestry, saves, conflicts, the guard's VCS protections, joins into the immediate
+  parent and the leased, read-back `ccwuji push` are unchanged.
 
 ## What standalone delivery changes for a caller still on today's verbs
 These reach a caller as soon as it runs a binary built after them, before any cutover:
@@ -87,7 +120,7 @@ own workflow is the caller's to build, with git or its own tools.
 | the trailers `Wuji-Change-Id`, `Wuji-Request`, `Wuji-Zone` and `Wuji-Squash-Of`, written by save in a request or attempt folder, squash, squash part, squash request and commit-files; the land subject `land <id> (<zone>)` and its request form | they name requests, zones and landings, which are workflow; change IDs keyed by a request are work-order identity | the caller's own records, or trailers in commits the caller writes. A checkout's save writes no Wuji trailer (SPEC-checkouts, ADR 0170) |
 | status's zone-folder answer: a paused zone replay (`paused` {commit, onto, files}) | zone replay leaves | none; a paused join in a checkout stays, and status reports it |
 | `stats`: the needs report per zone (`--zone`, needs, gaps, the paths needed most) | it counts request folders' need lines, and a checkout's need writes none | none; the tokens-saved section of `stats` stays (ADR 0170) |
-| evidence add and list, the evidence rule (config `evidence`, `hotfix`), `refs/wuji/evidence/` written by Wuji, `refs/wuji/fetched/`, `refs/wuji/incoming/` | evidence is external policy (ADR 0160) | the caller's records |
+| evidence add and list, the evidence rule (config `evidence`, `hotfix`), `refs/wuji/evidence/` written by Wuji, `refs/wuji/fetched/`, `refs/wuji/incoming/` (leaves develop now, ahead of the cutovers: ADR 0191) | evidence is external policy (ADR 0160) | the caller's records, judged by ccwkolib |
 | the kept work of a given-up folder: `folder drop`, `folder remove --drop` and `--force` of a request or zone folder, and `folder restart`, each writing `refs/wuji/dropped/<zone>/<request>/<op id>/` or `refs/wuji/dropped/zone/<zone>/<op id>/` (SPEC-cli 05, ADR 0071) | the key is a zone and a request, and giving up a request is workflow | the caller keeps a given-up folder's tips itself, at its own folder-remove time, under a ref namespace of its own outside `refs/wuji/`, which `uninit` deletes whole (SPEC-cli 09). Refs already written stay readable (below) |
 | bisect | judging a landing by a command's result is test work, Jin's | the caller's |
 | add-release, releases | undecided: release lines from a policy file may be policy | none yet: they stay in Wuji until Bob rules (ADR 0161) |

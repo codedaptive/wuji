@@ -1,6 +1,6 @@
 # WO-land-3: land and back out
 
-## land_batch_checked(git, refs, squash, actor, rule) -> EvidenceChecked<BatchLandAnswer::{Landed {integration} | Conflicted {files} | Busy {change_id} | ZoneInBatch {zone, change_id}}>
+## land_batch_checked(git, refs, squash, actor) -> BatchLandAnswer::{Landed {integration} | Conflicted {files} | Busy {change_id} | ZoneInBatch {zone, change_id}}
 - **A landing is a batch**: one or more squashes merged
   onto integration in turn, then one test run and one publish. The landing state holds the batch in landing order
   (below). The batch's tip is its newest member's `integration`, resolved as below, so a commit_files_with_commit_hooks commit on
@@ -8,9 +8,9 @@
 - **land_batch_checked is the only landing entry** (the unchecked land_batch is gone), with its twin for a landing
   on a resolution (below, ADR 0083): a single landing is a batch of one. `ccwuji
   land` calls it and `ccwuji back-out` calls back_out_batch (SPEC-cli 06).
-- **Evidence** (10-evidence.md, ADR 0031): a squash missing a name of the rule's `land` list is answered
-  `EvidenceMissing {commit, names}` with nothing written, after Repeat and Resume are decided and before any write.
-- land_batch_checked decides in this order (a None rule is NoRule before any of it, 10-evidence):
+- **No evidence** (ADR 0191): land takes no rule and judges no evidence; `EvidenceChecked` and its NoRule and
+  EvidenceMissing are gone. The entries keep their names as built.
+- land_batch_checked decides in this order:
   - **Repeat:** the squash is a member and integration is at the batch tip. Answers Landed with that member's
     `integration` and moves nothing.
   - **Resume:** the newest member is this squash, and integration is where it stood before that member: origin
@@ -64,16 +64,16 @@
   path and the git error) when the common dir cannot be found; reading the state answers Read or Corrupt.
 
 ## A landing on a resolution (ADR 0083)
-`land_batch_checked_with_resolution(git, refs, squash, resolution: &Oid, actor, rule, receipts) ->
-Result<Settled<EvidenceChecked<ResolvedLandAnswer>>, LandError>`, where `ResolvedLandAnswer` is
+`land_batch_checked_with_resolution(git, refs, squash, resolution: &Oid, actor, receipts) ->
+Result<Settled<ResolvedLandAnswer>, LandError>`, where `ResolvedLandAnswer` is
 `Batch(BatchLandAnswer) | NotConflicted | OutsideConflicts {paths}`. It is land_batch_checked_settling's twin, so
 cli's matches on BatchLandAnswer keep building. It lands a squash whose landing merge conflicts on a commit that
 resolves that conflict, made by whoever the landing script names; who may resolve at landing, and which conflicts,
 is the caller's rule (00-index).
-- It decides as land_batch_checked_settling does, in the same order. NoRule comes first. Repeat answers Landed and
+- It decides as land_batch_checked_settling does, in the same order. Repeat answers Landed and
   reads no resolution. Resume lands the state's commit. Busy and ZoneInBatch are as before, inside Batch; no
   landing state where one is needed is `Err(LandError::NoLandingState)`, as land_batch_checked_settling gives it (as
-  built). The evidence gate is the squash's, as before (10-evidence): the resolution needs no evidence of its own.
+  built).
 - `settled` names the paths the landing merge settled for every new landing's answer: Landed, and also
   NotConflicted and OutsideConflicts, which land nothing, as a plain landing's Conflicted names them (as built).
 - A new landing (Fresh, or Append onto the batch tip) builds its target onto that commit as
@@ -120,8 +120,7 @@ is the caller's rule (00-index).
 - Tests (ZIT, landing_zit): a conflicting squash lands on a resolution that changes only conflicted files, its
   merge commit holding R with parents [integration, squash] and the landing message, and the state and the op
   recording the resolution; a fast-forward and a clean merge are NotConflicted, nothing written; a resolution that
-  differs outside F is OutsideConflicts naming the path, nothing written; a squash lacking evidence is
-  EvidenceMissing, nothing written; a repeat answers Landed; a kill between the state and the op, then a plain
+  differs outside F is OutsideConflicts naming the path, nothing written; a repeat answers Landed; a kill between the state and the op, then a plain
   repeat, records the same values; back_out drops a resolved member with its batch.
 
 ## commit_files_with_commit_hooks(git, refs, paths, message, actor) -> Result<CommitFilesAnswer, HookedCommitFilesCommitError> (the hookless commit_files removed; on ccvcslib q74, ADR 0020)

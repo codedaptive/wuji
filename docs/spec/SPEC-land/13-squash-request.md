@@ -83,7 +83,6 @@ docs pipeline lands a docs-only request this way while the zone's code squash is
   zone's newest earlier squash (05).
 - **The request after the publish** joins as before: its own commits replay empty onto a zone that holds origin's
   work and are dropped (SPEC-join WO-join-2, by WO-join-1's empty-commit rule), and its folder is then removed as any joined request's.
-- **Evidence** is the squash commit's, as for any squash (10): the rule's `land` list holds for it at land.
 
 ## Tests
 - ZUT: the commits taken (joined only, unjoined only, both); the change-ID choice; the repeat decision; the
