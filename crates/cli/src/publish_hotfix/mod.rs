@@ -9,6 +9,8 @@ mod run_publish_hotfix;
 #[cfg(test)]
 mod as_publish_hotfix_tests;
 #[cfg(test)]
+mod hotfix_remote_stand_report_tests;
+#[cfg(test)]
 mod parse_publish_hotfix_args_tests;
 #[cfg(test)]
 mod publish_hotfix_repeat_tests;

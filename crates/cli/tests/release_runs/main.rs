@@ -9,4 +9,5 @@ mod support;
 mod fixture;
 mod opening;
 mod policy;
+mod ready_shape;
 mod states;

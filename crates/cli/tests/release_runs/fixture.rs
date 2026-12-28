@@ -3,7 +3,8 @@ use std::process::Output;
 use serde_json::Value;
 use wuji_api::GitRepo;
 
-use crate::support::{raw, write, Fixture};
+use crate::ready_shape::ReadyShape;
+use crate::support::{fixture_template, raw, write, Fixture};
 
 pub const DEVELOP: &str = "refs/heads/develop-3.3.x";
 pub const CANDIDATE: &str = "refs/heads/candidate-3.3.x";
@@ -41,16 +42,7 @@ pub fn remote(f: &Fixture, name: &str) {
 }
 
 pub fn ready() -> (Fixture, String) {
-    let f = Fixture::new();
-    remote(&f, "origin");
-    let id = commit_policy(&f, &policy("\"origin\""));
-    raw(&f.git, &["branch", "develop", &id]);
-    raw(&f.git, &["tag", "v3.2.4", &id]);
-    for branch in ["refs/heads/develop-3.2.x", "refs/heads/candidate-3.2.x"] {
-        raw(&f.git, &["update-ref", branch, f.base.as_str()]);
-        put_remote(&f, "origin", branch, f.base.as_str());
-    }
-    (f, id)
+    fixture_template::<ReadyShape>()
 }
 
 pub fn text(bytes: &[u8]) -> String {
@@ -70,12 +62,27 @@ pub fn put_remote(f: &Fixture, remote: &str, branch: &str, id: &str) {
     raw(&f.git, &["push", "-q", remote, &format!("{id}:{branch}")]);
 }
 
-pub fn protected(f: &Fixture) -> Vec<String> {
+fn protected_in(f: &Fixture, store: &[&str]) -> [String; 4] {
     let branches = ["refs/heads/main", "refs/heads/develop", "refs/heads/develop-3.2.x", "refs/heads/candidate-3.2.x"];
-    let mut refs: Vec<_> = branches.iter().map(|branch| local(f, branch)).collect();
+    let mut args = store.to_vec();
+    args.extend(["for-each-ref", "--format=%(refname) %(objectname)"]);
+    args.extend(branches);
+    let mut slots = branches.map(|_| String::new());
+    for line in text(&raw(&f.git, &args)).lines() {
+        let (name, id) = line.split_once(' ').unwrap();
+        if let Some(i) = branches.iter().position(|&branch| branch == name) {
+            slots[i] = id.to_owned();
+        }
+    }
+    slots
+}
+
+pub fn protected(f: &Fixture) -> Vec<String> {
+    let mut refs = Vec::from(protected_in(f, &[]));
     for remote in ["origin", "mirror"] {
-        if f.root.join(format!("{remote}.git")).exists() {
-            refs.extend(branches.iter().map(|branch| remote_ref(f, remote, branch)));
+        let dir = f.root.join(format!("{remote}.git"));
+        if dir.exists() {
+            refs.extend(protected_in(f, &["--git-dir", dir.to_str().unwrap()]));
         }
     }
     refs

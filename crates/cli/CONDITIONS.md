@@ -216,6 +216,7 @@
 - Promote answers CheckedOut with the same exit, outcome, lines, owner and next, and JSON branch and checked_out without pushed — src/promote/promote_error_report_tests.rs::promote_error_report_cases
 - Publish-hotfix keeps the CheckedOut report, its next unchanged, under its own verb — src/publish_hotfix/as_publish_hotfix_tests.rs::as_publish_hotfix_cases
 - Publish-hotfix refuses a remote behind or diverged and a refused push, with nothing pushed — src/publish_hotfix/publish_hotfix_report_tests.rs::publish_hotfix_report_refuses_a_behind_or_diverged_remote_or_a_refused_push
+- Hotfix_remote_stand_report answers a diverged remote with outcome remote-diverged and the decide-then-publish next, and a behind remote with outcome remote-behind and the --catch-up next, each exit 3, second line 'nothing was pushed or moved', owner 'whoever publishes this repository' — src/publish_hotfix/hotfix_remote_stand_report_tests.rs::hotfix_remote_stand_report_cases
 - A CheckedOut report of two or more paths joins the owner's paths with ' and ' and gives next one switch per path after 'in each checkout named: ', and a path that needs quoting is a fill-in word in next alone — src/landing/checked_out_report_tests.rs::checked_out_report_cases
 - Give a landed squash next `ccwuji publish --actor <name>, or ccwuji back-out --actor <name>` — src/land/land_report_tests.rs::landed_in_a_batch_of_one_keeps_todays_lines_and_names_itself_as_the_batch
 
