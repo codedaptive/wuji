@@ -18,8 +18,6 @@ pub fn decide_init(existing: Option<&Config>, wanted: &Config, replace: bool) ->
         ("cap_bytes", old.cap_bytes != wanted.cap_bytes),
         ("floor_bytes", old.floor_bytes != wanted.floor_bytes),
         ("formatter", old.formatter != wanted.formatter),
-        ("evidence", old.evidence != wanted.evidence),
-        ("hotfix", old.hotfix != wanted.hotfix),
         ("save_refuse", old.save_refuse != wanted.save_refuse),
         ("receipts", old.receipts != wanted.receipts),
         ("merge", old.merge != wanted.merge),
@@ -31,8 +29,13 @@ pub fn decide_init(existing: Option<&Config>, wanted: &Config, replace: bool) ->
     .filter(|(_, differs)| *differs)
     .map(|(key, _)| key.to_string())
     .collect::<Vec<_>>();
+    let optional_changed = old.origin_branch != wanted.origin_branch
+        || old.integration_branch != wanted.integration_branch
+        || old.remote != wanted.remote
+        || old.checkpoint_remote != wanted.checkpoint_remote
+        || old.moot != wanted.moot;
     match (keys.is_empty(), replace) {
-        (true, _) if old != wanted => InitDecision::Write,
+        (true, _) if optional_changed => InitDecision::Write,
         (true, _) => InitDecision::AlreadyDone,
         (false, true) => InitDecision::Replace { keys },
         (false, false) => InitDecision::Refused { keys },

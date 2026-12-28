@@ -1,6 +1,5 @@
 //! `ccwuji init`: its arguments, what it decides against the config already there, and its report.
 
-mod check_require_name;
 mod check_save_pattern;
 mod decide_init;
 mod init_decision;
@@ -17,8 +16,6 @@ mod read_once_flag;
 mod read_rule_flag;
 mod run_init;
 
-#[cfg(test)]
-mod check_require_name_tests;
 #[cfg(test)]
 mod check_save_pattern_tests;
 #[cfg(test)]
@@ -49,7 +46,6 @@ pub(crate) use init_report::init_report;
 pub(crate) use parse_init_args::parse_init_args;
 pub(crate) use run_init::run_init;
 
-pub(crate) use check_require_name::check_require_name;
 pub(crate) use check_save_pattern::check_save_pattern;
 pub(crate) use init_flag_value::init_flag_value;
 pub(crate) use init_read::InitRead;

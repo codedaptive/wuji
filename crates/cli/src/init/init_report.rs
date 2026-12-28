@@ -1,5 +1,3 @@
-//! The report of `ccwuji init`.
-
 use std::path::Path;
 
 use wuji_types::SharedHooksPath;
@@ -7,14 +5,9 @@ use wuji_types::SharedHooksPath;
 use super::InitDecision;
 use verbs::report::{ExitCode, OutValue, Report};
 
-/// The step after init: making a zone's folder.
 const NEXT_DONE: &str = "ccwuji folder zone <zone> <path>";
 
-/// The line and the step after init when the config holds no evidence rule (SPEC-land 10 "The rule").
-const NO_RULE: &str = "no evidence rule is set: land and publish refuse until one is";
-const NEXT_NO_RULE: &str = "ccwuji init --require-land <name> --require-publish <name> --replace, or --require-none";
-
-pub fn init_report(decision: &InitDecision, path: &Path, rule_set: bool, shared: Option<&SharedHooksPath>) -> Report {
+pub fn init_report(decision: &InitDecision, path: &Path, shared: Option<&SharedHooksPath>) -> Report {
     let shown = path.display();
     let (exit, outcome, mut lines, owner, next) = match decision {
         InitDecision::Write => (ExitCode::Done, "written", vec![format!("wrote the Wuji config {shown}")], None, NEXT_DONE),
@@ -42,13 +35,6 @@ pub fn init_report(decision: &InitDecision, path: &Path, rule_set: bool, shared:
             Some(format!("the existing config at {shown}")),
             "ccwuji init with the same values, or add --replace",
         ),
-    };
-    let next = match (exit, rule_set) {
-        (ExitCode::Done, false) => {
-            lines.push(NO_RULE.to_string());
-            NEXT_NO_RULE
-        }
-        _ => next,
     };
     if let (ExitCode::Done, Some(shared)) = (exit, shared) {
         lines.push(format!(

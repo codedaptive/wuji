@@ -1,15 +1,8 @@
-//! One of init's evidence, save-refuse or receipts flags, read into the lists and nones parse_init_args keeps.
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::slice::Iter;
 
-use super::{check_require_name, check_save_pattern, init_flag_value};
+use super::{check_save_pattern, init_flag_value};
 
-/// Ok(true) when `flag` is one of the eight rule flags and was read; Ok(false), with nothing read, for any other.
-/// --require-land, --require-publish and --require-hotfix take the next word of `words`, checked by check_require_name;
-/// --save-refuse and --receipts take it checked by check_save_pattern; each is pushed onto `lists` under its flag, in
-/// order. --require-none, --save-refuse-none and --receipts-none take no value and go into `nones`; a second one is
-/// refused.
 pub(crate) fn read_rule_flag(
     flag: &str,
     words: &mut Iter<'_, String>,
@@ -17,17 +10,12 @@ pub(crate) fn read_rule_flag(
     nones: &mut BTreeSet<String>,
 ) -> Result<bool, String> {
     match flag {
-        "--require-land" | "--require-publish" | "--require-hotfix" => {
-            let name = init_flag_value(flag, words.next())?;
-            check_require_name(flag, &name)?;
-            lists.entry(flag.to_string()).or_default().push(name);
-        }
         "--save-refuse" | "--receipts" => {
             let pattern = init_flag_value(flag, words.next())?;
             check_save_pattern(flag, &pattern)?;
             lists.entry(flag.to_string()).or_default().push(pattern);
         }
-        "--require-none" | "--save-refuse-none" | "--receipts-none" => {
+        "--save-refuse-none" | "--receipts-none" => {
             if !nones.insert(flag.to_string()) {
                 return Err(format!("{flag} is given twice"));
             }

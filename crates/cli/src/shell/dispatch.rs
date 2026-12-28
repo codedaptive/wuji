@@ -9,7 +9,6 @@ use crate::backup::{run_backup, run_restore_backup};
 use crate::bisect::run_bisect;
 use crate::commit_files::run_commit_files;
 use crate::disk::run_disk;
-use crate::evidence::run_evidence;
 use crate::folder::run_folder;
 use crate::guard::run_guard;
 use crate::guard_hook::run_guard_hook;
@@ -51,7 +50,6 @@ pub(crate) fn dispatch(context: &ShellContext, cwd: &Path) -> Report {
         "bisect" => run_bisect(context, cwd),
         "commit-files" => run_commit_files(context, cwd),
         "disk" => run_disk(context, cwd),
-        "evidence" => run_evidence(context, cwd),
         "folder" => run_folder(context, cwd),
         "guard" => run_guard(context, cwd),
         "guard-hook" => run_guard_hook(context, cwd),

@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::{decide_init, InitDecision};
-use wuji_types::{EvidenceRule, HotfixRule};
+use wuji_types::JsonValue;
 
 use verbs::config::{Config, FormatterConfig, ZoneConfig};
 
@@ -19,7 +19,6 @@ fn config() -> Config {
         floor_bytes: 200,
         formatter: None,
         evidence: None,
-        hotfix: None,
         save_refuse: None,
         receipts: None,
         moot: None,
@@ -43,29 +42,16 @@ fn no_config_is_write() {
 fn the_same_values_are_already_done_with_or_without_replace() {
     assert_eq!(decide_init(Some(&config()), &config(), false), InitDecision::AlreadyDone);
     assert_eq!(decide_init(Some(&config()), &config(), true), InitDecision::AlreadyDone);
+    let held = Config { evidence: Some(JsonValue::Null), ..config() };
+    for replace in [false, true] {
+        assert_eq!(decide_init(Some(&held), &config(), replace), InitDecision::AlreadyDone, "replace={replace}");
+    }
 }
 
 #[test]
 fn other_values_are_refused_naming_the_key() {
     let wanted = Config { remote: Some("upstream".to_string()), ..config() };
     assert_eq!(decide_init(Some(&config()), &wanted, false), InitDecision::Refused { keys: keys(&["remote"]) });
-}
-
-#[test]
-fn the_hotfix_list_is_a_key_of_its_own() {
-    let rule = Some(EvidenceRule { land: vec!["approval".to_string()], publish: Vec::new() });
-    let review = Some(HotfixRule { names: vec!["review".to_string()] });
-    let old = Config { evidence: rule.clone(), hotfix: review, ..config() };
-    let rows = [
-        (old.hotfix.clone(), InitDecision::AlreadyDone),
-        (None, InitDecision::Refused { keys: keys(&["hotfix"]) }),
-        (Some(HotfixRule { names: Vec::new() }), InitDecision::Refused { keys: keys(&["hotfix"]) }),
-        (Some(HotfixRule { names: vec!["proof".to_string()] }), InitDecision::Refused { keys: keys(&["hotfix"]) }),
-    ];
-    for (hotfix, expected) in rows {
-        let wanted = Config { evidence: rule.clone(), hotfix: hotfix.clone(), ..config() };
-        assert_eq!(decide_init(Some(&old), &wanted, false), expected, "{hotfix:?}");
-    }
 }
 
 #[test]
@@ -170,8 +156,7 @@ fn every_key_differing_is_named_in_config_order() {
         cap_bytes: 1,
         floor_bytes: 2,
         formatter: Some(FormatterConfig { command: vec!["fmt".to_string()], timeout_seconds: 9 }),
-        evidence: Some(EvidenceRule { land: Vec::new(), publish: Vec::new() }),
-        hotfix: Some(HotfixRule { names: Vec::new() }),
+        evidence: Some(JsonValue::Null),
         save_refuse: Some(Vec::new()),
         receipts: None,
         moot: None,
@@ -184,7 +169,7 @@ fn every_key_differing_is_named_in_config_order() {
         InitDecision::Refused {
             keys: keys(&[
                 "origin_branch", "integration_branch", "remote", "zones", "root_files", "build_dirs", "cap_bytes",
-                "floor_bytes", "formatter", "evidence", "hotfix", "save_refuse",
+                "floor_bytes", "formatter", "save_refuse",
             ])
         }
     );

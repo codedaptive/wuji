@@ -28,7 +28,6 @@ fn config(core: &[&str], root_files: &[&str], extra: Option<(&str, &[&str])>) ->
         floor_bytes: 7,
         formatter: Some(FormatterConfig { command: paths(&["fmt"]), timeout_seconds: 30 }),
         evidence: None,
-        hotfix: None,
         save_refuse: Some(paths(&["*.tmp"])),
         receipts: Some(paths(&["receipts/**"])),
         moot: Some(true),

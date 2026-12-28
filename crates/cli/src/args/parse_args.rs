@@ -1,17 +1,6 @@
-//! The command line to a verb, its global flags and the rest of its words.
-
 use super::{sub_verb_reader, ParsedArgs};
 use verbs::args::{find_verb, UsageError};
 
-/// Reads `argv` (without the program name). Global flags may come anywhere before `--`: `--json`, `--key <v>`
-/// or `--key=<v>`, `--actor <v>` or `--actor=<v>`; a missing or empty value, or a flag given twice, is a
-/// usage error. The first other word is the verb, and must be in VERBS; every word after it that is not a
-/// global, unknown dashes included, goes to `rest` in order. `--` ends the globals: the words after it go to
-/// `rest` as they are, and `dash_dash` is where they start in `rest` (a later `--` is one of them). For evidence,
-/// folder and guard, `rest`'s first word must be one of the verb's sub-verbs (sub_verb_reader): a line naming none
-/// names no operation that runs git, so it is a usage error here, before the git floor (SPEC-cli 01, Folder context);
-/// the words after it are the verb's to read. The first error in the line is the one returned, but the whole line is
-/// read first so that its `json` says whether `--json` came before `--`.
 pub fn parse_args(argv: &[String]) -> Result<ParsedArgs, UsageError> {
     let mut read = Read::default();
     let mut words = argv.iter();
@@ -60,7 +49,6 @@ struct Read {
     error: Option<String>,
 }
 
-/// Stores `value` as `flag`'s value; the reason when it is missing, empty or the flag's second.
 fn take(slot: &mut Option<String>, flag: &str, value: Option<&str>) -> Option<String> {
     match value {
         None => Some(format!("{flag} needs a value")),
