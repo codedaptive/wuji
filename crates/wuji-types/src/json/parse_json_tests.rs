@@ -46,9 +46,16 @@ fn scalars() {
             ("z".to_string(), JsonValue::Number(3)),
         ]))
     );
-    for text in ["-1", "1.5", "1e3", "1E3", "01", "00", "18446744073709551616", "+1", "[01]"] {
+    for text in ["-1", "1.5", "1e3", "1E3", "18446744073709551616", "-0", "2e3", "1.5e-3", "-2.5E+10"] {
+        assert_eq!(parse_json(text), Ok(JsonValue::OtherNumber(text.to_string())), "{text:?}");
+    }
+    for text in ["01", "00", "-01", "+1", "[01]", "-", "-x", "1.", "1.x", ".5", "1e", "1e+", "1E-"] {
         assert!(invalid(text), "{text:?}");
     }
+    assert_eq!(
+        parse_json("012"),
+        Err(JsonError::Invalid("number 012 at byte 0 has a leading zero".to_string()))
+    );
     for text in [
         "nux",
         "nulL",

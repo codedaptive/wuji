@@ -18,8 +18,8 @@ fn value(text: &str, pos: usize) -> Result<(JsonValue, usize), JsonError> {
         Some(b'n') => literal(text, pos, "null", JsonValue::Null),
         Some(b't') => literal(text, pos, "true", JsonValue::Bool(true)),
         Some(b'f') => literal(text, pos, "false", JsonValue::Bool(false)),
-        Some(b'0'..=b'9') => number(text, pos),
-        Some(_) => Err(invalid(text, pos, "where a value (object, array, string, null, boolean or non-negative integer) belongs")),
+        Some(b'-' | b'0'..=b'9') => number(text, pos),
+        Some(_) => Err(invalid(text, pos, "where a value (object, array, string, null, boolean or number) belongs")),
     }
 }
 
@@ -72,23 +72,40 @@ fn literal(text: &str, pos: usize, word: &str, value: JsonValue) -> Result<(Json
 }
 
 fn number(text: &str, pos: usize) -> Result<(JsonValue, usize), JsonError> {
-    let end = text.as_bytes()[pos..]
-        .iter()
-        .position(|b| !b.is_ascii_digit())
-        .map_or(text.len(), |n| pos + n);
-    let digits = &text[pos..end];
+    let bytes = text.as_bytes();
+    let start = pos + usize::from(bytes[pos] == b'-');
+    let mut end = digit_end(bytes, start)?;
+    let digits = &text[start..end];
     if digits.len() > 1 && digits.starts_with('0') {
         return Err(JsonError::Invalid(format!("number {digits} at byte {pos} has a leading zero")));
     }
-    if matches!(text.as_bytes().get(end), Some(b'.' | b'e' | b'E')) {
-        return Err(JsonError::Invalid(format!(
-            "number at byte {pos} has a fraction or exponent; only integers are allowed"
-        )));
+    if bytes.get(end) == Some(&b'.') {
+        end = digit_end(bytes, end + 1)?;
     }
-    let n = digits.parse().map_err(|_| {
-        JsonError::Invalid(format!("number {digits} at byte {pos} does not fit 64 bits"))
-    })?;
-    Ok((JsonValue::Number(n), end))
+    if matches!(bytes.get(end), Some(b'e' | b'E')) {
+        end += 1;
+        if matches!(bytes.get(end), Some(b'+' | b'-')) {
+            end += 1;
+        }
+        end = digit_end(bytes, end)?;
+    }
+    let raw = &text[pos..end];
+    let value = match raw.parse::<u64>() {
+        Ok(n) => JsonValue::Number(n),
+        Err(_) => JsonValue::OtherNumber(raw.to_string()),
+    };
+    Ok((value, end))
+}
+
+fn digit_end(bytes: &[u8], start: usize) -> Result<usize, JsonError> {
+    let mut end = start;
+    while matches!(bytes.get(end), Some(b'0'..=b'9')) {
+        end += 1;
+    }
+    if end == start {
+        return Err(JsonError::Invalid(format!("expected a digit at byte {start}")));
+    }
+    Ok(end)
 }
 
 fn expect(text: &str, pos: usize, want: u8, place: &str) -> Result<usize, JsonError> {
