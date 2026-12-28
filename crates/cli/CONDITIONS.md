@@ -76,6 +76,25 @@
 - A re-init keeps the held receipts, moot, checkpoint remote and join wait when none is given — src/init/keep_held_values_tests.rs::the_other_optional_keys_left_out_keep_the_held_ones
 - An origin branch, integration branch or remote given where none is held is written without `--replace`; one that differs from the held value is refused naming its key, or replaced with `--replace` — src/init/decide_init_tests.rs::a_landing_name_differs_only_when_one_is_held
 
+## evidence
+
+- init --replace keeps a held evidence value byte for byte, whether an object, a non-object, a negative number or a fraction — tests/init_runs/evidence_key_tests.rs::init_replace_keeps_object_evidence, tests/init_runs/evidence_key_tests.rs::init_replace_keeps_non_object_evidence, tests/init_runs/evidence_key_tests.rs::init_replace_keeps_negative_number_evidence, tests/init_runs/evidence_key_tests.rs::init_replace_keeps_fraction_evidence
+- zone set keeps the held evidence value — tests/init_runs/evidence_key_tests.rs::zone_set_keeps_object_evidence, tests/init_runs/evidence_key_tests.rs::zone_set_keeps_non_object_evidence
+- init --require-land is an unknown flag with usage exit 2 — tests/init_runs/evidence_key_tests.rs::init_require_land_is_unknown
+- A repeat init with held evidence is already-done and keeps it — tests/init_runs/evidence_key_tests.rs::init_repeat_ignores_held_evidence
+- land, publish and publish-hotfix run the same with the evidence key present or absent — tests/land_runs/land_flow/evidence_key.rs::land_without_evidence_key, tests/land_runs/land_flow/evidence_key.rs::land_with_evidence_key, tests/land_runs/land_flow/evidence_key.rs::publish_without_evidence_key, tests/land_runs/land_flow/evidence_key.rs::publish_with_evidence_key, tests/land_runs/land_flow/evidence_key.rs::publish_hotfix_without_evidence_key, tests/land_runs/land_flow/evidence_key.rs::publish_hotfix_with_evidence_key
+- The guard allows an origin move under an open intent whatever the config or evidence — tests/guard_runs/guard_evidence.rs::guard_allows_an_origin_move_under_an_open_intent_whatever_config_or_evidence
+- The guard refuses moving or deleting an evidence record — tests/guard_runs/guard_evidence.rs::guard_refuses_moving_or_deleting_an_evidence_record
+- The guard refuses creating an evidence record under an intent — tests/guard_runs/guard_evidence.rs::guard_refuses_creating_an_evidence_record_under_an_intent
+
+## zone set
+
+- zone set and folder refresh keep the config's other keys, then apply the new paths — tests/across_kits/zone_set.rs::zone_set_and_folder_refresh_preserve_config_then_apply_the_new_paths
+
+## savings_line_on
+
+- The last top-level boolean savings_line determines the answer; numbers and other non-booleans are skipped — src/savings_record/savings_line_on_tests.rs::savings_line_on_answers
+
 ## absorb
 
 - Fold two hunks of one file into the two commits that own them — tests/save_join_runs/absorb.rs::absorb_folds_two_hunks_of_one_file_into_their_owners
@@ -196,6 +215,7 @@
 - Publish, with or without --no-push, answers CheckedOut with exit 3, outcome checked-out, a line per path '<branch> is checked out at <path>, so moving it would leave that checkout's files behind the branch' then 'nothing was pushed or moved', owner 'whoever works in <path>', next 'git -C <path> switch --detach, then repeat the same command', and JSON branch, checked_out and pushed false last — src/landing/publish_error_report_tests.rs::a_checked_out_branch_is_refused_with_pushed_false_last
 - Promote answers CheckedOut with the same exit, outcome, lines, owner and next, and JSON branch and checked_out without pushed — src/promote/promote_error_report_tests.rs::promote_error_report_cases
 - Publish-hotfix keeps the CheckedOut report, its next unchanged, under its own verb — src/publish_hotfix/as_publish_hotfix_tests.rs::as_publish_hotfix_cases
+- Publish-hotfix refuses a remote behind or diverged and a refused push, with nothing pushed — src/publish_hotfix/publish_hotfix_report_tests.rs::publish_hotfix_report_refuses_a_behind_or_diverged_remote_or_a_refused_push
 - A CheckedOut report of two or more paths joins the owner's paths with ' and ' and gives next one switch per path after 'in each checkout named: ', and a path that needs quoting is a fill-in word in next alone — src/landing/checked_out_report_tests.rs::checked_out_report_cases
 - Give a landed squash next `ccwuji publish --actor <name>, or ccwuji back-out --actor <name>` — src/land/land_report_tests.rs::landed_in_a_batch_of_one_keeps_todays_lines_and_names_itself_as_the_batch
 

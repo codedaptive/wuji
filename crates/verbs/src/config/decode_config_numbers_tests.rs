@@ -4,24 +4,19 @@ use super::decode_config;
 use super::decode_config_tests::{reason, with};
 
 #[test]
-fn numbers_out_of_the_subset_are_refused_at_their_byte() {
-    assert_eq!(reason(&with("cap_bytes", "012")), "number 012 at byte 159 has a leading zero");
-    assert_eq!(
-        reason(&with("root_files", "[1.5]")),
-        "number at byte 121 has a fraction or exponent; only integers are allowed"
-    );
-    assert_eq!(
-        reason(&with("cap_bytes", "2e3")),
-        "number at byte 159 has a fraction or exponent; only integers are allowed"
-    );
-    assert_eq!(
-        reason(&with("cap_bytes", "18446744073709551616")),
-        "number 18446744073709551616 at byte 159 does not fit 64 bits"
-    );
-    assert_eq!(
-        reason(&with("cap_bytes", "-1")),
-        "unexpected '-' at byte 159 where a value (object, array, string, null, boolean or non-negative integer) belongs"
-    );
+fn numbers_out_of_the_subset_are_refused_by_their_key() {
+    let rows = [
+        ("root_files", "[1.5]", "root_files item 0 is not a string"),
+        ("cap_bytes", "2e3", "cap_bytes is not a number"),
+        ("cap_bytes", "18446744073709551616", "cap_bytes is not a number"),
+        ("cap_bytes", "-1", "cap_bytes is not a number"),
+        ("cap_bytes", "012", "number 012 at byte 159 has a leading zero"),
+    ];
+    let failures: Vec<_> = rows.iter().filter_map(|(key, value, expected)| {
+        let got = reason(&with(key, value));
+        (got != *expected).then(|| format!("{key}: {value}: got {got:?}, want {expected:?}"))
+    }).collect();
+    assert!(failures.is_empty(), "{failures:#?}");
 }
 
 #[test]

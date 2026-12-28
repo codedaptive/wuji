@@ -112,7 +112,10 @@
 
 ## decode_config
 
-- Keep any JSON value at evidence, including null, and refuse unknown top-level keys — src/config/decode_config_tests.rs::evidence_accepts_every_json_kind_but_not_unknown_config_keys
+- Keep any JSON value at evidence, including null, a negative number and a fraction, and refuse unknown top-level keys — src/config/decode_config_tests.rs::evidence_accepts_every_json_kind_but_not_unknown_config_keys
+- A number other than a u64 in a number or string key is refused by that key; a leading zero is a parse refusal — src/config/decode_config_numbers_tests.rs::numbers_out_of_the_subset_are_refused_by_their_key
+- The largest u64 is a number — src/config/decode_config_numbers_tests.rs::the_largest_u64_is_a_number
+- A boolean is refused by the key that holds it — src/config/decode_config_numbers_tests.rs::a_boolean_is_refused_by_the_key_that_holds_it
 - Decode an absent or present checkpoint remote and refuse a non-string, empty or dash-led one — src/config/decode_config_tests.rs::checkpoint_remote_is_optional_and_must_be_a_string
 - Decode a config without origin_branch, integration_branch or remote, each absent one as None — src/config/decode_config_tests.rs::origin_integration_and_remote_are_optional
 

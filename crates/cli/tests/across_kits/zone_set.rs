@@ -18,12 +18,6 @@ fn config(f: &Fixture) -> BTreeMap<String, JsonValue> {
 #[test]
 fn zone_set_and_folder_refresh_preserve_config_then_apply_the_new_paths() {
     let f = Fixture::plain();
-    let held = parse_json(r#"{"land":["approval"],"publish":["ccjin-proven"]}"#).unwrap();
-    let mut initial = config(&f);
-    initial.insert("evidence".into(), held.clone());
-    let mut text = String::new();
-    wuji_types::write_json_value(&mut text, &JsonValue::Object(initial.into_iter().collect()));
-    fs::write(f.common.join("wuji/config.json"), text).unwrap();
     let run = |words: &[&str], exit, outcome| {
         let mut command = f.command(f.git.repo(), &["--json", "--actor", "zone-set-rit"]);
         check(command.args(words).output().unwrap(), words[0], exit, outcome)
@@ -40,7 +34,6 @@ fn zone_set_and_folder_refresh_preserve_config_then_apply_the_new_paths() {
         "replaced",
     );
     let mut expected = config(&f);
-    assert_eq!(expected["evidence"], held);
     assert_eq!(expected["floor_bytes"], JsonValue::Number(123));
     assert_eq!(expected["receipts"], parse_json(r#"["validation/jin/**","*.receipt"]"#).unwrap());
     let zone = f.root.join("zone-core");

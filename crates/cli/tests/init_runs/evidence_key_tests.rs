@@ -16,14 +16,18 @@ fn config(f: &Fixture) -> Value {
     serde_json::from_slice(&fs::read(f.common.join("wuji/config.json")).unwrap()).unwrap()
 }
 
-fn replace_keeps_evidence(evidence: Value) {
+fn replace_keeps_evidence(evidence: &'static str) {
     let f = Fixture::new();
-    held_value(&f, &evidence);
+    let path = f.common.join("wuji/config.json");
+    let before = fs::read_to_string(&path).unwrap();
+    assert!(serde_json::from_str::<Value>(&before).unwrap().get("evidence").is_none());
+    let open = before.trim_end().strip_suffix('}').unwrap();
+    fs::write(&path, format!("{open},\"evidence\":{evidence}}}\n")).unwrap();
     let args = ["--json", "--actor", "test", "init", "--", "--replace", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "core=src,sub", "--root-file", "changed.txt"];
     json::check(f.command(f.git.repo(), &args).output().unwrap(), "init", 0, "replaced");
-    let after = config(&f);
-    assert_eq!(after["evidence"], evidence);
-    assert_eq!(after["root_files"], value!(["changed.txt"]));
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(text.contains(&format!("\"evidence\":{evidence},")) || text.contains(&format!("\"evidence\":{evidence}}}")), "{text}");
+    assert_eq!(config(&f)["root_files"], value!(["changed.txt"]));
 }
 
 macro_rules! replace_rows {
@@ -32,8 +36,10 @@ macro_rules! replace_rows {
     )* };
 }
 replace_rows! {
-    init_replace_keeps_object_evidence: value!({"land":["tests"],"publish":[],"hotfix":["x"]}),
-    init_replace_keeps_non_object_evidence: value!(["uninterpreted", 12, false]),
+    init_replace_keeps_object_evidence: r#"{"land":["tests"],"publish":[],"hotfix":["x"]}"#,
+    init_replace_keeps_non_object_evidence: r#"["uninterpreted",12,false]"#,
+    init_replace_keeps_negative_number_evidence: "-1",
+    init_replace_keeps_fraction_evidence: "1.5",
 }
 
 fn zone_set_keeps_evidence(evidence: Value) {

@@ -10,7 +10,6 @@ const OTHERS: &str = r#"{"s": "a \"q\" \\ \/ \b\f\n\r\t é 🌱 é", "z": 0, "i"
 #[test]
 fn savings_line_on_answers() {
     let rows: &[(Option<&str>, Option<bool>)] = &[
-        // A boolean answers; the last boolean wins, a later non-boolean does not count.
         (Some(r#"{"savings_line": false}"#), Some(false)),
         (Some(r#"{"other": 1, "savings_line": false}"#), Some(false)),
         (Some(r#"{"savings_line": true}"#), Some(true)),
@@ -20,7 +19,10 @@ fn savings_line_on_answers() {
         (Some(r#"{"savings_line": false, "savings_line": 0}"#), Some(false)),
         (Some(r#"{"savings_line": true, "savings_line": null}"#), Some(true)),
         (Some(OTHERS), Some(false)),
-        // No file, no such key, a nested key, a near-miss key or only non-boolean values: no answer.
+        (Some(r#"{"savings_line": false, "x": -3}"#), Some(false)),
+        (Some(r#"{"savings_line": false, "x": 1.5}"#), Some(false)),
+        (Some(r#"{"savings_line": true, "x": 2e3}"#), Some(true)),
+        (Some(r#"{"savings_line": false, "x": 18446744073709551616}"#), Some(false)),
         (None, None),
         (Some("{}"), None),
         (Some(r#"{"savings_line": 0}"#), None),
@@ -31,14 +33,12 @@ fn savings_line_on_answers() {
         (Some(r#"{"a":{"savings_line":false}}"#), None),
         (Some(r#"{"a":[{"savings_line":true}]}"#), None),
         (Some(r#"{"savings_lin": false, "Savings_line": false}"#), None),
-        // A top level that is not an object: no answer.
         (Some("[]"), None),
         (Some("false"), None),
         (Some("[{\"savings_line\": false}]"), None),
         (Some("\"savings_line\""), None),
         (Some("0"), None),
         (Some("null"), None),
-        // Text that does not parse, including what parse_json refuses: no answer.
         (Some(r#"{"savings_line": fals"#), None),
         (Some(""), None),
         (Some("   "), None),
@@ -60,10 +60,6 @@ fn savings_line_on_answers() {
         (Some(r#"{"savings_line": false, "a": "unclosed}"#), None),
         (Some(r#"{"savings_line": false, "a": nul}"#), None),
         (Some(r#"{"savings_line": true, "a": True}"#), None),
-        (Some(r#"{"savings_line": false, "x": -3}"#), None),
-        (Some(r#"{"savings_line": false, "x": 1.5}"#), None),
-        (Some(r#"{"savings_line": true, "x": 2e3}"#), None),
-        (Some(r#"{"savings_line": false, "x": 18446744073709551616}"#), None),
         (Some(r#"{"savings_line": false, "x": "\uD800"}"#), None),
     ];
     let failures: Vec<_> = rows
