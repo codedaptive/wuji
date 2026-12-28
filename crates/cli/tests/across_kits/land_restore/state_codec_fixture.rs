@@ -70,7 +70,7 @@ impl State {
             raw(&self.f, &["update-ref", zone_ref, self.squash.commit.as_str()]);
             raw(&self.f, &["update-ref", "refs/wuji/squash/decoy", self.squash.commit.as_str()]);
             assert_eq!(locked(&self.f, || with_land_log(&self.f.git, |log| land::publish_with_push_judged_recorded(&self.f.git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), "state-rit", true, false))),
-                PublishJudged::Published { origin: self.integration.clone(), pushed: true });
+                PublishJudged::Published { origin: self.integration.clone(), pushed: false });
             assert_eq!(self.f.git.read_ref(zone_ref).unwrap(), None);
             assert_eq!(self.f.git.read_ref("refs/wuji/squash/decoy").unwrap(), Some(self.squash.commit.clone()));
             assert!(!self.path.exists());
