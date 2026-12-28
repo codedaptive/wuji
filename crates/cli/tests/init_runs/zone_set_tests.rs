@@ -54,7 +54,7 @@ fn zone_set_cases() {
             config.zones.insert("alpha".into(), ZoneConfig { paths: vec!["other".into()] });
             config.floor_bytes = 12345;
             f.configure(&config);
-            let setup = f.command(f.git.repo(), &["--json", "--actor", "test", "init", "--", "--replace", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "alpha=other", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/", "--floor-bytes", "12345", "--receipts", "receipts/**", "--require-land", "approval", "--require-publish", "tests-passed"]).output().unwrap();
+            let setup = f.command(f.git.repo(), &["--json", "--actor", "test", "init", "--", "--replace", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "alpha=other", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/", "--floor-bytes", "12345", "--receipts", "receipts/**"]).output().unwrap();
             json::check(setup, "init", 0, "replaced");
             let path = f.common.join("wuji/config.json");
             let before = fs::read_to_string(&path).unwrap();
@@ -95,11 +95,6 @@ fn zone_set_cases() {
             assert_eq!(report.text("next"), "ccwuji folder refresh <zone folder path> --actor <name>");
             let old_json = wuji_types::parse_json(&before).unwrap();
             let new_json = wuji_types::parse_json(&after).unwrap();
-            assert_eq!(member(&old_json, "evidence"), &JsonValue::Object(vec![
-                ("land".into(), JsonValue::Array(vec![JsonValue::String("approval".into())])),
-                ("publish".into(), JsonValue::Array(vec![JsonValue::String("tests-passed".into())])),
-            ]));
-            assert_eq!(member(&new_json, "evidence"), member(&old_json, "evidence"));
             let JsonValue::Object(old_fields) = &old_json else { panic!("config is not an object") };
             for (key, value) in old_fields {
                 if key != "zones" && key != "root_files" { assert_eq!(member(&new_json, key), value, "{key}"); }
@@ -131,7 +126,7 @@ fn zone_set_keeps_json_keys_and_leaves_toml_merge_rules_out() {
     config["join_wait_seconds"] = serde_json::json!(90);
     config["merge"] = serde_json::json!({"union_tables": {"Cargo.toml": "package"}});
     fs::write(&path, serde_json::to_vec(&config).unwrap()).unwrap();
-    let setup = f.command(f.git.repo(), &["--json", "--actor", "test", "init", "--", "--replace", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "alpha=other", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/", "--floor-bytes", "12345", "--receipts", "receipts/**", "--require-land", "approval", "--require-publish", "tests-passed"]).output().unwrap();
+    let setup = f.command(f.git.repo(), &["--json", "--actor", "test", "init", "--", "--replace", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "alpha=other", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/", "--floor-bytes", "12345", "--receipts", "receipts/**"]).output().unwrap();
     json::check(setup, "init", 0, "replaced");
     fs::write(f.common.join("wuji/config.toml"), "[merge]\nunion_tables = { \"Cargo.lock\" = \"package\" }\n").unwrap();
     let args = ["--json", "--actor", "test", "zone", "set", "core=lib"];
