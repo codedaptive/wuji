@@ -1,4 +1,3 @@
-use crate::evidence::{evidence_for, missing_names};
 use crate::hotfix::{
     apply_hotfix_op, decide_hotfix, hotfix_change_id, hotfix_op, integration_follows, judged_remote_step, HotfixRun,
     HotfixStep,
@@ -6,10 +5,7 @@ use crate::hotfix::{
 use crate::landing::{read_landing_state, read_push_intent, PushIntentState, PushStepError};
 use crate::squash::read_tip;
 use wuji_api::{FileSystem, GitFolder, GitHistory, GitObjects, GitRefs, GitRemote, GitRepo, LogOps};
-use wuji_types::{
-    CheckedPublish, EvidenceRule, HotfixJudged, HotfixOutcome, HotfixRule, LandRefs, Oid, OpPhase, PublishError,
-    PublishRecordedError,
-};
+use wuji_types::{HotfixJudged, LandRefs, Oid, OpPhase, PublishError, PublishRecordedError};
 
 const KIND: &str = "publish-hotfix";
 
@@ -17,7 +13,7 @@ const KIND: &str = "publish-hotfix";
 pub fn publish_hotfix_recorded<
     G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitRemote + GitFolder,
     L: ?Sized + LogOps,
-    G2: ?Sized + GitRepo + GitRefs + GitObjects + GitFolder,
+    G2: ?Sized + GitRefs + GitFolder,
     L2: LogOps,
 >(
     git: &G,
@@ -28,19 +24,16 @@ pub fn publish_hotfix_recorded<
     actor: &str,
     push: bool,
     catch_up: bool,
-    rule: Option<&EvidenceRule>,
-    hotfix_rule: Option<&HotfixRule>,
     hotfix: &Oid,
 ) -> Result<HotfixJudged, PublishRecordedError> {
-    publish(git, log, origin, fs, refs, actor, push, catch_up, rule.zip(hotfix_rule), hotfix)
-        .map_err(PublishRecordedError::from)
+    publish(git, log, origin, fs, refs, actor, push, catch_up, hotfix).map_err(PublishRecordedError::from)
 }
 
 #[allow(clippy::too_many_arguments)]
 fn publish<
     G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory + GitRemote + GitFolder,
     L: ?Sized + LogOps,
-    G2: ?Sized + GitRepo + GitRefs + GitObjects + GitFolder,
+    G2: ?Sized + GitRefs + GitFolder,
     L2: LogOps,
 >(
     git: &G,
@@ -51,36 +44,23 @@ fn publish<
     actor: &str,
     push: bool,
     catch_up: bool,
-    rules: Option<(&EvidenceRule, &HotfixRule)>,
     hotfix: &Oid,
 ) -> Result<HotfixJudged, PushStepError> {
-    let Some((rule, hotfix_rule)) = rules else {
-        return Ok(HotfixJudged::Checked(CheckedPublish::NoRule));
-    };
     let common = git.common_dir().map_err(PublishError::Git)?;
     let origin_tip = read_tip(git, &format!("refs/heads/{}", refs.origin_branch)).map_err(PublishError::Squash)?;
     let info = git.commit_info(hotfix).map_err(PublishError::Git)?;
     let integration = read_tip(git, &format!("refs/heads/{}", refs.integration_branch)).map_err(PublishError::Squash)?;
     let landing = read_landing_state(fs, &common).map_err(PublishError::State)?.is_some();
-    let hotfix_names = hotfix_rule.names.as_slice();
-    let lacked = |names: &[String]| {
-        evidence_for(git, hotfix).map(|entries| missing_names(names, &entries)).map_err(PublishError::Git)
-    };
-    let checked = HotfixJudged::Checked;
-    let repeat = match decide_hotfix(&origin_tip, hotfix, &info.parents, hotfix_names, lacked)? {
+    let repeat = match decide_hotfix(&origin_tip, hotfix, &info.parents) {
         HotfixStep::Publish => false,
         HotfixStep::Repeat => true,
         HotfixStep::NotOnOrigin => {
-            let outcome = HotfixOutcome::NotOnOrigin { parents: info.parents, origin: origin_tip };
-            return Ok(checked(CheckedPublish::Done(outcome)));
-        }
-        HotfixStep::EvidenceMissing { names } => {
-            return Ok(checked(CheckedPublish::EvidenceMissing { commit: hotfix.clone(), names }))
+            return Ok(HotfixJudged::NotOnOrigin { parents: info.parents, origin: origin_tip });
         }
     };
     crate::checkout::refuse_checked_out(git, &refs.origin_branch)?;
     if repeat {
-        return Ok(checked(repeated(log, refs, hotfix, &info.parents, &integration)?));
+        return repeated(log, refs, hotfix, &info.parents, &integration).map_err(PushStepError::from);
     }
     let change_id = hotfix_change_id(git, log, &info.message)?;
     let follows = integration_follows(landing, &integration, &origin_tip);
@@ -88,7 +68,6 @@ fn publish<
         git,
         log,
         origin,
-        fs,
         refs,
         actor,
         origin_tip: &origin_tip,
@@ -97,7 +76,7 @@ fn publish<
         change_id: &change_id,
     };
     if push {
-        if let Some(answer) = judged_remote_step(&run, rule, hotfix_names, catch_up)? {
+        if let Some(answer) = judged_remote_step(&run, catch_up)? {
             return Ok(answer);
         }
     } else if let PushIntentState::Open { op_id } = read_push_intent(log, refs, hotfix)? {
@@ -106,8 +85,7 @@ fn publish<
     let op = hotfix_op(KIND, refs, &origin_tip, hotfix, follows, &change_id, log.new_op_id(), actor, log.unix_now());
     apply_hotfix_op(&run, &op)?;
     let pushed = read_push_intent(log, refs, hotfix)? == PushIntentState::Done;
-    let published = HotfixOutcome::Published { origin: hotfix.clone(), integration_followed: follows, pushed };
-    Ok(HotfixJudged::Checked(CheckedPublish::Done(published)))
+    Ok(HotfixJudged::Published { origin: hotfix.clone(), integration_followed: follows, pushed })
 }
 
 fn repeated<L: ?Sized + LogOps>(
@@ -116,11 +94,11 @@ fn repeated<L: ?Sized + LogOps>(
     hotfix: &Oid,
     parents: &[Oid],
     integration: &Oid,
-) -> Result<CheckedPublish<HotfixOutcome>, PublishError> {
+) -> Result<HotfixJudged, PublishError> {
     let pushed = match parents {
         [_] => read_push_intent(log, refs, hotfix)? == PushIntentState::Done,
         _ => false,
     };
     let integration_followed = integration == hotfix;
-    Ok(CheckedPublish::Done(HotfixOutcome::Published { origin: hotfix.clone(), integration_followed, pushed }))
+    Ok(HotfixJudged::Published { origin: hotfix.clone(), integration_followed, pushed })
 }
