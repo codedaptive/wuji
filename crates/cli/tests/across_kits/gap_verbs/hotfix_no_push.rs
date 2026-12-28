@@ -1,21 +1,14 @@
 // codechi:test rit
-//! SPEC-land 11 push-off RIT: CLI publish-hotfix --no-push -> Land open-intent refusal -> real Oplog/Gitio state.
-//! Public Oplog opens the durable remote intent; no fabricated result and no kill/sleep/platform restriction.
 use wuji_api::LogOps;
-use crate::{evidence::Guarded, support::{with_op_log, with_store, write_fixture_rule}};
+use crate::{guarded::Guarded, support::{with_op_log, with_store}};
 use gitio::Git;
-use wuji_api::{GitRefs, GitRepo};
+use wuji_api::GitRefs;
 use wuji_types::{Op, RefMove, RemoteIntentOutcome};
 
 #[test]
 fn hotfix_no_push_refuses_an_open_hotfix_intent_without_changing_state_then_push_on_can_finish() {
     let g = Guarded::new();
-    write_fixture_rule(g.h.f.git.repo(), &g.h.f.init_args,
-        &["--require-land", "approval", "--require-publish", "ccjin-proven", "--require-hotfix", "hotfix-reviewed"]).unwrap();
     let fix = g.candidate();
-    let evidence_ref = g.record("hotfix-reviewed", &fix);
-    let evidence = g.h.f.git.read_ref(&evidence_ref).unwrap().unwrap();
-    // publish_push_op's durable key: the same builder is used for a batch publish and a hotfix push.
     let op = Op {
         op_id: "rit-hotfix-open-push".into(),
         key: format!("publish-push:origin:refs/heads/main:{}:{fix}", g.h.f.base),
@@ -23,7 +16,6 @@ fn hotfix_no_push_refuses_an_open_hotfix_intent_without_changing_state_then_push
         reason: "hotfix push interrupted before reaching the remote".into(), at: 1_700_000_000,
         moves: vec![
             RefMove { refname: "refs/heads/main".into(), old: Some(g.h.f.base.clone()), new: fix.clone() },
-            RefMove { refname: evidence_ref.clone(), old: None, new: evidence.clone() },
         ],
     };
     g.h.locked(|| {
@@ -47,7 +39,6 @@ fn hotfix_no_push_refuses_an_open_hotfix_intent_without_changing_state_then_push
     let done = g.app(&["publish-hotfix", fix.as_str()], 0, "published");
     assert!(done.flag("pushed"));
     assert_eq!(remote.read_ref("refs/heads/main").unwrap(), Some(fix.clone()));
-    assert_eq!(remote.read_ref(&evidence_ref).unwrap(), Some(evidence));
     assert_eq!(g.h.f.git.read_ref("refs/heads/main").unwrap(), Some(fix.clone()));
     assert_eq!(g.h.f.git.read_ref("refs/heads/integration").unwrap(), Some(fix));
     let records = with_store(&g.h.f.common, oplog::read_op_log_in).unwrap().records;

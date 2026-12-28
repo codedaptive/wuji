@@ -50,8 +50,6 @@ pub fn case_push(state: &mut State<'_>) -> Result<String, String> {
     let reply = state.command(&work, &["push", "main", "--remote", "pub"], &[])?;
     if !reply.is(3, "remote-diverged") { return Err(reply.saw); }
     remote_holds(state.world, &work, &diverged)?;
-    let evidence = state.world.git_ok(&work, &["ls-remote", "pub", "refs/wuji/evidence/*"])?;
-    if !evidence.trim().is_empty() { return Err(format!("remote evidence refs: {evidence}")); }
     let mut after = ref_snapshot(state.world, &work)?;
     before.remove(TRACKING);
     after.remove(TRACKING);

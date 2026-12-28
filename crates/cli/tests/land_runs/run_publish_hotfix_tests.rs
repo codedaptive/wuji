@@ -1,7 +1,7 @@
 // codechi:test rit
 use std::{fs, path::Path};
 
-use crate::{json, require_none_rule::require_none_rule, support::{raw, with_land_log, Fixture, ZONE}};
+use crate::{json, support::{raw, with_land_log, Fixture, ZONE}};
 use gitio::Git;
 use wuji_api::{GitRefs, GitRepo, LogOps};
 use wuji_system::System;
@@ -19,19 +19,6 @@ fn setup() -> Fixture {
     raw(&f.git, &["remote", "add", "origin", bare.to_str().unwrap()]);
     raw(&f.git, &["push", "-q", "origin", "refs/heads/main:refs/heads/main"]);
     f
-}
-
-fn hotfix_rule(f: &Fixture, names: &str) {
-    evidence_rule(f, "", names);
-}
-
-fn evidence_rule(f: &Fixture, publish: &str, hotfix: &str) {
-    let path = f.common.join("wuji/config.json");
-    let mut config = fs::read_to_string(&path).unwrap();
-    let start = config.find("\"evidence\":{").unwrap();
-    let end = start + config[start..].find('}').unwrap() + 1;
-    config.replace_range(start..end, &format!("\"evidence\":{{\"land\":[],\"publish\":[{publish}],\"hotfix\":[{hotfix}]}}"));
-    fs::write(path, config).unwrap();
 }
 
 fn commit(f: &Fixture, parent: &Oid, file: &str) -> Oid {
@@ -53,7 +40,6 @@ fn published(no_push: bool) {
     let folder = f.root.join("integration-folder");
     raw(&f.git, &["worktree", "add", "-q", folder.to_str().unwrap(), "integration"]);
     let tip = commit(&f, &f.base, "src/hotfix");
-    hotfix_rule(&f, "");
     let report = publish(&f, &tip, no_push, 0);
     assert_eq!(report.flag("pushed"), !no_push);
     assert!(report.flag("integration_followed"));
@@ -82,14 +68,13 @@ fn hotfix_landing_in_flight_stays() {
         with_land_log(&f.git, |log| {
             let join = join::Join::new(&f.git, log, &System);
             let SquashAnswer::Made(squash) = land::squash_with_commit_hooks_settling(&f.git, log, &join, &refs, "core", "setup", None, none).unwrap().answer else { panic!("no squash") };
-            land::land_batch_checked_settling(&f.git, log, &join, &System, &refs, &squash, "setup", Some(&require_none_rule()), none).unwrap();
+            land::land_batch_checked_settling(&f.git, log, &join, &System, &refs, &squash, "setup", none).unwrap();
         });
         Ok::<_, std::io::Error>(())
     })).unwrap();
     let integration = f.git.read_ref(INTEGRATION).unwrap();
     let state = fs::read(f.common.join("wuji/landing.json")).unwrap();
     let tip = commit(&f, &f.base, "src/hotfix");
-    hotfix_rule(&f, "");
     let report = publish(&f, &tip, false, 0);
     assert!(report.flag("pushed"));
     assert!(!report.flag("integration_followed"));
@@ -105,39 +90,9 @@ fn hotfix_not_on_origin_moves_nothing() {
     let f = setup();
     let parent = commit(&f, &f.base, "src/parent");
     let tip = commit(&f, &parent, "src/hotfix");
-    hotfix_rule(&f, "");
     let report = publish(&f, &tip, false, 3);
     assert!(report.lines().contains(parent.as_str()));
     assert!(report.lines().contains(f.base.as_str()));
-    assert_eq!(f.git.read_ref(MAIN).unwrap(), Some(f.base.clone()));
-    assert_eq!(f.git.read_ref(INTEGRATION).unwrap(), Some(f.base.clone()));
-    assert_eq!(remote(&f), f.base);
-}
-
-#[test]
-fn hotfix_no_rule_moves_nothing() {
-    let f = setup();
-    let tip = commit(&f, &f.base, "src/hotfix");
-    let path = f.common.join("wuji/config.json");
-    let mut config = fs::read_to_string(&path).unwrap();
-    let start = config.find("\"evidence\":{").unwrap();
-    let end = start + config[start..].find('}').unwrap() + 1;
-    config.replace_range(start..end, "\"evidence\":{\"land\":[],\"publish\":[]}");
-    fs::write(path, config).unwrap();
-    let report = publish(&f, &tip, false, 3);
-    assert!(report.text("next").contains("--require-hotfix"));
-    assert_eq!(f.git.read_ref(MAIN).unwrap(), Some(f.base.clone()));
-    assert_eq!(f.git.read_ref(INTEGRATION).unwrap(), Some(f.base.clone()));
-    assert_eq!(remote(&f), f.base);
-}
-
-#[test]
-fn hotfix_missing_evidence_moves_nothing() {
-    let f = setup();
-    let tip = commit(&f, &f.base, "src/hotfix");
-    hotfix_rule(&f, "\"security\"");
-    let report = publish(&f, &tip, false, 3);
-    assert!(report.lines().contains("security"));
     assert_eq!(f.git.read_ref(MAIN).unwrap(), Some(f.base.clone()));
     assert_eq!(f.git.read_ref(INTEGRATION).unwrap(), Some(f.base.clone()));
     assert_eq!(remote(&f), f.base);
@@ -149,28 +104,9 @@ fn hotfix_remote_moved_catches_up_without_backing_out() {
     let tip = commit(&f, &f.base, "src/hotfix");
     let found = commit(&f, &f.base, "src/other");
     raw(&f.git, &["push", "-q", "origin", &format!("{found}:refs/heads/main")]);
-    hotfix_rule(&f, "");
     let report = publish(&f, &tip, false, 3);
     assert!(report.lines().contains(found.as_str()));
     assert!(report.text("next").contains(found.as_str()));
     assert_eq!(f.git.read_ref(MAIN).unwrap(), Some(found.clone()));
-    assert_eq!(remote(&f), found);
-}
-
-#[test]
-fn hotfix_remote_moved_without_evidence_moves_nothing() {
-    let f = setup();
-    let tip = commit(&f, &f.base, "src/hotfix");
-    let found = commit(&f, &f.base, "src/other");
-    raw(&f.git, &["push", "-q", "origin", &format!("{found}:refs/heads/main")]);
-    evidence_rule(&f, "\"proof\"", "\"security\"");
-    let args = ["--json", "--actor", "test", "evidence", "add", "security", tip.as_str()];
-    json::read(f.command(f.git.repo(), &args).output().unwrap(), "evidence", 0);
-    let report = publish(&f, &tip, false, 3);
-    assert_eq!(report.text("outcome"), "origin-unevidenced");
-    assert_eq!(report.strings("missing"), ["proof".to_string()]);
-    assert!(report.lines().contains(found.as_str()));
-    assert_eq!(f.git.read_ref(MAIN).unwrap(), Some(f.base.clone()));
-    assert_eq!(f.git.read_ref(INTEGRATION).unwrap(), Some(f.base.clone()));
     assert_eq!(remote(&f), found);
 }

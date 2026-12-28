@@ -1,13 +1,10 @@
 //! Real-object setup shared by the land_flow tests; never used against an existing repository.
-use crate::{json::{check, Report}, require_none_rule::require_none_rule, support::{raw, with_land_log, write, write_fixture_rule, Fixture, ZONE}};
+use crate::{json::{check, Report}, support::{raw, with_land_log, write, Fixture, ZONE}};
 use gitio::Git;
 use std::{fs, path::{Path, PathBuf}, process::{Command, Output}};
 use wuji_api::{GitFolder, GitObjects, GitRefs, GitRepo, LogOps};
 use wuji_system::System;
-use wuji_types::{BatchLandAnswer, EvidenceChecked, LandRefs, LockName, Oid, Squash, SquashAnswer};
-
-/// The last line of every land and publish answer under the fixtures' rule with both lists empty (SPEC-land 10).
-pub const NO_EVIDENCE: &str = "no evidence required by this repository's rule";
+use wuji_types::{BatchLandAnswer, LandRefs, LockName, Oid, Squash, SquashAnswer};
 
 pub struct Landing {
     pub f: Fixture,
@@ -51,12 +48,6 @@ impl Landing {
         check(self.output(verb, word), verb, exit, outcome)
     }
     pub fn land(&self) -> Report { self.run("land", Some(self.squash.commit.as_str()), 0, "landed") }
-    /// `ccwuji evidence <words>` as `run` runs a verb.
-    pub fn evidence(&self, words: &[&str], exit: i32, outcome: &str) -> Report {
-        check(self.command("evidence", None).args(words).output().unwrap(), "evidence", exit, outcome)
-    }
-    /// The fixture's config written again with `rule`, init's evidence rule flags; none at all leaves no rule.
-    pub fn rule(&self, rule: &[&str]) { write_fixture_rule(self.f.git.repo(), &self.f.init_args, rule).unwrap(); }
     pub fn tip(&self) -> Oid { self.f.git.read_ref("refs/heads/integration").unwrap().unwrap() }
     pub fn folder_git(&self) -> Git { Git::new(self.folder.clone()) }
     pub fn index(&self) -> Vec<u8> { raw(&self.folder_git(), &["ls-files", "--stage", "-z"]) }
@@ -66,12 +57,12 @@ impl Landing {
     }
     pub fn locked<T>(&self, act: impl FnOnce() -> T) -> T { locked(&self.f, act) }
     pub fn kit_land(&self) {
-        assert_eq!(self.locked(|| with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs, &self.squash, "land-flow-setup", Some(&require_none_rule()), &wuji_types::Receipts(&none))).unwrap().answer),
-            EvidenceChecked::Done(BatchLandAnswer::Landed { integration: self.squash.commit.clone() }));
+        assert_eq!(self.locked(|| with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs, &self.squash, "land-flow-setup", &wuji_types::Receipts(&none))).unwrap().answer),
+            BatchLandAnswer::Landed { integration: self.squash.commit.clone() });
     }
     pub fn kit_append(&self, squash: &Squash) {
-        assert!(matches!(self.locked(|| with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs, squash, "land-flow-setup", Some(&require_none_rule()), &wuji_types::Receipts(&none))).unwrap().answer),
-            EvidenceChecked::Done(BatchLandAnswer::Landed { .. })));
+        assert!(matches!(self.locked(|| with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs, squash, "land-flow-setup", &wuji_types::Receipts(&none))).unwrap().answer),
+            BatchLandAnswer::Landed { .. }));
     }
     pub fn kit_back_out(&self) {
         assert!(matches!(self.locked(|| with_land_log(&self.f.git, |log| land::back_out(&self.f.git, log, &System, &self.refs, "land-flow-setup")).unwrap()), land::BackOutAnswer::BackedOut { .. }));
@@ -113,8 +104,8 @@ impl Landing {
         (origin, resolution)
     }
     pub fn kit_land_resolution(&self, resolution: &Oid) {
-        assert!(matches!(self.locked(|| with_land_log(&self.f.git, |log| land::land_batch_checked_with_resolution(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs, &self.squash, resolution, "land-flow-setup", Some(&require_none_rule()), &wuji_types::Receipts(&none))).unwrap().answer),
-            EvidenceChecked::Done(wuji_types::ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { .. }))));
+        assert!(matches!(self.locked(|| with_land_log(&self.f.git, |log| land::land_batch_checked_with_resolution(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs, &self.squash, resolution, "land-flow-setup", &wuji_types::Receipts(&none))).unwrap().answer),
+            wuji_types::ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { .. })));
     }
     pub fn peer_squash(&self) -> Squash {
         let commit = self.f.commit(&self.f.base, &[("src/peer", b"peer work\n")], "peer work\n");

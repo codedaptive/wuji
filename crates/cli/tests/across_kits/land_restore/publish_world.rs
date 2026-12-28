@@ -1,13 +1,13 @@
-use super::support::{git_oid, require_evidence_done, REQUIRE_NONE};
+use super::support::git_oid;
 use crate::support::{oid, raw, with_land_log};
 use gitio::Git;
 use std::{fs, path::PathBuf};
 use testkit::{raw_git, RawGitOpts, TestRepo};
-use wuji_api::{GitRefs, GitRepo};
+use wuji_api::GitRepo;
 use wuji_system::System;
 use wuji_types::{
-    BatchLandAnswer, ChangeId, EvidenceRule, LandRefs, MarkedRecord, Oid, PublishJudged, PublishRecordedError,
-    Receipts, RecordEvidenceAnswer, Squash,
+    BatchLandAnswer, ChangeId, LandRefs, MarkedRecord, Oid, PublishJudged, PublishRecordedError,
+    Receipts, Squash,
 };
 
 pub const ACTOR: &str = "zit@host";
@@ -42,19 +42,11 @@ pub fn dated_commit(git: &Git, tree: &Oid, parent: Option<&Oid>, message: &str, 
     oid(&raw_git(git.repo(),&args, &opts).stdout)
 }
 
-pub fn record(git: &Git, name: &str, commit: &Oid) -> (String, Oid) {
-    let answer = with_land_log(git, |log| land::record_evidence(git, log, name, commit, ACTOR, "", None)).unwrap();
-    let path = format!("refs/wuji/evidence/{commit}/{name}");
-    assert_eq!(answer, RecordEvidenceAnswer::Recorded { refname: path.clone() });
-    let evidence = git.read_ref(&path).unwrap().unwrap();
-    (path, evidence)
-}
-
 pub fn publish(
-    git: &Git, origin: Option<(&Git, &oplog::Log<'_, Git>)>, catch_up: bool, rule: &EvidenceRule,
+    git: &Git, origin: Option<(&Git, &oplog::Log<'_, Git>)>, catch_up: bool,
 ) -> Result<PublishJudged, PublishRecordedError> {
     with_land_log(git, |log| {
-        land::publish_with_push_judged_recorded(git, log, origin, &System, &refs(), ACTOR, true, catch_up, Some(rule))
+        land::publish_with_push_judged_recorded(git, log, origin, &System, &refs(), ACTOR, true, catch_up)
     })
 }
 
@@ -93,10 +85,10 @@ impl World {
         let answer = with_land_log(git, |log| {
             land::land_batch_checked_settling(
                 git, log, &join::Join::new(git, log, &System), &System, &refs(), &squash, ACTOR,
-                Some(&REQUIRE_NONE), &Receipts(&|_| false),
+                &Receipts(&|_| false),
             )
         }).unwrap();
-        assert_eq!(require_evidence_done(answer), BatchLandAnswer::Landed { integration: squash.commit.clone() });
+        assert_eq!(answer.answer, BatchLandAnswer::Landed { integration: squash.commit.clone() });
         squash.commit
     }
 
@@ -122,10 +114,10 @@ impl World {
     }
 
     #[cfg(unix)]
-    pub fn guard(&self, evidence: &str) {
-        let config = format!(r#"{{"origin_branch":"main","integration_branch":"integration","remote":"origin",
-            "zones":{{}},"root_files":[],"build_dirs":[],"cap_bytes":1000000,"floor_bytes":0,
-            "formatter":null,"evidence":{evidence}}}"#);
+    pub fn guard(&self) {
+        let config = r#"{"origin_branch":"main","integration_branch":"integration","remote":"origin",
+            "zones":{},"root_files":[],"build_dirs":[],"cap_bytes":1000000,"floor_bytes":0,
+            "formatter":null}"#;
         crate::support::write(self.remote.repo(),"wuji/config.json", config.as_bytes());
         land::guard_install_chained(&self.remote, &System, &refs(), None, &[]).unwrap();
         super::guard_install_fixture::put_ccwuji_on_path(&self.remote.repo().join("hooks/reference-transaction"));

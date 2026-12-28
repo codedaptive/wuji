@@ -19,11 +19,10 @@ use std::process::{Command, Output, Stdio};
 use crate::json::{check, Report};
 use crate::support::{raw, with_land_log, Fixture, ZONE, ChildEnv};
 use gitio::Git;
-use crate::require_none_rule::require_none_rule;
 use wuji_api::{GitRefs, GitRepo, LogOps};
 use wuji_system::System;
 use wuji_types::{
-    BatchLandAnswer, EvidenceChecked, IntentClose, LandRefs, LockName, Oid, Op, RefMove, RemoteIntentOutcome, Squash,
+    BatchLandAnswer, IntentClose, LandRefs, LockName, Oid, Op, RefMove, RemoteIntentOutcome, Squash,
     SquashAnswer,
 };
 
@@ -76,9 +75,9 @@ fn squashed() -> (Fixture, Squash) {
 fn landed() -> (Fixture, Squash) {
     let (f, squash) = squashed();
     let answer = locked(&f, || with_land_log(&f.git, |log| {
-        land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &System, &refs(), &squash, SETUP_ACTOR, Some(&require_none_rule()), &wuji_types::Receipts(&none))
+        land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &System, &refs(), &squash, SETUP_ACTOR, &wuji_types::Receipts(&none))
     }).unwrap().answer);
-    assert_eq!(answer, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
+    assert_eq!(answer, BatchLandAnswer::Landed { integration: squash.commit.clone() });
     (f, squash)
 }
 

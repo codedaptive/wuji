@@ -1,7 +1,7 @@
 // codechi:test rit
-use crate::land_restore::{batch_fixture::IDS, push_fixture::{done, Prepared, ACTOR, MAIN}, push_kill::{interrupt, recover_leaves_open}};
+use crate::land_restore::{batch_fixture::IDS, push_fixture::{Prepared, ACTOR, MAIN}, push_kill::{interrupt, recover_leaves_open}};
 use wuji_api::GitRefs;
-use wuji_types::{MarkedRecord, OpPhase, OpRecord, OpResult, PublishAnswer, RefMove};
+use wuji_types::{MarkedRecord, OpPhase, OpRecord, OpResult, PublishJudged, RefMove};
 use std::time::{SystemTime, UNIX_EPOCH};
 use testkit::KillPoint;
 
@@ -13,7 +13,7 @@ fn rit_batch_push_intent_spans_origin_to_newest_integration_across_actual_kills(
         assert_eq!(p.remote_tip(), Some(if mode == KillPoint::Before { p.base.clone() } else { p.new.clone() }));
         assert_eq!(p.f.git.read_ref(MAIN).unwrap(), Some(p.base.clone())); assert!(p.state().is_file());
         recover_leaves_open(&p); assert_eq!(p.pushes(), open);
-        p.publish_in_child(done(PublishAnswer::Published { origin: p.new.clone() }, true));
+        p.publish_in_child(Ok(PublishJudged::Published { origin: p.new.clone(), pushed: true }));
         let records = p.pushes();
         let phases = if mode == KillPoint::Before {
             vec![(OpPhase::Intent, None), (OpPhase::Failed, Some(OpResult::NotMoved { refs: vec![(MAIN.into(), Some(p.base.clone()))] })),

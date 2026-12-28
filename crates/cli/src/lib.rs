@@ -13,7 +13,6 @@ mod commit_files;
 mod config_toml;
 mod disk;
 mod entry;
-mod evidence;
 mod folder;
 mod folder_context_at;
 mod guard;

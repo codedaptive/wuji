@@ -1,6 +1,6 @@
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, time::Duration};
 use wuji_system::System;
-use crate::{set_aside_shape::SetAsideShape, support::{fixture_template, Config, OwnDir, RepoDir, ZoneConfig, with_op_log, write_fixture_rule, ChildEnv}};
+use crate::{set_aside_shape::SetAsideShape, support::{fixture_template, Config, OwnDir, RepoDir, ZoneConfig, with_op_log, write_fixture_flags, ChildEnv}};
 use folders::FolderSetup;
 use gitio::Git;
 use testkit::{raw_git, RawGitOpts};
@@ -39,8 +39,8 @@ impl Fixture {
             root_files: vec!["check.receipt".into()], build_dirs: vec!["build".into()],
             cap_bytes, floor_bytes: 0, formatter: None,
         };
-        let rule: &[&str] = if receipts { &["--require-none", "--receipts", "check.receipt"] } else { &["--require-none"] };
-        write_fixture_rule(&repo.path, &config, rule).unwrap();
+        let rule: &[&str] = if receipts { &["--receipts", "check.receipt"] } else { &[] };
+        write_fixture_flags(&repo.path, &config, rule).unwrap();
         let request = repo.path.join("request-folder");
         let tries = repo.path.join("tries");
         let setup = FolderSetup { git: &git, path: request.clone(), floor_bytes: 0,

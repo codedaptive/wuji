@@ -35,7 +35,6 @@ pub(super) fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
         floor_bytes: 0,
         formatter: None,
         evidence: None,
-        hotfix: None,
         save_refuse: None,
         receipts: None,
         moot: None,

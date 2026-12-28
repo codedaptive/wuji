@@ -1,9 +1,8 @@
 // codechi:test rit
 use super::publish_world::{dated_commit, publish, World, INTEGRATION, MAIN, SQUASH_REF};
-use super::support::{require_publish_done, REQUIRE_NONE};
 use crate::support::raw;
 use wuji_api::{GitObjects, GitRefs};
-use wuji_types::{OpPhase, PublishAnswer, PublishJudged, PublishOutcome, RefMove};
+use wuji_types::{OpPhase, PublishJudged, RefMove};
 
 fn catch_up(count: usize, absent: bool) {
     let fx = World::new();
@@ -22,7 +21,7 @@ fn catch_up(count: usize, absent: bool) {
     } else {
         (Some(fx.base.clone()), fx.base.as_str())
     };
-    assert_eq!(publish(&fx.git, None, false, &REQUIRE_NONE).unwrap(),
+    assert_eq!(publish(&fx.git, None, false).unwrap(),
         PublishJudged::RemoteBehind { found: found.clone(), expected: expected.clone() });
     assert_eq!(fx.remote.read_ref(MAIN).unwrap(), found);
     assert_eq!(&fx.git.read_ref(MAIN).unwrap().unwrap(), expected);
@@ -31,8 +30,8 @@ fn catch_up(count: usize, absent: bool) {
     assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap().unwrap(), squash);
     assert!(fx.pushes().is_empty());
 
-    let outcome = require_publish_done(publish(&fx.git, None, true, &REQUIRE_NONE).unwrap());
-    assert_eq!(outcome, PublishOutcome { answer: PublishAnswer::Published { origin: squash.clone() }, pushed: true });
+    let outcome = publish(&fx.git, None, true).unwrap();
+    assert_eq!(outcome, PublishJudged::Published { origin: squash.clone(), pushed: true });
     assert_eq!(fx.remote.read_ref(MAIN).unwrap().unwrap(), squash);
     assert_eq!(fx.git.read_ref(MAIN).unwrap().unwrap(), squash);
     assert!(!fx.common.join("wuji/landing.json").try_exists().unwrap());

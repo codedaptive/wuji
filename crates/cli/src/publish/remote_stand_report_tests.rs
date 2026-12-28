@@ -1,8 +1,6 @@
 // codechi:test rit
-//! remote_stand_report: a behind and a diverged remote, each refused as publish with publish's own second line and
-//! next (remote_stand_refusal_tests pins the rest of the report); a Checked answer handed back as it is.
 
-use wuji_types::{CheckedPublish, LandRefs, Oid, PublishJudged};
+use wuji_types::{LandRefs, Oid, PublishAnswer, PublishJudged};
 
 use super::remote_stand_report;
 
@@ -39,6 +37,20 @@ fn remote_stand_report_refuses_a_behind_or_diverged_remote() {
         assert_eq!(report.lines[1], "nothing was pushed or moved; the landing is still in flight", "{name}");
         assert_eq!(report.next, next, "{name}");
     }
-    let checked = remote_stand_report(PublishJudged::Checked(CheckedPublish::NoRule), &refs);
-    assert_eq!(checked, Ok(CheckedPublish::NoRule), "checked");
+    for (judged, answer, pushed) in [
+        (
+            PublishJudged::Published { origin: oid(EXPECTED), pushed: true },
+            PublishAnswer::Published { origin: oid(EXPECTED) },
+            true,
+        ),
+        (
+            PublishJudged::Published { origin: oid(EXPECTED), pushed: false },
+            PublishAnswer::Published { origin: oid(EXPECTED) },
+            false,
+        ),
+        (PublishJudged::OriginMoved { found: oid(FOUND) }, PublishAnswer::OriginMoved { found: oid(FOUND) }, false),
+        (PublishJudged::NothingToPublish, PublishAnswer::NothingToPublish, false),
+    ] {
+        assert_eq!(remote_stand_report(judged, &refs), Ok((answer, pushed)));
+    }
 }

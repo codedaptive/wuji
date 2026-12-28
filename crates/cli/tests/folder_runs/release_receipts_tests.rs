@@ -1,5 +1,5 @@
 // codechi:test rit
-use crate::{json, support::{fixture_partners::Partners, raw, write, write_fixture_rule, Config, ZoneConfig, REQUEST}};
+use crate::{json, support::{fixture_partners::Partners, raw, write, write_fixture_flags, Config, ZoneConfig, REQUEST}};
 use std::collections::BTreeMap;
 use wuji_api::GitRepo;
 
@@ -14,7 +14,7 @@ fn release_receipt_case(json_output: bool) {
         root_files: vec!["Cargo.toml".into(), "check.receipt".into()], build_dirs: vec![],
         cap_bytes: wuji_types::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None,
     };
-    write_fixture_rule(f.git.repo(), &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
+    write_fixture_flags(f.git.repo(), &config, &["--receipts", "check.receipt"]).unwrap();
     let base = f.advance("refs/heads/zone/core", &[("check.receipt", b"zone\n")]);
     raw(&f.git, &["update-ref", "refs/heads/zone/web", base.as_str()]);
     f.advance("refs/heads/zone/web", &[("web/w.txt", b"partner work\n"), ("check.receipt", b"partner\n")]);

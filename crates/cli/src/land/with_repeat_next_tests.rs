@@ -1,6 +1,4 @@
 // codechi:test zit
-//! with_repeat_next: a next ending with the plain repeat ends with the resolution's repeat instead; any other next,
-//! the plain repeat mid-string included, stays as it was.
 
 use super::with_repeat_next;
 use verbs::report::{ExitCode, Report};
@@ -30,10 +28,6 @@ fn with_repeat_next_replaces_only_a_trailing_plain_repeat() {
         (
             "fix the conflict in the change's zone through a request",
             "fix the conflict in the change's zone through a request",
-        ),
-        (
-            "set one with ccwuji init --require-land <name> --require-publish <name> --replace, or --require-none",
-            "set one with ccwuji init --require-land <name> --require-publish <name> --replace, or --require-none",
         ),
         (
             "ccwuji land abc --actor <name> once the batch is kept",

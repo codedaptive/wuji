@@ -1,4 +1,4 @@
-use wuji_types::{write_json_string, write_json_strings};
+use wuji_types::{write_json_string, write_json_strings, write_json_value};
 
 use super::Config;
 
@@ -39,15 +39,8 @@ pub fn encode_config(config: &Config) -> String {
         None => out.push_str("null"),
     }
     if let Some(evidence) = &config.evidence {
-        out.push_str(",\"evidence\":{\"land\":");
-        write_json_strings(&mut out, &evidence.land);
-        out.push_str(",\"publish\":");
-        write_json_strings(&mut out, &evidence.publish);
-        if let Some(hotfix) = &config.hotfix {
-            out.push_str(",\"hotfix\":");
-            write_json_strings(&mut out, &hotfix.names);
-        }
-        out.push('}');
+        out.push_str(",\"evidence\":");
+        write_json_value(&mut out, evidence);
     }
     if let Some(patterns) = &config.save_refuse {
         out.push_str(",\"save_refuse\":");

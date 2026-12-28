@@ -1,12 +1,11 @@
 // codechi:test rit
 use super::publish_world::{publish, refs, World, ACTOR, INTEGRATION, MAIN};
-use super::support::{require_publish_done, REQUIRE_NONE};
 use crate::support::{raw, with_land_log, write, write_hook};
 use gitio::Git;
 use std::fs;
 use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_system::System;
-use wuji_types::{CommitFilesAnswer, HookedCommitFilesCommitError, Oid, OpPhase, PublishAnswer};
+use wuji_types::{CommitFilesAnswer, HookedCommitFilesCommitError, Oid, OpPhase, PublishJudged};
 
 const RECEIPT: &str = "validation/r.txt";
 
@@ -48,9 +47,8 @@ fn named_commit_is_published_without_the_unnamed_edit() {
     let phases: Vec<_> = after.iter().filter(|r| r.kind == "land-commit-files").map(|r| r.phase).collect();
     assert_eq!(phases, [OpPhase::Intent, OpPhase::Done]);
     fx.assert_state(&squash, &fx.base, &commit);
-    let outcome = require_publish_done(publish(&git, None, false, &REQUIRE_NONE).unwrap());
-    assert_eq!(outcome.answer, PublishAnswer::Published { origin: commit.clone() });
-    assert!(outcome.pushed);
+    let outcome = publish(&git, None, false).unwrap();
+    assert_eq!(outcome, PublishJudged::Published { origin: commit.clone(), pushed: true });
     assert_eq!(fx.git.read_ref(MAIN).unwrap().unwrap(), commit);
     assert_eq!(fx.remote.read_ref(MAIN).unwrap(), Some(commit));
 }

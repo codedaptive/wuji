@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use gitio::Git;
 use wuji_system::System;
-use wuji_types::{BatchLandAnswer, EvidenceChecked, LandRefs, ResolvedLandAnswer, Settled, Squash};
+use wuji_types::{BatchLandAnswer, LandRefs, ResolvedLandAnswer, Settled, Squash};
 
 use super::answered_report::answered_report;
 use super::run_land::VERB;
@@ -29,10 +29,9 @@ pub(crate) fn land_checked<L: wuji_api::LogOps>(
     let before = integration_tip(git, VERB, &refs.integration_branch, TipRead::BeforeWrite)?;
     let land_error = |error| land_error_report(VERB, &error, &refs.integration_branch);
     let join = ::join::Join::new(git, log, &System);
-    let rule = config.evidence.as_ref();
     let Some(resolution) = &words.resolution else {
         let Settled { answer, settled } = with_receipts(config, |receipts| {
-            ::land::land_batch_checked_settling(git, log, &join, &System, refs, &squash, actor, rule, receipts)
+            ::land::land_batch_checked_settling(git, log, &join, &System, refs, &squash, actor, receipts)
         })
         .map_err(land_error)?;
         let settle = |report| with_settled(report, &settled, "integration");
@@ -42,7 +41,7 @@ pub(crate) fn land_checked<L: wuji_api::LogOps>(
     };
     let Settled { answer, settled } = with_receipts(config, |receipts| {
         ::land::land_batch_checked_with_resolution(
-            git, log, &join, &System, refs, &squash, resolution, actor, rule, receipts,
+            git, log, &join, &System, refs, &squash, resolution, actor, receipts,
         )
     })
     .map_err(land_error)?;
@@ -51,7 +50,7 @@ pub(crate) fn land_checked<L: wuji_api::LogOps>(
         Ok(answer) => answer,
         Err(outside) => return Ok(settle(resolution_refusal_report(&squash, resolution, outside.as_deref()))),
     };
-    let landed = matches!(answer, EvidenceChecked::Done(BatchLandAnswer::Landed { .. }));
+    let landed = matches!(answer, BatchLandAnswer::Landed { .. });
     let plain = format!("ccwuji land {} --actor <name>", words.commit);
     let resolved = |report| settle(with_repeat_next(report, &plain, repeat));
     answered_report(git, log, config, common, refs, &squash, answer, before, actor, repeat, folders_wait)
@@ -60,18 +59,11 @@ pub(crate) fn land_checked<L: wuji_api::LogOps>(
         .map_err(resolved)
 }
 
-/// land's answer on a resolution as the plain landing's answer: Batch's answer as Done, NoRule and EvidenceMissing
-/// as they are. The Err is resolution_refusal_report's input: None for NotConflicted, the paths for
-/// OutsideConflicts.
-fn batch_answer(
-    answer: EvidenceChecked<ResolvedLandAnswer>,
-) -> Result<EvidenceChecked<BatchLandAnswer>, Option<Vec<PathBuf>>> {
+fn batch_answer(answer: ResolvedLandAnswer) -> Result<BatchLandAnswer, Option<Vec<PathBuf>>> {
     match answer {
-        EvidenceChecked::Done(ResolvedLandAnswer::Batch(answer)) => Ok(EvidenceChecked::Done(answer)),
-        EvidenceChecked::Done(ResolvedLandAnswer::NotConflicted) => Err(None),
-        EvidenceChecked::Done(ResolvedLandAnswer::OutsideConflicts { paths }) => Err(Some(paths)),
-        EvidenceChecked::NoRule => Ok(EvidenceChecked::NoRule),
-        EvidenceChecked::EvidenceMissing { commit, names } => Ok(EvidenceChecked::EvidenceMissing { commit, names }),
+        ResolvedLandAnswer::Batch(answer) => Ok(answer),
+        ResolvedLandAnswer::NotConflicted => Err(None),
+        ResolvedLandAnswer::OutsideConflicts { paths } => Err(Some(paths)),
     }
 }
 

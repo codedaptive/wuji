@@ -1,6 +1,3 @@
-//! The report of a `ccwuji land` that land's land_batch_checked_settling answered, or that
-//! land_batch_checked_with_resolution answered with a batch answer, with the landing batch read after it.
-
 use std::path::Path;
 
 use wuji_types::{BatchLandAnswer, BatchMember, Oid, Squash};
@@ -69,8 +66,6 @@ pub fn land_report(
     Report { verb: VERB.to_string(), exit, outcome: outcome.to_string(), lines, owner, next, fields }
 }
 
-/// The line naming this squash's 1-based place in the batch, only in a batch of more than one: a batch of one
-/// keeps the single-landing text.
 fn batch_place_line(id: &str, ids: &[String]) -> Option<String> {
     if ids.len() <= 1 {
         return None;
@@ -79,8 +74,6 @@ fn batch_place_line(id: &str, ids: &[String]) -> Option<String> {
     Some(format!("landed {place} of the batch, in landing order: {}", ids.join(", ")))
 }
 
-/// A conflict's lines and next: with no batch in flight, integration and the landing state untouched; with one,
-/// the batch named as unchanged and kept for another zone's squash.
 fn conflicted_lines(id: &str, commit: &Oid, files: &[String], ids: &[String]) -> (Vec<String>, String) {
     let mut lines = vec![format!("change {id} (commit {commit}) conflicts with integration in:")];
     lines.extend(files.iter().cloned());

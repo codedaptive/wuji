@@ -57,13 +57,13 @@ mod with_store;
 #[allow(unused_imports)]
 pub use with_store::with_store;
 mod write_fixture_config;
-mod write_fixture_rule;
+mod write_fixture_flags;
 pub use fixture_config::FixtureConfig as Config;
 pub use fixture_formatter::FixtureFormatter as FormatterConfig;
 pub use fixture_zone::FixtureZone as ZoneConfig;
 pub use write_fixture_config::write_fixture_config;
 #[allow(unused_imports)]
-pub use write_fixture_rule::write_fixture_rule;
+pub use write_fixture_flags::write_fixture_flags;
 mod fixture;
 #[allow(unused_imports)]
 pub use fixture::Fixture;

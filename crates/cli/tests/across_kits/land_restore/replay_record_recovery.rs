@@ -1,14 +1,14 @@
 // codechi:test rit
 use crate::support::with_land_log;
 use wuji_system::System;
-use crate::land_restore::{owed_ops::{locked, raw, refs}, support::{commit, git_oid, git_out, require_evidence_done, require_publish_done, Fixture, REQUIRE_NONE}};
+use crate::land_restore::{owed_ops::{locked, raw, refs}, support::{commit, git_oid, git_out, Fixture}};
 use gitio::Git;
 use std::path::Path;
 use wuji_types::OpCaller;
 use wuji_api::LogOps;
 use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_types::{
-    ApplyOutcome, BatchLandAnswer, Oid, OpPhase, OpRecord, PublishAnswer, Receipts, RefMove, Squash, SquashAnswer,
+    ApplyOutcome, BatchLandAnswer, Oid, OpPhase, OpRecord, PublishJudged, Receipts, RefMove, Squash, SquashAnswer,
     ZoneMove, ZoneRequests,
 };
 
@@ -33,9 +33,9 @@ fn made(f: &Fixture, zone: &str) -> Squash {
 }
 
 fn published(f: &Fixture, squash: &Squash) -> Oid {
-    let answer = locked(f, || with_land_log(&f.git, |log| land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &System, &refs(), squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done));
+    let answer = locked(f, || with_land_log(&f.git, |log| land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &System, &refs(), squash, ACTOR, &Receipts(&|_: &Path| false))).map(|settled| settled.answer));
     let BatchLandAnswer::Landed { integration } = answer else { panic!("fixture must land: {answer:?}") };
-    assert_eq!(locked(f, || with_land_log(&f.git, |log| land::publish_with_push_judged_recorded(&f.git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))).map(|judged| require_publish_done(judged).answer)), PublishAnswer::Published { origin: integration.clone() });
+    assert_eq!(locked(f, || with_land_log(&f.git, |log| land::publish_with_push_judged_recorded(&f.git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false))), PublishJudged::Published { origin: integration.clone(), pushed: true });
     integration
 }
 

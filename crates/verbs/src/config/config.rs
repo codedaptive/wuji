@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use wuji_types::{EvidenceRule, HotfixRule, MergeRules};
+use wuji_types::{JsonValue, MergeRules};
 
 use super::{FormatterConfig, ZoneConfig};
 
@@ -15,8 +15,7 @@ pub struct Config {
     pub cap_bytes: u64,
     pub floor_bytes: u64,
     pub formatter: Option<FormatterConfig>,
-    pub evidence: Option<EvidenceRule>,
-    pub hotfix: Option<HotfixRule>,
+    pub evidence: Option<JsonValue>,
     pub save_refuse: Option<Vec<String>>,
     pub receipts: Option<Vec<String>>,
     pub moot: Option<bool>,

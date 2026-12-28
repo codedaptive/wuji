@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 
 use super::{parse_init_args, InitOptions};
-use wuji_types::{EvidenceRule, HotfixRule};
 
 use verbs::config::{Config, FormatterConfig, ZoneConfig};
 
@@ -50,7 +49,6 @@ fn the_three_names_alone_take_every_default() {
                 floor_bytes: 10_000_000_000,
                 formatter: None,
                 evidence: None,
-                hotfix: None,
                 save_refuse: None,
                 receipts: None,
                 moot: None,
@@ -161,43 +159,6 @@ fn strings(items: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn the_evidence_rule_from_the_require_flags() {
-    let rule = |land: &[&str], publish: &[&str]| Some(EvidenceRule { land: strings(land), publish: strings(publish) });
-    let rows: [(&[&str], Option<EvidenceRule>); 6] = [
-        (&[], None),
-        (&["--require-none"], rule(&[], &[])),
-        (&["--require-land", "approval"], rule(&["approval"], &[])),
-        (&["--require-land", "a|b"], rule(&["a|b"], &[])),
-        (&["--require-publish", "ccjin-proven"], rule(&[], &["ccjin-proven"])),
-        (
-            &["--require-land", "b", "--require-publish", "ccjin-proven", "--require-land", "approval"],
-            rule(&["b", "approval"], &["ccjin-proven"]),
-        ),
-    ];
-    for (extra, expected) in rows {
-        assert_eq!(parse_init_args(&words(extra)).map(|options| options.config.evidence), Ok(expected), "{extra:?}");
-    }
-}
-
-#[test]
-fn the_hotfix_list_from_the_require_flags() {
-    let hotfix = |names: &[&str]| Some(HotfixRule { names: strings(names) });
-    let rows: [(&[&str], Option<HotfixRule>); 5] = [
-        (&[], None),
-        (&["--require-land", "approval"], None),
-        (&["--require-none"], hotfix(&[])),
-        (&["--require-land", "approval", "--require-hotfix", "review"], hotfix(&["review"])),
-        (
-            &["--require-hotfix", "review", "--require-publish", "proof", "--require-hotfix", "proof"],
-            hotfix(&["review", "proof"]),
-        ),
-    ];
-    for (extra, expected) in rows {
-        assert_eq!(ok(extra).config.hotfix, expected, "{extra:?}");
-    }
-}
-
-#[test]
 fn save_refuse_from_its_flags() {
     let rows: [(&[&str], Option<Vec<String>>); 4] = [
         (&[], None),
@@ -244,27 +205,12 @@ fn moot_from_its_flags() {
 }
 
 #[test]
-fn evidence_and_save_refuse_refusals() {
-    let rows: [(&[&str], &str); 13] = [
+fn receipts_and_save_refuse_refusals() {
+    let rows: [(&[&str], &str); 4] = [
         (&["--receipts", "a", "--receipts-none"], "--receipts-none is refused with --receipts"),
-        (&["--require-none", "--require-land", "a"], "--require-none is refused with --require-land or --require-publish"),
-        (&["--require-publish", "a", "--require-none"], "--require-none is refused with --require-land or --require-publish"),
-        (&["--require-none", "--require-none"], "--require-none is given twice"),
         (&["--save-refuse-none", "--save-refuse", "*.pem"], "--save-refuse-none is refused with --save-refuse"),
         (&["--save-refuse-none", "--save-refuse-none"], "--save-refuse-none is given twice"),
-        (
-            &["--require-land", "Bad"],
-            "--require-land name \"Bad\": a name is lowercase letters, digits and -, 1 to 40 characters",
-        ),
         (&["--save-refuse", "a\nb"], "--save-refuse pattern \"a\\nb\": a pattern is non-empty with no line break"),
-        (&["--require-publish"], "--require-publish needs a value"),
-        (&["--require-publish", "a|"], "--require-publish name \"a|\": a name is lowercase letters, digits and -, 1 to 40 characters"),
-        (
-            &["--require-land", "a", "--require-hotfix", "Bad"],
-            "--require-hotfix name \"Bad\": a name is lowercase letters, digits and -, 1 to 40 characters",
-        ),
-        (&["--require-hotfix", "review"], "--require-hotfix needs --require-land or --require-publish"),
-        (&["--require-none", "--require-hotfix", "review"], "--require-none is refused with --require-hotfix"),
     ];
     for (extra, expected) in rows {
         assert_eq!(err_with(extra), expected, "{extra:?}");

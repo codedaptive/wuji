@@ -19,7 +19,6 @@ fn built_verbs_are_listed_alphabetically() {
             "bisect",
             "commit-files",
             "disk",
-            "evidence",
             "folder",
             "guard",
             "guard-hook",
@@ -243,19 +242,6 @@ fn withdraw_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
 }
 
 #[test]
-fn evidence_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
-    let evidence = verb("evidence");
-    assert_eq!(evidence.kind, VerbKind::Harness);
-    assert_eq!(evidence.lock, LockNeed::Land);
-    assert!(evidence.needs_config);
-    assert_eq!(
-        evidence.usage,
-        "ccwuji evidence (add <name> <commit or change ID> [--detail <text>] [--file <path>] | list <commit or change \
-         ID>) --actor <name> [--key <operation key>] [--json]"
-    );
-}
-
-#[test]
 fn guard_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     let guard = verb("guard");
     assert_eq!(guard.kind, VerbKind::Harness);
@@ -302,7 +288,6 @@ fn init_is_a_harness_verb_without_lock_or_config() {
     assert!(!init.needs_config);
     assert!(init.usage.starts_with("ccwuji init --actor <name> [--origin <branch>] [--integration <branch>] [--remote <name>] "));
     assert!(init.usage.ends_with(" [--replace] [--json]"));
-    assert!(init.usage.contains(" [--require-land <name>[|<name>...]]... [--require-publish <name>[|<name>...]]... [--require-hotfix <name>[|<name>...]]... [--require-none] "));
 }
 
 #[test]

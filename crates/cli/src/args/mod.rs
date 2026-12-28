@@ -1,6 +1,4 @@
 mod check_partner_names;
-mod evidence_sub;
-mod evidence_sub_verb;
 mod folder_sub;
 mod folder_sub_verb;
 mod guard_sub;
@@ -30,8 +28,6 @@ mod sub_verb_reader_tests;
 mod zone_sub_verb_tests;
 
 pub(crate) use check_partner_names::check_partner_names;
-pub(crate) use evidence_sub::EvidenceSub;
-pub(crate) use evidence_sub_verb::evidence_sub_verb;
 pub(crate) use folder_sub::FolderSub;
 pub(crate) use folder_sub_verb::folder_sub_verb;
 pub(crate) use guard_sub::GuardSub;

@@ -10,7 +10,6 @@ mod config_require_integration_branch;
 mod config_require_origin_branch;
 mod config_require_remote;
 mod decode_config;
-mod decode_evidence;
 mod decode_formatter;
 mod decode_merge;
 mod decode_zones;
@@ -53,8 +52,6 @@ mod decode_config_numbers_tests;
 mod decode_config_syntax_tests;
 #[cfg(test)]
 mod decode_config_tests;
-#[cfg(test)]
-mod decode_evidence_tests;
 #[cfg(test)]
 mod decode_formatter_tests;
 #[cfg(test)]
@@ -112,7 +109,6 @@ pub use write_config::write_config;
 pub use zone_config::ZoneConfig;
 
 use add_union_table::add_union_table;
-pub(crate) use decode_evidence::decode_evidence;
 pub(crate) use decode_formatter::decode_formatter;
 pub(crate) use decode_zones::decode_zones;
 pub(crate) use take_members::take_members;

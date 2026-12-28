@@ -2,7 +2,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use gitio::Git;
-use wuji_types::{BatchLandAnswer, EvidenceChecked, LandRefs, Oid, Squash};
+use wuji_types::{BatchLandAnswer, LandRefs, Oid, Squash};
 
 use super::land_report;
 use super::run_land::VERB;
@@ -11,7 +11,7 @@ use crate::integration_folder::{
     integration_tip, last_integration_old, move_integration_folder, stopped_before_move, RefusedMoveNext,
     TipRead,
 };
-use crate::landing::{evidence_refusal_report, read_batch, EvidenceRefusal};
+use crate::landing::read_batch;
 use verbs::report::{failure_report, Report};
 
 #[allow(clippy::too_many_arguments, reason = "each input is a distinct fact of the move or landing")]
@@ -22,20 +22,13 @@ pub(super) fn answered_report<L: wuji_api::LogOps>(
     common: &Path,
     refs: &LandRefs,
     squash: &Squash,
-    answer: EvidenceChecked<BatchLandAnswer>,
+    answer: BatchLandAnswer,
     before: Oid,
     actor: &str,
     repeat: &str,
     folders_wait: Duration,
 ) -> Result<Report, Report> {
     let integration = &refs.integration_branch;
-    let answer = match answer {
-        EvidenceChecked::Done(answer) => answer,
-        EvidenceChecked::NoRule => return Ok(evidence_refusal_report(&EvidenceRefusal::NoRule, None, refs)),
-        EvidenceChecked::EvidenceMissing { commit, names } => {
-            return Ok(evidence_refusal_report(&EvidenceRefusal::EvidenceMissing { commit, names }, None, refs))
-        }
-    };
     match &answer {
         BatchLandAnswer::Landed { .. } => {}
         BatchLandAnswer::Conflicted { .. } => return Ok(land_report(squash, &answer, &read_batch(git, VERB)?, None)),

@@ -69,6 +69,8 @@
 
 ## init
 
+- A re-init retains the held evidence value when other options are omitted or changed — src/init/keep_held_values_tests.rs::the_other_optional_keys_left_out_keep_the_held_ones
+- An evidence difference alone is already done with or without --replace — src/init/decide_init_tests.rs::the_same_values_are_already_done_with_or_without_replace
 - `--origin`, `--integration` and `--remote` are each optional; one left out is None — src/init/parse_init_args_tests.rs::each_name_is_optional
 - A re-init keeps the held origin branch, integration branch or remote for each flag left out, and takes each one given — src/init/keep_held_values_tests.rs::a_name_left_out_keeps_the_held_one_and_a_name_given_stands
 - A re-init keeps the held receipts, moot, checkpoint remote and join wait when none is given — src/init/keep_held_values_tests.rs::the_other_optional_keys_left_out_keep_the_held_ones
@@ -196,8 +198,6 @@
 - Publish-hotfix keeps the CheckedOut report, its next unchanged, under its own verb — src/publish_hotfix/as_publish_hotfix_tests.rs::as_publish_hotfix_cases
 - A CheckedOut report of two or more paths joins the owner's paths with ' and ' and gives next one switch per path after 'in each checkout named: ', and a path that needs quoting is a fill-in word in next alone — src/landing/checked_out_report_tests.rs::checked_out_report_cases
 - Give a landed squash next `ccwuji publish --actor <name>, or ccwuji back-out --actor <name>` — src/land/land_report_tests.rs::landed_in_a_batch_of_one_keeps_todays_lines_and_names_itself_as_the_batch
-- Give an evidence refusal's next as the record step and the same verb, with no proof condition — src/landing/evidence_refusal_report_tests.rs::each_refusal_is_reported_for_its_verb
-- Give evidence list's next `record each missing name: ccwuji evidence add <name> <commit> --actor <name>` — src/evidence/evidence_list_report_tests.rs::evidence_list_report_lists_records_then_the_gaps_by_stage
 
 ## overlap
 

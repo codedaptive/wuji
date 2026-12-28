@@ -9,17 +9,16 @@ use verbs::opkey::op_key;
 use verbs::report::{failure_report, Report};
 use wuji_api::{GitRefs, GitRepo};
 use wuji_system::System;
-use wuji_types::{CheckedPublish, HotfixOutcome, LandRefs, LockName, Oid, PublishError, PublishRecordedError};
+use wuji_types::{HotfixJudged, LandRefs, LockName, Oid, PublishError, PublishRecordedError};
 
 use super::{
-    as_publish_hotfix, hotfix_refusal_report, hotfix_remote_stand_report, parse_publish_hotfix_args,
-    publish_hotfix_repeat, publish_hotfix_report,
+    as_publish_hotfix, parse_publish_hotfix_args, publish_hotfix_repeat, publish_hotfix_report,
 };
 use crate::guard::guard_refs_for;
 use crate::integration_folder::{
     finish_stopped_move, integration_tip, move_integration_folder, note_finished_move, RefusedMoveNext, TipRead,
 };
-use crate::landing::{landing_refusal, publish_recorded_error_report, read_batch, EvidenceRefusal};
+use crate::landing::{landing_refusal, publish_recorded_error_report, read_batch};
 use crate::lock::{wait_notice, FOLDERS_WAIT_DEFAULT};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
@@ -102,28 +101,18 @@ fn publish_hotfix<L: wuji_api::LogOps>(
     let integration = &refs.integration_branch;
     let before = integration_tip(git, VERB, integration, TipRead::BeforeWrite)?;
     let in_flight = !read_batch(git, VERB)?.is_empty();
-    let rule = config.evidence.as_ref();
-    let refused = |refusal: EvidenceRefusal| Ok(hotfix_refusal_report(&refusal, push, refs, hotfix));
-    let hotfix_rule = config.hotfix.as_ref();
     let judged = with_guarded_origin(git, &refs.remote, push, |origin| {
-        land::publish_hotfix_recorded(git, log, origin, &System, refs, actor, push, catch_up, rule, hotfix_rule, hotfix)
+        land::publish_hotfix_recorded(git, log, origin, &System, refs, actor, push, catch_up, hotfix)
     })
     .map_err(|error| PublishRecordedError::Publish(PublishError::Git(error)))
     .and_then(|judged| judged)
     .map_err(|error| as_publish_hotfix(publish_recorded_error_report(&error, refs), hotfix))?;
-    let outcome = match hotfix_remote_stand_report(judged, refs, hotfix)? {
-        CheckedPublish::Done(outcome) => outcome,
-        CheckedPublish::NoRule => return refused(EvidenceRefusal::NoRule),
-        CheckedPublish::EvidenceMissing { commit, names } => {
-            return refused(EvidenceRefusal::EvidenceMissing { commit, names })
-        }
-        CheckedPublish::OriginUnevidenced { found, names } => {
-            return refused(EvidenceRefusal::OriginUnevidenced { found, names })
-        }
-    };
-    let folder = match &outcome {
-        HotfixOutcome::NotOnOrigin { .. } => None,
-        HotfixOutcome::Published { .. } | HotfixOutcome::OriginMoved { .. } => {
+    let folder = match &judged {
+        HotfixJudged::NotOnOrigin { .. }
+        | HotfixJudged::RemoteBehind { .. }
+        | HotfixJudged::RemoteDiverged { .. }
+        | HotfixJudged::PushRefused { .. } => None,
+        HotfixJudged::Published { .. } | HotfixJudged::OriginMoved { .. } => {
             let after = integration_tip(git, VERB, integration, TipRead::AfterWrite)?;
             let done = format!("integration followed {} to {after}", refs.origin_branch);
             move_integration_folder(
@@ -143,5 +132,5 @@ fn publish_hotfix<L: wuji_api::LogOps>(
         }
     };
     let zones: Vec<String> = config.zones.keys().cloned().collect();
-    Ok(publish_hotfix_report(&outcome, push, refs, in_flight, &zones, folder.as_deref()))
+    publish_hotfix_report(&judged, hotfix, push, refs, in_flight, &zones, folder.as_deref())
 }

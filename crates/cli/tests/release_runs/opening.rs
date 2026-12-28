@@ -139,7 +139,7 @@ fn uninit_removes_killed_release_scratch_refs_with_other_wuji_refs() {
     crate::support::raw(&f.git, &["checkout", "-q", "--detach"]);
     let binary = std::path::Path::new(env!("CARGO_BIN_EXE_ccwuji")).parent().unwrap();
     let path = std::env::join_paths(std::iter::once(binary.to_path_buf()).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()))).unwrap();
-    let init = f.command(f.git.repo(), &["--json", "--actor", "test", "init", "--", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "core=src,sub", "--root-file", "root.txt", "--require-none", "--floor-bytes", "0", "--replace"]).env("PATH", path).output().unwrap();
+    let init = f.command(f.git.repo(), &["--json", "--actor", "test", "init", "--", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "core=src,sub", "--root-file", "root.txt", "--floor-bytes", "0", "--replace"]).env("PATH", path).output().unwrap();
     crate::json::read(init, "init", 0);
     let scratch = "refs/wuji/release-scratch/killed/origin/develop-3.3.x";
     let other = "refs/wuji/squash/test";

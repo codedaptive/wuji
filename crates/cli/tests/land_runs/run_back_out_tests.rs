@@ -8,8 +8,7 @@ use std::process::{Command, Output, Stdio};
 use crate::support::{Config, ZoneConfig, write_fixture_config, with_land_log, ChildEnv};
 use gitio::Git;
 use crate::json::check;
-use crate::require_none_rule::require_none_rule;
-use wuji_types::{BatchLandAnswer, EvidenceChecked, LandRefs, LockName, Squash, SquashAnswer, DEFAULT_SIZE_CAP};
+use wuji_types::{BatchLandAnswer, LandRefs, LockName, Squash, SquashAnswer, DEFAULT_SIZE_CAP};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 use wuji_api::{GitRepo, LogOps};
 use wuji_system::System;
@@ -81,8 +80,8 @@ fn squash_and_land(root: &Path) -> Squash {
             let SquashAnswer::Made(squash) = land::squash_with_commit_hooks_settling(&git, log, &join, &refs, "a", "back-out-setup", None, none).unwrap().answer else {
                 panic!("setup squash was not made");
             };
-            let landed = land::land_batch_checked_settling(&git, log, &join, &System, &refs, &squash, "back-out-setup", Some(&require_none_rule()), none).unwrap().answer;
-            assert_eq!(landed, EvidenceChecked::Done(BatchLandAnswer::Landed { integration: squash.commit.clone() }));
+            let landed = land::land_batch_checked_settling(&git, log, &join, &System, &refs, &squash, "back-out-setup", none).unwrap().answer;
+            assert_eq!(landed, BatchLandAnswer::Landed { integration: squash.commit.clone() });
             Ok::<_, std::io::Error>(squash)
         })
     })).unwrap()

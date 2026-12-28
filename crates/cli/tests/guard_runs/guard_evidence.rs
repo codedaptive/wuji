@@ -1,36 +1,34 @@
 // codechi:test rit
 use crate::child_env_report::child_env_report;
-use crate::{guard_fixture::Guard, json::check, support::write_fixture_rule};
-use wuji_api::{GitRefs, GitRepo};
+use crate::guard_fixture::Guard;
+use wuji_api::GitRefs;
 use wuji_types::{Oid, Op, RefMove, WUJI_OP_ENV};
 
 const MAIN: &str = "refs/heads/main";
+const EVIDENCE: &str = "refs/wuji/evidence/approval";
 
-/// `ccwuji evidence add <name> <commit>` through the guarded repository's hooks; the record's ref.
-fn record(g: &Guard, name: &str, commit: &Oid) -> String {
-    let words = ["--actor", "guard-validation", "--json", "evidence", "add", name, commit.as_str()];
-    check(g.ccwuji(&words), "evidence", 0, "recorded").text("ref").to_string()
-}
-
-fn open_intent(g: &Guard, op_id: &str, new: &Oid) {
+fn open_intent(g: &Guard, op_id: &str, refname: &str, old: Option<Oid>, new: &Oid) {
     let op = Op {
         op_id: op_id.into(), key: op_id.into(), kind: "publish-origin".into(), actor: "guard-validation".into(),
-        reason: "an origin move opened by the test".into(), at: 1_700_000_000,
-        moves: vec![RefMove { refname: MAIN.into(), old: Some(g.f.base.clone()), new: new.clone() }],
+        reason: "guard validation".into(), at: 1_700_000_000,
+        moves: vec![RefMove { refname: refname.into(), old, new: new.clone() }],
     };
     crate::support::with_store(&g.f.common, |store| oplog::append_op_record_in(store, &oplog::intent_record(&op))).unwrap();
 }
 
 #[test]
 fn guard_allows_an_origin_move_under_an_open_intent_whatever_config_or_evidence() {
-    for case in ["undecodable config", "require-publish rule without evidence"] {
+    for case in ["undecodable config", "held evidence"] {
         let g = Guard::new();
         if case == "undecodable config" {
             std::fs::write(g.f.common.join("wuji/config.json"), b"not json").unwrap();
         } else {
-            write_fixture_rule(g.f.git.repo(), &g.f.init_args, &["--require-publish", "approval"]).unwrap();
+            let path = g.f.common.join("wuji/config.json");
+            let mut config: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            config["evidence"] = serde_json::json!({"publish":["approval"]});
+            std::fs::write(path, serde_json::to_vec(&config).unwrap()).unwrap();
         }
-        open_intent(&g, "guard-zit-forward", &g.new);
+        open_intent(&g, "guard-zit-forward", MAIN, Some(g.f.base.clone()), &g.new);
         let mut cmd = g.command(&["update-ref", MAIN, g.new.as_str(), g.f.base.as_str()]);
         cmd.env(WUJI_OP_ENV, "guard-zit-forward");
         let output = cmd.output().unwrap();
@@ -43,13 +41,26 @@ fn guard_allows_an_origin_move_under_an_open_intent_whatever_config_or_evidence(
 }
 
 #[test]
-fn guard_refuses_moving_or_deleting_an_evidence_record_that_evidence_add_created() {
+fn guard_refuses_moving_or_deleting_an_evidence_record() {
     let g = Guard::new();
-    let refname = record(&g, "approval", &g.f.base);
-    let held = g.f.git.read_ref(&refname).unwrap().expect("the record's ref");
+    let path = g.f.common.join(EVIDENCE);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, format!("{}\n", g.f.base)).unwrap();
     let before = g.branches();
-    let refused = format!("only Wuji creates {refname}");
-    g.no_move(&before, g.output(&["update-ref", &refname, g.new.as_str(), held.as_str()]), &refused);
-    g.no_move(&before, g.output(&["update-ref", "-d", &refname, held.as_str()]), &refused);
-    assert_eq!(g.f.git.read_ref(&refname).unwrap(), Some(held));
+    let refused = format!("{EVIDENCE} is an evidence record; it is never created, moved or deleted");
+    g.no_move(&before, g.output(&["update-ref", EVIDENCE, g.new.as_str(), g.f.base.as_str()]), &refused);
+    g.no_move(&before, g.output(&["update-ref", "-d", EVIDENCE, g.f.base.as_str()]), &refused);
+    assert_eq!(g.f.git.read_ref(EVIDENCE).unwrap(), Some(g.f.base.clone()));
+}
+
+#[test]
+fn guard_refuses_creating_an_evidence_record_under_an_intent() {
+    let g = Guard::new();
+    open_intent(&g, "guard-evidence-create", EVIDENCE, None, &g.new);
+    let before = g.branches();
+    let mut cmd = g.command(&["update-ref", EVIDENCE, g.new.as_str()]);
+    cmd.env(WUJI_OP_ENV, "guard-evidence-create");
+    let refused = format!("{EVIDENCE} is an evidence record; it is never created, moved or deleted");
+    g.no_move(&before, cmd.output().unwrap(), &refused);
+    assert_eq!(g.f.git.read_ref(EVIDENCE).unwrap(), None);
 }

@@ -1,6 +1,6 @@
 // codechi:test rit
-use crate::{guard_fixture::Guard, json::check, support::write_fixture_rule};
-use wuji_api::{GitRefs, GitRepo};
+use crate::guard_fixture::Guard;
+use wuji_api::GitRefs;
 
 fn pack_preserves_refs(g: &Guard, refs: &[&str]) {
     let before: Vec<_> = refs.iter().map(|name| {
@@ -25,10 +25,10 @@ fn pack_preserves_refs(g: &Guard, refs: &[&str]) {
 #[test]
 fn guard_packs_preserves_guarded_and_evidence_refs() {
     let g = Guard::new();
-    write_fixture_rule(g.f.git.repo(), &g.f.init_args, &["--require-publish", "approval"]).unwrap();
-    let words = ["--actor", "guard-validation", "--json", "evidence", "add", "approval", g.f.base.as_str()];
-    let report = check(g.ccwuji(&words), "evidence", 0, "recorded");
-    let evidence = report.text("ref").to_string();
+    let evidence = format!("refs/wuji/evidence/approval/{}", g.f.base);
+    let loose = g.f.common.join(&evidence);
+    std::fs::create_dir_all(loose.parent().unwrap()).unwrap();
+    std::fs::write(loose, format!("{}\n", g.f.base)).unwrap();
     pack_preserves_refs(&g, &["refs/heads/main", "refs/heads/integration", evidence.as_str()]);
 }
 

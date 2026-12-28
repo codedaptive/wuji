@@ -1,6 +1,6 @@
 // codechi:test rit
 use wuji_system::System;
-use crate::land_restore::{owed_ops::refs, push_fixture::{with_lock, Prepared, ACTOR, ANSWER}, support::REQUIRE_NONE};
+use crate::land_restore::{owed_ops::refs, push_fixture::{with_lock, Prepared, ACTOR, ANSWER}};
 use gitio::Git;
 use wuji_api::LogOps;
 use wuji_types::LockName;
@@ -26,7 +26,7 @@ fn rit_remote_push_worker() {
     let (git, common) = worker_git();
     let answer = crate::support::with_op_log(&git, &common, |log| log.with_lock(&LockName::Land, "rit3-killed-worker", || {
         log.recover().unwrap();
-        land::publish_with_push_judged_recorded(&git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))
+        land::publish_with_push_judged_recorded(&git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false)
     }));
     panic!("the selected push boundary must kill this worker before publish returns: {answer:?}");
 }
@@ -37,7 +37,7 @@ fn rit_publish_worker() {
     let (git, common) = worker_git();
     let answer = crate::support::with_op_log(&git, &common, |log| log.with_lock(&LockName::Land, "rit3-publish-worker", || {
         log.recover().unwrap();
-        Ok::<_, wuji_types::OplogError>(land::publish_with_push_judged_recorded(&git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE)))
+        Ok::<_, wuji_types::OplogError>(land::publish_with_push_judged_recorded(&git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false))
     })).unwrap();
     println!("\n{ANSWER}{answer:?}");
 }

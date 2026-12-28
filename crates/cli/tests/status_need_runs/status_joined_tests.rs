@@ -57,9 +57,8 @@ fn joined_with_nothing_new_stays_joined() {
 fn set_formatter(f: &Fixture, formatter: &str) {
     let report = f.report(&["--json", "--actor", "harness", "init", "--origin", "main", "--integration", "integration",
         "--remote", "origin", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/",
-        "--cap-bytes", &wuji_types::DEFAULT_SIZE_CAP.to_string(), "--floor-bytes", "0", "--formatter", formatter, "--formatter-timeout", "30", "--require-none", "--replace"],
+        "--cap-bytes", &wuji_types::DEFAULT_SIZE_CAP.to_string(), "--floor-bytes", "0", "--formatter", formatter, "--formatter-timeout", "30", "--replace"],
         "init", 0, "replaced");
-    // The first line names what changed; the evidence rule (both lists empty, as the fixture's) is not among it.
     assert!(report.lines().lines().next().is_some_and(|line| line.ends_with("; changed: formatter")), "{}", report.lines());
 }
 

@@ -3,7 +3,7 @@ use crate::support::with_land_log;
 use wuji_system::System;
 use crate::land_restore::{owed_ops::{locked, raw, refs}, push_fixture::{Prepared, ACTOR, ZONE}};
 use wuji_api::GitRefs;
-use wuji_types::{OpPhase, OpRecord, OpResult, PublishAnswer, Receipts, RefMove, ZoneMove, ZoneRequests};
+use wuji_types::{OpPhase, OpRecord, OpResult, PublishJudged, Receipts, RefMove, ZoneMove, ZoneRequests};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -30,14 +30,14 @@ fn assert_pair(p: &Prepared, pair: &[OpRecord], before: u64, after: u64) {
 }
 #[test]
 fn rit_after_publish_key_reason_and_metadata_name_the_actual_zone_move() {
-    let p = Prepared::new(); assert_eq!(p.publish(&p.f.git), PublishAnswer::Published { origin: p.new.clone() });
+    let p = Prepared::new(); assert_eq!(p.publish(&p.f.git), PublishJudged::Published { origin: p.new.clone(), pushed: true });
     let before = now(); move_zone(&p); let after = now(); assert_pair(&p, &records(&p), before, after);
     let marked = crate::support::with_store(&p.f.common, oplog::read_marked_log_in).unwrap().records;
     assert!(marked.iter().filter(|m| m.record.kind == "after-publish").all(|m| m.remote.is_none() && m.values.is_empty()));
 }
 #[test]
 fn rit_after_publish_identical_move_inputs_get_fresh_attempt_ids_and_keys() {
-    let p = Prepared::new(); assert_eq!(p.publish(&p.f.git), PublishAnswer::Published { origin: p.new.clone() });
+    let p = Prepared::new(); assert_eq!(p.publish(&p.f.git), PublishJudged::Published { origin: p.new.clone(), pushed: true });
     let before = now(); move_zone(&p);
     raw(&p.f, &["update-ref", ZONE, p.f.source.as_str()]); move_zone(&p); let after = now();
     let log = records(&p); assert_eq!(log.len(), 4);

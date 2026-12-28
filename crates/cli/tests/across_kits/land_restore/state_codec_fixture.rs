@@ -1,10 +1,10 @@
 use crate::support::with_land_log;
 use wuji_system::System;
-use crate::land_restore::{owed_ops::{locked, raw, refs}, support::{commit, git_out, require_evidence_done, require_publish_done, Fixture, REQUIRE_NONE}};
+use crate::land_restore::{owed_ops::{locked, raw, refs}, support::{commit, git_out, Fixture}};
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_types::{
-    BatchBackOutAnswer, BatchLandAnswer, ChangeId, LandError, LandingStateError, Oid, PublishAnswer, Receipts, Squash,
+    BatchBackOutAnswer, BatchLandAnswer, ChangeId, LandError, LandingStateError, Oid, PublishJudged, Receipts, Squash,
 };
 use std::{fs, path::PathBuf};
 
@@ -36,7 +36,7 @@ impl State {
             fs::read(oplog_files::oplog_path(&self.f.common)).ok())
     }
     pub(super) fn write_via_land(&mut self) {
-        let answer = locked(&self.f, || with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &refs(), &self.squash, "state-rit", Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done));
+        let answer = locked(&self.f, || with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &refs(), &self.squash, "state-rit", &Receipts(&|_: &Path| false))).map(|settled| settled.answer));
         let BatchLandAnswer::Landed { integration } = answer else { panic!("expected real merge landing: {answer:?}") };
         let made = self.f.git.commit_info(&integration).unwrap();
         assert_eq!((made.tree, made.parents, made.message), (self.f.git.commit_info(&self.f.source).unwrap().tree,
@@ -49,14 +49,14 @@ impl State {
     }
     pub(super) fn assert_public_read(&self, text: &str, zone_ref: Option<&str>) {
         assert_eq!(fs::read(&self.path).unwrap(), text.as_bytes()); let before = self.observe();
-        match locked(&self.f, || with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &refs(), &self.squash, "state-rit", Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done)) {
+        match locked(&self.f, || with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &refs(), &self.squash, "state-rit", &Receipts(&|_: &Path| false))).map(|settled| settled.answer)) {
             BatchLandAnswer::Landed { integration } => assert_eq!(integration, self.integration),
             other => panic!("decoded squash/integration must select repeat: {other:?}"),
         }
         let tree = self.f.git.commit_info(&self.f.source).unwrap().tree;
         let another = Squash { commit: commit(self.f.git.repo(), &tree, std::slice::from_ref(&self.squash.commit),
             &format!("another squash\n\nWuji-Change-Id: {CID}\nWuji-Zone: {}\n", self.zone)), ..self.squash.clone() }; assert_ne!(another.commit, self.squash.commit);
-        assert_eq!(locked(&self.f, || with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &refs(), &another, "state-rit", Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done)),
+        assert_eq!(locked(&self.f, || with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &refs(), &another, "state-rit", &Receipts(&|_: &Path| false))).map(|settled| settled.answer)),
             BatchLandAnswer::ZoneInBatch { zone: self.zone.clone(), change_id: ChangeId::parse(CID).unwrap() });
         assert_eq!(self.observe(), before); assert_eq!(fs::read(&self.path).unwrap(), text.as_bytes());
         assert_eq!(locked(&self.f, || with_land_log(&self.f.git, |log| land::back_out_batch(&self.f.git, log, &System, &refs(), "state-rit"))),
@@ -69,8 +69,8 @@ impl State {
             raw(&self.f, &["update-ref", INTEGRATION, self.integration.as_str()]);
             raw(&self.f, &["update-ref", zone_ref, self.squash.commit.as_str()]);
             raw(&self.f, &["update-ref", "refs/wuji/squash/decoy", self.squash.commit.as_str()]);
-            assert_eq!(locked(&self.f, || with_land_log(&self.f.git, |log| land::publish_with_push_judged_recorded(&self.f.git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), "state-rit", true, false, Some(&REQUIRE_NONE))).map(|judged| require_publish_done(judged).answer)),
-                PublishAnswer::Published { origin: self.integration.clone() });
+            assert_eq!(locked(&self.f, || with_land_log(&self.f.git, |log| land::publish_with_push_judged_recorded(&self.f.git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), "state-rit", true, false))),
+                PublishJudged::Published { origin: self.integration.clone(), pushed: false });
             assert_eq!(self.f.git.read_ref(zone_ref).unwrap(), None);
             assert_eq!(self.f.git.read_ref("refs/wuji/squash/decoy").unwrap(), Some(self.squash.commit.clone()));
             assert!(!self.path.exists());
@@ -79,7 +79,7 @@ impl State {
     }
     pub(super) fn refusal(&self, text: &str) -> String {
         self.seed(text); let before = self.observe();
-        let outcome = locked(&self.f, || Ok::<_, LandError>(with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &refs(), &self.squash, "state-rit", Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done)));
+        let outcome = locked(&self.f, || Ok::<_, LandError>(with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &refs(), &self.squash, "state-rit", &Receipts(&|_: &Path| false))).map(|settled| settled.answer)));
         assert_eq!(self.observe(), before); assert_eq!(fs::read(&self.path).unwrap(), text.as_bytes());
         assert!(!self.path.with_file_name("landing.json.tmp").exists());
         match outcome {

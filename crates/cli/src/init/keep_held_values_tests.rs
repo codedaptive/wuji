@@ -2,6 +2,7 @@
 
 use super::keep_held_values;
 use verbs::config::{default_config, Config};
+use wuji_types::JsonValue;
 
 fn named(origin: Option<&str>, integration: Option<&str>, remote: Option<&str>) -> Config {
     Config {
@@ -33,6 +34,7 @@ fn a_name_left_out_keeps_the_held_one_and_a_name_given_stands() {
 #[test]
 fn the_other_optional_keys_left_out_keep_the_held_ones() {
     let held = Config {
+        evidence: Some(JsonValue::Object(vec![("custom".to_string(), JsonValue::Null)])),
         receipts: Some(vec!["*.receipt".to_string()]),
         moot: Some(true),
         checkpoint_remote: Some("cloud".to_string()),
@@ -51,5 +53,5 @@ fn the_other_optional_keys_left_out_keep_the_held_ones() {
     };
     let mut config = given.clone();
     keep_held_values(&mut config, &held);
-    assert_eq!(config, Config { join_wait_seconds: Some(7), ..given });
+    assert_eq!(config, Config { evidence: held.evidence, join_wait_seconds: Some(7), ..given });
 }

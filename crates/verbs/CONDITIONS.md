@@ -112,11 +112,14 @@
 
 ## decode_config
 
+- Keep any JSON value at evidence, including null, and refuse unknown top-level keys — src/config/decode_config_tests.rs::evidence_accepts_every_json_kind_but_not_unknown_config_keys
 - Decode an absent or present checkpoint remote and refuse a non-string, empty or dash-led one — src/config/decode_config_tests.rs::checkpoint_remote_is_optional_and_must_be_a_string
 - Decode a config without origin_branch, integration_branch or remote, each absent one as None — src/config/decode_config_tests.rs::origin_integration_and_remote_are_optional
 
 ## encode_config
 
+- Preserve nested evidence values, duplicate object keys and escaped strings on rewrite — src/config/encode_config_tests.rs::evidence_round_trips_without_interpreting_its_contents
+- Write present evidence after formatter and before save_refuse — src/config/encode_config_tests.rs::evidence_and_save_refuse_follow_the_formatter
 - Encode a set checkpoint remote after join_wait_seconds and omit an unset one — src/config/encode_config_tests.rs::checkpoint_remote_is_written_only_when_set_after_join_wait
 - Omit each of origin_branch, integration_branch and remote that is not set — src/config/encode_config_tests.rs::origin_integration_and_remote_are_written_only_when_set
 
