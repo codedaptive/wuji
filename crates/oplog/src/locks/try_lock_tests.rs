@@ -11,7 +11,7 @@ const DEAD: &str = "pid=7\nhost=here\nkey=work\nsince=1\n";
 const ME: &str = "pid=9\nhost=here\nkey=work\nsince=1\n";
 
 #[derive(Clone, Copy)]
-enum Mode { Plain, Appears, Vanishes }
+enum Mode { Plain, Appears, AppearsStale, Vanishes }
 
 struct Counting<'a> {
     memory: &'a Memory,
@@ -34,6 +34,14 @@ impl LockFiles for Counting<'_> {
                 }
                 Ok(false)
             }
+            Mode::AppearsStale => match self.publishes.get() {
+                1 | 2 => Ok(false),
+                3 => {
+                    self.memory.set_lock_text(name, DEAD);
+                    Ok(false)
+                }
+                _ => self.memory.publish(name, text),
+            },
             Mode::Vanishes => Ok(false),
         }
     }
@@ -53,6 +61,7 @@ fn try_lock_reads_before_it_publishes() {
         ("absent", None, Mode::Plain, Outcome::Acquired, Some(1)),
         ("stale holder", Some(DEAD), Mode::Plain, Outcome::TakenOver, None),
         ("holder appears in the last round", None, Mode::Appears, Outcome::Held, Some(3)),
+        ("stale holder appears in the last round", None, Mode::AppearsStale, Outcome::TakenOver, Some(5)),
         ("keeps vanishing", None, Mode::Vanishes, Outcome::Contended, Some(3)),
     ];
     let mut failed = Vec::new();
