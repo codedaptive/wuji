@@ -31,15 +31,19 @@ fn acquire_recording_removals(
 ) -> Result<AcquiredLock, LockError> {
     let path = lock_path_in(store, name)?;
     for _ in 0..ATTEMPTS {
-        if write_new_lock_file(store.locks, &path, me)? {
-            return Ok(AcquiredLock {
-                path,
-                record: me.clone(),
-                took_over: None,
-                removed_guards: Vec::new(),
-            });
+        let mut holder = read_lock_file(store.locks, &path)?;
+        if holder.is_none() {
+            if write_new_lock_file(store.locks, &path, me)? {
+                return Ok(AcquiredLock {
+                    path,
+                    record: me.clone(),
+                    took_over: None,
+                    removed_guards: Vec::new(),
+                });
+            }
+            holder = read_lock_file(store.locks, &path)?;
         }
-        let Some(holder) = read_lock_file(store.locks, &path)? else {
+        let Some(holder) = holder else {
             continue;
         };
         match decide_lock_staleness(&holder, &me.host, store.pids.pid_state(holder.pid)) {

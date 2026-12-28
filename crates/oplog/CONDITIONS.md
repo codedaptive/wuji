@@ -13,6 +13,7 @@
 - A malformed predecessor refuses and retires the new ticket — tests/oplog/tickets.rs::ticket_errors[1]
 - A fresh lock records pid, host spelling, key, time and optional start exclusively — tests/oplog/locks.rs::acquire_fresh_directory_refuses_live_holder_then_release_removes_file[LockName::Rename]
 - Land, rename and oplog take no ticket and a live holder refuses immediately — tests/oplog/locks.rs::acquire_fresh_directory_refuses_live_holder_then_release_removes_file[LockName::Land]
+- A try on a lock held by a live process answers Held and publishes nothing; a lock that appears at publish is re-read and decided in the same round — src/locks/try_lock_tests.rs::try_lock_reads_before_it_publishes
 - Reject an empty key without writing — tests/oplog/locks.rs::bad_record[("", holder(bad))]
 - Reject an empty host without writing — tests/oplog/locks.rs::bad_record[("", LockRecord { host: bad.into(), ..holder("me") })]
 - Reject a carriage return in the key without writing — tests/oplog/locks.rs::bad_record[("a\rb", holder(bad))]
