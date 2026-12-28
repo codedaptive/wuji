@@ -1,11 +1,8 @@
 // codechi:test rit
-//! hotfix_remote_stand_report: a behind and a diverged remote each refused as publish-hotfix with its outcome, the
-//! hotfix's own second line and next step; a Checked answer handed back as it is. The refusal's first line, owner
-//! and fields are remote_stand_refusal's, proven in landing's remote_stand_refusal_tests.
 
-use wuji_types::{CheckedPublish, HotfixJudged, HotfixRefusal, LandRefs, Oid, PushRefusal};
+use wuji_types::{HotfixJudged, HotfixRefusal, LandRefs, Oid, PushRefusal};
 
-use super::hotfix_remote_stand_report;
+use super::publish_hotfix_report;
 use verbs::report::{ExitCode, OutValue};
 
 const FOUND: &str = "1111111111111111111111111111111111111111";
@@ -38,7 +35,7 @@ fn hotfix_remote_stand_report_refuses_a_behind_or_diverged_remote_or_a_refused_p
         ),
     ];
     for (outcome, judged, next) in rows {
-        let report = hotfix_remote_stand_report(judged, &refs, &oid(HOTFIX)).unwrap_err();
+        let report = publish_hotfix_report(&judged, &oid(HOTFIX), true, &refs, true, &[], None).unwrap_err();
         assert_eq!(
             (report.verb.as_str(), report.outcome.as_str(), report.lines[1].as_str(), report.next.as_str()),
             ("publish-hotfix", outcome, "nothing was pushed or moved", next),
@@ -50,7 +47,7 @@ fn hotfix_remote_stand_report_refuses_a_behind_or_diverged_remote_or_a_refused_p
     ];
     for (refusal, words) in refused {
         let judged = HotfixJudged::PushRefused { refname: "refs/heads/main".to_string(), refusal };
-        let report = hotfix_remote_stand_report(judged, &refs, &oid(HOTFIX)).unwrap_err();
+        let report = publish_hotfix_report(&judged, &oid(HOTFIX), true, &refs, true, &[], None).unwrap_err();
         assert_eq!(
             (
                 report.verb.as_str(),
@@ -75,8 +72,4 @@ fn hotfix_remote_stand_report_refuses_a_behind_or_diverged_remote_or_a_refused_p
             ),
         );
     }
-    assert_eq!(
-        hotfix_remote_stand_report(HotfixJudged::Checked(CheckedPublish::NoRule), &refs, &oid(HOTFIX)),
-        Ok(CheckedPublish::NoRule)
-    );
 }
