@@ -397,14 +397,8 @@ jobs:
         working-directory: assets
         run: |
           mkdir flat
-          find . \( -name '*.tar.gz' -o -name '*.zip' \) -print0 | xargs -0 -I{} cp {} flat/
-          expected=6
-          count="$(find flat -type f | wc -l | tr -d ' ')"
-          if [ "$count" != "$expected" ]; then
-            echo "::error::expected $expected archives, found $count" >&2
-            find flat -type f >&2
-            exit 1
-          fi
+          find . -not -path './*-unsigned/*' -not -path './flat/*' \
+            \( -name '*.tar.gz' -o -name '*.zip' \) -exec cp {} flat/ \;
           (cd flat && sha256sum -- * > ../checksums.txt)
           echo "hashes=$(base64 -w0 checksums.txt)" >> "$GITHUB_OUTPUT"
 
@@ -429,20 +423,10 @@ jobs:
           # The key must be the one the installers embed.
           minisign -V -p ../distribution/minisign.pub -m checksums.txt
 
-      - name: Create release and upload assets
-        uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b # v3.0.1
-        with:
-          files: |
-            assets/checksums.txt
-            assets/checksums.txt.minisig
-            assets/flat/*
-          generate_release_notes: true
-          fail_on_unmatched_files: false
-          # A qualifier makes it a pre-release, so /releases/latest stays on the
-          # current stable release.
-          prerelease: ${{ contains(github.ref_name, '-') }}
+      - name: Publish verified five-platform draft
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/publish.py ccwuji
 
       - name: Notify the Homebrew tap
         # Stable tags only. Best effort: a missing token must not fail the
