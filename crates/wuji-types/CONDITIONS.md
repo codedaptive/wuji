@@ -598,9 +598,10 @@
 
 ## parse_json
 
-- Decode null, booleans, strings and unsigned integers through u64 max — src/json/parse_json_tests.rs::scalars
+- Decode null, booleans, strings and unsigned integers through u64 max as Number — src/json/parse_json_tests.rs::scalars
+- Decode every other RFC 8259 number (negative, fraction, exponent, above u64 max) as OtherNumber holding its text as written — src/json/parse_json_tests.rs::scalars
 - Preserve nesting, key order and repeated keys — src/json/parse_json_tests.rs::scalars
-- Reject invalid numbers, malformed JSON and trailing text — src/json/parse_json_tests.rs::scalars["{} x"]
+- Reject malformed numbers (`-`, `1.`, `.5`, `01`, `+1`, `1e`), keeping "number <digits> at byte N has a leading zero", malformed JSON and trailing text — src/json/parse_json_tests.rs::scalars["{} x"]
 - Distinguish incomplete input — src/json/parse_json_tests.rs::scalars["nul"]
 
 ## parse_json_string
@@ -623,6 +624,7 @@
 ## write_json_value
 
 - Give back the same compact text parse_json read, keeping object member order, duplicate keys and string escapes, through nested objects and arrays — src/json/write_json_value_tests.rs::write_json_value_round_trips
+- Write an OtherNumber's text unchanged, so -1, 1.5, 2e3 and 18446744073709551616 come back as read — src/json/write_json_value_tests.rs::write_json_value_round_trips
 
 ## check_full_ref_name
 

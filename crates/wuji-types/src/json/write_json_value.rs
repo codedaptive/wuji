@@ -8,6 +8,7 @@ pub fn write_json_value(out: &mut String, value: &JsonValue) {
         JsonValue::Number(n) => {
             let _ = write!(out, "{n}");
         }
+        JsonValue::OtherNumber(text) => out.push_str(text),
         JsonValue::String(s) => write_json_string(out, s),
         JsonValue::Array(items) => {
             out.push('[');
