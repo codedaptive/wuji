@@ -7,7 +7,6 @@ mod json;
 #[allow(dead_code)]
 #[path = "../common/support/mod.rs"]
 mod support;
-mod evidence_key_tests;
 mod run_squash_tests;
 mod run_receipts_settling_tests;
 #[cfg(unix)]

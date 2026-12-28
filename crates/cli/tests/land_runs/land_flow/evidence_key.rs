@@ -1,8 +1,5 @@
 // codechi:test zit
-#[path = "land_flow/fixture.rs"]
-mod fixture;
-
-use fixture::Landing;
+use super::fixture::Landing;
 use serde_json::{json, Value};
 use std::fs;
 
