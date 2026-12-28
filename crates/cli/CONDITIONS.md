@@ -439,7 +439,7 @@
 - Help has add-release's and releases' spec lines — src/help/help_groups_tests.rs::add_release_and_releases_have_the_spec_lines_with_the_citation
 - No policy file is no-release-policy, exit 2, with no branch read or written — tests/release_runs/policy.rs::missing_policy_refuses_without_changing_branches
 - A bad policy is bad-release-policy naming the key, with no branch made — tests/release_runs/policy.rs::bad_policy_names_the_invalid_key_without_creating_branches
-- A new line is opened, and the same command again is already-open writing nothing, main and develop unmoved — tests/release_runs/opening.rs::opens_a_line_then_repeats_without_moving_refs
+- A new line is opened, and the same command again is already-open writing nothing, protected() reads the protected refs as set up and none move — tests/release_runs/opening.rs::opens_a_line_then_repeats_without_moving_refs
 - The first-ever line is opened, never line-partly-open — tests/release_runs/opening.rs::first_ever_release_line_is_opened
 - A branch present on the line record is only guarded while its absent sibling is made — tests/release_runs/states.rs::record_with_one_branch_creates_its_absent_sibling
 - A stale local copy is reported and kept while an absent sibling is made — tests/release_runs/states.rs::record_holds_line_while_local_stale_copy_is_kept_and_absent_sibling_is_filled

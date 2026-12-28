@@ -5,6 +5,11 @@ use crate::fixture::{answer, command, feature, local, ready, remote_ref, CANDIDA
 #[test]
 fn opens_a_line_then_repeats_without_moving_refs() {
     let (f, start) = ready();
+    let base = f.base.as_str();
+    assert_eq!(crate::fixture::protected(&f), vec![
+        start.clone(), start.clone(), base.to_owned(), base.to_owned(),
+        String::new(), String::new(), base.to_owned(), base.to_owned(),
+    ]);
     let old_main = local(&f, "refs/heads/main");
     let old_develop = local(&f, "refs/heads/develop");
     let opened = feature(&f, 0, "opened");
