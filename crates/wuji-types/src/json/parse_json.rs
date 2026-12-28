@@ -77,7 +77,8 @@ fn number(text: &str, pos: usize) -> Result<(JsonValue, usize), JsonError> {
     let mut end = digit_end(bytes, start)?;
     let digits = &text[start..end];
     if digits.len() > 1 && digits.starts_with('0') {
-        return Err(JsonError::Invalid(format!("number {digits} at byte {pos} has a leading zero")));
+        let written = &text[pos..end];
+        return Err(JsonError::Invalid(format!("number {written} at byte {pos} has a leading zero")));
     }
     if bytes.get(end) == Some(&b'.') {
         end = digit_end(bytes, end + 1)?;

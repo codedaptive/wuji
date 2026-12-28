@@ -601,7 +601,8 @@
 - Decode null, booleans, strings and unsigned integers through u64 max as Number — src/json/parse_json_tests.rs::scalars
 - Decode every other RFC 8259 number (negative, fraction, exponent, above u64 max) as OtherNumber holding its text as written — src/json/parse_json_tests.rs::scalars
 - Preserve nesting, key order and repeated keys — src/json/parse_json_tests.rs::scalars
-- Reject malformed numbers (`-`, `1.`, `.5`, `01`, `+1`, `1e`), keeping "number <digits> at byte N has a leading zero", malformed JSON and trailing text — src/json/parse_json_tests.rs::scalars["{} x"]
+- Reject malformed numbers (`-`, `1.`, `.5`, `01`, `+1`, `1e`), malformed JSON and trailing text — src/json/parse_json_tests.rs::scalars["{} x"]
+- Name a leading-zero number as written, sign included: "number 012 at byte N has a leading zero", "number -01 at byte N has a leading zero" — src/json/parse_json_tests.rs::scalars["-01"]
 - Distinguish incomplete input — src/json/parse_json_tests.rs::scalars["nul"]
 
 ## parse_json_string

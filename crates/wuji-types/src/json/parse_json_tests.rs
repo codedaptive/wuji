@@ -56,6 +56,10 @@ fn scalars() {
         parse_json("012"),
         Err(JsonError::Invalid("number 012 at byte 0 has a leading zero".to_string()))
     );
+    assert_eq!(
+        parse_json("-01"),
+        Err(JsonError::Invalid("number -01 at byte 0 has a leading zero".to_string()))
+    );
     for text in [
         "nux",
         "nulL",

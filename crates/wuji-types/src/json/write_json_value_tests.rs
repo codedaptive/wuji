@@ -24,9 +24,6 @@ fn write_json_value_round_trips() {
     ];
     for (name, text, prefix, expected) in rows {
         let value = parse_json(text).unwrap_or_else(|error| panic!("{name}: {error:?}"));
-        if text == "18446744073709551615" {
-            assert_eq!(value, JsonValue::Number(18446744073709551615));
-        }
         let mut out = String::from(prefix);
         write_json_value(&mut out, &value);
         assert_eq!(out, expected, "{name}");
