@@ -8,7 +8,6 @@ pub(crate) fn land_batch_with<
     G: ?Sized + GitRepo + GitRefs + GitObjects + GitHistory,
     L: ?Sized + LogOps,
     J: ?Sized + JoinOps,
-    R,
 >(
     git: &G,
     log: &L,
@@ -18,13 +17,12 @@ pub(crate) fn land_batch_with<
     squash: &Squash,
     actor: &str,
     receipts: &Receipts,
-    gate: impl Fn(&Oid) -> Result<ControlFlow<R>, LandError>,
-) -> Result<Result<Settled<BatchLandAnswer>, R>, LandError> {
+) -> Result<Settled<BatchLandAnswer>, LandError> {
     let target = |_: &Oid, _: &str, target| {
         Ok(match target {
             LandingTarget::Commit(commit) => ControlFlow::Continue((commit, None)),
             LandingTarget::Conflicted { files, .. } => ControlFlow::Break(BatchLandAnswer::Conflicted { files }),
         })
     };
-    land_batch_with_target(git, log, join, fs, refs, squash, actor, receipts, gate, target)
+    land_batch_with_target(git, log, join, fs, refs, squash, actor, receipts, target)
 }

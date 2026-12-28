@@ -6,11 +6,10 @@ use wuji_api::{
 };
 use wuji_types::{
     AfterPublishError, Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectError,
-    BisectReport, BranchPush, ChainError, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError, EvidenceFile,
-    EvidenceGap, EvidenceRule, EvidenceStage, GitError, GuardChainState, GuardError, GuardFile, GuardHook,
+    BisectReport, BranchPush, ChainError, CommitFilesAnswer, GitError, GuardChainState, GuardError, GuardFile, GuardHook,
     GuardRemoved, GuardState, HookedCommitFilesCommitError, HookedCommitSquashError, HooksPathError, HotfixJudged,
-    HotfixRule, LandError, LandRefs, LandingRequest, LandingStateError, Oid, OpenRequest,
-    PromoteError, Promoted, PublishJudged, PublishRecordedError, PushPlan, Receipts, RecordEvidenceAnswer, RefFacts,
+    LandError, LandRefs, LandingRequest, LandingStateError, Oid, OpenRequest,
+    PromoteError, Promoted, PublishJudged, PublishRecordedError, PushPlan, Receipts, RefFacts,
     RereviewAnswer, RereviewError, ResolvedLandAnswer, Restored, Settled, Squash, SquashAnswer, SquashError,
     SquashPart, SquashPartAnswer, SquashPartError, SquashRequestAnswer, SquashRequestError, TestCommand,
     WithdrawAnswer, WithdrawError, WouldMerge, WouldMergeWith, ZoneMove, ZonePauseError, ZoneReplayPause,
@@ -71,19 +70,18 @@ where
     }
 
     fn land_batch_checked(
-        &self, refs: &LandRefs, squash: &Squash, actor: &str, rule: Option<&EvidenceRule>, receipts: &Receipts,
-    ) -> Result<Settled<EvidenceChecked<BatchLandAnswer>>, LandError> {
+        &self, refs: &LandRefs, squash: &Squash, actor: &str, receipts: &Receipts,
+    ) -> Result<Settled<BatchLandAnswer>, LandError> {
         crate::land_batch_checked_settling(
-            self.git, self.log, self.join, self.fs, refs, squash, actor, rule, receipts,
+            self.git, self.log, self.join, self.fs, refs, squash, actor, receipts,
         )
     }
 
     fn land_batch_checked_with_resolution(
-        &self, refs: &LandRefs, squash: &Squash, resolution: &Oid, actor: &str, rule: Option<&EvidenceRule>,
-        receipts: &Receipts,
-    ) -> Result<Settled<EvidenceChecked<ResolvedLandAnswer>>, LandError> {
+        &self, refs: &LandRefs, squash: &Squash, resolution: &Oid, actor: &str, receipts: &Receipts,
+    ) -> Result<Settled<ResolvedLandAnswer>, LandError> {
         crate::land_batch_checked_with_resolution(
-            self.git, self.log, self.join, self.fs, refs, squash, resolution, actor, rule, receipts,
+            self.git, self.log, self.join, self.fs, refs, squash, resolution, actor, receipts,
         )
     }
 
@@ -112,20 +110,18 @@ where
     }
 
     fn publish_with_push_judged_recorded(
-        &self, refs: &LandRefs, actor: &str, push: bool, catch_up: bool, rule: Option<&EvidenceRule>,
+        &self, refs: &LandRefs, actor: &str, push: bool, catch_up: bool,
     ) -> Result<PublishJudged, PublishRecordedError> {
         crate::publish_with_push_judged_recorded(
-            self.git, self.log, self.origin, self.fs, refs, actor, push, catch_up, rule,
+            self.git, self.log, self.origin, self.fs, refs, actor, push, catch_up,
         )
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn publish_hotfix_recorded(
-        &self, refs: &LandRefs, actor: &str, push: bool, catch_up: bool, rule: Option<&EvidenceRule>,
-        hotfix_rule: Option<&HotfixRule>, hotfix: &Oid,
+        &self, refs: &LandRefs, actor: &str, push: bool, catch_up: bool, hotfix: &Oid,
     ) -> Result<HotfixJudged, PublishRecordedError> {
         crate::publish_hotfix_recorded(
-            self.git, self.log, self.origin, self.fs, refs, actor, push, catch_up, rule, hotfix_rule, hotfix,
+            self.git, self.log, self.origin, self.fs, refs, actor, push, catch_up, hotfix,
         )
     }
 
@@ -200,22 +196,6 @@ where
 
     fn rewrite_old_guard_hooks(&self) -> Result<Vec<PathBuf>, GuardError> {
         crate::rewrite_old_guard_hooks(self.git, self.fs)
-    }
-
-    fn record_evidence(
-        &self, name: &str, commit: &Oid, actor: &str, detail: &str, file: Option<&EvidenceFile>,
-    ) -> Result<RecordEvidenceAnswer, EvidenceError> {
-        crate::record_evidence(self.git, self.log, name, commit, actor, detail, file)
-    }
-
-    fn evidence_for(&self, commit: &Oid) -> Result<Vec<EvidenceEntry>, GitError> {
-        crate::evidence_for(self.git, commit)
-    }
-
-    fn missing_evidence(
-        &self, rule: &EvidenceRule, stage: EvidenceStage, commits: &[Oid],
-    ) -> Result<Vec<EvidenceGap>, GitError> {
-        crate::missing_evidence(self.git, rule, stage, commits)
     }
 
     fn bisect(
