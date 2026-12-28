@@ -61,6 +61,8 @@ mod orders_tests;
 mod same_lock_file_tests;
 #[cfg(test)]
 mod ticket_order_tests;
+#[cfg(test)]
+mod try_lock_tests;
 
 pub use acquire_lock_in::acquire_lock_in;
 pub use acquired_lock::AcquiredLock;
