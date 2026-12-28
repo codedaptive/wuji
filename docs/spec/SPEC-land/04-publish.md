@@ -1,8 +1,8 @@
 # WO-land-4: publish
 
 ## publish_with_push_judged_recorded(git, refs, actor, push, catch_up) -> Result<PublishJudged, PublishRecordedError>
-`PublishJudged` is `Published {origin}`, `OriginMoved {found}`, `NothingToPublish`,
-`RemoteBehind {found, expected}` (`found` None: the remote has no origin branch) or `RemoteDiverged {found,
+`PublishJudged` is flat (ADR 0191, Coord-gitio #30736): `Published {origin, pushed}`, `OriginMoved {found}`,
+`NothingToPublish`, `RemoteBehind {found, expected}` (`found` None: the remote has no origin branch) or `RemoteDiverged {found,
 expected}` (step 1, ADR 0059). `PublishRecordedError` is `Publish(PublishError)` or `PushNotRecorded {op_id,
 pushed}` ("A push not recorded" below). Push on or off (below). Publish judges no evidence and takes no rule
 (ADR 0191): `CheckedPublish` and its NoRule, EvidenceMissing and OriginUnevidenced are gone. It is land's one publish entry point, the one cli calls (ADR 0059, the names as built); every

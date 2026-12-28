@@ -11,12 +11,11 @@ needs stays the caller's, judged before it asks (ccwkolib). The guard lets origi
 ## publish_hotfix_recorded
 `publish_hotfix_recorded(git, refs, actor, push, catch_up, hotfix: &Oid) -> Result<HotfixJudged, PublishRecordedError>`, the one hotfix entry point, which
 cli calls (the names as built; the earlier form is gone). The caller holds lock `land` and has run recover.
-`HotfixJudged` is a `HotfixOutcome`, `RemoteBehind {found, expected}`, `RemoteDiverged
+`HotfixJudged` is flat (ADR 0191; HotfixOutcome is folded into it): `Published {origin, integration_followed,
+pushed}`, `OriginMoved {found}`, `NotOnOrigin {parents, origin}`, `RemoteBehind {found, expected}`, `RemoteDiverged
 {found, expected}`, `expected` being O: step 1's judging, as publish's PublishJudged (04, ADR 0059), or
 `PushRefused {refname, refusal}` (below, ADR 0106), `refusal` a HotfixRefusal: `Push` carrying the remote's
 refusal (git's reason), or `Guard` carrying a guarded local origin's guard text as is (ADR 0114).
-`HotfixOutcome` is `Published {origin, integration_followed, pushed}`, `OriginMoved {found}` or `NotOnOrigin
-{parents, origin}`.
 PublishRecordedError is publish's (04 "A push not recorded").
 - **Read.** The local origin branch O, integration, the landing state and the hotfix's parents.
   - Local origin already at the hotfix: the repeat of a run whose step 2 ran. It finishes as publish's repeat does

@@ -69,7 +69,7 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
   that pick_wuji_trailers and squash_of_value read (the four `WUJI_*`, `WUJI_REQUEST` made public, and the four
   `OLD_*`). Each type's impls (Display, Error, parse, as_str, the byte forms) move with it. The
   pure functions their callers use move with them: `folder_id_is_valid` and `zone_is_valid`; the JSON reader and
-  writer (`JsonValue`, `JsonError`, `parse_json`, `parse_json_string`, `write_json_string`); and the trailers' text
+  writer (`JsonValue`, `JsonError`, `parse_json`, `parse_json_string`, `write_json_string`, and `write_json_value`, which writes a JsonValue back as JSON so a config rewrite keeps a value it holds as read, ADR 0191); and the trailers' text
   work (`pick_wuji_trailers`, `wuji_trailer_pairs`, `trailer_value`, `squash_of_pair`, `squash_of_value`). A
   trailer function that reads or writes a commit through git (`read_wuji_trailers`, `write_wuji_trailers`) keeps
   only its pure part here, over the pairs GitObjects' `trailers` answers and `with_trailers` takes; its caller
@@ -208,9 +208,9 @@ Depending on wuji-types, wuji-api and their traits never pulls in git, a file, a
       BisectAnswer, BisectError, BisectNotFound, BisectReport, ChainError, CommitFilesAnswer,
       CommitFilesError, Culprit, CulpritError, GuardChainState, GuardError, GuardFile, GuardHook,
       GuardRemoved, GuardState, GuardVerdict, HookState, HookedCommitFilesCommitError, HookedCommitSquashError,
-      HooksPathError, HotfixJudged, HotfixOutcome, HotfixRefusal, LandError, LandRefs,
+      HooksPathError, HotfixJudged, HotfixRefusal, LandError, LandRefs,
       LandingRequest, LandingStateError, Probe, ProbeOutcome, PromoteError, Promoted,
-      PublishAnswer, PublishError, PublishJudged, PublishOutcome, PublishRecordedError,
+      PublishAnswer, PublishError, PublishJudged, PublishRecordedError,
       RefFacts, RereviewAnswer, RereviewError, Restored, ResolvedLandAnswer, SharedHooksPath, Squash, SquashAnswer,
       SquashError, SquashPart, SquashPartAnswer, SquashPartError, SquashRequestAnswer, SquashRequestError,
       TestCommand, WithdrawAnswer, WithdrawError, WouldMerge, WouldMergeWith, ZoneMove, ZonePauseError,

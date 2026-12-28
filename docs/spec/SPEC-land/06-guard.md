@@ -1,7 +1,8 @@
 # WO-land-6: the guard
 
 Only Wuji moves integration, origin and the protected branches (14-promote.md, ADR 0103). Two git hooks, both
-calling the binary; the decision is a pure function in land.
+calling the binary; the decision is a pure function in wuji-types (guard_decide and guard_decide_with_packs,
+SPEC-api wave 5), and land holds the install, the status and the readers.
 
 ## What the guard protects, and what is policy (ADR 0160, standalone Wuji contract C2)
 - **VCS protections: the guard's whole decision.**
