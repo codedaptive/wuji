@@ -3,13 +3,13 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use wuji_api::LandOps;
 use wuji_types::{
-    check_backup_host, check_protected_branch, is_evidence_detail, is_evidence_name, AfterPublishError,
+    check_backup_host, check_protected_branch, AfterPublishError,
     Backup, BackupError, BatchBackOutAnswer, BatchLandAnswer, BatchMember,
-    BisectError, BisectReport, BranchPush, ChainError, CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceError,
-    EvidenceFile, EvidenceGap, EvidenceRule, EvidenceStage, GitError, GuardChainState, GuardError, GuardFile,
+    BisectError, BisectReport, BranchPush, ChainError, CommitFilesAnswer,
+    GitError, GuardChainState, GuardError, GuardFile,
     GuardHook, GuardRemoved, GuardState, HookedCommitFilesCommitError, HookedCommitSquashError, HooksPathError,
-    HotfixJudged, HotfixRule, LandError, LandRefs, LandingRequest, LandingStateError, Oid, OpenRequest,
-    PromoteError, Promoted, PublishJudged, PublishRecordedError, PushPlan, Receipts, RecordEvidenceAnswer,
+    HotfixJudged, LandError, LandRefs, LandingRequest, LandingStateError, Oid, OpenRequest,
+    PromoteError, Promoted, PublishJudged, PublishRecordedError, PushPlan, Receipts,
     RefFacts, RereviewAnswer, RereviewError, ResolvedLandAnswer, Restored, Settled, Squash, SquashAnswer,
     SquashError, SquashPart, SquashPartAnswer, SquashPartError, SquashRequestAnswer, SquashRequestError,
     TestCommand, WithdrawAnswer, WithdrawError, WouldMerge, WouldMergeWith, ZoneMove, ZonePauseError,
@@ -73,19 +73,17 @@ impl LandOps for LandMemory {
         })
     }
     fn land_batch_checked(
-        &self, refs: &LandRefs, squash: &Squash, actor: &str, rule: Option<&EvidenceRule>, _: &Receipts,
-    ) -> Result<Settled<EvidenceChecked<BatchLandAnswer>>, LandError> {
+        &self, refs: &LandRefs, squash: &Squash, actor: &str, _: &Receipts,
+    ) -> Result<Settled<BatchLandAnswer>, LandError> {
         record_and_take!(self, "land_batch_checked", LandBatchChecked {
-            refs: refs.clone(), squash: squash.clone(), actor: actor.to_string(), rule: rule.cloned(),
+            refs: refs.clone(), squash: squash.clone(), actor: actor.to_string(),
         })
     }
     fn land_batch_checked_with_resolution(
-        &self, refs: &LandRefs, squash: &Squash, resolution: &Oid, actor: &str, rule: Option<&EvidenceRule>,
-        _: &Receipts,
-    ) -> Result<Settled<EvidenceChecked<ResolvedLandAnswer>>, LandError> {
+        &self, refs: &LandRefs, squash: &Squash, resolution: &Oid, actor: &str, _: &Receipts,
+    ) -> Result<Settled<ResolvedLandAnswer>, LandError> {
         record_and_take!(self, "land_batch_checked_with_resolution", LandBatchCheckedWithResolution {
             refs: refs.clone(), squash: squash.clone(), resolution: resolution.clone(), actor: actor.to_string(),
-            rule: rule.cloned(),
         })
     }
     fn back_out_batch(&self, refs: &LandRefs, actor: &str) -> Result<BatchBackOutAnswer, LandError> {
@@ -108,20 +106,17 @@ impl LandOps for LandMemory {
         record_and_take!(self, "read_landing_resolutions", ReadLandingResolutions)
     }
     fn publish_with_push_judged_recorded(
-        &self, refs: &LandRefs, actor: &str, push: bool, catch_up: bool, rule: Option<&EvidenceRule>,
+        &self, refs: &LandRefs, actor: &str, push: bool, catch_up: bool,
     ) -> Result<PublishJudged, PublishRecordedError> {
         record_and_take!(self, "publish_with_push_judged_recorded", PublishWithPushJudgedRecorded {
-            refs: refs.clone(), actor: actor.to_string(), push, catch_up, rule: rule.cloned(),
+            refs: refs.clone(), actor: actor.to_string(), push, catch_up,
         })
     }
-    #[allow(clippy::too_many_arguments)]
     fn publish_hotfix_recorded(
-        &self, refs: &LandRefs, actor: &str, push: bool, catch_up: bool, rule: Option<&EvidenceRule>,
-        hotfix_rule: Option<&HotfixRule>, hotfix: &Oid,
+        &self, refs: &LandRefs, actor: &str, push: bool, catch_up: bool, hotfix: &Oid,
     ) -> Result<HotfixJudged, PublishRecordedError> {
         record_and_take!(self, "publish_hotfix_recorded", PublishHotfixRecorded {
-            refs: refs.clone(), actor: actor.to_string(), push, catch_up, rule: rule.cloned(),
-            hotfix_rule: hotfix_rule.cloned(), hotfix: hotfix.clone(),
+            refs: refs.clone(), actor: actor.to_string(), push, catch_up, hotfix: hotfix.clone(),
         })
     }
     fn after_publish_pausing(
@@ -193,31 +188,6 @@ impl LandOps for LandMemory {
     }
     fn rewrite_old_guard_hooks(&self) -> Result<Vec<PathBuf>, GuardError> {
         record_and_take!(self, "rewrite_old_guard_hooks", RewriteOldGuardHooks)
-    }
-    fn record_evidence(
-        &self, name: &str, commit: &Oid, actor: &str, detail: &str, file: Option<&EvidenceFile>,
-    ) -> Result<RecordEvidenceAnswer, EvidenceError> {
-        self.lock().calls.push(LandCall::RecordEvidence {
-            name: name.to_string(), commit: commit.clone(), actor: actor.to_string(), detail: detail.to_string(),
-            file: file.cloned(),
-        });
-        if !is_evidence_name(name) {
-            return Err(EvidenceError::BadName { name: name.to_string() });
-        }
-        if !is_evidence_detail(detail) {
-            return Err(EvidenceError::BadDetail { detail: detail.to_string() });
-        }
-        take!(self, "record_evidence", RecordEvidence)
-    }
-    fn evidence_for(&self, commit: &Oid) -> Result<Vec<EvidenceEntry>, GitError> {
-        record_and_take!(self, "evidence_for", EvidenceFor { commit: commit.clone() })
-    }
-    fn missing_evidence(
-        &self, rule: &EvidenceRule, stage: EvidenceStage, commits: &[Oid],
-    ) -> Result<Vec<EvidenceGap>, GitError> {
-        record_and_take!(self, "missing_evidence", MissingEvidence {
-            rule: rule.clone(), stage, commits: commits.to_vec(),
-        })
     }
     fn bisect(
         &self, probe_root: &Path, refs: &LandRefs, last_pass: &Oid, failed: &Oid, test_command: &TestCommand,

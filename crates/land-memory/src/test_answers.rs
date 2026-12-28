@@ -2,8 +2,8 @@ use crate::test_values::{change_id, oid, pause, refs, settled, squash};
 use crate::LandMemoryAnswer::{self, *};
 use wuji_types::{
     self as types, BatchBackOutAnswer, BatchLandAnswer, BatchMember, BisectAnswer, BisectNotFound, BisectReport, BranchPush,
-    CommitFilesAnswer, EvidenceChecked, EvidenceEntry, EvidenceGap, GuardChainState, GuardFile, GuardRemoved,
-    GuardState, HookState, HotfixJudged, Promoted, PublishJudged, RecordEvidenceAnswer, RefFacts,
+    CommitFilesAnswer, GuardChainState, GuardFile, GuardRemoved,
+    GuardState, HookState, HotfixJudged, Promoted, PublishJudged, RefFacts,
     RereviewAnswer, ResolvedLandAnswer, Restored, SquashAnswer, SquashPartAnswer, SquashRequestAnswer,
     WithdrawAnswer, ZoneMove, ZoneResolved,
 };
@@ -16,8 +16,8 @@ pub(crate) fn every_answer() -> Vec<LandMemoryAnswer> {
         SquashRequestWithCommitHooks(Ok(settled(SquashRequestAnswer::MergeInRequest { commit: oid("4") }))),
         WouldMerge(Ok(settled(types::WouldMerge::Yes))),
         WouldMergeWith(Ok(settled(types::WouldMergeWith::Clean))),
-        LandBatchChecked(Ok(settled(EvidenceChecked::Done(BatchLandAnswer::Landed { integration: oid("7") })))),
-        LandBatchCheckedWithResolution(Ok(settled(EvidenceChecked::Done(ResolvedLandAnswer::NotConflicted)))),
+        LandBatchChecked(Ok(settled(BatchLandAnswer::Landed { integration: oid("7") }))),
+        LandBatchCheckedWithResolution(Ok(settled(ResolvedLandAnswer::NotConflicted))),
         BackOutBatch(Ok(BatchBackOutAnswer::NothingToBackOut)),
         CommitFilesWithCommitHooks(Ok(CommitFilesAnswer::Committed { commit: oid("a") })),
         ReadLandingBatch(Ok(Some(vec![BatchMember { change_id: change_id("l"), zone: "land".into() }]))),
@@ -47,11 +47,6 @@ pub(crate) fn every_answer() -> Vec<LandMemoryAnswer> {
         })),
         ReadGuardPacks(Ok(vec![RefFacts { refname: "refs/heads/main".into(), resolved: None, packed: Some(oid("5")) }])),
         RewriteOldGuardHooks(Ok(vec!["hooks/pre-push".into()])),
-        RecordEvidence(Ok(RecordEvidenceAnswer::Recorded { refname: "refs/evidence/unit".into() })),
-        EvidenceFor(Ok(vec![EvidenceEntry::Unreadable {
-            name: "unit".into(), refname: "refs/evidence/unit".into(), why: "not a blob".into(),
-        }])),
-        MissingEvidence(Ok(vec![EvidenceGap { commit: oid("6"), name: "review".into() }])),
         Bisect(Ok(BisectReport { answer: BisectAnswer::NotFound(BisectNotFound::FailedPasses), probes: vec![] })),
         CulpritResolution(Ok(Some(oid("7")))),
         Backup(Ok(types::Backup { pushed: vec!["p".into()], unchanged: vec!["u".into()] })),

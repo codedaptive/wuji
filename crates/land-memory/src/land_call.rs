@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 use wuji_types::{
-    EvidenceFile, EvidenceRule, EvidenceStage, GuardHook, HotfixRule, LandRefs, Oid, OpenRequest, PushPlan, Squash, SquashPart,
+    GuardHook, LandRefs, Oid, OpenRequest, PushPlan, Squash, SquashPart,
     TestCommand, ZoneReplayPause, ZoneRequests,
 };
 
@@ -18,9 +18,9 @@ pub enum LandCall {
     },
     WouldMerge { refs: LandRefs, squash: Squash },
     WouldMergeWith { refs: LandRefs, squash: Squash, with: Vec<Squash> },
-    LandBatchChecked { refs: LandRefs, squash: Squash, actor: String, rule: Option<EvidenceRule> },
+    LandBatchChecked { refs: LandRefs, squash: Squash, actor: String },
     LandBatchCheckedWithResolution {
-        refs: LandRefs, squash: Squash, resolution: Oid, actor: String, rule: Option<EvidenceRule>,
+        refs: LandRefs, squash: Squash, resolution: Oid, actor: String,
     },
     BackOutBatch { refs: LandRefs, actor: String },
     CommitFilesWithCommitHooks { refs: LandRefs, paths: Vec<PathBuf>, message: String, actor: String },
@@ -28,11 +28,10 @@ pub enum LandCall {
     ReadLandingRequests,
     ReadLandingResolutions,
     PublishWithPushJudgedRecorded {
-        refs: LandRefs, actor: String, push: bool, catch_up: bool, rule: Option<EvidenceRule>,
+        refs: LandRefs, actor: String, push: bool, catch_up: bool,
     },
     PublishHotfixRecorded {
-        refs: LandRefs, actor: String, push: bool, catch_up: bool, rule: Option<EvidenceRule>,
-        hotfix_rule: Option<HotfixRule>, hotfix: Oid,
+        refs: LandRefs, actor: String, push: bool, catch_up: bool, hotfix: Oid,
     },
     AfterPublishPausing { refs: LandRefs, published: ZoneRequests, others: Vec<ZoneRequests>, actor: String },
     AfterHotfixPausing { refs: LandRefs, zones: Vec<ZoneRequests>, actor: String },
@@ -49,9 +48,6 @@ pub enum LandCall {
     GuardUninstall,
     ReadGuardPacks { hook: GuardHook, input: String, refs: LandRefs, protected: Vec<String> },
     RewriteOldGuardHooks,
-    RecordEvidence { name: String, commit: Oid, actor: String, detail: String, file: Option<EvidenceFile> },
-    EvidenceFor { commit: Oid },
-    MissingEvidence { rule: EvidenceRule, stage: EvidenceStage, commits: Vec<Oid> },
     Bisect {
         probe_root: PathBuf, refs: LandRefs, last_pass: Oid, failed: Oid, test_command: TestCommand,
         timeout: Duration,

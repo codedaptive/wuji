@@ -1,6 +1,6 @@
 use std::path::Path;
 use wuji_types::{
-    ChangeId, EvidenceRule, LandRefs, Oid, OpenRequest, Settled, Squash, ZoneReplayPause, ZoneRequests,
+    ChangeId, LandRefs, Oid, OpenRequest, Settled, Squash, ZoneReplayPause, ZoneRequests,
 };
 
 pub(crate) fn oid(digit: &str) -> Oid {
@@ -21,10 +21,6 @@ pub(crate) fn refs() -> LandRefs {
 
 pub(crate) fn squash(digit: &str) -> Squash {
     Squash { commit: oid(digit), change_id: change_id("k"), source: oid("e"), requests: vec!["wo-1".into()] }
-}
-
-pub(crate) fn rule(name: &str) -> EvidenceRule {
-    EvidenceRule { land: vec![name.into()], publish: Vec::new() }
 }
 
 pub(crate) fn open_request(name: &str) -> OpenRequest {
