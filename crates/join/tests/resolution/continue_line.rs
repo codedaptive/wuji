@@ -8,6 +8,7 @@ fn json(value: &JsonValue) -> String {
         JsonValue::Null => "null".into(),
         JsonValue::Bool(value) => value.to_string(),
         JsonValue::Number(value) => value.to_string(),
+        JsonValue::OtherNumber(text) => text.clone(),
         JsonValue::String(value) => { let mut out = String::new(); write_json_string(&mut out, value); out }
         JsonValue::Array(values) => format!("[{}]", values.iter().map(json).collect::<Vec<_>>().join(",")),
         JsonValue::Object(values) => format!("{{{}}}", values.iter().map(|(key, value)| {
