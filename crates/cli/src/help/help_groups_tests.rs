@@ -74,7 +74,6 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
                 "back-out",
                 "publish",
                 "publish-hotfix",
-                "evidence",
                 "after-publish",
                 "promote",
                 "bisect",

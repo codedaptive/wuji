@@ -1,7 +1,7 @@
 use wuji_types::{parse_json, JsonError, JsonValue};
 
 use super::{
-    decode_evidence, decode_formatter, decode_zones, take_members, take_name, take_name_optional, take_number,
+    decode_formatter, decode_zones, take_members, take_name, take_name_optional, take_number,
     take_strings, Config, ConfigError,
 };
 use crate::args::dash_led;
@@ -36,7 +36,6 @@ fn config(text: &str) -> Result<Config, String> {
     })?;
     let [origin, integration, remote, zones, root_files, build_dirs, cap, floor, formatter, evidence, save_refuse,
         receipts, moot, merge, wait, checkpoint_remote] = take_members(value, KEYS, "the config")?;
-    let (evidence, hotfix) = decode_evidence(evidence)?;
     Ok(Config {
         origin_branch: take_name_optional(origin, "origin_branch")?,
         integration_branch: take_name_optional(integration, "integration_branch")?,
@@ -48,7 +47,6 @@ fn config(text: &str) -> Result<Config, String> {
         floor_bytes: take_number(floor, "floor_bytes")?,
         formatter: decode_formatter(formatter)?,
         evidence,
-        hotfix,
         save_refuse: match save_refuse {
             None => None,
             slot => Some(take_strings(slot, "save_refuse")?),

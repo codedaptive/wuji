@@ -61,7 +61,7 @@ pub(super) fn initialized() -> Fixture {
     raw(&f.git, &["push", "-q", "origin", "refs/heads/main:refs/heads/main"]);
     raw(&f.git, &["branch", "integration", "main"]);
     raw(&f.git, &["checkout", "-q", "--detach"]);
-    json::read(command(&f, f.git.repo(), &["--json", "--actor", "test", "init", "--", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "core=src,sub", "--root-file", "root.txt", "--require-none", "--floor-bytes", "0", "--replace"]), "init", 0);
+    json::read(command(&f, f.git.repo(), &["--json", "--actor", "test", "init", "--", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "core=src,sub", "--root-file", "root.txt", "--floor-bytes", "0", "--replace"]), "init", 0);
     run(&f, f.git.repo(), &["guard", "install"], "guard", 0, "installed");
     f
 }

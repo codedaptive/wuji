@@ -1,6 +1,6 @@
 use crate::support::with_land_log;
 use wuji_system::System;
-use crate::land_restore::{owed_ops::{locked, raw, refs}, support::{commit, git_out, require_evidence_done, Fixture, REQUIRE_NONE}};
+use crate::land_restore::{owed_ops::{locked, raw, refs}, support::{commit, git_out, Fixture}};
 use std::path::Path;
 use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_types::{BatchLandAnswer, BatchMember, ChangeId, Oid, Receipts, Squash};
@@ -56,7 +56,7 @@ impl Batch {
     }
     pub fn land(&mut self, i: usize) {
         let tip = self.f.git.read_ref(INTEGRATION).unwrap().unwrap();
-        let answer = locked(&self.f, || with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &refs(), &self.squashes[i], ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done));
+        let answer = locked(&self.f, || with_land_log(&self.f.git, |log| land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &refs(), &self.squashes[i], ACTOR, &Receipts(&|_: &Path| false))).map(|settled| settled.answer));
         let BatchLandAnswer::Landed { integration } = answer else { panic!("expected Landed: {answer:?}") };
         if integration == self.landed[i] { return; }
         let made = self.f.git.commit_info(&integration).unwrap();

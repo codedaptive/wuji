@@ -1,10 +1,10 @@
 use super::world_shape::WorldShape;
-use crate::{json::{check, Report}, bisect_backup::fixture::{Harness, NO_RECEIPTS, REQUIRE_NONE}, support::{fixture_template, raw, with_land_log, with_store, write}};
+use crate::{json::{check, Report}, bisect_backup::fixture::{Harness, NO_RECEIPTS}, support::{fixture_template, raw, with_land_log, with_store, write}};
 use gitio::Git;
 use std::{fs, path::{Path, PathBuf}};
 use wuji_api::{GitFolder, GitObjects, GitRefs};
 use wuji_system::System;
-use wuji_types::{BatchLandAnswer, Oid, Person, PublishAnswer, Squash, ZoneRequests};
+use wuji_types::{BatchLandAnswer, Oid, Person, PublishJudged, Squash, ZoneRequests};
 
 pub struct World { pub s: Harness, pub b: PathBuf }
 impl World {
@@ -64,8 +64,8 @@ impl World {
     }
     pub fn publish_squash(&self, squash: &Squash) -> Oid {
         self.s.locked(|| with_land_log(&self.s.f.git, |log| {
-            let wuji_types::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked_settling(&self.s.f.git, log, &join::Join::new(&self.s.f.git, log, &System), &System, &self.s.refs(), squash, "after-publish-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("not checked/landed") };
-            assert_eq!(land::publish_with_push_judged_recorded(&self.s.f.git, log, None::<(&Git, &oplog::Log<'_, Git>)>, &System, &self.s.refs(), "after-publish-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), wuji_types::PublishJudged::Checked(wuji_types::CheckedPublish::Done(wuji_types::PublishOutcome { answer: PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
+            let BatchLandAnswer::Landed { integration } = land::land_batch_checked_settling(&self.s.f.git, log, &join::Join::new(&self.s.f.git, log, &System), &System, &self.s.refs(), squash, "after-publish-setup", &NO_RECEIPTS).unwrap().answer else { panic!("not checked/landed") };
+            assert_eq!(land::publish_with_push_judged_recorded(&self.s.f.git, log, None::<(&Git, &oplog::Log<'_, Git>)>, &System, &self.s.refs(), "after-publish-setup", true, false).unwrap(), PublishJudged::Published { origin: integration.clone(), pushed: true });
             integration
         }))
     }

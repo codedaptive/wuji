@@ -18,7 +18,6 @@ fn origin_when_set_precedes_guard_branches_in_file_order() {
         floor_bytes: 1,
         formatter: None,
         evidence: None,
-        hotfix: None,
         save_refuse: None,
         receipts: None,
         moot: None,

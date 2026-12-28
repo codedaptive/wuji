@@ -19,7 +19,6 @@ fn the_default_config_names_no_branch_and_holds_the_init_defaults() {
             floor_bytes: 10_000_000_000,
             formatter: None,
             evidence: None,
-            hotfix: None,
             save_refuse: None,
             receipts: None,
             moot: None,

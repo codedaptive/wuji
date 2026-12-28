@@ -16,7 +16,6 @@ pub fn default_config() -> Config {
         floor_bytes: DEFAULT_FLOOR_BYTES,
         formatter: None,
         evidence: None,
-        hotfix: None,
         save_refuse: None,
         receipts: None,
         moot: None,

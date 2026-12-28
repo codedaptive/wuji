@@ -14,8 +14,6 @@ mod batch;
 #[cfg(unix)]
 mod child;
 #[cfg(unix)]
-mod done;
-#[cfg(unix)]
 mod foreign_push_on;
 #[cfg(unix)]
 mod kill_shim;
@@ -40,8 +38,6 @@ mod zone;
 pub use actor::ACTOR;
 #[cfg(unix)]
 pub use answer::ANSWER;
-#[cfg(unix)]
-pub use done::done;
 pub use main::MAIN;
 #[cfg(unix)]
 pub use squash::SQUASH;

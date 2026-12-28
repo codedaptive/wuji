@@ -1,12 +1,12 @@
 // codechi:test rit
 use crate::support::with_land_log;
 use wuji_system::System;
-use crate::land_restore::{owed_ops::{locked, raw, refs}, push_fixture::{done, Prepared, ACTOR, MAIN, SQUASH},
-    push_kill::{interrupt, recover_leaves_open}, support::{require_evidence_done, CHANGE_ID, REQUIRE_NONE}};
+use crate::land_restore::{owed_ops::{locked, raw, refs}, push_fixture::{Prepared, ACTOR, MAIN, SQUASH},
+    push_kill::{interrupt, recover_leaves_open}, support::CHANGE_ID};
 use std::path::Path;
 use wuji_api::{GitHistory, GitObjects, GitRefs};
 use wuji_types::{
-    BatchLandAnswer, MarkedRecord, Oid, OpPhase, OpRecord, OpResult, PublishAnswer, PublishJudged, Receipts, RefMove,
+    BatchLandAnswer, MarkedRecord, Oid, OpPhase, OpRecord, OpResult, PublishJudged, Receipts, RefMove,
 };
 use std::time::{SystemTime, UNIX_EPOCH};
 use testkit::KillPoint;
@@ -42,7 +42,7 @@ fn assert_closed(p: &Prepared, id: &str, phase: OpPhase, result: OpResult) {
 #[test]
 fn rit_remote_intent_killed_before_push_is_failed_then_a_fresh_attempt_pushes_once() {
     let p = Prepared::new(); interrupt(&p, KillPoint::Before); let id = assert_open(&p, &p.base);
-    p.publish_in_child(done(PublishAnswer::Published { origin: p.new.clone() }, true));
+    p.publish_in_child(Ok(PublishJudged::Published { origin: p.new.clone(), pushed: true }));
     let records = p.pushes(); assert_eq!(records.len(), 4); let next = &records[2].record.op_id;
     assert_ne!(next, &id); assert_record(&p, &records[0], &id, OpPhase::Intent, None);
     assert_record(&p, &records[1], &id, OpPhase::Failed, Some(failed(Some(&p.base))));
@@ -54,7 +54,7 @@ fn rit_remote_intent_killed_before_push_is_failed_then_a_fresh_attempt_pushes_on
 #[test]
 fn rit_remote_intent_killed_after_push_is_closed_done_once_without_another_push() {
     let p = Prepared::new(); interrupt(&p, KillPoint::After); let id = assert_open(&p, &p.new);
-    p.publish_in_child(done(PublishAnswer::Published { origin: p.new.clone() }, true));
+    p.publish_in_child(Ok(PublishJudged::Published { origin: p.new.clone(), pushed: true }));
     assert_closed(&p, &id, OpPhase::Done, OpResult::Moved);
     assert_eq!(p.push_count(), 1); p.assert_finished(&p.new); p.assert_inert_repeat();
 }
@@ -65,7 +65,7 @@ fn rit_remote_intent_past_new_is_done_but_local_origin_stops_at_the_landing() {
     let past = p.foreign_push_on(&p.new);
     assert_eq!(p.remote.commit_info(&past).unwrap().parents, vec![p.new.clone()]);
     recover_leaves_open(&p);
-    p.publish_in_child(done(PublishAnswer::Published { origin: p.new.clone() }, true));
+    p.publish_in_child(Ok(PublishJudged::Published { origin: p.new.clone(), pushed: true }));
     assert_closed(&p, &id, OpPhase::Done, OpResult::Moved);
     assert_eq!(p.push_count(), 1); p.assert_finished(&past); p.assert_inert_repeat();
 }
@@ -76,17 +76,17 @@ fn rit_remote_intent_remote_elsewhere_is_failed_then_the_same_squash_can_reland(
     let elsewhere = p.foreign_push_on(&p.base);
     assert!(!p.f.git.is_ancestor(&p.new, &elsewhere).unwrap());
     recover_leaves_open(&p);
-    p.publish_in_child(done(PublishAnswer::OriginMoved { found: elsewhere.clone() }, false));
+    p.publish_in_child(Ok(PublishJudged::OriginMoved { found: elsewhere.clone() }));
     assert_closed(&p, &id, OpPhase::Failed, failed(Some(&elsewhere)));
     assert_eq!(p.push_count(), 1); assert_eq!(p.remote_tip(), Some(elsewhere.clone()));
     for branch in [MAIN, "refs/heads/integration"] { assert_eq!(p.f.git.read_ref(branch).unwrap(), Some(elsewhere.clone())); }
     assert!(!p.state().exists()); assert_eq!(p.f.git.read_ref(SQUASH).unwrap(), Some(p.squash.commit.clone()));
     p.assert_inert_repeat();
-    let BatchLandAnswer::Landed { integration } = locked(&p.f, || with_land_log(&p.f.git, |log| land::land_batch_checked_settling(&p.f.git, log, &join::Join::new(&p.f.git, log, &System), &System, &refs(), &p.squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done)) else {
+    let BatchLandAnswer::Landed { integration } = locked(&p.f, || with_land_log(&p.f.git, |log| land::land_batch_checked_settling(&p.f.git, log, &join::Join::new(&p.f.git, log, &System), &System, &refs(), &p.squash, ACTOR, &Receipts(&|_: &Path| false))).map(|settled| settled.answer)) else {
         panic!("the same approved squash must land again");
     };
     assert_eq!(p.f.git.commit_info(&integration).unwrap().parents, vec![elsewhere, p.squash.commit.clone()]);
-    p.publish_in_child(done(PublishAnswer::Published { origin: integration.clone() }, true));
+    p.publish_in_child(Ok(PublishJudged::Published { origin: integration.clone(), pushed: true }));
     assert_eq!(p.remote_tip(), Some(integration.clone())); assert_eq!(p.f.git.read_ref(MAIN).unwrap(), Some(integration));
     assert_eq!(p.push_count(), 2);
     let old = p.pushes().into_iter().filter(|m| m.record.op_id == id).collect::<Vec<_>>();
@@ -109,7 +109,7 @@ fn rit_remote_intent_absent_remote_is_failed_truthfully_and_retry_can_finish() {
     let log = p.pushes();
     p.publish_in_child(behind()); assert_eq!(p.pushes(), log); assert_eq!(p.push_count(), 1);
     raw(&p.f, &["push", "--quiet", "origin", &format!("{}:{MAIN}", p.base)]);
-    p.publish_in_child(done(PublishAnswer::Published { origin: p.new.clone() }, true));
+    p.publish_in_child(Ok(PublishJudged::Published { origin: p.new.clone(), pushed: true }));
     let records = p.pushes(); assert_eq!(records.len(), 4); let next = &records[2].record.op_id; assert_ne!(next, &id);
     assert_record(&p, &records[2], next, OpPhase::Intent, None);
     assert_record(&p, &records[3], next, OpPhase::Done, Some(OpResult::Moved));

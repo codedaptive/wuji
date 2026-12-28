@@ -94,7 +94,7 @@ fn checkout_parent_with_unsaved_changes_refuses_then_follows_join() {
             fs::write(work.join("b/other.txt"), "base other\n").unwrap();
             git(&work, root, &["add", "-A"]);
             git(&work, root, &["commit", "-qm", "base"]);
-            ccwuji(&work, root, &["init", "--origin", "main", "--integration", "main", "--remote", "origin", "--require-none"], 0, "written");
+            ccwuji(&work, root, &["init", "--origin", "main", "--integration", "main", "--remote", "origin"], 0, "written");
             git(&work, root, &["switch", "--detach"]);
             ccwuji(&work, root, &["folder", "new", "../p", "--parent", "main", "--branch", branch, "--paths", "a"], 0, "made");
             ccwuji(&work, root, &["folder", "new", "../c", "--parent", branch, "--branch", "work-c", "--paths", "a"], 0, "made");
@@ -142,7 +142,7 @@ fn checkout_whose_saved_commits_revert_to_the_base_is_nothing_to_join_and_moves_
     fs::write(work.join("b/other.txt"), "base other\n").unwrap();
     git(&work, root, &["add", "-A"]);
     git(&work, root, &["commit", "-qm", "base"]);
-    ccwuji(&work, root, &["init", "--origin", "main", "--integration", "main", "--remote", "origin", "--require-none"], 0, "written");
+    ccwuji(&work, root, &["init", "--origin", "main", "--integration", "main", "--remote", "origin"], 0, "written");
     git(&work, root, &["switch", "--detach"]);
     ccwuji(&work, root, &["folder", "new", "../p", "--parent", "main", "--branch", "work-p", "--paths", "a"], 0, "made");
     ccwuji(&work, root, &["folder", "new", "../c", "--parent", "work-p", "--branch", "work-c", "--paths", "a"], 0, "made");

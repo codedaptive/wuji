@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use wuji_types::{EvidenceRule, HotfixRule};
+use wuji_types::JsonValue;
 
 use super::{decode_config, encode_config, Config, ConfigError, FormatterConfig, ZoneConfig};
 
@@ -50,7 +50,6 @@ fn configs() -> Vec<Config> {
         floor_bytes: 0,
         formatter: None,
         evidence: None,
-        hotfix: None,
         save_refuse: None,
         receipts: None,
         moot: None,
@@ -67,8 +66,7 @@ fn configs() -> Vec<Config> {
     full.cap_bytes = u64::MAX;
     full.floor_bytes = 5368709120;
     full.formatter = Some(FormatterConfig { command: strings(&["fmt"]), timeout_seconds: 0 });
-    full.evidence = Some(EvidenceRule { land: strings(&["approval"]), publish: strings(&["ccjin-proven", "x"]) });
-    full.hotfix = Some(HotfixRule { names: strings(&["review", "proof"]) });
+    full.evidence = Some(JsonValue::Bool(true));
     full.save_refuse = Some(strings(&["**/.env", "a b"]));
     full.receipts = Some(strings(&["validation/jin/**", "*.r"]));
     full.moot = Some(true);
@@ -76,13 +74,10 @@ fn configs() -> Vec<Config> {
     let mut other = base.clone();
     other.remote = Some("up\\stream".to_string());
     other.formatter = Some(FormatterConfig { command: strings(&["a", "-b", "c d"]), timeout_seconds: 600 });
-    other.evidence = Some(EvidenceRule { land: Vec::new(), publish: Vec::new() });
-    other.hotfix = Some(HotfixRule { names: Vec::new() });
+    other.evidence = Some(JsonValue::Null);
     other.save_refuse = Some(Vec::new());
     other.receipts = Some(Vec::new());
     other.moot = Some(false);
-    let mut rule_only = base.clone();
-    rule_only.evidence = Some(EvidenceRule { land: Vec::new(), publish: strings(&["ccjin-proven"]) });
     let mut patterns_only = base.clone();
     patterns_only.save_refuse = Some(strings(&["*.key"]));
     let mut receipts_only = base.clone();
@@ -92,7 +87,7 @@ fn configs() -> Vec<Config> {
     remote_only.integration_branch = None;
     let mut unnamed = remote_only.clone();
     unnamed.remote = None;
-    vec![base, full, other, rule_only, patterns_only, receipts_only, remote_only, unnamed]
+    vec![base, full, other, patterns_only, receipts_only, remote_only, unnamed]
 }
 
 #[test]
@@ -123,7 +118,6 @@ fn keys_in_any_order_with_whitespace() {
             floor_bytes: 1,
             formatter: Some(FormatterConfig { command: strings(&["f"]), timeout_seconds: 3 }),
             evidence: None,
-            hotfix: None,
             save_refuse: None,
             receipts: None,
             moot: None,
@@ -132,6 +126,30 @@ fn keys_in_any_order_with_whitespace() {
             merge: Default::default(),
         })
     );
+}
+
+#[test]
+fn evidence_accepts_every_json_kind_but_not_unknown_config_keys() {
+    let rows = [
+        ("null", JsonValue::Null),
+        ("false", JsonValue::Bool(false)),
+        ("42", JsonValue::Number(42)),
+        (r#""text""#, JsonValue::String("text".into())),
+        ("[null,1]", JsonValue::Array(vec![JsonValue::Null, JsonValue::Number(1)])),
+        (
+            r#"{"land":["approval"],"publish":[],"hotfix":["review"]}"#,
+            JsonValue::Object(vec![
+                ("land".into(), JsonValue::Array(vec![JsonValue::String("approval".into())])),
+                ("publish".into(), JsonValue::Array(vec![])),
+                ("hotfix".into(), JsonValue::Array(vec![JsonValue::String("review".into())])),
+            ]),
+        ),
+    ];
+    for (value, expected) in rows {
+        let text = with("formatter", &format!(r#"null,"evidence":{value}"#));
+        assert_eq!(decode_config(&text).map(|c| c.evidence), Ok(Some(expected)), "{value}");
+    }
+    assert_eq!(reason(&with("formatter", r#"null,"evidence":null,"extra":1"#)), "unknown key \"extra\" in the config");
 }
 
 #[test]

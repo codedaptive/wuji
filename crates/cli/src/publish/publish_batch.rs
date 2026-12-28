@@ -2,15 +2,12 @@ use std::time::Duration;
 
 use gitio::Git;
 use wuji_system::System;
-use wuji_types::{CheckedPublish, LandRefs, PublishAnswer, PublishError, PublishRecordedError};
+use wuji_types::{LandRefs, PublishAnswer, PublishError, PublishRecordedError};
 
 use super::{publish_report, remote_stand_report, PublishWords};
 use verbs::config::Config;
 use crate::integration_folder::{integration_tip, move_integration_folder, RefusedMoveNext, TipRead};
-use crate::landing::{
-    evidence_refusal_report, landing_state_error_report, publish_recorded_error_report, read_batch, read_resolutions,
-    EvidenceRefusal,
-};
+use crate::landing::{landing_state_error_report, publish_recorded_error_report, read_batch, read_resolutions};
 use verbs::report::Report;
 use crate::with_guarded_origin;
 
@@ -41,29 +38,20 @@ pub(crate) fn publish_batch<L: wuji_api::LogOps>(
         .collect();
     let requests: Vec<(String, String)> = members.into_iter().map(|(_, zone, request)| (zone, request)).collect();
     let resolutions = read_resolutions(git, VERB)?;
-    let refused = |refusal: EvidenceRefusal| Ok(evidence_refusal_report(&refusal, Some(push), refs));
-    let rule = config.evidence.as_ref();
     let judged = with_guarded_origin(git, &refs.remote, push, |origin| {
-        land::publish_with_push_judged_recorded(git, log, origin, &System, refs, actor, push, words.catch_up, rule)
+        land::publish_with_push_judged_recorded(git, log, origin, &System, refs, actor, push, words.catch_up)
     })
     .map_err(|error| PublishRecordedError::Publish(PublishError::Git(error)))
     .and_then(|judged| judged)
     .map_err(|error| publish_recorded_error_report(&error, refs))?;
-    let outcome = match remote_stand_report(judged, refs) {
+    let (answer, pushed) = match remote_stand_report(judged, refs) {
         Err(report) => return Ok(report),
-        Ok(CheckedPublish::Done(outcome)) => outcome,
-        Ok(CheckedPublish::NoRule) => return refused(EvidenceRefusal::NoRule),
-        Ok(CheckedPublish::EvidenceMissing { commit, names }) => {
-            return refused(EvidenceRefusal::EvidenceMissing { commit, names })
-        }
-        Ok(CheckedPublish::OriginUnevidenced { found, names }) => {
-            return refused(EvidenceRefusal::OriginUnevidenced { found, names })
-        }
+        Ok(answer) => answer,
     };
-    let found = match &outcome.answer {
+    let found = match &answer {
         PublishAnswer::OriginMoved { found } => found,
         PublishAnswer::Published { .. } | PublishAnswer::NothingToPublish => {
-            return Ok(publish_report(&outcome.answer, outcome.pushed, push, refs, &zones, &requests, &resolutions, None));
+            return Ok(publish_report(&answer, pushed, push, refs, &zones, &requests, &resolutions, None));
         }
     };
     let origin_branch = &refs.origin_branch;
@@ -86,5 +74,5 @@ pub(crate) fn publish_batch<L: wuji_api::LogOps>(
         RefusedMoveNext::Repeat,
         folders_wait,
     )?;
-    Ok(publish_report(&outcome.answer, outcome.pushed, push, refs, &zones, &requests, &resolutions, folder.as_deref()))
+    Ok(publish_report(&answer, pushed, push, refs, &zones, &requests, &resolutions, folder.as_deref()))
 }

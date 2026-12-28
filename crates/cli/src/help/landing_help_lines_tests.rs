@@ -11,7 +11,7 @@ fn the_seven_landing_steps_in_order() {
     assert_eq!(
         lines[0],
         "1. Set up once: ccwuji init --origin main --integration integration --remote origin --zone <zone>=<path>... \
-         --require-land approval --require-publish <label> --actor <you>, then ccwuji guard install --actor <you>."
+         --actor <you>, then ccwuji guard install --actor <you>."
     );
     assert_eq!(lines[1], "2. One folder per zone: ccwuji folder zone <zone> <path> --actor <you>.");
     assert_eq!(
@@ -21,8 +21,8 @@ fn the_seven_landing_steps_in_order() {
     );
     assert_eq!(
         lines[3],
-        "4. Review a zone's work as one change: ccwuji squash <zone> --actor <you>; read it; ccwuji evidence add \
-         approval <change ID> --actor <you>."
+        "4. Review a zone's work as one change: ccwuji squash <zone> --actor <you>; read it, and record your review in \
+         your own records."
     );
     assert_eq!(
         lines[4],
@@ -30,8 +30,8 @@ fn the_seven_landing_steps_in_order() {
     );
     assert_eq!(
         lines[5],
-        "6. Record the evidence, publish: for each label your publish rule names, ccwuji evidence add <label> \
-         <commit> --actor <you>; ccwuji publish --actor <you>; ccwuji after-publish <zone> --actor <you>."
+        "6. Publish, once your own checks allow it: ccwuji publish --actor <you>; ccwuji after-publish <zone> --actor \
+         <you>."
     );
     assert_eq!(
         lines[6],

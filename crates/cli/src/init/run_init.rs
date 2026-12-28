@@ -47,5 +47,5 @@ pub fn run_init(args: &ParsedArgs, cwd: &Path) -> Report {
         }
         _ => None,
     };
-    init_report(&decision, &path, options.config.evidence.is_some(), shared.as_ref())
+    init_report(&decision, &path, shared.as_ref())
 }

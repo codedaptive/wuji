@@ -304,7 +304,7 @@ fn restart_keeps_two_unpublished_commits_and_the_next_request_starts_on_main() {
     let config = command(&fx.repo.path, &fx.tmp.0, &fx.repo.path)
         .args(["init", "--replace", "--actor", ACTOR, "--origin", "main", "--integration", "integration",
                "--remote", "origin", "--zone", "core=src/a,src/b", "--root-file", "Cargo.toml",
-               "--floor-bytes", "0", "--require-none"]).output().unwrap();
+               "--floor-bytes", "0"]).output().unwrap();
     assert!(config.status.success(), "{}", text(&config));
     let before = ops(&fx.common);
     let record = fx.record();

@@ -1,6 +1,3 @@
-//! `ccwuji publish [--no-push] [--catch-up]`: its words, its reports in the cli's own words, the batch's publish and
-//! its runner.
-
 mod origin_moved_report;
 mod parse_publish_args;
 mod publish_batch;

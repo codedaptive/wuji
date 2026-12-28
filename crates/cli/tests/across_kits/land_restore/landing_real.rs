@@ -1,6 +1,6 @@
 // codechi:test rit
 use super::squash_world::{oid, refs, Fixture, ACTOR};
-use super::support::{commit, git_oid, require_evidence_done, REQUIRE_NONE};
+use super::support::{commit, git_oid};
 use crate::bisect_backup::fixture::NO_RECEIPTS;
 use crate::support::with_land_log;
 use gitio::Git;
@@ -77,9 +77,9 @@ fn a_landing_merge_runs_no_hooks() {
     let git = &world.git;
     let answer = with_land_log(git, |log| {
         let join = Join::new(git, log, &System);
-        land_batch_checked_settling(git, log, &join, &System, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &NO_RECEIPTS)
+        land_batch_checked_settling(git, log, &join, &System, &refs(), &squash, ACTOR, &NO_RECEIPTS)
     });
-    let BatchLandAnswer::Landed { integration } = answer.map(require_evidence_done).unwrap() else {
+    let BatchLandAnswer::Landed { integration } = answer.unwrap().answer else {
         panic!("a clean merge landing must answer Landed");
     };
     let info = git.commit_info(&integration).unwrap();
@@ -103,7 +103,7 @@ fn non_blob_resolution_at_conflicted_path_is_refused_without_state() {
         let answer = with_land_log(git, |log| {
             let join = Join::new(git, log, &System);
             land_batch_checked_with_resolution(
-                git, log, &join, &System, &refs(), &squash, &resolution, ACTOR, Some(&REQUIRE_NONE), &NO_RECEIPTS,
+                git, log, &join, &System, &refs(), &squash, &resolution, ACTOR, &NO_RECEIPTS,
             )
         });
         assert!(

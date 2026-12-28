@@ -1,13 +1,13 @@
 // codechi:test rit
 //! Receipt conflicts through the squash and would-merge commands.
-use crate::{json::{check, Value}, support::{raw, write_fixture_rule, Fixture, ZoneConfig, ZONE}};
+use crate::{json::{check, Value}, support::{raw, write_fixture_flags, Fixture, ZoneConfig, ZONE}};
 use wuji_api::{GitRefs, GitRepo};
 
 fn receipt_base() -> (Fixture, wuji_types::Oid) {
     let f = Fixture::new();
     let mut config = f.init_args.clone();
     config.root_files.push("check.receipt".into());
-    write_fixture_rule(f.git.repo(), &config, &["--require-none", "--receipts", "check.receipt"]).unwrap();
+    write_fixture_flags(f.git.repo(), &config, &["--receipts", "check.receipt"]).unwrap();
     raw(&f.git, &["checkout", "-q", "--detach"]);
     let base = f.commit(&f.base, &[("check.receipt", b"base\n")], "receipt base\n");
     raw(&f.git, &["update-ref", "refs/heads/main", base.as_str()]);
@@ -58,8 +58,8 @@ fn rule(f: &Fixture, receipts: bool) {
     config.zones.insert("peer".into(), ZoneConfig { paths: vec!["src".into(), "sub".into()] });
     // receipt_base stored a receipts list, and an init repeated without a receipts flag keeps it (SPEC-cli 01).
     let flags: &[&str] =
-        if receipts { &["--require-none", "--receipts", "check.receipt"] } else { &["--require-none", "--receipts-none"] };
-    write_fixture_rule(f.git.repo(), &config, flags).unwrap();
+        if receipts { &["--receipts", "check.receipt"] } else { &["--receipts-none"] };
+    write_fixture_flags(f.git.repo(), &config, flags).unwrap();
 }
 
 fn run(f: &Fixture, args: &[&str]) -> std::process::Output {

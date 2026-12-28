@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use wuji_types::{EvidenceRule, HotfixRule, DEFAULT_BUILD_DIR, DEFAULT_FLOOR_BYTES, DEFAULT_SIZE_CAP};
+use wuji_types::{DEFAULT_BUILD_DIR, DEFAULT_FLOOR_BYTES, DEFAULT_SIZE_CAP};
 
 use super::{read_list_flag, read_moot_flag, read_once_flag, read_rule_flag, InitOptions, InitRead};
 
@@ -28,7 +28,8 @@ fn finish(mut read: InitRead) -> Result<InitOptions, String> {
         ["--origin", "--integration", "--remote"].map(|flag| read.once.remove(flag));
     let cap_bytes = number(&read.once, "--cap-bytes")?.unwrap_or(DEFAULT_SIZE_CAP);
     let floor_bytes = number(&read.once, "--floor-bytes")?.unwrap_or(DEFAULT_FLOOR_BYTES);
-    let (evidence, hotfix, save_refuse, receipts) = rules(&mut read)?;
+    let save_refuse = patterns(&mut read, "--save-refuse")?;
+    let receipts = patterns(&mut read, "--receipts")?;
     let moot = moot(&read)?;
     let checkpoint_remote = checkpoint_remote(&mut read)?;
     let formatter = match (read.formatter.is_empty(), number(&read.once, "--formatter-timeout")?) {
@@ -50,8 +51,7 @@ fn finish(mut read: InitRead) -> Result<InitOptions, String> {
         cap_bytes,
         floor_bytes,
         formatter,
-        evidence,
-        hotfix,
+        evidence: None,
         save_refuse,
         receipts,
         join_wait_seconds: None,
@@ -67,27 +67,6 @@ fn checkpoint_remote(read: &mut InitRead) -> Result<Option<String>, String> {
         Some(value) if dash_led(&value) => Err(format!("--checkpoint-remote needs a remote name, not {value:?}")),
         value => Ok(value),
     }
-}
-
-/// What `rules` reads: the evidence rule, its hotfix list, the save_refuse list and the receipts list.
-type Rules = (Option<EvidenceRule>, Option<HotfixRule>, Option<Vec<String>>, Option<Vec<String>>);
-
-/// The evidence rule, its hotfix list, the save_refuse list and the receipts list from the rule flags read.
-fn rules(read: &mut InitRead) -> Result<Rules, String> {
-    let mut list = |flag: &str| read.lists.remove(flag).unwrap_or_default();
-    let (land, publish, names) = (list("--require-land"), list("--require-publish"), list("--require-hotfix"));
-    let none = read.nones.contains("--require-none");
-    let evidence = match (none, land.is_empty() && publish.is_empty(), names.is_empty()) {
-        (true, false, _) => {
-            return Err("--require-none is refused with --require-land or --require-publish".to_string())
-        }
-        (true, true, false) => return Err("--require-none is refused with --require-hotfix".to_string()),
-        (false, true, false) => return Err("--require-hotfix needs --require-land or --require-publish".to_string()),
-        (false, true, true) => None,
-        _ => Some(EvidenceRule { land, publish }),
-    };
-    let hotfix = (none || !names.is_empty()).then_some(HotfixRule { names });
-    Ok((evidence, hotfix, patterns(read, "--save-refuse")?, patterns(read, "--receipts")?))
 }
 
 /// The moot key: Some(true) for --moot, Some(false) for --moot-off, None for neither, refused for both.

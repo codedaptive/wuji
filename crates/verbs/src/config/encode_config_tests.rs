@@ -2,9 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use wuji_types::{EvidenceRule, HotfixRule};
+use wuji_types::JsonValue;
 
-use super::{encode_config, Config, FormatterConfig, ZoneConfig};
+use super::decode_config_tests::with;
+use super::{decode_config, encode_config, Config, FormatterConfig, ZoneConfig};
 
 fn strings(items: &[&str]) -> Vec<String> {
     items.iter().map(|s| s.to_string()).collect()
@@ -22,7 +23,6 @@ fn bare() -> Config {
         floor_bytes: 0,
         formatter: None,
         evidence: None,
-        hotfix: None,
         save_refuse: None,
         receipts: None,
         moot: None,
@@ -95,35 +95,38 @@ fn zones_in_name_order_and_the_formatter_object() {
 #[test]
 fn evidence_and_save_refuse_follow_the_formatter() {
     let mut config = bare();
-    config.evidence = Some(EvidenceRule { land: strings(&["approval"]), publish: strings(&["ccjin-proven"]) });
+    config.evidence = Some(JsonValue::Null);
     config.save_refuse = Some(strings(&["**/.env", "*.pem"]));
     assert_eq!(
         encode_config(&config),
         "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\",\"zones\":{},\
          \"root_files\":[],\"build_dirs\":[\"target\"],\"cap_bytes\":104857600,\"floor_bytes\":0,\
-         \"formatter\":null,\"evidence\":{\"land\":[\"approval\"],\"publish\":[\"ccjin-proven\"]},\
+         \"formatter\":null,\"evidence\":null,\
          \"save_refuse\":[\"**/.env\",\"*.pem\"]}\n"
     );
 }
 
 #[test]
-fn the_hotfix_list_is_written_last_inside_evidence_only_when_set() {
-    let start = "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\",\"zones\":{},\
-                 \"root_files\":[],\"build_dirs\":[\"target\"],\"cap_bytes\":104857600,\"floor_bytes\":0,\
-                 \"formatter\":null,\"evidence\":{\"land\":[\"approval\"],\"publish\":[\"ccjin-proven\"]";
+fn evidence_round_trips_without_interpreting_its_contents() {
     let rows = [
-        (None, format!("{start}}}}}\n")),
-        (Some(HotfixRule { names: Vec::new() }), format!("{start},\"hotfix\":[]}}}}\n")),
         (
-            Some(HotfixRule { names: strings(&["review", "proof"]) }),
-            format!("{start},\"hotfix\":[\"review\",\"proof\"]}}}}\n"),
+            r#"{"outer":[{"inner":true}]}"#,
+            JsonValue::Object(vec![(
+                "outer".into(),
+                JsonValue::Array(vec![JsonValue::Object(vec![("inner".into(), JsonValue::Bool(true))])]),
+            )]),
         ),
+        (
+            r#"{"x":2,"x":1}"#,
+            JsonValue::Object(vec![("x".into(), JsonValue::Number(2)), ("x".into(), JsonValue::Number(1))]),
+        ),
+        (r#""\"\\\nλ""#, JsonValue::String("\"\\\nλ".into())),
     ];
-    for (hotfix, expected) in rows {
-        let mut config = bare();
-        config.evidence = Some(EvidenceRule { land: strings(&["approval"]), publish: strings(&["ccjin-proven"]) });
-        config.hotfix = hotfix;
-        assert_eq!(encode_config(&config), expected, "{:?}", config.hotfix);
+    for (value, expected) in rows {
+        let text = with("formatter", &format!(r#"null,"evidence":{value}"#));
+        let config = decode_config(&text).unwrap();
+        assert_eq!(config.evidence, Some(expected), "{value}");
+        assert_eq!(decode_config(&encode_config(&config)), Ok(config), "{value}");
     }
 }
 

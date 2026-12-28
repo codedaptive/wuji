@@ -1,10 +1,8 @@
 // codechi:test rit
-//! publish_hotfix_report: each HotfixOutcome's exit, outcome, lines, owner, next and fields, as SPEC-cli 06's
-//! publish-hotfix row gives them (the landing-in-flight line and the after-publish --move next word for word).
 
 use std::path::Path;
 
-use wuji_types::{HotfixOutcome, LandRefs, Oid};
+use wuji_types::{HotfixJudged, LandRefs, Oid};
 
 use super::publish_hotfix_report;
 use crate::report::shell_word_for;
@@ -43,12 +41,11 @@ fn flag(name: &str, value: bool) -> (String, OutValue) {
     (name.to_string(), OutValue::Bool(value))
 }
 
-/// One row: its name, the outcome, push, in_flight, zones, folder, and the report expected.
-type Row<'a> = (&'a str, HotfixOutcome, bool, bool, &'a [String], Option<&'a Path>, Report);
+type Row<'a> = (&'a str, HotfixJudged, bool, bool, &'a [String], Option<&'a Path>, Report);
 
 #[test]
 fn publish_hotfix_report_cases() {
-    let published = |integration_followed, pushed| HotfixOutcome::Published { origin: oid(HOTFIX), integration_followed, pushed };
+    let published = |integration_followed, pushed| HotfixJudged::Published { origin: oid(HOTFIX), integration_followed, pushed };
     let zones = ["cli".to_string(), "land".to_string()];
     let spaced = ["my zone".to_string()];
     let folder = Path::new("/work/integration");
@@ -120,7 +117,7 @@ fn publish_hotfix_report_cases() {
         ),
         (
             "origin moved, the integration folder with it",
-            HotfixOutcome::OriginMoved { found: oid(FOUND) },
+            HotfixJudged::OriginMoved { found: oid(FOUND) },
             true,
             false,
             &zones,
@@ -142,7 +139,7 @@ fn publish_hotfix_report_cases() {
         ),
         (
             "origin moved, no folder",
-            HotfixOutcome::OriginMoved { found: oid(FOUND) },
+            HotfixJudged::OriginMoved { found: oid(FOUND) },
             true,
             true,
             &zones,
@@ -163,7 +160,7 @@ fn publish_hotfix_report_cases() {
         ),
         (
             "not on origin, push off",
-            HotfixOutcome::NotOnOrigin { parents: vec![oid(PARENT), oid(OTHER)], origin: oid(FOUND) },
+            HotfixJudged::NotOnOrigin { parents: vec![oid(PARENT), oid(OTHER)], origin: oid(FOUND) },
             false,
             false,
             &zones,
@@ -212,7 +209,7 @@ fn publish_hotfix_report_cases() {
         ),
     ];
     for (name, outcome, push, in_flight, zones, folder, expected) in rows {
-        let mut got = publish_hotfix_report(&outcome, push, &refs(), in_flight, zones, folder);
+        let mut got = publish_hotfix_report(&outcome, &oid(HOTFIX), push, &refs(), in_flight, zones, folder).unwrap();
         got.next = fill_next_words(&got.next, |word| shell_word_for(word, false));
         assert_eq!(got, expected, "{name}");
     }

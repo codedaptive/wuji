@@ -2,7 +2,6 @@ use std::path::Path;
 
 use gitio::Git;
 use verbs::args::{usage_report, UsageError};
-use verbs::config::Config;
 use verbs::lock::locked_act;
 use verbs::opkey::op_key;
 use verbs::report::{failure_report, Report};
@@ -12,27 +11,20 @@ use wuji_types::LockName;
 use super::{parse_publish_args, publish_batch};
 use crate::guard::guard_refs_for;
 use crate::integration_folder::{finish_stopped_move, note_finished_move};
-use crate::landing::{with_no_evidence_required, PUBLISH_AGAIN};
+use crate::landing::PUBLISH_AGAIN;
 use crate::lock::{wait_notice, FOLDERS_WAIT_DEFAULT};
 use crate::moot::note_recovered;
 use crate::shell::ShellContext;
 use crate::with_op_log;
 
 const VERB: &str = "publish";
-/// The same command run again, which a refused integration folder move's next ends with: push on (a plain publish,
-/// whether or not --catch-up was given).
 const REPEAT: &str = PUBLISH_AGAIN;
-/// The same under --no-push.
 const REPEAT_NO_PUSH: &str = "ccwuji publish --no-push --actor <name>";
 
 pub fn run_publish(context: &ShellContext, cwd: &Path) -> Report {
     let Some(config) = &context.config else {
         return failure_report(VERB, "no config for a verb that needs it; the shell loads it before publish runs");
     };
-    with_no_evidence_required(locked_publish(context, config, cwd), config.evidence.as_ref())
-}
-
-fn locked_publish(context: &ShellContext, config: &Config, cwd: &Path) -> Report {
     let args = &context.args;
     let words = match parse_publish_args(&args.rest) {
         Ok(words) => words,

@@ -20,7 +20,7 @@ pub fn verb_notes(name: &str) -> &'static [&'static str] {
             "two shapes read back wrong: a last paragraph of only \"- x: y\" lines is read as request lines, and a \
              subject shaped \"<x>: <n> requests\" is counted as Wuji's",
             "--fix <request>: folds a fix that has joined the zone into the squash that is out, made again from its \
-             own source with the same change ID; no approval carries over (ccwuji rereview, then ccwuji evidence add)",
+             own source with the same change ID; review it again with ccwuji rereview",
             "--without <request>...: squashes the zone's work less the named requests, held back while they wait on \
              another zone; give --without once per request",
             "--only <request>: squashes one request's work alone onto origin at \

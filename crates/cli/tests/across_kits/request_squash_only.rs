@@ -1,6 +1,6 @@
 // codechi:test rit
 use crate::{
-    evidence::Guarded,
+    guarded::Guarded,
     json::check,
     support::{write, ZONE},
 };
@@ -16,7 +16,7 @@ const DOCS_BRANCH: &str = "refs/heads/req/core/docs";
 const DOCS_SQUASH: &str = "refs/wuji/request-squash/core/docs";
 
 #[test]
-fn squash_only_land_publish_and_after_publish_preserve_approved_zone_squash() {
+fn squash_only_land_publish_and_after_publish_preserve_pending_zone_squash() {
     let g = Guarded::new();
     let run = |cwd: &Path, words: &[&str]| {
         let mut command = g.command(
@@ -31,8 +31,6 @@ fn squash_only_land_publish_and_after_publish_preserve_approved_zone_squash() {
     run(&g.h.f.request, &["join"]);
     let code = g.app(&["squash", "core"], 0, "squashed");
     let code = Oid::parse(code.text("commit")).unwrap();
-    let approval_ref = g.record("approval", &code);
-    let approval = g.h.f.git.read_ref(&approval_ref).unwrap().unwrap();
 
     let docs_folder = g.h.f.root.join("docs-request");
     g.app(
@@ -54,29 +52,24 @@ fn squash_only_land_publish_and_after_publish_preserve_approved_zone_squash() {
     assert_eq!(g.h.f.git.read_ref(ZONE).unwrap(), zone_before);
     assert_eq!(g.h.f.git.read_ref(DOCS_BRANCH).unwrap(), request_before);
     assert_eq!(g.h.f.git.read_ref(ZONE_SQUASH).unwrap(), Some(code.clone()));
-    assert_eq!(g.h.f.git.read_ref(&approval_ref).unwrap(), Some(approval.clone()));
     assert_eq!(g.h.f.git.read_ref(ORIGIN).unwrap(), Some(g.h.f.base.clone()));
     assert_eq!(g.h.f.git.commit_info(&docs).unwrap().parents, vec![g.h.f.base.clone()]);
     assert_eq!(g.h.f.blob(&docs, "src/file"), b"base\n");
     assert_eq!(g.h.f.blob(&docs, "sub/README.md"), b"independent documentation\n");
 
-    g.record("approval", &docs);
     g.app(&["land", docs.as_str()], 0, "landed");
     assert_eq!(g.h.f.git.read_ref(INTEGRATION).unwrap(), Some(docs.clone()));
-    g.record("ccjin-proven", &docs);
     assert!(g.app(&["publish"], 0, "published").flag("pushed"));
     assert_eq!(g.h.f.git.read_ref(ORIGIN).unwrap(), Some(docs.clone()));
     assert_eq!(Git::new(&g.h.bare).read_ref(ORIGIN).unwrap(), Some(docs.clone()));
     assert_eq!(g.h.f.git.read_ref(DOCS_SQUASH).unwrap(), None);
     assert_eq!(g.h.f.git.read_ref(ZONE).unwrap(), zone_before);
     assert_eq!(g.h.f.git.read_ref(ZONE_SQUASH).unwrap(), Some(code.clone()));
-    assert_eq!(g.h.f.git.read_ref(&approval_ref).unwrap(), Some(approval.clone()));
 
     let after_docs = g.app(&["after-publish", "--move", "core"], 0, "after-published");
     assert_eq!(after_docs.strings("moved"), &["core"]);
     assert!(after_docs.strings("conflicted").is_empty());
     assert_eq!(g.h.f.git.read_ref(ZONE_SQUASH).unwrap(), Some(code.clone()));
-    assert_eq!(g.h.f.git.read_ref(&approval_ref).unwrap(), Some(approval.clone()));
     assert_eq!(fs::read(g.h.f.zone.join("src/file")).unwrap(), b"pending zone code\n");
     assert_eq!(fs::read(g.h.f.zone.join("sub/README.md")).unwrap(), b"independent documentation\n");
     assert_eq!(g.h.f.blob(&docs, "src/file"), b"base\n");
@@ -85,7 +78,6 @@ fn squash_only_land_publish_and_after_publish_preserve_approved_zone_squash() {
     let combined = g.h.f.git.read_ref(INTEGRATION).unwrap().unwrap();
     assert_eq!(g.h.f.blob(&combined, "src/file"), b"pending zone code\n");
     assert_eq!(g.h.f.blob(&combined, "sub/README.md"), b"independent documentation\n");
-    g.record("ccjin-proven", &combined);
     assert!(g.app(&["publish"], 0, "published").flag("pushed"));
     assert_eq!(g.h.f.git.read_ref(ORIGIN).unwrap(), Some(combined.clone()));
     assert_eq!(Git::new(&g.h.bare).read_ref(ORIGIN).unwrap(), Some(combined.clone()));
@@ -94,7 +86,6 @@ fn squash_only_land_publish_and_after_publish_preserve_approved_zone_squash() {
     assert!(after_code.strings("conflicted").is_empty());
     assert_eq!(g.h.f.git.read_ref(ZONE).unwrap(), Some(combined.clone()));
     assert_eq!(g.h.f.git.read_ref(INTEGRATION).unwrap(), Some(combined));
-    assert_eq!(g.h.f.git.read_ref(&approval_ref).unwrap(), Some(approval));
     assert_eq!(fs::read(g.h.f.zone.join("src/file")).unwrap(), b"pending zone code\n");
     assert_eq!(fs::read(g.h.f.zone.join("sub/README.md")).unwrap(), b"independent documentation\n");
 }

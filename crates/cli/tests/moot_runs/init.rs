@@ -7,7 +7,7 @@ pub(crate) fn init(f: &Fixture, extra: &[&str]) -> Output {
     let mut args = vec![
         "--json", "--actor", "test", "init", "--", "--origin", "main", "--integration", "integration",
         "--remote", "origin", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/",
-        "--floor-bytes", "0", "--require-none",
+        "--floor-bytes", "0",
     ];
     args.extend_from_slice(extra);
     f.command(f.git.repo(), &args).output().unwrap()

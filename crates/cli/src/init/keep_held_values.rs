@@ -1,6 +1,7 @@
 use verbs::config::Config;
 
 pub(crate) fn keep_held_values(config: &mut Config, held: &Config) {
+    config.evidence = held.evidence.clone();
     config.merge = held.merge.clone();
     config.join_wait_seconds = held.join_wait_seconds;
     config.moot = config.moot.or(held.moot);
