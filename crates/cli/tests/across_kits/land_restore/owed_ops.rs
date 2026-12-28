@@ -1,12 +1,12 @@
 // codechi:test rit
 use crate::support::with_land_log;
 use wuji_system::System;
-use crate::land_restore::support::{git_out, require_evidence_done, require_publish_done, Fixture, CHANGE_ID, REQUIRE_NONE};
+use crate::land_restore::support::{git_out, Fixture, CHANGE_ID};
 use std::path::Path;
 use wuji_api::LogOps;
 use wuji_api::{GitRefs, GitRepo};
 use wuji_types::{
-    BatchLandAnswer, LandRefs, LockName, Oid, OpPhase, OpRecord, OpResult, PublishAnswer, Receipts, RefMove, Squash,
+    BatchLandAnswer, LandRefs, LockName, Oid, OpPhase, OpRecord, OpResult, PublishJudged, Receipts, RefMove, Squash,
     SquashAnswer,
 };
 use std::{fmt::Debug, time::{SystemTime, UNIX_EPOCH}};
@@ -31,7 +31,7 @@ fn made(f: &Fixture) -> Squash {
     squash
 }
 fn landed(f: &Fixture, squash: &Squash) -> Oid {
-    let answer = locked(f, || with_land_log(&f.git, |log| land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &System, &refs(), squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done));
+    let answer = locked(f, || with_land_log(&f.git, |log| land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &System, &refs(), squash, ACTOR, &Receipts(&|_: &Path| false))).map(|settled| settled.answer));
     let BatchLandAnswer::Landed { integration } = answer else { panic!("fixture must land: {answer:?}") };
     integration
 }
@@ -116,8 +116,8 @@ fn rit_the_push_intent_moves_the_origin_branch_from_expected_to_new() {
     raw(&f, &["remote", "add", "origin", remote.to_str().unwrap()]);
     raw(&f, &["push", "--quiet", "origin", &format!("{base}:refs/heads/main")]);
     let squash = made(&f); let new = landed(&f, &squash); let before = now();
-    let answer = locked(&f, || with_land_log(&f.git, |log| land::publish_with_push_judged_recorded(&f.git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))).map(|judged| require_publish_done(judged).answer)); let after = now();
-    assert_eq!(answer, PublishAnswer::Published { origin: new.clone() });
+    let answer = locked(&f, || with_land_log(&f.git, |log| land::publish_with_push_judged_recorded(&f.git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false))); let after = now();
+    assert_eq!(answer, PublishJudged::Published { origin: new.clone(), pushed: true });
     assert_op(&f, "publish-push", &format!("publish-push:origin:refs/heads/main:{base}:{new}"),
         &format!("publish-push kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk moves refs/heads/main from {base} to {new}"),
         RefMove { refname: "refs/heads/main".into(), old: Some(base), new: new.clone() }, before, after);

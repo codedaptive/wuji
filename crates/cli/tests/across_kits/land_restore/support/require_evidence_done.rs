@@ -1,9 +1,0 @@
-use wuji_types::{EvidenceChecked, Settled};
-use std::fmt::Debug;
-
-pub fn require_evidence_done<T: Debug>(answer: Settled<EvidenceChecked<T>>) -> T {
-    match answer.answer {
-        EvidenceChecked::Done(done) => done,
-        refused => panic!("fixture evidence rule must allow the operation: {refused:?}"),
-    }
-}

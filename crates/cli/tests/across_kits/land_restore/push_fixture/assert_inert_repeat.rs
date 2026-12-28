@@ -1,13 +1,13 @@
-use super::{done, Prepared};
+use super::Prepared;
 use wuji_api::GitRefs;
-use wuji_types::PublishAnswer;
+use wuji_types::PublishJudged;
 
 impl Prepared {
     pub fn assert_inert_repeat(&self) {
         let log = crate::support::with_store(&self.f.common, oplog::read_marked_log_in).unwrap().records;
         let pushes = self.push_count(); let remote = self.remote_tip();
         let before_refs = self.f.git.list_refs("").unwrap();
-        self.publish_in_child(done(PublishAnswer::NothingToPublish, false));
+        self.publish_in_child(Ok(PublishJudged::NothingToPublish));
         assert_eq!(self.f.git.list_refs("").unwrap(), before_refs); assert!(!self.state().exists());
         assert_eq!(crate::support::with_store(&self.f.common, oplog::read_marked_log_in).unwrap().records, log);
         assert_eq!(self.push_count(), pushes); assert_eq!(self.remote_tip(), remote);

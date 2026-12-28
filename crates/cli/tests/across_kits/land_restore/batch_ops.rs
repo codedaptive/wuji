@@ -1,9 +1,9 @@
 // codechi:test rit
 use crate::support::with_land_log;
-use crate::land_restore::{batch_fixture::{Batch, ACTOR, IDS, INTEGRATION, MAIN}, owed_ops::{locked, raw, refs}, support::{require_publish_done, tree, REQUIRE_NONE}};
+use crate::land_restore::{batch_fixture::{Batch, ACTOR, IDS, INTEGRATION, MAIN}, owed_ops::{locked, raw, refs}, support::tree};
 use wuji_api::{GitObjects, GitRefs, GitRepo};
 use wuji_system::System;
-use wuji_types::{BatchBackOutAnswer, ChangeId, CommitFilesAnswer, Oid, OpPhase, OpRecord, OpResult, PublishAnswer, RefMove};
+use wuji_types::{BatchBackOutAnswer, ChangeId, CommitFilesAnswer, Oid, OpPhase, OpRecord, OpResult, PublishJudged, RefMove};
 use std::{fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
 
 fn records(b: &Batch, kind: &str) -> Vec<OpRecord> {
@@ -56,7 +56,7 @@ fn rit_publish_logs_each_member_cleanup_in_order_and_the_newest_id_on_push_and_o
     for (i, name) in ["refs/wuji/squash/core", "refs/wuji/squash/second"].iter().enumerate() {
         raw(&b.f, &["update-ref", name, b.squashes[i].commit.as_str()]); b.land(i);
     }
-    assert_eq!(locked(&b.f, || with_land_log(&b.f.git, |log| land::publish_with_push_judged_recorded(&b.f.git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false, Some(&REQUIRE_NONE))).map(|judged| require_publish_done(judged).answer)), PublishAnswer::Published { origin: b.landed[1].clone() });
+    assert_eq!(locked(&b.f, || with_land_log(&b.f.git, |log| land::publish_with_push_judged_recorded(&b.f.git, log, None::<(&gitio::Git, &oplog::Log<'_, gitio::Git>)>, &System, &refs(), ACTOR, true, false))), PublishJudged::Published { origin: b.landed[1].clone(), pushed: true });
     let cleanups = records(&b, "publish-squash"); assert_eq!(cleanups.len(), 4);
     let zero = Oid::parse("0000000000000000000000000000000000000000").unwrap();
     for (i, name) in ["refs/wuji/squash/core", "refs/wuji/squash/second"].iter().enumerate() {

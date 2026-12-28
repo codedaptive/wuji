@@ -1,7 +1,7 @@
 use crate::support::with_land_log;
 use wuji_system::System;
 use super::{Prepared, ACTOR, MAIN};
-use crate::land_restore::{owed_ops::{locked, raw, refs}, support::{require_evidence_done, Fixture, REQUIRE_NONE}};
+use crate::land_restore::{owed_ops::{locked, raw, refs}, support::Fixture};
 use gitio::Git;
 use std::path::Path;
 use wuji_api::{GitRefs, GitRepo};
@@ -18,7 +18,7 @@ impl Prepared {
             panic!("fresh fixture must squash");
         };
         let new = squash.commit.clone();
-        assert_eq!(locked(&f, || with_land_log(&f.git, |log| land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &System, &refs(), &squash, ACTOR, Some(&REQUIRE_NONE), &Receipts(&|_: &Path| false))).map(require_evidence_done)), BatchLandAnswer::Landed { integration: new.clone() });
+        assert_eq!(locked(&f, || with_land_log(&f.git, |log| land::land_batch_checked_settling(&f.git, log, &join::Join::new(&f.git, log, &System), &System, &refs(), &squash, ACTOR, &Receipts(&|_: &Path| false))).map(|settled| settled.answer)), BatchLandAnswer::Landed { integration: new.clone() });
         let remote = Git::new(remote_path);
         Self { f, base, new, squash, remote }
     }

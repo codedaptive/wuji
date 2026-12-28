@@ -1,8 +1,7 @@
 // codechi:test rit
 use super::guard_world::{no_signing, refs, GuardWorld};
 use super::support::{commit, tree};
-use crate::support::with_land_log;
-use land::{read_guard_packs, record_evidence};
+use land::read_guard_packs;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use testkit::{raw_git, RawGitOpts};
@@ -23,13 +22,9 @@ fn pack_refs_transactions_and_non_pack_moves() {
     for name in ["refs/heads/main", "refs/heads/integration"] {
         raw_git(path, &["update-ref", name, base.as_str()], &RawGitOpts::default());
     }
-    with_land_log(git, |log| record_evidence(git, log, "approval", &base, "zit@host", "", None)).unwrap();
-    let evidence_ref = format!("refs/wuji/evidence/{base}/approval");
-    let evidence_oid = git.read_ref(&evidence_ref).unwrap().unwrap();
     let guarded = [
         ("refs/heads/main", &base),
         ("refs/heads/integration", &base),
-        (evidence_ref.as_str(), &evidence_oid),
     ];
     let packed_path = path.join(".git/packed-refs");
     let before = if packed_path.exists() { fs::read_to_string(&packed_path).unwrap() } else { String::new() };

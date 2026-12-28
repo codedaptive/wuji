@@ -9,8 +9,6 @@ use wuji_api::{GitObjects, GitRepo};
 use wuji_system::System;
 use wuji_types::{BatchLandAnswer, LandRefs, LockName, Oid, Squash, SquashAnswer};
 
-pub const REQUIRE_NONE: wuji_types::EvidenceRule = wuji_types::EvidenceRule { land: Vec::new(), publish: Vec::new() };
-/// The receipt matcher the setup passes: it matches nothing, so nothing settles.
 pub const NO_RECEIPTS: wuji_types::Receipts<'static> = wuji_types::Receipts(&|_: &Path| false);
 pub struct Harness { pub f: Fixture, pub bare: PathBuf }
 impl Harness {
@@ -65,8 +63,8 @@ impl Harness {
             raw(&self.f.git, &["push", "-q", "origin", "refs/heads/main:refs/heads/main"]);
         }
         let landed = self.locked(|| with_land_log(&self.f.git, |log| {
-            let wuji_types::EvidenceChecked::Done(BatchLandAnswer::Landed { integration }) = land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs(), &squash, "bisect-backup-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("expected checked landing") };
-            assert_eq!(land::publish_with_push_judged_recorded(&self.f.git, log, None::<(&Git, &oplog::Log<'_, Git>)>, &System, &self.refs(), "bisect-backup-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), wuji_types::PublishJudged::Checked(wuji_types::CheckedPublish::Done(wuji_types::PublishOutcome { answer: wuji_types::PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
+            let BatchLandAnswer::Landed { integration } = land::land_batch_checked_settling(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs(), &squash, "bisect-backup-setup", &NO_RECEIPTS).unwrap().answer else { panic!("expected checked landing") };
+            assert_eq!(land::publish_with_push_judged_recorded(&self.f.git, log, None::<(&Git, &oplog::Log<'_, Git>)>, &System, &self.refs(), "bisect-backup-setup", true, false).unwrap(), wuji_types::PublishJudged::Published { origin: integration.clone(), pushed: true });
             integration
         }));
         assert_eq!(self.f.git.commit_info(&landed).unwrap().parents.len(), if merge { 2 } else { 1 });
@@ -81,8 +79,8 @@ impl Harness {
         raw(&self.f.git, &["push", "-q", "origin", "refs/heads/main:refs/heads/main"]);
         let resolution = self.f.commit(&origin, &[("src/file", b"resolved\n")], "resolution\n");
         let landed = self.locked(|| with_land_log(&self.f.git, |log| {
-            let wuji_types::EvidenceChecked::Done(wuji_types::ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { integration })) = land::land_batch_checked_with_resolution(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs(), &squash, &resolution, "bisect-backup-setup", Some(&REQUIRE_NONE), &NO_RECEIPTS).unwrap().answer else { panic!("expected resolved landing") };
-            assert_eq!(land::publish_with_push_judged_recorded(&self.f.git, log, None::<(&Git, &oplog::Log<'_, Git>)>, &System, &self.refs(), "bisect-backup-setup", true, false, Some(&REQUIRE_NONE)).unwrap(), wuji_types::PublishJudged::Checked(wuji_types::CheckedPublish::Done(wuji_types::PublishOutcome { answer: wuji_types::PublishAnswer::Published { origin: integration.clone() }, pushed: true })));
+            let wuji_types::ResolvedLandAnswer::Batch(BatchLandAnswer::Landed { integration }) = land::land_batch_checked_with_resolution(&self.f.git, log, &join::Join::new(&self.f.git, log, &System), &System, &self.refs(), &squash, &resolution, "bisect-backup-setup", &NO_RECEIPTS).unwrap().answer else { panic!("expected resolved landing") };
+            assert_eq!(land::publish_with_push_judged_recorded(&self.f.git, log, None::<(&Git, &oplog::Log<'_, Git>)>, &System, &self.refs(), "bisect-backup-setup", true, false).unwrap(), wuji_types::PublishJudged::Published { origin: integration.clone(), pushed: true });
             integration
         }));
         (origin, resolution, landed)
