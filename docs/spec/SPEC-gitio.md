@@ -286,10 +286,11 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
   `label: Option<&OperationLabel>` from v0.6.0) carrying the q72 label as q69 does (ADR 0036).
   One ref refused is every ref refused, and each
   ref's outcome says so. A remote that does not take atomic pushes is a Git failure naming that, never a push of
-  the refs one by one. publish uses it for the branch and its evidence refs (SPEC-land 04, 10); every other push
-  is as before, `atomic` false. The guard hook reads the label as before. The guard hook's own git calls take no slot,
+  the refs one by one. publish no longer carries evidence refs (ADR 0191), so no caller in Wuji needs `atomic` true;
+  it stays only while a caller uses it, and code no caller uses is removed (global rule 1). The guard hook reads the label as before. The guard hook's own git calls take no slot,
   since ccvcslib marks the git it starts (`CCVCSLIB_IN_GIT`), so a guarded write cannot deadlock on the cap.
-- **`object_bytes` reads stored objects** (ADR 0031; for SPEC-land 10's `evidence_for`).
+- **`object_bytes` reads stored objects** (ADR 0031). Its first caller, `evidence_for`, is gone (ADR 0191): it stays
+  only while another caller uses it.
   `object_bytes(ids: &[Oid]) -> Result<Vec<Vec<u8>>, GitError>` asks q14 `stored_contents`. Returns: the bytes of
   each id's stored object, in the order given, a repeated id answered each time; no ids is an empty answer and
   runs nothing; an id with no stored object is a GitError (git's message as its stderr) and fails the whole call,
@@ -297,8 +298,8 @@ wuji-types, wuji-api and std (a crate for temp dirs is allowed in dev-dependenci
   (`tests/typed/object_bytes.rs`): bytes that are not UTF-8 come back exactly; order and repeats are kept; an
   empty list is empty; an absent id is a GitError. No ZUT: it converts nothing of its own (errors through
   `From<VcsError>`).
-- **`write_blob` and `tree_of_files` write an evidence record's objects** (ADR 0037; for SPEC-land 10's
-  `record_evidence`). Both write objects only: no ref moves, and the folder's own index and files are untouched.
+- **`write_blob` and `tree_of_files` write objects** (ADR 0037). Their first caller, `record_evidence`, is gone (ADR
+  0191): each stays only while another caller uses it. Both write objects only: no ref moves, and the folder's own index and files are untouched.
   - `write_blob(bytes: &[u8]) -> Result<Oid, GitError>` asks q76 `write_blob`. Returns: the id of a blob holding
     `bytes` exactly as given, with no filter, attribute or line-ending conversion; empty bytes are the empty blob.
   - `tree_of_files(files: &[(String, Oid)]) -> Result<Oid, GitError>` asks q77 `tree_of_entries`, each pair a
@@ -611,8 +612,8 @@ contract suites take one case from each row (Coord-gitio #15726, Orc #15727).
 | tree_of(commit) | q59 `tree_with_paths`, with `commit` as base and from and no paths (the peel) | `Result<Oid, GitError>`, as Step 2's `tree_of` line says. The tree of a commit, an annotated tag or a tree id. A blob's id, or an id that names no object, is an Err(GitError), git's own failure. It reads only the tree, so a commit whose message or person lines are not UTF-8 still answers. A tree id ccvcslib gives that `Oid::parse` refuses is parse's refusal. |
 | tree_entry_kind(tree, path) | q46 `tree_entry` (its kind) | `Result<Option<TreeEntryKind>, GitError>`, as "`tree_with_blobs` replaces files' contents in a tree" says. Some(kind) for the entry at `path` from the root of `tree` (a tree or commit id): File (100644), ExecutableFile (100755), Link (120000, not followed), NestedRepository (160000) or Folder (040000). None when the tree holds nothing at `path`. Err(GitError) before git runs: a path that is empty, ends with `/` or holds a NUL. An id that names no object is an Err, git's own failure. |
 | tree_entry_typed(tree, path) | q46 `tree_entry` | `Result<Option<Oid>, TreeEntryError>`. Some(blob id) when `path` names a file, an executable file or a link (the link itself, not followed). None when the tree holds nothing at `path`. Err(`TreeEntryError::NotABlob { path, kind }`): the entry is a folder (`kind` is `EntryKind::Tree`) or a nested repository (`EntryKind::Commit`). Err(`TreeEntryError::Git(GitError)`): every other failure. Among them, before git runs: a path that is empty, ends with `/` or holds a NUL. Also an id that names no object, and an entry id `Oid::parse` refuses. `tree_entry` (SPEC-gitio-3) is this with NotABlob made a GitError. |
-| write_blob(bytes) | q76 `write_blob` | `Result<Oid, GitError>`, as "`write_blob` and `tree_of_files` write an evidence record's objects" says. The id of a blob holding `bytes` exactly as given. Empty bytes give the empty blob. Writes the object only. |
-| tree_of_files(files) | q77 `tree_of_entries`, each pair as q77's `File` kind | `Result<Oid, GitError>`, as "`write_blob` and `tree_of_files` write an evidence record's objects" says. The id of the tree holding exactly those `(path, blob)` files, each a plain file, folders made from the paths' parts. No files: the empty tree. Err(GitError) before git runs: a path q77 refuses (empty, a NUL, a leading or trailing `/`, an empty, `.` or `..` part, given twice, or also another file's folder). A blob the store lacks is an Err with git's message. Writes objects only. |
+| write_blob(bytes) | q76 `write_blob` | `Result<Oid, GitError>`, as "`write_blob` and `tree_of_files` write objects" says. The id of a blob holding `bytes` exactly as given. Empty bytes give the empty blob. Writes the object only. |
+| tree_of_files(files) | q77 `tree_of_entries`, each pair as q77's `File` kind | `Result<Oid, GitError>`, as "`write_blob` and `tree_of_files` write objects" says. The id of the tree holding exactly those `(path, blob)` files, each a plain file, folders made from the paths' parts. No files: the empty tree. Err(GitError) before git runs: a path q77 refuses (empty, a NUL, a leading or trailing `/`, an empty, `.` or `..` part, given twice, or also another file's folder). A blob the store lacks is an Err with git's message. Writes objects only. |
 | tree_with_blobs(base, blobs) | q46 `tree_entry` for each path's kind, then q77 `tree_of_entries`, then q59 `tree_with_paths` | `Result<Oid, GitError>`, as "`tree_with_blobs` replaces files' contents in a tree" says. `base`'s tree (a tree or commit id) with each path's entry pointing at its blob, kept a file or an executable file as `base` holds it. No paths: `base`'s tree. Refused before anything is written (no args, no code), in this order: a path given twice (`<path>: given more than once`), checked over the whole list first; then, path by path, one `base` lacks (`<path>: absent from the base tree`) or holds as a link, a folder or a nested repository (`<path>: the base tree holds a <kind>, not a file`). A refusal by q59 is a GitError with no args, no code and the refusal's text. A blob the store lacks is an Err with git's message. Writes objects only. |
 
 ### GitHistory

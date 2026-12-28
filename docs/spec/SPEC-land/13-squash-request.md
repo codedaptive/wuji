@@ -1,7 +1,7 @@
 # WO-land-13: a squash of one request on its own ref (ADR 0101)
 
 One request's work squashed alone onto origin, under a ref of its own, so it can land and publish without the
-zone's squash. The zone's branch, the zone's squash ref and that squash's evidence are left as they are. codeteam's
+zone's squash. The zone's branch and the zone's squash ref are left as they are. codeteam's
 docs pipeline lands a docs-only request this way while the zone's code squash is out for review.
 
 ## squash_request_with_commit_hooks(git, refs, zone, request, request_ref, base, actor, message, receipts) -> Result<Settled<SquashRequestAnswer>, SquashRequestError>
