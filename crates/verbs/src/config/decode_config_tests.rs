@@ -134,6 +134,8 @@ fn evidence_accepts_every_json_kind_but_not_unknown_config_keys() {
         ("null", JsonValue::Null),
         ("false", JsonValue::Bool(false)),
         ("42", JsonValue::Number(42)),
+        ("-1", JsonValue::OtherNumber("-1".into())),
+        ("1.5", JsonValue::OtherNumber("1.5".into())),
         (r#""text""#, JsonValue::String("text".into())),
         ("[null,1]", JsonValue::Array(vec![JsonValue::Null, JsonValue::Number(1)])),
         (
