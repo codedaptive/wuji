@@ -79,7 +79,8 @@
     outcome `refused`, naming both files; either way nothing is written. It never edits or removes `wuji/config.toml`. It stands
     alone: it reads no JSON config, takes no `--actor`, runs no store migration and needs no init, so it works in
     any Git repository, an uninitialized one included. Uninit deletes `.code-chi/wuji.toml` (09). Its outcomes are
-    `relocated`, `nothing`, `already-relocated`, `refused` and `bad-config`. Into an absent target the bytes are
+    `relocated`, `nothing`, `already-relocated`, `refused`, `bad-config` and, when git or the disk fails, `failed`
+    (exit 5, as "Exit codes" says), with no target file left half written. Into an absent target the bytes are
     copied as they are, not validated first; a read validates them, as for either file.
 
   The JSON map and the TOML map may name different files. A duplicate path, an empty table name or an invalid relative path
