@@ -58,14 +58,26 @@
   set, and an absent key reads as unset.
 - `merge.union_tables` maps exact repository-relative paths to top-level TOML array names. For example, add
   `"merge":{"union_tables":{"jin.toml":"check"}}` to the JSON config. Init preserves the map, including on
-  `--replace`. An optional file beside it, `<git-common-dir>/wuji/config.toml`, accepts the same rules.
+  `--replace`. An optional TOML file accepts the same rules (ADR 0192). Its home is
+  `<git-common-dir>/.code-chi/wuji.toml`, read with ccutillib's config-file reader; the file Wuji read before,
+  `<git-common-dir>/wuji/config.toml`, is still read.
 
   ```toml
   [merge]
   union_tables = { "jin.toml" = "check" }
   ```
 
-  The two maps may name different files. A duplicate path, an empty table name or an invalid relative path
+  - The TOML file holds only `[merge] union_tables`. No JSON key is read from it or copied into it, and the JSON
+    config is read and written as above.
+  - With one of the two TOML files present, it is the TOML map. With both, equal maps are read once as the TOML
+    map; maps that differ are a configuration error naming both files. Reading never writes either file.
+  - `ccwuji config-relocate`, in a repository folder, copies `wuji/config.toml` byte for byte to
+    `.code-chi/wuji.toml` and is the only way the file moves. With no `wuji/config.toml` it says there is nothing
+    to relocate, exit 0. With no `.code-chi/wuji.toml` it copies, names the new path, exit 0. With an equal map
+    there it says the file is already relocated and changes nothing, exit 0. With a map that differs it is refused,
+    exit 2, naming both files, and nothing is written. It never edits or removes `wuji/config.toml`.
+
+  The JSON map and the TOML map may name different files. A duplicate path, an empty table name or an invalid relative path
   is a configuration error. With neither map, Git's file merge stands. Receipt patterns take precedence.
   The rules apply to conflicts in every tree merge, including partner cuts and refreshes, join and resolve
   replays, after-publish moves, squashes, would-merge and landing. See SPEC-gitio for order and refusals.
