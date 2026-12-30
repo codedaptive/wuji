@@ -6,6 +6,15 @@ fn verb(name: &str) -> &'static VerbSpec {
 }
 
 #[test]
+fn config_relocate_is_a_setup_verb_without_lock_or_config() {
+    let relocate = verb("config-relocate");
+    assert_eq!(relocate.kind, VerbKind::Setup);
+    assert_eq!(relocate.lock, LockNeed::NoLock);
+    assert!(!relocate.needs_config);
+    assert_eq!(relocate.usage, "ccwuji config-relocate [--json]");
+}
+
+#[test]
 fn install_is_a_setup_verb_without_lock_or_config() {
     let install = verb("install");
     assert_eq!(install.kind, VerbKind::Setup);

@@ -236,6 +236,21 @@
 - Refuse a non-string union_tables value — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused[8]
 - Refuse malformed TOML — src/config_toml/merge_toml_pairs_tests.rs::merge_toml_pairs_in_file_order_or_refused
 
+## select_merge_toml
+
+- With neither file read, select the new path and no pairs; with one file read, select its path and pairs — src/config_toml/select_merge_toml_tests.rs::select_merge_toml_takes_the_only_file_the_new_of_equal_maps_or_the_invalid_one
+- Equal maps in any entry order select the new file; an invalid file of the two is selected with its error — src/config_toml/select_merge_toml_tests.rs::select_merge_toml_takes_the_only_file_the_new_of_equal_maps_or_the_invalid_one
+- Differing maps are refused at the new path, naming the old file — src/config_toml/select_merge_toml_tests.rs::select_merge_toml_refuses_differing_maps_naming_both_files
+
+## config-relocate
+
+- With no legacy file, exit 0 and write nothing — tests/config_relocate_runs.rs::config_relocate_missing
+- With only the legacy file, exit 0, copy its exact bytes to `.code-chi/wuji.toml`, name the target and keep the source — tests/config_relocate_runs.rs::config_relocate_copy
+- With `.code-chi/wuji.toml` missing, exit 0 and copy `wuji/config.toml` byte for byte even if its TOML is malformed — tests/config_relocate_runs.rs::config_relocate_copies_malformed_legacy_bytes
+- With equal maps in both files, exit 0 and leave both unchanged — tests/config_relocate_runs.rs::config_relocate_equal
+- With differing maps, exit 2, name both files and write nothing — tests/config_relocate_runs.rs::config_relocate_different
+- Relocation writes no `wuji/config.json` and leaves the former `mortar` store unchanged — tests/config_relocate_runs.rs::config_relocate_copy
+
 ## sweep
 
 - Each folder sweep_build could not read is a `left unreadable folder <path>: <why>` line and a JSON `unreadable` {path, why} entry, changing neither exit nor outcome: an unreadable folder beside a removed build dir is swept, named after the build dir line — src/sweep/sweep_report_unreadable_tests.rs::sweep_report_unreadable_cases
@@ -360,9 +375,15 @@
 - uninit removes a gone checkout's worktree entry — tests/uninit_runs/checkouts.rs::gone_checkout_with_snapshot_work_refuses_then_removes_once_kept
 - uninit of a published and after-published repository answers `removed`: Wuji's state, request and zone folders, zone, request, try and `refs/wuji/` refs and both hooks are gone, main, integration and the remote are unchanged, and a repeat answers `nothing` — tests/uninit_runs/uninit.rs::uninit_removes_clean_state_and_repeat_is_nothing
 - uninit over a request with unsaved work answers exit 3, `work-left`, naming the request folder; refs, worktrees, the unsaved file, the zone folder, the config and both hooks are unchanged — tests/uninit_runs/uninit.rs::unsaved_request_refuses_without_changes
-- With no config, uninit clears a dead holder's lock and the state folder when nothing is left (exit 0, `nothing`), and keeps both when something is left (exit 3, `no-config`) — tests/uninit_runs/no_config.rs::no_config_clears_dead_locks_only_when_nothing_is_left
+- With config, uninit removes `.code-chi/wuji.toml` and the `wuji/` state folder, leaving `.code-chi/` and its other files intact — tests/uninit_runs/leftover.rs::uninit_removes_toml_and_preserves_code_chi_siblings
+- With no config, uninit clears a dead holder's lock, `.code-chi/wuji.toml` and the state folder when nothing is left (exit 0, `nothing`), and keeps all three when something is left (exit 3, `no-config`); other `.code-chi/` files stay intact — tests/uninit_runs/no_config.rs::no_config_clears_dead_locks_only_when_nothing_is_left
+- With no config, if `.code-chi/wuji.toml` cannot be removed, uninit names that path as left in Wuji's state, answers exit 5, `failed`, and keeps the state files — tests/uninit_runs/no_config.rs::no_config_retains_state_when_toml_cannot_be_removed
+- With no config, a live holder's lock answers exit 4, `busy`, naming the lock and keeping both the lock and `.code-chi/wuji.toml` — tests/uninit_runs/no_config.rs::no_config_live_lock_keeps_toml
 - A stray file in the locks folder is named as left in Wuji's state: exit 5, `failed`, next repeats the command, the file is kept, and once it is deleted a repeat answers `nothing` and removes the state folder — tests/uninit_runs/leftover.rs::a_stray_file_in_the_locks_folder_is_named_and_uninit_fails
-- A lock held by a live process answers exit 4, `busy`, naming the lock file, with the config kept; once the lock is gone uninit answers `removed` — tests/uninit_runs/leftover.rs::a_live_holder_lock_is_busy_and_the_state_is_kept
+- A lock held by a live process answers exit 4, `busy`, naming the lock file, with `wuji/config.json` and `.code-chi/wuji.toml` kept; once the lock is gone uninit answers `removed` — tests/uninit_runs/leftover.rs::a_live_holder_lock_is_busy_and_the_state_is_kept
+- With config and differing `wuji/config.toml` and `.code-chi/wuji.toml`, uninit answers exit 2, `bad-config`, names both files and leaves both, the config and guard files, both hooks and every ref unchanged — tests/uninit_runs/config_toml.rs::configured_uninit_conflicting_tomls_keeps_state
+- With config and only the legacy `wuji/config.toml`, uninit answers `removed`, exit 0, removes the `wuji/` state folder and writes no `.code-chi/wuji.toml` — tests/uninit_runs/config_toml.rs::configured_uninit_removes_state_with_only_legacy_toml
+- With config, if `.code-chi/wuji.toml` cannot be removed, uninit answers exit 5, `failed`, names that path as left in Wuji's state, keeps it, its sibling and `wuji/config.json`, and its removed-counts line does not claim Wuji's state (Unix) — tests/uninit_runs/config_toml.rs::configured_uninit_keeps_state_when_current_toml_cannot_be_removed
 
 ## folder drop
 

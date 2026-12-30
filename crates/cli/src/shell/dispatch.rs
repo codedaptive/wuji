@@ -8,6 +8,7 @@ use crate::back_out::run_back_out;
 use crate::backup::{run_backup, run_restore_backup};
 use crate::bisect::run_bisect;
 use crate::commit_files::run_commit_files;
+use crate::config_toml::run_config_relocate;
 use crate::disk::run_disk;
 use crate::folder::run_folder;
 use crate::guard::run_guard;
@@ -49,6 +50,7 @@ pub(crate) fn dispatch(context: &ShellContext, cwd: &Path) -> Report {
         "backup" => run_backup(context, cwd),
         "bisect" => run_bisect(context, cwd),
         "commit-files" => run_commit_files(context, cwd),
+        "config-relocate" => run_config_relocate(context, cwd),
         "disk" => run_disk(context, cwd),
         "folder" => run_folder(context, cwd),
         "guard" => run_guard(context, cwd),

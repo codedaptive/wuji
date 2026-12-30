@@ -18,6 +18,7 @@ fn built_verbs_are_listed_alphabetically() {
             "backup",
             "bisect",
             "commit-files",
+            "config-relocate",
             "disk",
             "folder",
             "guard",

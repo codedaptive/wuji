@@ -13,6 +13,7 @@ mod read_anything_left;
 mod read_unfinished;
 mod read_uninit_facts;
 mod remove_uninit;
+mod remove_wuji_toml;
 mod request_joined;
 mod run_uninit;
 mod unfinished;
@@ -59,6 +60,7 @@ mod worktree_config_set_tests;
 #[cfg(test)]
 mod wuji_ref_deletes_tests;
 
+use remove_wuji_toml::remove_wuji_toml;
 use set_aside_line::set_aside_line;
 use uninit_left_report::uninit_left_report;
 use uninit_locks_held_report::uninit_locks_held_report;

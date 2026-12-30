@@ -265,12 +265,10 @@ fn a_store_verb_moves_the_old_state_between_the_floor_and_the_folder() {
     }
 }
 
-/// Install and guard-hook read no store, so they never make the rename's move; with --actor each stops at its
-/// usage refusal (exit 2) before it runs.
 #[test]
 fn setup_and_hook_verbs_never_move_the_old_state() {
     let cwd = Path::new("/virtual/wuji-folder");
-    for verb in ["install", "guard-hook"] {
+    for verb in ["install", "config-relocate", "guard-hook"] {
         let move_calls = Cell::new(0);
         let folder_calls = Cell::new(0);
         let read_version = || Ok(Version { major: 2, minor: 46, patch: 0 });
@@ -294,6 +292,7 @@ fn setup_and_hook_verbs_never_move_the_old_state() {
         let (report, _) = run_in(&[verb.to_string(), "--actor".to_string(), "a".to_string()], cwd, &io);
 
         assert_eq!(report.exit, ExitCode::Usage, "{verb}: {report:?}");
+        assert!(report.lines[0].contains("--actor"), "{verb}: {report:?}");
         assert_eq!(move_calls.get(), 0, "{verb}");
         assert_eq!(folder_calls.get(), 0, "{verb}");
     }

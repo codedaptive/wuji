@@ -62,11 +62,11 @@ fn shell_context(args: ParsedArgs, cwd: &Path, io: &ShellIo) -> Result<ShellCont
         return Err(refusal);
     }
     let load = |common: &Path| {
-        let path = config_path(common);
-        let defaults = (matches!(io.fs.entry(&path), Ok(None))
+        let defaults = (matches!(io.fs.entry(&config_path(common)), Ok(None))
             && runs_on_defaults(&args, folder.as_ref(), cwd, io.read_folder))
         .then(default_config);
-        load_config(io.fs, verb, common, &path.with_extension("toml"), read_merge_toml(common), defaults)
+        let (path, pairs) = read_merge_toml(common);
+        load_config(io.fs, verb, common, &path, pairs, defaults)
     };
     let config = match (args.verb.needs_config, &folder) {
         (false, _) => None,

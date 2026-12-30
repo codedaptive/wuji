@@ -15,6 +15,11 @@ fn no_config_clears_dead_locks_only_when_nothing_is_left() {
         } else {
             run(&f, f.git.repo(), &["uninit"], "uninit", 0, "removed");
         }
+        let code_chi = f.common.join(".code-chi");
+        fs::create_dir_all(&code_chi).unwrap();
+        let toml = code_chi.join("wuji.toml");
+        fs::write(&toml, b"[merge]\nunion_tables = { \"jin.toml\" = \"check\" }\n").unwrap();
+        fs::write(code_chi.join("other.toml"), b"other product\n").unwrap();
         let mut process = Command::new(env!("CARGO_BIN_EXE_ccwuji")).arg("--version").stdout(Stdio::null()).spawn().unwrap();
         let pid = process.id();
         process.wait().unwrap();
@@ -25,5 +30,38 @@ fn no_config_clears_dead_locks_only_when_nothing_is_left() {
         run(&f, f.git.repo(), &["uninit"], "uninit", exit, outcome);
         assert_eq!(lock.exists(), left, "{name}: lock presence");
         assert_eq!(state.exists(), left, "{name}: state presence");
+        assert_eq!(toml.exists(), left, "{name}: TOML presence");
+        assert_eq!(fs::read(code_chi.join("other.toml")).unwrap(), b"other product\n", "{name}: sibling");
     }
+}
+
+#[test]
+fn no_config_retains_state_when_toml_cannot_be_removed() {
+    let f = initialized();
+    run(&f, f.git.repo(), &["uninit"], "uninit", 0, "removed");
+    let toml = f.common.join(".code-chi/wuji.toml");
+    fs::create_dir_all(&toml).unwrap();
+    let state = f.common.join("wuji");
+    fs::create_dir_all(&state).unwrap();
+    fs::write(state.join("keep"), b"state").unwrap();
+    let report = run(&f, f.git.repo(), &["uninit"], "uninit", 5, "failed");
+    assert!(report.strings("lines").contains(&format!("{} is left in Wuji's state", toml.display())));
+    assert!(toml.is_dir());
+    assert_eq!(fs::read(state.join("keep")).unwrap(), b"state");
+}
+
+#[test]
+fn no_config_live_lock_keeps_toml() {
+    let f = initialized();
+    run(&f, f.git.repo(), &["uninit"], "uninit", 0, "removed");
+    let toml = f.common.join(".code-chi/wuji.toml");
+    fs::create_dir_all(toml.parent().unwrap()).unwrap();
+    fs::write(&toml, b"[merge]\nunion_tables = { \"jin.toml\" = \"check\" }\n").unwrap();
+    let lock = f.common.join("wuji/locks/folder-ghost.lock");
+    fs::create_dir_all(lock.parent().unwrap()).unwrap();
+    fs::write(&lock, format!("pid={}\nhost={}\nkey=ghost\nsince=0\n", std::process::id(), oplog_files::host_name().unwrap())).unwrap();
+    let report = run(&f, f.git.repo(), &["uninit"], "uninit", 4, "busy");
+    assert!(report.lines().contains(lock.to_str().unwrap()));
+    assert_eq!(fs::read(&toml).unwrap(), b"[merge]\nunion_tables = { \"jin.toml\" = \"check\" }\n");
+    assert!(lock.exists());
 }

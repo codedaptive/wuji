@@ -1,14 +1,12 @@
-use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use verbs::config::config_path;
+use super::{
+    legacy_merge_toml_path, merge_config_file, merge_toml_document, read_legacy_merge_toml, select_merge_toml,
+};
 
-use super::merge_toml_pairs;
-
-pub fn read_merge_toml(common: &Path) -> Option<Result<Vec<(String, String)>, String>> {
-    match std::fs::read_to_string(config_path(common).with_extension("toml")) {
-        Ok(text) => Some(merge_toml_pairs(&text)),
-        Err(error) if error.kind() == ErrorKind::NotFound => None,
-        Err(error) => Some(Err(error.to_string())),
-    }
+pub fn read_merge_toml(common: &Path) -> (PathBuf, Option<Result<Vec<(String, String)>, String>>) {
+    let legacy = legacy_merge_toml_path(common);
+    let legacy_read = read_legacy_merge_toml(&legacy);
+    let file = merge_config_file(common);
+    select_merge_toml((legacy, legacy_read), (file.path().to_owned(), merge_toml_document(&file)))
 }

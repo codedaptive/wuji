@@ -91,7 +91,7 @@ fn an_argument_is_resolves_usage() {
             verb: "resolve".to_string(),
             exit: ExitCode::Usage,
             outcome: "usage".to_string(),
-            lines: vec!["resolve takes no arguments".to_string(), "verbs: absorb, add-release, after-publish, back-out, backup, bisect, commit-files, disk, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, push, releases, rereview, resolve, restore, restore-backup, save, save-push, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone".to_string()],
+            lines: vec!["resolve takes no arguments".to_string(), "verbs: absorb, add-release, after-publish, back-out, backup, bisect, commit-files, config-relocate, disk, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, publish-hotfix, push, releases, rereview, resolve, restore, restore-backup, save, save-push, snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone".to_string()],
             owner: None,
             next: "ccwuji resolve ([--key <operation key>] [--json] | --actor <name> [--key <operation key>] [--json])".to_string(),
             fields: Vec::new(),

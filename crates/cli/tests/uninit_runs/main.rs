@@ -11,5 +11,6 @@ mod hooks;
 mod recovery;
 mod leftover;
 mod no_config;
+mod config_toml;
 #[cfg(unix)]
 mod uninit_kill;

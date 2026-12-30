@@ -10,6 +10,11 @@ pub const SETUP_GROUP: HelpGroup = HelpGroup {
         HelpEntry { name: "install", term: INSTALL_TERM, line: INSTALL_LINE },
         HelpEntry { name: "uninstall", term: INSTALL_TERM, line: INSTALL_LINE },
         HelpEntry {
+            name: "config-relocate",
+            term: "config-relocate",
+            line: "copy wuji/config.toml to .code-chi/wuji.toml without changing the source",
+        },
+        HelpEntry {
             name: "uninit",
             term: "uninit",
             line: "take Wuji out of this repository: the guard, its folders, branches, refs and state; refuses while any of them holds work found nowhere else",

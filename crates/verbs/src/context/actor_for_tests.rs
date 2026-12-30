@@ -158,8 +158,8 @@ fn a_harness_verb_without_actor_is_usage() {
     let report = actor_for(init(), None, unread).expect_err("usage");
     assert_eq!(report.exit as i32, 2);
     assert_eq!(report.verb, "init");
-    let verbs = "verbs: absorb, add-release, after-publish, back-out, backup, bisect, commit-files, disk, \
-                 folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, \
+    let verbs = "verbs: absorb, add-release, after-publish, back-out, backup, bisect, commit-files, config-relocate, \
+                 disk, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, promote, publish, \
                  publish-hotfix, push, releases, rereview, resolve, restore, restore-backup, save, save-push, \
                  snapshot, squash, stats, status, sweep, undo, uninit, uninstall, withdraw, would-merge, zone";
     assert_eq!(report.lines, vec!["--actor <name> is required".to_string(), verbs.to_string()]);

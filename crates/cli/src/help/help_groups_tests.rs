@@ -78,7 +78,7 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
                 "promote",
                 "bisect",
             ],
-            vec!["install", "uninstall", "uninit", "help", "help operator", "help landing", "--version"],
+            vec!["install", "uninstall", "config-relocate", "uninit", "help", "help operator", "help landing", "--version"],
         ]
     );
 }
