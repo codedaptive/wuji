@@ -18,19 +18,45 @@ fn uninit_removes_toml_and_preserves_code_chi_siblings() {
 }
 
 #[test]
+fn uninit_preserves_empty_code_chi_directory() {
+    let f = initialized();
+    let code_chi = f.common.join(".code-chi");
+    fs::create_dir_all(&code_chi).unwrap();
+    fs::write(code_chi.join("wuji.toml"), b"[merge]\nunion_tables = { \"jin.toml\" = \"check\" }\n").unwrap();
+    run(&f, f.git.repo(), &["uninit"], "uninit", 0, "removed");
+    assert!(code_chi.is_dir());
+    assert_eq!(fs::read_dir(&code_chi).unwrap().count(), 0);
+    assert!(!f.common.join("wuji").exists());
+}
+
+#[test]
 fn a_stray_file_in_the_locks_folder_is_named_and_uninit_fails() {
     let f = initialized();
     let stray = f.common.join("wuji").join("locks").join("stray.txt");
     fs::create_dir_all(stray.parent().unwrap()).unwrap();
     fs::write(&stray, b"stray").unwrap();
+    let toml = f.common.join(".code-chi/wuji.toml");
+    fs::create_dir_all(toml.parent().unwrap()).unwrap();
+    fs::write(&toml, b"[merge]\nunion_tables = { \"jin.toml\" = \"check\" }\n").unwrap();
+    let sibling = toml.parent().unwrap().join("other.toml");
+    fs::write(&sibling, b"other product\n").unwrap();
     let report = run(&f, f.git.repo(), &["uninit"], "uninit", 5, "failed");
     assert!(report.strings("lines").contains(&format!("{} is left in Wuji's state", stray.display())));
     assert_eq!(report.text("next"), "repeat the same command");
     assert_eq!(raw(&f.git, &["for-each-ref", "--format=%(refname)", "refs/heads/req/", "refs/heads/zone/", "refs/heads/try/", "refs/wuji/"]), b"");
     assert!(stray.exists());
+    assert!(!f.common.join("wuji/config.json").exists());
+    assert_eq!(fs::read(&toml).unwrap(), b"[merge]\nunion_tables = { \"jin.toml\" = \"check\" }\n");
+    let report = run(&f, f.git.repo(), &["uninit"], "uninit", 5, "failed");
+    assert!(report.strings("lines").contains(&format!("{} is left in Wuji's state", stray.display())));
+    assert_eq!(fs::read(&toml).unwrap(), b"[merge]\nunion_tables = { \"jin.toml\" = \"check\" }\n");
+    assert!(stray.exists());
     fs::remove_file(stray).unwrap();
     run(&f, f.git.repo(), &["uninit"], "uninit", 0, "nothing");
     assert!(!f.common.join("wuji").exists());
+    assert!(!toml.exists());
+    assert_eq!(fs::read(sibling).unwrap(), b"other product\n");
+    assert!(toml.parent().unwrap().is_dir());
 }
 
 #[test]

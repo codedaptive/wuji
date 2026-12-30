@@ -37,9 +37,15 @@ pub fn relocate_merge_toml(common: &Path) -> Report {
     if let Err(reason) = add_merge_pairs(&mut default_config(), Some(pairs.clone())) {
         return refused(&legacy, &reason);
     }
+    if let Err(reason) = &current {
+        return refused(file.path(), reason);
+    }
     let (path, selected) = select_merge_toml((legacy, Some(pairs)), (file.path().to_owned(), Some(current)));
     match selected {
-        Some(Err(reason)) => refused(&path, &reason),
+        Some(Err(reason)) => Report {
+            outcome: "refused".into(),
+            ..refused(&path, &reason)
+        },
         _ => done("already-relocated", format!("{} is already relocated", path.display())),
     }
 }

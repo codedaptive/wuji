@@ -22,19 +22,19 @@ const EQUAL: &[u8] = b"[merge.union_tables]\n\"jin.toml\" = \"check\"\n";
 const DIFFERENT: &[u8] = b"[merge.union_tables]\n\"jin.toml\" = \"other\"\n";
 
 macro_rules! cases {
-    ($( $test:ident: ($name:expr, $legacy:expr, $target:expr, $exit:expr) ),+ $(,)?) => {
-        $(#[test] fn $test() { run_case($name, $legacy, $target, $exit); })+
+    ($( $test:ident: ($name:expr, $legacy:expr, $target:expr, $exit:expr, $outcome:expr) ),+ $(,)?) => {
+        $(#[test] fn $test() { run_case($name, $legacy, $target, $exit, $outcome); })+
     };
 }
 cases! {
-    config_relocate_missing: ("missing", None, None, 0),
-    config_relocate_copy: ("copy", Some(LEGACY), None, 0),
-    config_relocate_copies_malformed_legacy_bytes: ("malformed", Some(b"\xff\xfeinvalid TOML\n"), None, 0),
-    config_relocate_equal: ("equal", Some(LEGACY), Some(EQUAL), 0),
-    config_relocate_different: ("different", Some(LEGACY), Some(DIFFERENT), 2),
+    config_relocate_missing: ("missing", None, None, 0, "nothing"),
+    config_relocate_copy: ("copy", Some(LEGACY), None, 0, "relocated"),
+    config_relocate_copies_malformed_legacy_bytes: ("malformed", Some(b"\xff\xfeinvalid TOML\n"), None, 0, "relocated"),
+    config_relocate_equal: ("equal", Some(LEGACY), Some(EQUAL), 0, "already-relocated"),
+    config_relocate_different: ("different", Some(LEGACY), Some(DIFFERENT), 2, "refused"),
 }
 
-fn run_case(name: &str, legacy: Option<&[u8]>, target: Option<&[u8]>, exit: i32) {
+fn run_case(name: &str, legacy: Option<&[u8]>, target: Option<&[u8]>, exit: i32, outcome: &str) {
     let repo = TestRepo::new().unwrap();
     let common = repo.path.join(".git");
     let old = common.join("wuji/config.toml");
@@ -52,8 +52,10 @@ fn run_case(name: &str, legacy: Option<&[u8]>, target: Option<&[u8]>, exit: i32)
     }
     let before_old = files(&common.join("wuji"));
     let before_new = files(&common.join(".code-chi"));
-    let output = command(&repo.path, &["config-relocate"]);
+    let output = command(&repo.path, &["--json", "config-relocate"]);
     assert_eq!(output.status.code(), Some(exit), "{name}: {output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["outcome"], outcome, "{name}: {report}");
     let text = format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
     if name == "copy" || name == "malformed" || name == "different" { assert!(text.contains(new.to_str().unwrap()), "{name}: {text}"); }
     if name == "different" { assert!(text.contains(old.to_str().unwrap()), "{name}: {text}"); }
@@ -140,7 +142,7 @@ fn config_relocate_actor_refused() {
     let output = command(&repo.path, &["--actor", "harness", "config-relocate"]);
     assert_eq!(output.status.code(), Some(2), "{output:?}");
     let text = format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-    assert!(text.lines().any(|line| line.starts_with("config-relocate ") && line.contains("--actor")), "{text}");
+    assert!(text.lines().any(|line| line.starts_with("setup verbs ") && line.contains("--actor")), "{text}");
     assert!(!repo.path.join(".git/wuji/config.json").exists());
     assert!(!repo.path.join(".git/.code-chi/wuji.toml").exists());
 }

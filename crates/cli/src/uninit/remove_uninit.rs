@@ -9,7 +9,7 @@ use wuji_system::System;
 use wuji_types::{LockName, UpdateRefsOutcome};
 
 use super::{
-    failed, folders_refused_report, guard_line, remove_wuji_toml, uninit_locks_held_report,
+    failed, folders_refused_report, guard_line, uninit_locks_held_report,
     uninit_set_aside_failure_report, worktree_config_set, wuji_ref_deletes, UninitRemoval,
 };
 use crate::lock::folder_wait;
@@ -86,7 +86,6 @@ pub fn remove_uninit(
         };
         log.clear_dead_locks(held)
             .map_err(|error| uninit_locks_held_report(&removal, &error))?;
-        remove_wuji_toml(common, Some(&removal))?;
         clear_state(&common.join("wuji")).map_err(failed)?;
         Ok(removal)
     })

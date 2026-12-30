@@ -180,24 +180,25 @@ fn a_hook_verb_refuses_actor_as_usage() {
     assert_eq!(report.next, "ccwuji guard-hook <hook>");
 }
 
-const SETUP: VerbSpec = VerbSpec {
-    name: "install",
-    kind: VerbKind::Setup,
-    lock: LockNeed::NoLock,
-    needs_config: false,
-    usage: "ccwuji install [--json]",
-};
+const SETUP_VERBS: [&str; 4] = ["install", "uninstall", "config-relocate", "help"];
 
 #[test]
 fn a_setup_verb_acts_as_nobody() {
-    assert_eq!(actor_for(&SETUP, None, unread), Ok(String::new()));
+    for name in SETUP_VERBS {
+        assert_eq!(actor_for(verb(name), None, unread), Ok(String::new()), "{name}");
+    }
 }
 
 #[test]
 fn a_setup_verb_refuses_actor_as_usage() {
-    let report = actor_for(&SETUP, Some("agent-a"), unread).expect_err("usage");
-    assert_eq!(report.exit, ExitCode::Usage);
-    assert_eq!(report.verb, "install");
-    assert_eq!(report.lines[0], "install and uninstall take no --actor");
-    assert_eq!(report.next, "ccwuji install [--json]");
+    for name in SETUP_VERBS {
+        let spec = verb(name);
+        let report = actor_for(spec, Some("agent-a"), unread).expect_err(name);
+        assert_eq!(report.exit as i32, 2, "{name}");
+        assert_eq!(report.verb, name);
+        assert_eq!(report.next, spec.usage, "{name}");
+        let reason = &report.lines[0];
+        assert!(reason.contains("setup") && reason.contains("no --actor"), "{name}: {reason}");
+        assert!(!SETUP_VERBS.iter().any(|&verb| reason.contains(verb)), "{name}: {reason}");
+    }
 }

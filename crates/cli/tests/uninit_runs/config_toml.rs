@@ -28,6 +28,21 @@ fn configured_uninit_conflicting_tomls_keeps_state() {
 }
 
 #[test]
+fn configured_uninit_bad_json_config_keeps_state() {
+    let f = initialized();
+    let config = f.common.join("wuji/config.json");
+    fs::write(&config, b"not json").unwrap();
+    let protected = ["wuji/config.json", "wuji/guard.json", "hooks/reference-transaction", "hooks/pre-push"];
+    let before = protected.map(|path| fs::read(f.common.join(path)).unwrap());
+    let refs = raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
+    let report = run(&f, f.git.repo(), &["uninit"], "uninit", 2, "bad-config");
+    let named = format!("{} is not a Wuji config: ", config.display());
+    assert!(report.lines().contains(&named), "{}", report.lines());
+    assert_eq!(protected.map(|path| fs::read(f.common.join(path)).unwrap()), before);
+    assert_eq!(raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
+}
+
+#[test]
 fn configured_uninit_removes_state_with_only_legacy_toml() {
     let f = initialized();
     let old = f.common.join("wuji/config.toml");
@@ -41,7 +56,7 @@ fn configured_uninit_removes_state_with_only_legacy_toml() {
 
 #[cfg(unix)]
 #[test]
-fn configured_uninit_keeps_state_when_current_toml_cannot_be_removed() {
+fn configured_uninit_finishes_state_before_current_toml_removal_failure() {
     use std::{os::unix::fs::PermissionsExt, path::PathBuf, process::Command};
     struct Restore(PathBuf, fs::Permissions);
     impl Drop for Restore {
@@ -55,7 +70,6 @@ fn configured_uninit_keeps_state_when_current_toml_cannot_be_removed() {
     let sibling = dir.join("other.toml");
     fs::write(&toml, LEGACY).unwrap();
     fs::write(&sibling, b"other product\n").unwrap();
-    let config = fs::read(f.common.join("wuji/config.json")).unwrap();
     let restore = Restore(dir.clone(), fs::metadata(&dir).unwrap().permissions());
     fs::set_permissions(&dir, fs::Permissions::from_mode(0o555)).unwrap();
     let probe = dir.join("permission-probe");
@@ -71,6 +85,7 @@ fn configured_uninit_keeps_state_when_current_toml_cannot_be_removed() {
     }
     let error = access.unwrap_err();
     let output = super::uninit::command(&f, f.git.repo(), &["--json", "--actor", "test", "uninit"]);
+    assert!(!f.common.join("wuji").exists());
     drop(restore);
     assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
     let report = crate::json::check(output, "uninit", 5, "failed");
@@ -85,6 +100,10 @@ fn configured_uninit_keeps_state_when_current_toml_cannot_be_removed() {
     assert!(counts.is_empty(), "{counted}");
     assert!(!counted.contains("and Wuji's state"), "{counted}");
     assert_eq!(fs::read(&toml).unwrap(), LEGACY);
+    assert_eq!(fs::read(&sibling).unwrap(), b"other product\n");
+    assert!(!f.common.join("wuji").exists());
+    run(&f, f.git.repo(), &["uninit"], "uninit", 0, "nothing");
+    assert!(!toml.exists());
+    assert!(!f.common.join("wuji").exists());
     assert_eq!(fs::read(sibling).unwrap(), b"other product\n");
-    assert_eq!(fs::read(f.common.join("wuji/config.json")).unwrap(), config);
 }

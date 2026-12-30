@@ -21,10 +21,7 @@ pub fn actor_for<'a>(
         (VerbKind::Hook, None) => Ok("git".to_string()),
         (VerbKind::Hook, Some(_)) => Err(usage(verb, "hook verbs are run by git and take no --actor")),
         (VerbKind::ReadOnly, _) | (VerbKind::Setup, None) => Ok(String::new()),
-        (VerbKind::Setup, Some(_)) if verb.name == "config-relocate" => {
-            Err(usage(verb, "config-relocate takes no --actor"))
-        }
-        (VerbKind::Setup, Some(_)) => Err(usage(verb, "install and uninstall take no --actor")),
+        (VerbKind::Setup, Some(_)) => Err(usage(verb, "setup verbs take no --actor")),
     }
 }
 

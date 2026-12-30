@@ -18,7 +18,7 @@ wuji-types = { path = "../wuji-types" }
 wuji-api = { path = "../wuji-api" }
 wuji-system = { path = "../wuji-system" }
 verbs = { path = "../verbs" }
-ccutillib = { git = "https://github.com/codedaptive/ccutillib", rev = "27cd1a8a10fc2b04bf6e3a919710786956d88652", features = ["config-file"] }
+ccutillib = { workspace = true }
 serde = { version = "1", features = ["derive"] }
 tempfile = "3"
 

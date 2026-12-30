@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use gitio::Git;
 use verbs::args::{usage_report, UsageError};
-use verbs::config::{add_merge_pairs, config_refusal, read_config, toml_refusal_text, ConfigError};
+use verbs::config::{add_merge_pairs, config_path, config_refusal, read_config, toml_refusal_text, ConfigError};
 use verbs::lock::{lock_report, locked_uninit_act};
 use verbs::opkey::op_key;
 use verbs::report::Report;
@@ -38,31 +38,11 @@ pub fn run_uninit(context: &ShellContext, cwd: &Path) -> Report {
 fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
     let common = git.common_dir().map_err(failed)?;
     let key = op_key(context.args.key.as_deref(), VERB, &common, &[]);
-    let config = read_config(&System, &common).map_err(|error| failed(error.reason))?;
+    let config = read_config(&System, &common).map_err(|error| config_refusal(VERB, &error, &config_path(&common)))?;
     let state = common.join("wuji");
     let wait = context.folders_wait;
     let Some(mut config) = config else {
-        let exists = state.try_exists().map_err(failed)?;
-        let left = with_op_log(git, &common, |log| {
-            note_recovered(locked_uninit_act(log, &[], &key, wait, context.join_wait(), &wait_notice, VERB, || {
-                let left = read_anything_left(git)?;
-                if !left || !exists {
-                    log.clear_dead_locks(&[LockName::Land, LockName::Folders])
-                        .map_err(|error| lock_report(VERB, &error))?;
-                }
-                if !left {
-                    remove_wuji_toml(&common, None)?;
-                }
-                Ok(left)
-            }))
-        })?;
-        if !left || !exists {
-            let paths = finish_state(&state);
-            if !paths.is_empty() {
-                return Err(uninit_left_report(vec![], &paths));
-            }
-        }
-        return Ok(no_config_report(left));
+        return uninit_without_config(context, git, &common, &key);
     };
     let (path, pairs) = read_merge_toml(&common);
     add_merge_pairs(&mut config, pairs).map_err(|reason| {
@@ -86,7 +66,34 @@ fn run(context: &ShellContext, git: &Git) -> Result<Report, Report> {
     if !left.is_empty() {
         return Err(uninit_left_report(uninit_steps_lines(&removal, ""), &left));
     }
+    remove_wuji_toml(&common, Some(&removal))?;
     Ok(uninit_removed_report(&removal))
+}
+
+fn uninit_without_config(context: &ShellContext, git: &Git, common: &Path, key: &str) -> Result<Report, Report> {
+    let state = common.join("wuji");
+    let exists = state.try_exists().map_err(failed)?;
+    let wait = context.folders_wait;
+    let left = with_op_log(git, common, |log| {
+        note_recovered(locked_uninit_act(log, &[], key, wait, context.join_wait(), &wait_notice, VERB, || {
+            let left = read_anything_left(git)?;
+            if !left || !exists {
+                log.clear_dead_locks(&[LockName::Land, LockName::Folders])
+                    .map_err(|error| lock_report(VERB, &error))?;
+            }
+            Ok(left)
+        }))
+    })?;
+    if !left || !exists {
+        let paths = finish_state(&state);
+        if !paths.is_empty() {
+            return Err(uninit_left_report(vec![], &paths));
+        }
+    }
+    if !left {
+        remove_wuji_toml(common, None)?;
+    }
+    Ok(no_config_report(left))
 }
 
 fn finish_state(state: &Path) -> Vec<PathBuf> {

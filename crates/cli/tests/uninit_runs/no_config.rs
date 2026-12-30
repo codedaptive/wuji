@@ -36,18 +36,17 @@ fn no_config_clears_dead_locks_only_when_nothing_is_left() {
 }
 
 #[test]
-fn no_config_retains_state_when_toml_cannot_be_removed() {
+fn no_config_removes_state_before_toml_unlink_failure() {
     let f = initialized();
     run(&f, f.git.repo(), &["uninit"], "uninit", 0, "removed");
     let toml = f.common.join(".code-chi/wuji.toml");
     fs::create_dir_all(&toml).unwrap();
     let state = f.common.join("wuji");
     fs::create_dir_all(&state).unwrap();
-    fs::write(state.join("keep"), b"state").unwrap();
     let report = run(&f, f.git.repo(), &["uninit"], "uninit", 5, "failed");
     assert!(report.strings("lines").contains(&format!("{} is left in Wuji's state", toml.display())));
     assert!(toml.is_dir());
-    assert_eq!(fs::read(state.join("keep")).unwrap(), b"state");
+    assert!(!state.exists());
 }
 
 #[test]
