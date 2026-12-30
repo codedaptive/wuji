@@ -32,6 +32,8 @@ cases! {
     config_relocate_copies_malformed_legacy_bytes: ("malformed", Some(b"\xff\xfeinvalid TOML\n"), None, 0, "relocated"),
     config_relocate_equal: ("equal", Some(LEGACY), Some(EQUAL), 0, "already-relocated"),
     config_relocate_different: ("different", Some(LEGACY), Some(DIFFERENT), 2, "refused"),
+    config_relocate_both_malformed_legacy: ("both-malformed-legacy", Some(b"[merge\n"), Some(EQUAL), 2, "bad-config"),
+    config_relocate_both_malformed_target: ("both-malformed-target", Some(LEGACY), Some(b"[merge\n"), 2, "bad-config"),
 }
 
 fn run_case(name: &str, legacy: Option<&[u8]>, target: Option<&[u8]>, exit: i32, outcome: &str) {
@@ -57,8 +59,8 @@ fn run_case(name: &str, legacy: Option<&[u8]>, target: Option<&[u8]>, exit: i32,
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["outcome"], outcome, "{name}: {report}");
     let text = format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-    if name == "copy" || name == "malformed" || name == "different" { assert!(text.contains(new.to_str().unwrap()), "{name}: {text}"); }
-    if name == "different" { assert!(text.contains(old.to_str().unwrap()), "{name}: {text}"); }
+    if name == "copy" || name == "malformed" || name == "different" || name == "both-malformed-target" { assert!(text.contains(new.to_str().unwrap()), "{name}: {text}"); }
+    if name == "different" || name == "both-malformed-legacy" { assert!(text.contains(old.to_str().unwrap()), "{name}: {text}"); }
     assert_eq!(files(&common.join("wuji")), before_old, "{name}: legacy tree");
     assert_eq!(fs::read(former_store.join("sentinel")).unwrap(), b"do not migrate", "{name}: former store");
     if name == "copy" || name == "malformed" {
