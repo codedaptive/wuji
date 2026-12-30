@@ -5,6 +5,7 @@ members = ["crates/*"]
 resolver = "2"
 
 [workspace.dependencies]
+ccutillib = { git = "https://github.com/codedaptive/ccutillib", rev = "27cd1a8a10fc2b04bf6e3a919710786956d88652", features = ["config-file"] }
 toml_edit = { version = "0.22.20", default-features = false, features = ["parse"] }
 ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", rev = "affdbd88eed501f1aa4dde88fb64df9559a79272" }
 # Wuji step 3 (ADR 0025): oplog's change IDs draw OS randomness through getrandom on every platform (SPEC-oplog
