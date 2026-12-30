@@ -85,6 +85,7 @@ workflow stage (standalone Wuji, contract C4, ADR 0166).
 | Verb | Line |
 |---|---|
 | `install`, `uninstall` | place ccwuji and offer skill wiring; remove what install placed (07) |
+| `config-relocate` | copy wuji/config.toml to .code-chi/wuji.toml without changing the source (01, ADR 0192) |
 | `uninit` | take Wuji out of this repository: the guard, its folders, branches, refs and state; refuses while any of them holds work found nowhere else (09) |
 | `help [<verb>]` | this list, or one verb's usage |
 | `--version` | the version and the commit (07) |
