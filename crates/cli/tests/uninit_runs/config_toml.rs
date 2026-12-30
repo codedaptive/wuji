@@ -1,5 +1,5 @@
 // codechi:test zit
-use std::fs;
+use std::{fs, path::Path};
 use crate::support::raw;
 use super::uninit::{initialized, run};
 use wuji_api::GitRepo;
@@ -19,8 +19,11 @@ fn configured_uninit_conflicting_tomls_keeps_state() {
     let before = protected.map(|path| fs::read(f.common.join(path)).unwrap());
     let refs = raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
     let report = run(&f, f.git.repo(), &["uninit"], "uninit", 2, "bad-config");
-    assert!(report.lines().contains(old.to_str().unwrap()), "{}", report.lines());
-    assert!(report.lines().contains(new.to_str().unwrap()), "{}", report.lines());
+    let (target, legacy) = report.strings("lines").iter()
+        .find_map(|line| line.split_once(": merge.union_tables differs from "))
+        .unwrap_or_else(|| panic!("{}", report.lines()));
+    assert_eq!(Path::new(target), new.as_path());
+    assert_eq!(Path::new(legacy), old.as_path());
     assert_eq!(fs::read(old).unwrap(), LEGACY);
     assert_eq!(fs::read(new).unwrap(), DIFFERENT);
     assert_eq!(protected.map(|path| fs::read(f.common.join(path)).unwrap()), before);
@@ -36,8 +39,10 @@ fn configured_uninit_bad_json_config_keeps_state() {
     let before = protected.map(|path| fs::read(f.common.join(path)).unwrap());
     let refs = raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
     let report = run(&f, f.git.repo(), &["uninit"], "uninit", 2, "bad-config");
-    let named = format!("{} is not a Wuji config: ", config.display());
-    assert!(report.lines().contains(&named), "{}", report.lines());
+    let (named, _) = report.strings("lines").iter()
+        .find_map(|line| line.split_once(" is not a Wuji config: "))
+        .unwrap_or_else(|| panic!("{}", report.lines()));
+    assert_eq!(Path::new(named), config.as_path());
     assert_eq!(protected.map(|path| fs::read(f.common.join(path)).unwrap()), before);
     assert_eq!(raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), refs);
 }

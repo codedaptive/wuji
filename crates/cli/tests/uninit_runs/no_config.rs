@@ -1,5 +1,5 @@
 // codechi:test zit
-use std::{fs, process::{Command, Stdio}};
+use std::{fs, path::Path, process::{Command, Stdio}};
 use super::uninit::{initialized, run};
 use wuji_api::GitRepo;
 
@@ -44,7 +44,13 @@ fn no_config_removes_state_before_toml_unlink_failure() {
     let state = f.common.join("wuji");
     fs::create_dir_all(&state).unwrap();
     let report = run(&f, f.git.repo(), &["uninit"], "uninit", 5, "failed");
-    assert!(report.strings("lines").contains(&format!("{} is left in Wuji's state", toml.display())));
+    assert_eq!(
+        report.strings("lines").iter().find_map(|line| {
+            line.strip_suffix(" is left in Wuji's state").map(Path::new)
+        }),
+        Some(toml.as_path()),
+        "{}", report.lines(),
+    );
     assert!(toml.is_dir());
     assert!(!state.exists());
 }
@@ -60,7 +66,14 @@ fn no_config_live_lock_keeps_toml() {
     fs::create_dir_all(lock.parent().unwrap()).unwrap();
     fs::write(&lock, format!("pid={}\nhost={}\nkey=ghost\nsince=0\n", std::process::id(), oplog_files::host_name().unwrap())).unwrap();
     let report = run(&f, f.git.repo(), &["uninit"], "uninit", 4, "busy");
-    assert!(report.lines().contains(lock.to_str().unwrap()));
+    assert_eq!(
+        report.strings("lines").iter().find_map(|line| {
+            let (path, _) = line.strip_prefix("the lock ")?.rsplit_once(" is held by pid ")?;
+            Some(Path::new(path))
+        }),
+        Some(lock.as_path()),
+        "{}", report.lines(),
+    );
     assert_eq!(fs::read(&toml).unwrap(), b"[merge]\nunion_tables = { \"jin.toml\" = \"check\" }\n");
     assert!(lock.exists());
 }

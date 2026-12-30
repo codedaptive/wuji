@@ -58,9 +58,14 @@ fn run_case(name: &str, legacy: Option<&[u8]>, target: Option<&[u8]>, exit: i32,
     assert_eq!(output.status.code(), Some(exit), "{name}: {output:?}");
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["outcome"], outcome, "{name}: {report}");
-    let text = format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-    if name == "copy" || name == "malformed" || name == "different" || name == "both-malformed-target" { assert!(text.contains(new.to_str().unwrap()), "{name}: {text}"); }
-    if name == "different" || name == "both-malformed-legacy" { assert!(text.contains(old.to_str().unwrap()), "{name}: {text}"); }
+    let line = report["lines"][0].as_str().unwrap_or_default();
+    match name {
+        "copy" | "malformed" => assert_eq!(Path::new(line.strip_prefix("copied to ").expect(line)), new, "{name}: {report}"),
+        "different" => assert_conflict(line, &new, &old),
+        "both-malformed-legacy" => assert_eq!(Path::new(line.split_once(": ").expect(line).0), old, "{name}: {report}"),
+        "both-malformed-target" => assert_eq!(Path::new(line.split_once(": ").expect(line).0), new, "{name}: {report}"),
+        _ => {}
+    }
     assert_eq!(files(&common.join("wuji")), before_old, "{name}: legacy tree");
     assert_eq!(fs::read(former_store.join("sentinel")).unwrap(), b"do not migrate", "{name}: former store");
     if name == "copy" || name == "malformed" {
@@ -69,6 +74,12 @@ fn run_case(name: &str, legacy: Option<&[u8]>, target: Option<&[u8]>, exit: i32,
         assert_eq!(files(&common.join(".code-chi")), before_new, "{name}: target tree");
     }
     assert!(!common.join("wuji/config.json").exists(), "{name}: no init");
+}
+
+fn assert_conflict(line: &str, current: &Path, legacy: &Path) {
+    let (found_current, found_legacy) = line.split_once(": merge.union_tables differs from ").expect(line);
+    assert_eq!(Path::new(found_current), current, "{line}");
+    assert_eq!(Path::new(found_legacy), legacy, "{line}");
 }
 
 fn command(root: &Path, args: &[&str]) -> std::process::Output {
@@ -129,8 +140,8 @@ fn caller_case(verb: &str, legacy: Option<&[u8]>, target: Option<&[u8]>, json_du
     assert_eq!(output.status.code(), Some(exit), "{verb}: {output:?}");
     let text = format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
     if detail == "both" {
-        assert!(text.contains(old.to_str().unwrap()), "{verb}: {text}");
-        assert!(text.contains(new.to_str().unwrap()), "{verb}: {text}");
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_conflict(report["lines"][0].as_str().expect(&text), &new, &old);
     } else if !detail.is_empty() {
         assert!(text.contains(detail), "{verb}: {text}");
     }
