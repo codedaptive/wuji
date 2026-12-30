@@ -118,8 +118,10 @@ repeat still reads the config.
 3. **The refs.** Every branch under `zone/`, `req/` and `try/`, and every ref under `refs/wuji/`, deleted in one ref
    transaction (gitio). The guard is gone by then, so no hook runs on it. Branches Wuji did not make (origin,
    integration, any other) are never touched.
-4. **The state.** `<common dir>/wuji/` is deleted: everything in it but `locks/`, then the locks are released, then
-   the folder itself.
+4. **The state.** `<common dir>/.code-chi/wuji.toml` is deleted (01 Config, ADR 0192), then `<common dir>/wuji/`:
+   everything in it but `locks/`, then the locks are released, then the folder itself.
+   - Only `wuji.toml` leaves `.code-chi/`. Other files there and the `.code-chi/` folder itself, even when empty, are
+     never touched. A `wuji.toml` that cannot be deleted is a path left in Wuji's state, as below.
    - **Locks it does not hold.** First, before anything in the state is deleted, every other lock file in `locks/`
      (with its guards and wait tickets) is judged as a taker judges it, by oplog's clear_dead_locks (SPEC-oplog
      WO-oplog-3). A kill can leave one that no later verb takes over: a `folder-<id>` lock of a folder whose

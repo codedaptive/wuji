@@ -75,7 +75,9 @@
     `.code-chi/wuji.toml` and is the only way the file moves. With no `wuji/config.toml` it says there is nothing
     to relocate, exit 0. With no `.code-chi/wuji.toml` it copies, names the new path, exit 0. With an equal map
     there it says the file is already relocated and changes nothing, exit 0. With a map that differs it is refused,
-    exit 2, naming both files, and nothing is written. It never edits or removes `wuji/config.toml`.
+    exit 2, naming both files, and nothing is written. It never edits or removes `wuji/config.toml`. It stands
+    alone: it reads no JSON config, takes no `--actor`, runs no store migration and needs no init, so it works in
+    any Git repository, an uninitialized one included. Uninit deletes `.code-chi/wuji.toml` (09).
 
   The JSON map and the TOML map may name different files. A duplicate path, an empty table name or an invalid relative path
   is a configuration error. With neither map, Git's file merge stands. Receipt patterns take precedence.
