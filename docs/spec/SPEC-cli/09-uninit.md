@@ -14,7 +14,8 @@ the installers do that.
   held lock is exit 4, as everywhere (01). With no config it takes `land` and `folders` only, then answers as below.
 - **No config** (`<common dir>/wuji/config.json` absent):
   - with no Wuji branch, ref, folder record or hook left either, it answers exit 0, outcome `nothing`: "nothing of
-    Wuji's is in this repository". So a repeat after a finished uninit changes nothing.
+    Wuji's is in this repository". A `.code-chi/wuji.toml` left by an uninit stopped after its state folder went is
+    deleted first, on this path only. So a repeat after a finished uninit changes nothing.
   - otherwise it is exit 3, outcome `no-config`, nothing changed: "Wuji's config is gone, so uninit cannot tell
     landed work from work found nowhere else". next: `ccwuji init` with the repository's values, then
     `ccwuji uninit` again.
@@ -118,8 +119,9 @@ repeat still reads the config.
 3. **The refs.** Every branch under `zone/`, `req/` and `try/`, and every ref under `refs/wuji/`, deleted in one ref
    transaction (gitio). The guard is gone by then, so no hook runs on it. Branches Wuji did not make (origin,
    integration, any other) are never touched.
-4. **The state.** `<common dir>/.code-chi/wuji.toml` is deleted (01 Config, ADR 0192), then `<common dir>/wuji/`:
-   everything in it but `locks/`, then the locks are released, then the folder itself.
+4. **The state.** `<common dir>/wuji/` is deleted: everything in it but `locks/`, then the locks are released, then
+   the folder itself. Then `<common dir>/.code-chi/wuji.toml` (01 Config, ADR 0192), last, so a repeat after a
+   state folder that could not be deleted still reads the merge rules.
    - Only `wuji.toml` leaves `.code-chi/`. Other files there and the `.code-chi/` folder itself, even when empty, are
      never touched. A `wuji.toml` that cannot be deleted is a path left in Wuji's state, as below.
    - **Locks it does not hold.** First, before anything in the state is deleted, every other lock file in `locks/`
