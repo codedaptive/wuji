@@ -1,4 +1,4 @@
-<img src="docs/assets/wuji-hero.png" alt="Code Chi Wuji. Bring work together." width="100%">
+<img src="docs/assets/wuji-hero.png" alt="Code Chi Wuji. A worktree for each agent." width="100%">
 
 # Code Chi Wuji
 
