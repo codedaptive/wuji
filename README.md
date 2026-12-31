@@ -173,6 +173,11 @@ you already have, know what each refusal asks of you, see what we measured, and 
 
 ### 1. Get it
 
+**Signed releases.** Codedaptive signs Wuji's macOS binaries with Apple Developer ID and its Windows binaries
+with Microsoft Authenticode. Apple also notarizes the macOS binaries. On macOS, Windows and Linux, you can
+verify the Minisign signature on `checksums.txt` with [Codedaptive's public key](distribution/minisign.pub),
+then compare your download's SHA-256 hash with the signed list.
+
 Wuji needs `git` 2.46 or newer on the path (`git --version`), with your name and email set as for any commit
 (`git config --global user.name` and `user.email`). Releases are built for macOS, Linux and Windows, each on arm64
 and x86-64. Pick one way to get the program.
