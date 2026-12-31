@@ -4,8 +4,7 @@ name: Release
 # test suite. The suite has passed through the landing process before the tag.
 #
 # A tag with a qualifier (v1.2.0-rc1) publishes as a GitHub pre-release and
-# never reaches the Homebrew tap. A missing signing secret is named in the job
-# log, that signing step is skipped, and the rest of the release still publishes.
+# never reaches the Homebrew tap.
 
 on:
   push:
@@ -41,7 +40,7 @@ jobs:
   build-macos:
     name: Build macOS ${{ matrix.arch }}
     if: ${{ startsWith(github.ref, 'refs/tags/') || github.event.inputs.platform == 'all' || github.event.inputs.platform == 'macos' }}
-    runs-on: macos-15
+    runs-on: blacksmith-12vcpu-macos-27
     # Secrets come only from a protected environment. A tag push uses `release` (deployment limited to v* tags:
     # signing and notarizing); a manual run is compile-only and uses `dispatch` (deployment limited to the default
     # branch, holding no secret). A run from any other branch or tag is refused before a step starts.
@@ -88,7 +87,8 @@ jobs:
             if [ -z "$value" ]; then missing="$missing $name"; fi
           done
           if [ -n "$missing" ]; then
-            echo "::warning::macOS signing skipped; missing secrets:$missing. The macOS archive ships UNSIGNED and install.sh will refuse it."
+            echo "::error::macOS signing configuration is incomplete"
+            exit 1
           else
             echo "MAC_SIGNING_READY=1" >> "$GITHUB_ENV"
           fi
@@ -167,10 +167,10 @@ jobs:
       matrix:
         include:
           - arch: x86_64
-            runner: ubuntu-22.04
+            runner: blacksmith-16vcpu-ubuntu-2204
           - arch: arm64
             # The GitHub-hosted arm64 label is `ubuntu-22.04-arm`.
-            runner: ubuntu-22.04-arm
+            runner: blacksmith-16vcpu-ubuntu-2204-arm
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
@@ -215,7 +215,7 @@ jobs:
       matrix:
         include:
           - arch: x64
-            runner: windows-latest
+            runner: blacksmith-16vcpu-windows-2025
             target: x86_64-pc-windows-msvc
           - arch: arm64
             runner: windows-11-arm
@@ -298,7 +298,8 @@ jobs:
           $names = @("AZURE_CLIENT_ID","AZURE_CLIENT_SECRET","AZURE_TENANT_ID","AZURE_SUBSCRIPTION_ID","AZURE_CODESIGN_ENDPOINT","AZURE_CODESIGN_ACCOUNT","AZURE_CODESIGN_PROFILE")
           $missing = $names | Where-Object { [string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($_)) }
           if ($missing) {
-            Write-Output "::warning::Windows signing skipped; missing secrets: $($missing -join ', '). The Windows archive ships UNSIGNED."
+            Write-Output "::error::Windows signing configuration is incomplete"
+            exit 1
           } else {
             "WIN_SIGNING_READY=1" | Out-File -FilePath $env:GITHUB_ENV -Append
           }
@@ -341,6 +342,11 @@ jobs:
           }
           $asset = "ccwuji-$version-windows-${{ matrix.arch }}.zip"
           Compress-Archive -Path "ccwuji.exe", "LICENSE", "README.md" -DestinationPath $asset
+          $check = Join-Path $env:RUNNER_TEMP "signed-archive"
+          Expand-Archive -Path $asset -DestinationPath $check -Force
+          $binary = Join-Path $check "ccwuji.exe"
+          $signature = Get-AuthenticodeSignature -FilePath $binary
+          if ($signature.Status -ne 'Valid') { throw "Invalid Windows signature on ccwuji.exe" }
           "ASSET=$asset" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Upload asset
@@ -410,8 +416,8 @@ jobs:
         run: |
           # `secrets` cannot appear in a step `if:`, so the check is here.
           if [ -z "$MINISIGN_SECRET_KEY" ]; then
-            echo "::warning::MINISIGN_SECRET_KEY not set; checksums.txt.minisig NOT produced. The release publishes, but install.sh and install.ps1 refuse it until it is signed."
-            exit 0
+            echo "::error::Minisign signing configuration is incomplete"
+            exit 1
           fi
           sudo apt-get update
           sudo apt-get install -y minisign
